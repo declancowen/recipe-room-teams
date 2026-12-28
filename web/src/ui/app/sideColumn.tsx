@@ -2,7 +2,6 @@ import { api } from '../../data/api.js'
 import { type Route } from '../../data/route.js'
 import { Sidebar } from '../Sidebar.jsx'
 import { NewChat } from '../Channels.jsx'
-import { isFolded, tuck } from '../project/fold.js'
 import { rearranged } from './model.js'
 import { TabMark, WindowTitle } from './shell.jsx'
 import { type AppState } from './useAppState.js'
@@ -193,8 +192,6 @@ export function sideColumn({
         onProject={(id) => {
           const open = id === current ? onProject : null
           const home = projects.find((p) => p.id === id)?.home === true
-          /* Already there: the row shuts its tools, and opens them. */
-          if (open && !home && !open.objectId && isFolded()) return tuck()
           navigate(
             /* A project with its home on opens on it, the one open
                included: the row is the way home. */

@@ -609,7 +609,11 @@ export function Sidebar({
                      home no tool is lit, and the row is where you are. */
                   on={view === 'projects' && project === p.id && (!(wide && toolsHere) || onHome)}
                   to={{ view: 'projects', projectId: p.id }}
-                  onClick={() => leaving(onProject)(p.id)}
+                  expanded={wide && folded && view === 'projects' && project === p.id && !toolsAway ? !tucked : undefined}
+                  onClick={() => {
+                    if (wide && folded && view === 'projects' && project === p.id && !toolsAway) tuck()
+                    else leaving(onProject)(p.id)
+                  }}
                   onNear={() => onProjectNear(p.id)}
                 />
                 {/* Inside the row, three clear of its top, foot and end: at
@@ -1138,6 +1142,7 @@ function Item({
   testId,
   kind,
   glyph,
+  expanded,
   id,
   drag,
 }: {
@@ -1164,6 +1169,8 @@ function Item({
   /** What sort of row this is, so a project and a room in it are tellable apart. */
   kind?: 'project' | 'room'
   glyph?: React.ReactNode
+  /** The open project's tools can be folded by its name or its glyph. */
+  expanded?: boolean | undefined
   /** The id the order is kept under, on the rows that can be rearranged. */
   id?: string
   /** Whether this is the row being carried, and how far. */
@@ -1173,6 +1180,7 @@ function Item({
   return (
     <Row
       selected={on}
+      aria-expanded={expanded}
       onClick={onClick}
       onPointerEnter={(e) => {
         onNear?.()

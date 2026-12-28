@@ -85,6 +85,18 @@ navigation.
 Below 1024 none of this applies: the sidebar is a drawer there, and a drawer
 that can also be narrowed is two gestures arguing — `docs/specs/narrow.md`.
 
+## The project row opens and closes its tools
+
+When the open project's tools are under its row, pressing its name, mark or
+row toggles that list, just as its chevron does. This works with the sidebar
+expanded or narrowed to glyphs, including projects with Home enabled. The
+current tool or object stays open and its address does not change. The row
+announces its expanded state and supports the same press from the keyboard.
+
+Another project still opens normally. On Home itself the tools remain put
+away; a tool opens them again. Narrow-screen drawer navigation keeps its
+existing page-opening behaviour.
+
 ## A line between the groups
 
 Shut, a group's heading — its name and its plus — is a short hairline

@@ -64,8 +64,6 @@ function go(next: Partial<State>, key: boolean) {
   if (!key) settle = setTimeout(() => tell({ moving: false }), COLUMN_MS + 40)
 }
 
-export const isFolded = () => state.folded
-
 /** The open project's row pressed again: its tools shut, or open, under it. */
 export function tuck() {
   if (state.folded && !state.resting) go({ tucked: !state.tucked }, lastKey)

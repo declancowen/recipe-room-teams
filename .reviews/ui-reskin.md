@@ -1,5 +1,17 @@
 # Review: accumulated UI reskin and desktop integration
 
+## Follow-up — project-row toggling, 2026-12-28
+
+- Base: `9e06f2bda18c4fb4d55a07cce0c23ace7d6af455`. Scope: Sidebar/Item, sideColumn navigation, fold state, the sidebar spec and focused project-column regressions.
+- User correction: the project's row must toggle its inline tools in both the expanded and icon-only sidebar; the chevron must not be the only working target.
+- Root cause: the navigation callback handled toggling only for projects without Home enabled and without an open object. Its navigation policy could override the visible row's collapse action.
+- Correctness pass: Sidebar now handles its active inline row through the same `tuck` owner as the chevron and exposes `aria-expanded`. Name, glyph, row and keyboard presses share that state. Chevron controls are siblings of the row, so one press cannot bubble into a second toggle. Existing motion, reduced-motion rules, new-tab attributes, drag handling and tool callbacks remain connected.
+- Variant proof: four mounted cases cover expanded/collapsed sidebar × Home enabled/disabled. Every case closes and reopens its tools while retaining its address, and exercises keyboard reopening. The expanded cases also exercise chevron dismissal. Three existing regressions cover folding, navigation/persistence, keyboard motion and the icon rail. Home itself and drawer/new-project navigation keep their existing navigation paths; separate-column placement still uses its existing FoldToggle.
+- Maintainability pass: removed the parallel toggle branch from sideColumn and its now-unused `isFolded` accessor. Sidebar reads the fold state it already owns visually; no new state owner, library or backend path was added.
+- Validation: seven focused browser checks passed in 14.9s, one worker, retries disabled; web typecheck passed; Biome checked all four changed source/test files; whitespace checks passed. A local test-server restart initially pointed its application connection at the normal database and was corrected to use the isolated test database before the successful run. No product authentication change was made.
+- Fallow full rerun: 4,431 advisory findings versus 4,430 before this follow-up; default error-severity count stays 725, duplication stays 434, no new dead-code candidates. The one additional health signal is a static-estimated CRAP-score candidate. Existing repo debt remains advisory; no analyzer policy changed. Evidence: `/private/tmp/tuff-project-row-{tests.log,typecheck.log,fallow.json}`.
+- Outcome: no blocking finding remains in this follow-up. Original broad reskin/native evidence below remains scoped to its recorded revision; this follow-up changes no native code.
+
 ## Context
 
 - Repository: `https://github.com/declancowen/tuff.git`, branch `main`.

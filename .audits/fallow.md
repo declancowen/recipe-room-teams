@@ -1,5 +1,7 @@
 # Fallow advisory assessment — 2026-12-28
 
+Follow-up after `9e06f2bd`: project-row toggle ownership was moved into Sidebar and the unused `isFolded` accessor was removed. The refreshed full inventory has 4,431 findings, default error-severity count 725, 434 duplicate groups and no new dead-code candidates against the recorded reskin inventory. Only static-estimated CRAP candidates change, 2,006→2,007. Report: `/private/tmp/tuff-project-row-fallow.json`. No configuration or policy changed; focused UI verification is recorded in `.reviews/ui-reskin.md`.
+
 Scope: accumulated UI reskin, task presentation and independent Electron shell on `main`, compared with base `ffae6fa84c1a54cafb82e74fcd73be677a67041f`.
 
 Fallow 4.1.0 was run from the npm cache. No project dependency, analyzer configuration, baseline, suppression policy, threshold or CI job was added or changed. The repository has no configured Fallow gate. This is an advisory inventory, not adoption of the analyzer's default severity policy.

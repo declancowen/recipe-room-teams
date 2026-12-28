@@ -41,6 +41,56 @@ async function edges(page: Page, act: () => Promise<void>, ms = 600): Promise<nu
   return page.evaluate(() => (window as unknown as { edges: number[] }).edges)
 }
 
+for (const shut of [false, true]) {
+  for (const home of [false, true]) {
+    test(`the project row toggles its tools with the sidebar ${shut ? 'collapsed' : 'expanded'} and Home ${home ? 'enabled' : 'disabled'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.addInitScript((shut) => {
+        localStorage.setItem('tools-width-shut', '1')
+        localStorage.setItem('sidebar-width-shut', shut ? '1' : '0')
+      }, shut)
+      await page.route(/\/api\/projects(?:\?|$)/, async (route) => {
+        const response = await route.fetch()
+        const body = await response.json()
+        await route.fulfill({ response, json: { ...body, projects: body.projects.map((p: object) => ({ ...p, home })) } })
+      })
+      await login(page)
+      await openProject(page, 'Website')
+      await page.getByTestId('tab-tasks').click()
+      await expect(page).toHaveURL(/\/tasks$/)
+      const address = page.url()
+      const project = page.locator('aside [data-project]').filter({ hasText: 'Website' }).first()
+      const tools = page.locator('aside [data-fold-tools]')
+      const press = project.locator(shut ? '[data-side-icon]' : '[data-name]')
+      await expect(project).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByTestId('side-tool-tasks')).toBeVisible()
+
+      await press.click()
+      await expect(project).toHaveAttribute('aria-expanded', 'false')
+      await expect(tools).toHaveAttribute('inert', '')
+      await expect(page.getByTestId('side-tool-tasks')).toBeHidden()
+      expect(page.url()).toBe(address)
+
+      await press.click()
+      await expect(project).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByTestId('side-tool-tasks')).toBeVisible()
+      expect(page.url()).toBe(address)
+
+      // The chevron and keyboard use the same state without double toggles.
+      if (!shut) await page.getByTestId('tools-tuck').click()
+      else await press.click()
+      await expect(project).toHaveAttribute('aria-expanded', 'false')
+      await project.focus()
+      await page.keyboard.press('Enter')
+      await expect(project).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByTestId('side-tool-tasks')).toBeVisible()
+      expect(page.url()).toBe(address)
+    })
+  }
+}
+
 test('the project column folds into the sidebar, is navigated from there, is kept, and comes back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openFirst(page)
