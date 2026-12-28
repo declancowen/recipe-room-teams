@@ -4,6 +4,8 @@ import type { Words } from '../../data/words.js'
 export const CHATS: Words<typeof en.CHATS> = {
   head: 'Չատեր',
   start: 'Նոր չատ',
+  nChats: (n: number) => `${n} չատ`,
+  nUnread: (n: number) => `${n} չկարդացված`,
   left: 'Մարդիկ, ովքեր հեռացել են',
   leftAbout: 'Նրանց հեռացրել են աշխատանքային տարածքից, կամ նրանք ջնջել են իրենց հաշիվը։ Այս չատերը դեռ կարող եք կարդալ։',
   direct: 'Անձնական հաղորդագրություն',

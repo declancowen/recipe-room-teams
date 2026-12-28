@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { HEADS, MORE, ACTS, SAYS, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { dropQuestions, useQuestions, type Question } from '../../data/needsYou.js'
-import { useShown, SLIDING, EmptyState, Panel, Hairline, Avatar, Segments } from '../kit.jsx'
+import { useShown, SLIDING, Avatar, EmptyState, Fluid, ROW_CONTROL, Segments } from '../kit.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
 import { Choices } from '../Choices.jsx'
 import { isKey } from '../../data/keys.js'
@@ -195,22 +195,19 @@ export function NotesPanel({
           boxShadow: 'var(--card-shadow)',
         }}
       >
-        <div className="flex flex-col gap-4 px-5 pt-6 pb-4">
+        <div className="flex shrink-0 flex-col gap-2 pt-4">
           {/* Its own heading on every screen: the panel covers the bar a phone
               would otherwise have named it in. */}
-          <div className="flex shrink-0 items-center gap-3">
-            <h1
-              className="min-w-0 flex-1 truncate text-title font-medium max-sm:text-xl text-ink"
-              style={{ letterSpacing: 'var(--track-display)' }}
-            >
+          <div className="flex h-8 shrink-0 items-center gap-3 pr-4 pl-5">
+            <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
               {HEADS.notifications}
             </h1>
-            {
-              <span className="flex shrink-0 items-center gap-3">
-                <button onClick={() => void onReadAll()} className="shrink-0 text-base font-medium text-accent">
-                  {MORE.markAllRead}
-                </button>
-                {/*
+            <span className="flex shrink-0 items-center gap-1">
+              <button onClick={() => void onReadAll()} className={ROW_CONTROL}>
+                <Icon name="check" size={14} />
+                {MORE.markAllRead}
+              </button>
+              {/*
                   The way out, where a panel's way out is.
                   
                   Escape closes it and so does the screen behind it, and
@@ -225,25 +222,25 @@ export function NotesPanel({
                   reason the window's own controls are at the end of the
                   bar rather than among the work.
                 */}
-                <button
-                  data-testid="close-notes"
-                  aria-label={ACTS.close}
-                  onClick={onClose}
-                  className="flex size-6 shrink-0 items-center justify-center text-ink-3"
-                  style={{ borderRadius: 'var(--r-field)' }}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              </span>
-            }
+              <button
+                data-testid="close-notes"
+                aria-label={ACTS.close}
+                onClick={onClose}
+                className="flex size-7 shrink-0 items-center justify-center rounded-[var(--r-row)] text-ink-2 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </span>
           </div>
           <Segments
-            fill
+            line
+            iconSize={16}
+            className="w-full! px-2.5"
             value={view}
             onPick={setView}
             items={[
-              { key: 'all', label: W.allNotes, testId: 'notes-all' },
-              { key: 'needs', label: W.needsYou, testId: 'notes-needs-you', count: waiting || undefined },
+              { key: 'all', label: W.allNotes, icon: 'bell', testId: 'notes-all' },
+              { key: 'needs', label: W.needsYou, icon: 'flag', testId: 'notes-needs-you', count: waiting || undefined },
             ]}
           />
         </div>
@@ -254,7 +251,7 @@ export function NotesPanel({
           the foot of the glass, over the tabs, and nothing else lifts it.
         */}
         <div
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
           data-reads-down
           data-own-bar
@@ -265,43 +262,38 @@ export function NotesPanel({
             </EmptyState>
           )}
           {view === 'needs' && questions && questions.length > 0 && (
-            <Panel className="shrink-0" data-needs-you>
-              {questions.map((q, i) => (
-                <div key={q.id} className="contents">
-                  {i > 0 && <Hairline inset={60} />}
-                  <QuestionRow
-                    q={q}
-                    onAnswered={() => {
-                      answered.current.add(q.id)
-                      setAnsweredCount(answered.current.size)
-                    }}
-                    onGo={() => onGo(asNote(q))}
-                  />
-                </div>
+            <div className="flex shrink-0 flex-col">
+              {questions.map((q) => (
+                <QuestionRow
+                  key={q.id}
+                  q={q}
+                  onAnswered={() => {
+                    answered.current.add(q.id)
+                    setAnsweredCount(answered.current.size)
+                  }}
+                  onGo={() => onGo(asNote(q))}
+                />
               ))}
-            </Panel>
+            </div>
           )}
           {view === 'all' && notes && notes.length === 0 && (
             <EmptyState art="cubbies" title={SAYS.nothingWaiting}>
               {SAYS.whenSomethingNeedsYou}
             </EmptyState>
           )}
-          {/*
-            Its full height, never the scroller's: a `Panel` clips what is
-            in it (`overflow: hidden`, for its corners), and a flex item that
-            clips may shrink to nothing — so it shrank to the scroller, cut
-            off every row past the first screen, and left the scroller with
-            nothing to scroll.: on a phone the list would not move.
-          */}
           {view === 'all' && notes && notes.length > 0 && (
-            <Panel className="shrink-0">
-              {notes.map((n, i) => (
-                <div key={n.id} className="contents">
-                  {i > 0 && <Hairline inset={60} />}
-                  <NoteRow n={n} fresh={!n.read_at || newHere.has(n.id)} onGo={() => onGo(n)} onToggleRead={() => onToggleRead(n)} />
-                </div>
+            <div data-fluid className="relative flex shrink-0 flex-col">
+              <Fluid />
+              {notes.map((n) => (
+                <NoteRow
+                  key={n.id}
+                  n={n}
+                  fresh={!n.read_at || newHere.has(n.id)}
+                  onGo={() => onGo(n)}
+                  onToggleRead={() => onToggleRead(n)}
+                />
               ))}
-            </Panel>
+            </div>
           )}
         </div>
       </aside>
@@ -512,7 +504,7 @@ function NoteFace({ n, fresh, onGo }: { n: Note; fresh: boolean; onGo: () => voi
       data-unread={fresh || undefined}
       data-kind={n.kind ?? n.reason}
       onClick={onGo}
-      className="flex w-full items-start gap-3 px-4 py-3 text-left"
+      className="flex w-full items-start gap-3 border-b border-line px-5 py-3 text-left"
       style={fresh ? { background: NEW_GROUND } : undefined}
     >
       <span className="relative mt-1 flex size-8 shrink-0">
@@ -601,13 +593,13 @@ function asNote(q: Question): Note {
  */
 function QuestionRow({ q, onAnswered, onGo }: { q: Question; onAnswered: () => void; onGo: () => void }) {
   return (
-    <div data-question-row={q.id} className="flex w-full items-start gap-3 px-4 py-3">
+    <div data-question-row={q.id} className="flex w-full items-start gap-3 border-b border-line px-5 py-3">
       <span className="relative mt-1 flex size-8 shrink-0">
         <Avatar name={q.by_name} id={q.by_id} url={q.by_avatar_url ?? null} size={32} on="var(--panel)" />
         <span
           aria-hidden
           className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full"
-          style={{ background: 'var(--accent)', color: '#ffffff', boxShadow: '0 0 0 2px var(--panel)' }}
+          style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 0 0 2px var(--panel)' }}
         >
           <Icon name="flag" size={12} />
         </span>

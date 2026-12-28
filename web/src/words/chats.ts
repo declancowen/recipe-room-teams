@@ -1,10 +1,12 @@
-import { say } from '../data/words.js'
+import { one, say } from '../data/words.js'
 
 /** The Chats page, every room — `ui/chat/Chats.tsx`. */
 export const CHATS = say('chats', 'CHATS', {
   /* The place, every room — not a project's tab, which is "Discussion". */
   head: 'Chat',
   start: 'New chat',
+  nChats: (n: number) => (one(n) ? `${n} chat` : `${n} chats`),
+  nUnread: (n: number) => `${n} unread`,
   /* Direct conversations whose other people were removed or deleted their
      account — docs/specs/sidebar.md, "The Chats page". */
   left: 'People who left',

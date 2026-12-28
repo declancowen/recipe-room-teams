@@ -197,7 +197,7 @@ export function NewCycle({ projectId, onMade }: { projectId: string; onMade: () 
               data-testid="add-cycle"
               data-control
               onClick={() => void make()}
-              className="inline-flex h-7 shrink-0 items-center rounded-full px-4 text-sm font-medium bg-accent text-on-accent"
+              className="inline-flex h-7 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium bg-accent text-on-accent"
             >
               {MORE.addCycle}
             </button>

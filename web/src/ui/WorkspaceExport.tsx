@@ -33,7 +33,7 @@ type Facts = { projects: number; people: number; asks: 'password' | 'password_an
 export const EXPORTS = '/workspace/exports'
 
 const pill =
-  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:cursor-default disabled:opacity-40'
+  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:cursor-default disabled:opacity-40'
 
 export function WorkspaceExport() {
   const [exports, setExports] = useState<Export[]>(() => known<{ exports: Export[] }>(EXPORTS)?.exports ?? [])
@@ -99,7 +99,7 @@ export function WorkspaceExport() {
         </Line>
         {status && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div
               data-testid="workspace-export-status"
               data-state={last?.state}
@@ -183,7 +183,10 @@ function ExportWindow({ facts, onClose, onStarted }: { facts: Facts; onClose: ()
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="primary" data-testid="workspace-export-go" disabled={!ready || busy} onClick={() => void go()}>

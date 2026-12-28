@@ -4,6 +4,8 @@ import type { Words } from '../../data/words.js'
 export const CHATS: Words<typeof en.CHATS> = {
   head: 'Obrolan',
   start: 'Obrolan baru',
+  nChats: (n: number) => `${n} obrolan`,
+  nUnread: (n: number) => `${n} belum dibaca`,
   left: 'Orang yang sudah keluar',
   leftAbout: 'Mereka dikeluarkan dari ruang kerja atau menghapus akunnya. Anda masih dapat membaca obrolan ini.',
   direct: 'Langsung',

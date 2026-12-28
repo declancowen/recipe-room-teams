@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Icon, type IconName } from './glyphs.jsx'
 import { type Brand, BrandIcon } from './brandIcons.jsx'
-import { DocMark, washOf, Dialog, FOLDER_TINT, Hairline, Panel, Popover, notALogin, linkField, usePhone } from './kit.jsx'
+import { Avatar, DocMark, washOf, Dialog, FOLDER_TINT, Popover, ROW_CONTROL, notALogin, linkField, usePhone, useWide } from './kit.jsx'
 import { ago } from './chat/messageRow.jsx'
 import { Edge, Lightbox } from './Doc.jsx'
 import { fileLinks } from '../data/files.js'
@@ -18,6 +18,7 @@ import { DOC_TEMPLATE } from '../words/docTemplates.js'
 import { FILE_DETAIL } from '../words/fileDetail.js'
 import { type DragKit, DRAGGED_FILE, Grip } from './filesDrag.jsx'
 import { Picture } from './pictureMark.jsx'
+import { tabIn } from './WindowTabs.jsx'
 
 /**
  * A project's Docs, as a list somebody works from — `docs/specs/docs.md`.
@@ -42,6 +43,7 @@ export type DocRow = {
   is_public?: boolean
   author_id?: string
   author_name: string
+  author_avatar_url?: string | null
   content_type?: string | null
   size_bytes?: string | number | null
   updated_at?: string
@@ -264,14 +266,15 @@ function Pick({
 }
 
 /**
- * A filter as a chip — Drive's and Dropbox's. Unset, it says what it is and
- * opens its menu; set, it is filled with the accent and says the choice, and
- * the × at its end clears it. Every word it can say is in one cell with only
- * the one in use seen, and the chevron and the × share one slot, so the chip
- * is the same width whatever is chosen and the row never moves.
+ * A filter on Files' row — a quiet control like the row's others. Unset, it
+ * says what it is and opens its menu; set, it is filled with the accent and
+ * says the choice, and the × at its end clears it. Every word it can say is
+ * in one cell with only the one in use seen, so it is the same width whatever
+ * is chosen and the row never moves.
  */
 function Chip({
   testId,
+  icon,
   said,
   words,
   now,
@@ -282,6 +285,7 @@ function Chip({
   children,
 }: {
   testId: string
+  icon: IconName
   said: string
   /** Every word the face can say, so it is as wide as the widest. */
   words: string[]
@@ -301,22 +305,22 @@ function Chip({
         testId={testId}
         said={said}
         label={
-          <span
-            data-control
-            data-chip-set={set || undefined}
-            {...attrs}
-            className={`flex h-8 items-center gap-2 rounded-full pr-2 pl-3 text-base ${set ? 'bg-accent-soft text-accent' : 'bg-track text-ink'}`}
-          >
+          <span data-chip-set={set || undefined} {...attrs} className={`${ROW_CONTROL} ${set ? 'bg-accent-soft !text-accent' : ''}`}>
+            <Icon name={icon} size={14} />
             <span className="grid text-left">
               {words.map((w) => (
-                <span key={w} aria-hidden={w !== now} className={`[grid-area:1/1] whitespace-nowrap ${w === now ? '' : 'invisible'}`}>
+                <span
+                  key={w}
+                  aria-hidden={w !== now}
+                  className={`flex items-center gap-1 [grid-area:1/1] whitespace-nowrap ${w === now ? '' : 'invisible'}`}
+                >
                   {w}
+                  {/* The chevron's slot, which the × takes when it is set. */}
+                  <span className="flex size-4 items-center justify-center">
+                    {!set && <Icon name="chevron" size={10} className="text-ink-3" />}
+                  </span>
                 </span>
               ))}
-            </span>
-            {/* The chevron's slot, which the × takes when the chip is set. */}
-            <span className="flex size-4 items-center justify-center">
-              {!set && <Icon name="chevron" size={10} className="text-ink-3" />}
             </span>
           </span>
         }
@@ -330,7 +334,7 @@ function Chip({
           aria-label={clearSaid}
           title={clearSaid}
           onClick={onClear}
-          className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full text-accent"
+          className="absolute top-0 right-0 flex size-7 items-center justify-center rounded-[var(--r-row)] text-accent"
         >
           <Icon name="close" size={12} />
         </button>
@@ -340,7 +344,7 @@ function Chip({
 }
 
 /**
- * Files' filters, on its bar left of the magnifier.
+ * Files' filters, on its row beside the field.
  * Type and whose as chips, and Recently Deleted at the foot of the whose
  * menu under a hairline — a place, kept apart from the ways of looking by
  * the line (the author's, 2 December 2026). Then which files: added to
@@ -370,10 +374,11 @@ export function FilesFilters({
   nearBin?: (() => void) | undefined
 }) {
   const phone = usePhone()
+  const wide = useWide()
   /*
    * Three chips are wider than two, and the bar beside a project's column
-   * on a laptop, or in a longer language, may not hold them with the name
-   * and the magnifier. Measured, not guessed: the chips' own width against
+   * on a laptop, or in a longer language, may not hold them with the field
+   * and the button. Measured, not guessed: the chips' own width against
    * what the bar has left, and folded into the phone's one Filter button
    * when they do not fit — before the frame is painted, so nothing is seen
    * to jump. The chips stay drawn, unseen, to be measured, so folding never
@@ -395,7 +400,10 @@ export function FilesFilters({
         bar.clientWidth -
         (Number.parseFloat(look.paddingLeft) || 0) -
         (Number.parseFloat(look.paddingRight) || 0) -
-        others.reduce((sum, c) => sum + Math.max(c.offsetWidth, c.scrollWidth), 0) -
+        others.reduce(
+          (sum, c) => sum + Math.max(c.offsetWidth, c.scrollWidth) + (Number.parseFloat(getComputedStyle(c).marginLeft) || 0),
+          0,
+        ) -
         gap * others.length
       const fold = row.scrollWidth > room
       flushSync(() => setSqueezed(fold))
@@ -404,7 +412,7 @@ export function FilesFilters({
     const seen = new ResizeObserver(check)
     seen.observe(bar)
     seen.observe(row)
-    /* The name and the magnifier too: the field opening takes room. */
+    /* The button and the magnifier too: the field opening takes room. */
     for (const c of bar.children) if (c !== mine) seen.observe(c)
     return () => seen.disconnect()
   }, [measured])
@@ -504,12 +512,8 @@ export function FilesFilters({
       testId="files-filter"
       said={W.filters}
       label={
-        <span
-          data-control
-          data-chip-set={count > 0 || undefined}
-          className={`flex h-8 items-center gap-2 rounded-full px-3 text-base ${count ? 'bg-accent-soft text-accent' : 'bg-track text-ink'}`}
-        >
-          <Icon name="sliders" size={16} />
+        <span data-chip-set={count > 0 || undefined} className={`${ROW_CONTROL} max-sm:h-9 ${count ? 'bg-accent-soft !text-accent' : ''}`}>
+          <Icon name="sliders" size={14} />
           {W.filter}
           {count > 0 && <span className="tabular-nums">{`· ${count}`}</span>}
         </span>
@@ -558,10 +562,11 @@ export function FilesFilters({
       ref={chips}
       aria-hidden={(measured && squeezed) || undefined}
       inert={(measured && squeezed) || undefined}
-      className={`flex shrink-0 items-center gap-2 ${measured && squeezed ? 'invisible absolute top-0 right-0' : ''}`}
+      className={`flex shrink-0 items-center gap-1 ${measured && squeezed ? 'invisible absolute top-0 right-0' : ''}`}
     >
       <Chip
         testId="files-type"
+        icon={typeNow?.icon ?? 'sliders'}
         said={typeNow ? `${W.type}: ${typeNow.label}` : W.type}
         words={[W.type, ...TYPES.map((t) => t.label)]}
         now={typeNow?.label ?? W.type}
@@ -578,6 +583,7 @@ export function FilesFilters({
       </Chip>
       <Chip
         testId="docs-whose"
+        icon={ownerNow.icon}
         said={`${W.whose}: ${ownerNow.label}`}
         words={OWNERS.map((o) => o.label)}
         now={ownerNow.label}
@@ -598,6 +604,7 @@ export function FilesFilters({
       {onSource && (
         <Chip
           testId="files-source"
+          icon={sourceNow.icon}
           said={`${W.show}: ${sourceNow.label}`}
           words={SOURCES.map((o) => o.label)}
           now={sourceNow.label}
@@ -616,7 +623,8 @@ export function FilesFilters({
     </div>
   )
   return (
-    <div data-testid="docs-filter" className="relative flex shrink-0 items-center gap-2">
+    /* On a wide row the filters keep the field's side, the button the other. */
+    <div data-testid="docs-filter" className={`relative flex shrink-0 items-center gap-1 ${wide ? 'mr-auto' : ''}`}>
       {row}
       {measured && squeezed && oneButton}
     </div>
@@ -726,6 +734,54 @@ export function what(f: DocRow): string {
   if (isPdf(f)) return ['PDF', sized(f.size_bytes)].filter(Boolean).join(' · ')
   if (isImage(f)) return [W.image, sized(f.size_bytes)].filter(Boolean).join(' · ')
   return [W.file, sized(f.size_bytes)].filter(Boolean).join(' · ')
+}
+
+/** Rows across the pane, edge to edge, a line under each: Files' list, what is on its way up, and the bin. */
+export const FLAT_ROWS = '@container/files -mx-[var(--gutter)] flex shrink-0 flex-col border-line max-lg:mt-3 max-lg:border-t'
+export const FLAT_ROW =
+  'group relative flex min-h-11 items-center gap-3 border-b border-line py-2 pr-[calc(var(--gutter)-8px)] pl-[var(--gutter)]'
+
+/* The pane can be narrow while the window is wide: opening the project
+   column must leave room for the file name and its source link. */
+const TYPE_COL = 'hidden w-36 shrink-0 truncate @min-[920px]/files:block'
+const BY_COL = 'hidden w-40 shrink-0 @min-[760px]/files:flex'
+const WHEN_COL = 'w-28 shrink-0 truncate'
+
+/** What it is, who added it and when it last changed, in columns of their own where there is room. */
+export function FileColumns({ f }: { f: DocRow }) {
+  return (
+    <>
+      <span className={`${TYPE_COL} text-sm tabular-nums text-ink-2`}>{what(f)}</span>
+      <span className={`${BY_COL} items-center gap-2 text-sm text-ink-2`}>
+        {f.author_name && (
+          <>
+            <Avatar name={f.author_name} {...(f.author_id ? { id: f.author_id } : {})} url={f.author_avatar_url ?? null} size={20} />
+            <span className="truncate">{f.author_name}</span>
+          </>
+        )}
+      </span>
+      <span data-file-when className={`${WHEN_COL} text-sm text-ink-2`}>
+        {f.updated_at ? ago(f.updated_at) : null}
+      </span>
+    </>
+  )
+}
+
+/** The columns' names, on a line of their own over the rows. */
+function ColumnNames() {
+  return (
+    <div
+      data-file-columns
+      className="flex h-8 shrink-0 items-center gap-3 border-b border-line pr-[calc(var(--gutter)-8px)] pl-[var(--gutter)] text-xs font-medium text-ink-3"
+    >
+      <span className="min-w-px flex-1">{W.name}</span>
+      <span className={TYPE_COL}>{W.type}</span>
+      <span className={BY_COL}>{W.addedBy}</span>
+      <span className={WHEN_COL}>{W.lastUpdated}</span>
+      {/* The rows' three slots. */}
+      <span aria-hidden className="w-[120px] shrink-0" />
+    </div>
+  )
 }
 
 /** Saving a file from its row: the same signed link, asked to be a download. */
@@ -843,6 +899,9 @@ export function DocsRows({
   folderName?: ((id: string | null) => string | null) | undefined
 }) {
   const pictures = useMemo(() => rows.filter(isImage), [rows])
+  /* Columns where there is width for them; under it, what they say goes on a line under the name. */
+  const wide = useWide()
+  const mark = wide ? 28 : 40
   const [looking, setLooking] = useState<{ at: number; url: string; quick: string | null } | null>(null)
   /* A PDF, a table, a Markdown or a Word file, over the page. */
   const files = useFileView()
@@ -875,20 +934,15 @@ export function DocsRows({
   const pinned = rows.filter((f) => f.pinned_at && f.kind === 'document')
   const rest = [...rows.filter((f) => f.pinned_at && f.kind !== 'document'), ...rows.filter((f) => !f.pinned_at)]
   const panel = (items: DocRow[]) => (
-    <Panel className="shrink-0">
+    <div className={`${FLAT_ROWS} ${pinned.length > 0 ? 'border-t border-line' : ''}`}>
+      {wide && <ColumnNames />}
       {/* The place's folders first, by name — one list, as Drive's. */}
-      {folderRows.map((row, i) => (
-        <div key={i} className="contents">
-          {i > 0 && <Hairline inset={68} />}
-          {row}
-        </div>
-      ))}
-      {items.map((f, i) => {
+      {folderRows}
+      {items.map((f) => {
         const where = f.kind === 'link' && f.url ? linkInfo(f.url) : null
         const movable = Boolean(onMove && (mayMove?.(f) ?? true)) && !f.id.startsWith('pending:')
         return (
           <div key={f.id} className="contents">
-            {(i > 0 || folderRows.length > 0) && <Hairline inset={68} />}
             {/* The whole row opens it, as a task's row does: it lights end
                   to end under the pointer, and a lit row that answered only
                   a press on its name was a row that "often did not open".
@@ -897,6 +951,7 @@ export function DocsRows({
             <div
               data-file
               data-file-id={f.id}
+              {...(f.kind === 'folder' ? {} : tabIn('files', f.id, f.name))}
               data-kind={f.kind}
               data-row
               /* Carried onto a folder's row or a step of the path, for
@@ -911,7 +966,7 @@ export function DocsRows({
                 if ((e.target as Element).closest('button,a,input,select')) return
                 void press(f)
               }}
-              className="group relative flex cursor-pointer items-center gap-3 px-3 py-2"
+              className={`${FLAT_ROW} cursor-pointer`}
             >
               {movable && drag && <Grip />}
               {/* The picture itself where there is one; the place's mark
@@ -920,8 +975,8 @@ export function DocsRows({
                 <button
                   onClick={() => void press(f)}
                   aria-label={W.open(f.name)}
-                  className="relative size-12 shrink-0 overflow-hidden bg-sunken"
-                  style={{ borderRadius: 'var(--r-row)' }}
+                  className="relative shrink-0 overflow-hidden bg-sunken"
+                  style={{ width: mark, height: mark, borderRadius: 'var(--r-row)' }}
                 >
                   <span className="absolute inset-0 flex items-center justify-center text-ink-3">
                     <Icon name="upload" size={18} />
@@ -943,21 +998,35 @@ export function DocsRows({
               ) : where?.brand ? (
                 /* The place's own icon, in its colours, on nothing — as a
                    file type's icon stands — in the slot a tile has. */
-                <span className="flex size-12 shrink-0 items-center justify-center">
-                  <BrandIcon brand={where.brand} size={32} />
+                <span className="flex shrink-0 items-center justify-center" style={{ width: mark, height: mark }}>
+                  <BrandIcon brand={where.brand} size={wide ? 22 : 28} />
                 </span>
               ) : f.kind === 'document' ? (
-                <DocMark icon={f.mark_icon ?? null} tint={f.mark_tint ?? null} size={48} />
+                <DocMark icon={f.mark_icon ?? null} tint={f.mark_tint ?? null} size={mark} />
               ) : (
                 <span
-                  className="flex size-12 shrink-0 items-center justify-center text-base font-semibold"
-                  style={tileOf(where ? 'var(--n-6)' : isPdf(f) ? PDF_TINT : (KIND_TINT[f.kind] ?? 'var(--n-6)'))}
+                  className={`flex shrink-0 items-center justify-center font-semibold ${wide ? 'text-[10px]' : 'text-sm'}`}
+                  style={{
+                    width: mark,
+                    height: mark,
+                    ...tileOf(where ? 'var(--n-6)' : isPdf(f) ? PDF_TINT : (KIND_TINT[f.kind] ?? 'var(--n-6)')),
+                  }}
                 >
-                  {where ? <Icon name="link" size={20} /> : isPdf(f) ? 'PDF' : <Icon name={KIND_ICON[f.kind] ?? 'doc'} size={20} />}
+                  {where ? (
+                    <Icon name="link" size={wide ? 14 : 18} />
+                  ) : isPdf(f) ? (
+                    'PDF'
+                  ) : (
+                    <Icon name={KIND_ICON[f.kind] ?? 'doc'} size={wide ? 14 : 18} />
+                  )}
                 </span>
               )}
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
-                <button data-open-file onClick={() => void press(f)} className="w-full truncate text-left text-base text-ink">
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+                <button
+                  data-open-file
+                  onClick={() => void press(f)}
+                  className="w-full min-w-0 truncate text-left text-base font-medium text-ink"
+                >
                   {f.kind === 'folder' ? `${f.name}/` : f.name}
                   {/* Shared to the web, said where it is listed, so nobody
                         shares one and forgets. */}
@@ -981,24 +1050,24 @@ export function DocsRows({
                   )}
                 </button>
                 <span className="flex w-full min-w-0 items-center gap-1 text-sm text-ink-2">
-                  <span className="shrink-0">
+                  <span className={`shrink-0 ${wide ? '@min-[920px]/files:hidden' : ''}`}>
                     {/* A written document is a document — the row says who and
                         when instead; an upload keeps what it is and its size. */}
-                    {f.kind === 'document'
+                    {!wide && f.kind === 'document'
                       ? [f.author_name, f.updated_at ? W.updated(ago(f.updated_at)) : what(f)].filter(Boolean).join(' · ')
                       : what(f)}
-                    {/* On a phone, where it came from says more than who:
-                        the author steps aside for it. */}
-                    {f.kind !== 'document' && f.author_name && f.kind !== 'folder' && (
-                      <span className={originOf(f) ? 'max-[639px]:hidden' : undefined}>{` · ${f.author_name}`}</span>
-                    )}
-                    {f.template_at ? <span data-file-template>{` · ${DOC_TEMPLATE.template}`}</span> : null}
-                    {f.for_agents ? (
-                      <span
-                        data-file-for-agents
-                      >{` · ${f.for_agents_main === false ? FILE_DETAIL.agentSkill : FILE_DETAIL.forAgents}`}</span>
-                    ) : null}
                   </span>
+                  {(wide || f.kind !== 'document') && f.author_name && f.kind !== 'folder' && (
+                    <span className={`shrink-0 ${wide ? '@min-[760px]/files:hidden' : ''} ${originOf(f) ? 'max-[639px]:hidden' : ''}`}>
+                      {` · ${f.author_name}`}
+                    </span>
+                  )}
+                  {f.template_at ? <span data-file-template className="shrink-0">{` · ${DOC_TEMPLATE.template}`}</span> : null}
+                  {f.for_agents ? (
+                    <span data-file-for-agents className="shrink-0">
+                      {` · ${f.for_agents_main === false ? FILE_DETAIL.agentSkill : FILE_DETAIL.forAgents}`}
+                    </span>
+                  ) : null}
                   {/* Where it was sent or put, and the way back there — a
                         screenshot is about the conversation it was in. */}
                   {/* Where it is filed, and the way there. */}
@@ -1029,6 +1098,7 @@ export function DocsRows({
                   )}
                 </span>
               </span>
+              {wide && <FileColumns f={f} />}
               {/* Three slots, the same on every row, each held whether or
                   not the row has what goes in it: the pin, the download,
                   the menu. */}
@@ -1056,7 +1126,7 @@ export function DocsRows({
                     aria-label={W.downloadName(f.name)}
                     title={W.download}
                     onClick={() => void save(f)}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity duration-150 ease-out on-group-hover:opacity-100 focus-visible:opacity-100 max-[1023px]:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-2"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] opacity-0 transition-opacity duration-150 ease-out on-group-hover:opacity-100 focus-visible:opacity-100 max-[1023px]:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-2"
                   >
                     <Icon name="download" size={16} />
                   </button>
@@ -1161,7 +1231,7 @@ export function DocsRows({
           </div>
         )
       })}
-    </Panel>
+    </div>
   )
 
   const moving = useRef<HTMLDivElement>(null)
@@ -1180,7 +1250,7 @@ export function DocsRows({
       ) : (
         <>
           {pinned.length > 0 && (
-            <div className="flex shrink-0 flex-col" data-pinned>
+            <div className="flex shrink-0 flex-col py-4" data-pinned>
               {/* No "Pinned" over them: a page standing at the head of the
                   list says it was put there, and the word was one more line
                   between the kinds and the work. */}
@@ -1213,8 +1283,8 @@ export function DocsRows({
 
 /**
  * The Images kind, as pictures rather than rows — `docs/specs/docs.md`,
- * "Pictures, large". Three to a row on a desk, two from 1024 down and on
- * a phone, where three would be tiles a thumb cannot tell apart. Every
+ * "Pictures, large". As many to a row as are 240 wide on a desk, two from
+ * 1024 down, where more would be tiles a thumb cannot tell apart. Every
  * slot is four by three whatever the picture, filled by it (`cover`): the
  * rows line up, and the room is there before the bytes are, so nothing
  * moves as they land. The name and size come up over the foot of the
@@ -1230,12 +1300,16 @@ function PictureGrid({
   onPin?: ((id: string, pinned: boolean) => void) | undefined
 }) {
   return (
-    <div data-picture-grid className="grid shrink-0 grid-cols-3 gap-3 max-[1023px]:grid-cols-2 max-[639px]:gap-2">
+    <div
+      data-picture-grid
+      className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3 py-4 max-[1023px]:grid-cols-2 max-[639px]:gap-2"
+    >
       {rows.map((f) => (
         <div
           key={f.id}
           data-file
           data-file-id={f.id}
+          {...(f.kind === 'folder' ? {} : tabIn('files', f.id, f.name))}
           data-kind={f.kind}
           className="group relative overflow-hidden bg-sunken"
           style={{ borderRadius: 'var(--r-row)' }}
@@ -1293,7 +1367,7 @@ function PictureGrid({
               aria-label={W.downloadName(f.name)}
               title={W.download}
               onClick={() => void save(f)}
-              className="flex size-8 items-center justify-center rounded-full opacity-0 transition-opacity duration-150 ease-out on-group-hover:opacity-100 focus-visible:opacity-100 max-[1023px]:opacity-100"
+              className="flex size-8 items-center justify-center rounded-[var(--r-row)] opacity-0 transition-opacity duration-150 ease-out on-group-hover:opacity-100 focus-visible:opacity-100 max-[1023px]:opacity-100"
               style={{ background: 'rgb(0 0 0 / 0.48)', color: '#fff' }}
             >
               <Icon name="download" size={16} />
@@ -1425,10 +1499,10 @@ function PinnedCards({
 }) {
   return (
     /* Columns that share the list's width, so the row of pages starts and
-       ends where the list under it does: four across a desktop, by decision — it was as many 204-wide pages as fitted, three on
-       most screens — three on a tablet, two on a phone. An empty column
-       keeps its place, so one page is not stretched across the list. */
-    <div className="grid grid-cols-2 gap-6 pt-1 sm:grid-cols-3 lg:grid-cols-4">
+       ends where the list under it does: as many as are 180 wide on a
+       desktop, three on a tablet, two on a phone. An empty column keeps its
+       place, so one page is not stretched across the list. */
+    <div className="grid grid-cols-2 gap-6 pt-1 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
       {rows.map((f) => (
         <PinnedCard key={f.id} f={f} thumbs={thumbs} onPress={onPress} onPin={onPin} />
       ))}
@@ -1493,7 +1567,7 @@ function PinnedCard({
                 aria-label={W.unpinName(f.name)}
                 title={W.unpin}
                 onClick={() => onPin(f.id, false)}
-                className="-mt-1 -mr-1 ml-auto flex size-8 shrink-0 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)]"
+                className="-mt-1 -mr-1 ml-auto flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] mouse:hover:bg-[var(--hover)]"
                 /* Grey, as the page's other quiet marks: in the accent it
                    was the loudest thing on a page that is mostly words. */
                 style={{ color: 'var(--ink-3)' }}
@@ -1577,14 +1651,17 @@ export function LinkDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (ur
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.cancel}
           </button>
           <button
             data-testid="make-link"
             disabled={!good}
             onClick={go}
-            className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-40 bg-accent text-on-accent"
+            className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium disabled:opacity-40 bg-accent text-on-accent"
           >
             {W.add}
           </button>
@@ -1673,13 +1750,12 @@ export function GoingRows({
 }) {
   if (going.length === 0) return null
   return (
-    <Panel className="shrink-0">
-      {going.map((g, i) => (
+    <div className={FLAT_ROWS}>
+      {going.map((g) => (
         <div key={g.key} className="contents">
-          {i > 0 && <Hairline inset={68} />}
-          <div data-going={g.failed ? 'failed' : 'sending'} className="flex items-center gap-3 px-3 py-2">
+          <div data-going={g.failed ? 'failed' : 'sending'} className={FLAT_ROW}>
             <span
-              className="flex size-12 shrink-0 items-center justify-center bg-sunken text-ink-3"
+              className="flex size-10 shrink-0 items-center justify-center bg-sunken text-ink-3"
               style={{ borderRadius: 'var(--r-row)' }}
             >
               <Icon name="upload" size={18} />
@@ -1715,13 +1791,13 @@ export function GoingRows({
               aria-label={g.failed ? W.dismiss : W.stopUploading}
               title={g.failed ? W.dismiss : W.stopUploading}
               onClick={() => onCancel(g.key)}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)] text-ink-3"
+              className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] mouse:hover:bg-[var(--hover)] text-ink-3"
             >
               <Icon name="close" size={12} />
             </button>
           </div>
         </div>
       ))}
-    </Panel>
+    </div>
   )
 }

@@ -39,7 +39,7 @@ export function Time({
   ai,
   onAi,
 }: {
-  /** In a phone's sheet: its controls on a ground and forty tall. */
+  /** On a phone: its controls on a ground and forty tall. */
   roomy?: boolean
   /** What AI tools reported spending on it, under the hours. */
   ai: AiSpent[]
@@ -126,7 +126,7 @@ export function Time({
 
   return (
     <div className="flex flex-col" data-testid="task-time">
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 py-2">
         <span className="flex-1 text-base text-ink-2">{SAYS.time}</span>
         <span data-testid="time-total" className="shrink-0 text-base" style={{ color: total ? 'var(--ink)' : 'var(--ink-3)' }}>
           {total ? asHours(total) : W.noTime}
@@ -159,7 +159,7 @@ export function Time({
                   data-testid="time-person"
                   aria-expanded={open}
                   onClick={() => setOpened(open ? null : id)}
-                  className="flex items-center gap-2 px-4 py-2 text-left text-sm transition-colors mouse:hover:bg-[var(--hover)]"
+                  className="flex items-center gap-2 py-2 text-left text-sm transition-colors mouse:hover:bg-[var(--hover)]"
                 >
                   <Icon
                     name="chevR"
@@ -178,7 +178,7 @@ export function Time({
                 >
                   <div className="min-h-0 overflow-hidden">
                     {p.rows.map((e) => (
-                      <div key={e.id} data-entry data-row className="flex items-baseline gap-2 py-1 pr-4 pl-9 text-sm">
+                      <div key={e.id} data-entry data-row className="flex items-baseline gap-2 py-1 pl-5 text-sm">
                         {e.actor_id === meId && canWrite ? (
                           /* Yours to change: another length picked from the
                              same menu, a note typed, another day picked. */
@@ -242,7 +242,7 @@ export function Time({
       })()}
 
       {canWrite && (
-        <div className="flex items-center gap-2 px-4 py-2">
+        <div className="flex items-center gap-2 py-2">
           {/* Picked, not typed — and picking is the logging, so there is
               nothing to press afterwards. */}
           <HowLong testId="log-time" onPick={log} filled={roomy} />
@@ -348,7 +348,7 @@ function AiUsage({
 
   return (
     <div className="flex flex-col" data-testid="task-ai">
-      <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+      <div className="flex items-center gap-3 pt-4 pb-2">
         <span className="flex-1 text-base text-ink-2">{W.aiUsage}</span>
         <span data-testid="ai-total" className="shrink-0 text-base tabular-nums text-ink">
           {spendSaid(total.tokens, total.cost)}
@@ -366,7 +366,7 @@ function AiUsage({
                 data-testid="ai-client"
                 aria-expanded={open}
                 onClick={() => setOpened(open ? null : client)}
-                className="flex items-center gap-2 px-4 py-2 text-left text-sm transition-colors mouse:hover:bg-[var(--hover)]"
+                className="flex items-center gap-2 py-2 text-left text-sm transition-colors mouse:hover:bg-[var(--hover)]"
               >
                 <Icon
                   name="chevR"
@@ -391,7 +391,7 @@ function AiUsage({
                       /* The model and the day on hover: in a panel this narrow, a
                          day on the line squeezed the name to its first letter. */
                       title={[l.model, l.created_at && writtenDay(l.created_at.slice(0, 10))].filter(Boolean).join(' · ') || undefined}
-                      className="flex items-baseline gap-2 py-1 pr-4 pl-9 text-sm"
+                      className="flex items-baseline gap-2 py-1 pl-5 text-sm"
                     >
                       <span className="min-w-px flex-1 truncate text-ink-3">{l.actor_name ?? ''}</span>
                       <span className="shrink-0 tabular-nums text-ink">{spendSaid(l.tokens, l.cost_usd)}</span>

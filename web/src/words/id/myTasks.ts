@@ -17,6 +17,8 @@ export const MY_TASKS: Words<typeof en.MY_TASKS> = {
   dueToday: 'Hari ini',
   dueWeek: 'Minggu ini',
   dueMonth: 'Bulan ini',
+  nToday: (n: number) => `${n} hari ini`,
+  nUpcoming: (n: number) => `${n} mendatang`,
   noneToday: 'Tidak ada tugas dengan tenggat hari ini',
   noneWeek: 'Tidak ada tugas dengan tenggat minggu ini',
   noneMonth: 'Tidak ada tugas dengan tenggat bulan ini',

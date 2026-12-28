@@ -71,7 +71,7 @@ export function EmailChips({
         <span
           key={e}
           data-invite-email={e}
-          className="flex h-8 items-center gap-1 rounded-full pr-1 pl-3 text-base text-ink"
+          className="flex h-8 items-center gap-1 rounded-[var(--r-row)] pr-1 pl-3 text-base text-ink"
           style={{
             background: refused.includes(e) ? 'color-mix(in oklch, var(--danger) 16%, transparent)' : 'var(--track-on)',
           }}
@@ -81,7 +81,7 @@ export function EmailChips({
             type="button"
             aria-label={W.removeEmail(e)}
             onClick={() => setEmails((had) => had.filter((x) => x !== e))}
-            className="flex size-6 items-center justify-center rounded-full text-ink-3"
+            className="flex size-6 items-center justify-center rounded-[var(--r-row)] text-ink-3"
           >
             <Icon name="close" size={10} />
           </button>
@@ -151,7 +151,7 @@ export function HandedLinks({ handed }: { handed: { email: string; link: string 
                     .then(() => setCopied(h.link))
                     .catch(() => undefined)
                 }
-                className="flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium bg-track-on text-ink"
+                className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium bg-track-on text-ink"
               >
                 <Icon name={copied === h.link ? 'check' : 'copy'} size={14} />
                 {W.copy}
@@ -173,7 +173,7 @@ function Rows({ children }: { children: React.ReactNode[] }) {
     <div className="flex flex-col overflow-hidden rounded-[var(--r-row)] bg-sunken">
       {children.map((row, i) => (
         <Fragment key={i}>
-          {i > 0 && <Hairline inset={16} />}
+          {i > 0 && <Hairline inset={0} />}
           {row}
         </Fragment>
       ))}
@@ -359,11 +359,14 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
             setHanded([])
             setEmails([])
           }}
-          className="h-8 px-3 text-base font-medium text-ink-2"
+          className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
         >
           {W.inviteMore}
         </button>
-        <button onClick={onClose} className="flex h-8 items-center rounded-full px-4 text-base font-medium bg-accent text-on-accent">
+        <button
+          onClick={onClose}
+          className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium bg-accent text-on-accent"
+        >
           {W.done}
         </button>
       </div>
@@ -373,7 +376,7 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
           data-testid="invite-link"
           disabled={busy}
           onClick={() => void makeLink()}
-          className="flex h-8 items-center gap-2 px-3 text-base font-medium disabled:opacity-40 text-ink-2"
+          className="flex h-8 items-center gap-2 px-3 text-sm font-medium disabled:opacity-40 text-ink-2"
         >
           <Icon name="link" size={14} />
           {W.linkInstead}
@@ -383,7 +386,7 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
           data-testid="invite-send"
           disabled={all.length === 0 || busy}
           onClick={() => void send()}
-          className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-40 bg-accent text-on-accent"
+          className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium disabled:opacity-40 bg-accent text-on-accent"
         >
           {busy ? W.sending : all.length > 1 ? W.sendMany(all.length) : W.sendOne}
         </button>
@@ -442,7 +445,7 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
               placeholder={W.findProject}
               value={find}
               onChange={(e) => setFind(e.target.value)}
-              className="h-8 rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-sunken"
+              className="h-8 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-sunken"
               style={{ color: 'var(--ink)' }}
             />
           )}
@@ -587,7 +590,7 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
             <button
               type="button"
               onClick={() => void navigator.clipboard?.writeText(link).catch(() => undefined)}
-              className="flex h-8 items-center gap-2 self-start rounded-full px-3 text-sm font-medium bg-track-on text-ink"
+              className="flex h-8 items-center gap-2 self-start rounded-[var(--r-row)] px-3 text-sm font-medium bg-track-on text-ink"
             >
               <Icon name="copy" size={14} />
               {W.copy}

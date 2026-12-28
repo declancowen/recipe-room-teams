@@ -170,7 +170,7 @@ export function ProjectSlack({ projectId, may }: { projectId: string; may: boole
                   setTrouble(null)
                   setPicked(e.target.value)
                 }}
-                className="h-8 max-w-full rounded-full bg-transparent px-3 text-base text-ink"
+                className="h-8 max-w-full rounded-[var(--r-row)] bg-transparent px-3 text-base text-ink"
                 style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
               >
                 <option value="">{W.noChannel}</option>

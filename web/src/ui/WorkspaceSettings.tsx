@@ -58,7 +58,7 @@ export function Line({
 }
 
 const pill =
-  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]'
+  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]'
 
 /**
  * What the workspace is called and what it looks like — its name, its mark
@@ -193,7 +193,7 @@ export function Identity({ look, onChanged }: { look: Look; onChanged: () => Pro
         </div>
         {!look.icon_url && marking && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div className="flex flex-col gap-2 px-4 py-3">
               <div
                 role="radiogroup"
@@ -262,7 +262,7 @@ export function Identity({ look, onChanged }: { look: Look; onChanged: () => Pro
             Nothing on a plan that does not; the plan cards say which do. */}
         {look.brand ? (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <p data-testid="workspace-branded" className="px-4 py-3 text-sm text-ink-3">
               {W.branded}
             </p>
@@ -326,7 +326,7 @@ export function Switches({ settings, onChange }: { settings: Record<string, stri
       <Panel>
         {SWITCHED.map((s, i) => (
           <div key={s.key} className="contents">
-            {i > 0 && <Hairline inset={16} />}
+            {i > 0 && <Hairline inset={0} />}
             <div data-switch>
               <Line label={s.label} hint={s.hint}>
                 <Select
@@ -438,7 +438,10 @@ function HandoverWindow({ people, asks, onClose }: { people: Somebody[]; asks: A
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="primary" data-testid="handover-send" disabled={!ready || busy} onClick={() => void go()}>
@@ -621,7 +624,10 @@ function DeleteWindow({ facts, onClose }: { facts: Erasing; onClose: () => void 
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="danger" data-testid="delete-workspace-go" disabled={!ready || busy} onClick={() => void go()}>

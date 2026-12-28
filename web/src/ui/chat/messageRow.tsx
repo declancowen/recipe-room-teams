@@ -438,9 +438,9 @@ export function MessageRow({
       /* Not lit under the pointer while it is being rewritten: the line in
          it is the same grey as the light, and it vanished into it. Nor while
          its thread is open: that light is its own, and holds. */
-      className={`group relative flex gap-3 px-3 py-2 max-md:px-2 ${editing || threadOpen ? '' : 'hover:bg-[var(--line)]'}`}
+      className={`group relative flex gap-3 px-3 py-2 max-md:px-2 ${editing || threadOpen ? '' : 'hover:bg-[var(--hover)]'}`}
       style={{
-        borderRadius: 12,
+        borderRadius: 'var(--r-field)',
         /* Held, it stands up off the room for as long as its sheet is open,
            so it is plain which message the actions are about. */
         background: acting ? 'var(--surface)' : threadOpen ? 'var(--accent-soft)' : undefined,
@@ -475,13 +475,17 @@ export function MessageRow({
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {!sameHand && (
-          <div className="flex items-center gap-2 text-base">
+          <div className="flex items-baseline gap-2 text-base">
             {m.author_id ? (
               <PersonFace actorId={m.author_id} name={m.author_name} meId={meId}>
-                <span className="font-medium mouse:hover:underline text-ink">{m.author_name}</span>
+                <span data-message-author className="font-semibold mouse:hover:underline text-ink">
+                  {m.author_name}
+                </span>
               </PersonFace>
             ) : (
-              <span className="font-medium text-ink">{m.author_name}</span>
+              <span data-message-author className="font-semibold text-ink">
+                {m.author_name}
+              </span>
             )}
             {/* Every line brought across says so, its own author's too: a
                 face is not proof somebody said it here. */}
@@ -502,9 +506,9 @@ export function MessageRow({
             {/* A person must be able to tell their own message from one
                 their tool sent for them. */}
             <Origin origin={m.origin} authorId={m.author_id} />
-            <span className="shrink-0 whitespace-nowrap tabular-nums text-ink-2">{clock(m.created_at)}</span>
+            <span className="shrink-0 text-sm whitespace-nowrap tabular-nums text-ink-3">{clock(m.created_at)}</span>
             {m.edited_at && (
-              <span data-edited className="shrink-0 text-ink-3">
+              <span data-edited className="shrink-0 text-sm text-ink-3">
                 {W.edited}
               </span>
             )}
@@ -611,7 +615,7 @@ export function MessageRow({
       {!editing && (
         <div
           data-message-actions
-          className="pointer-events-none absolute top-1 right-2 flex gap-1 p-1 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 on-group-hover:pointer-events-auto on-group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100 bg-surface"
+          className="pointer-events-none absolute -top-2 right-3 z-[1] flex gap-0.5 p-0.5 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 on-group-hover:pointer-events-auto on-group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100 bg-surface"
           style={{
             border: '1px solid var(--line)',
             borderRadius: 'var(--r-field)',

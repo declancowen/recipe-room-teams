@@ -74,7 +74,7 @@ export function WaysIn() {
                   setSaid(null)
                   setAsking({ provider: r.provider, ...(r.way ? { way: r.way } : {}) })
                 }}
-                className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+                className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
                 style={quietLook}
               >
                 {r.way ? W.remove : W.connect}
@@ -182,7 +182,10 @@ function Prove({
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone={way ? 'danger' : 'primary'} data-testid="way-go" disabled={!ready || busy} onClick={() => void go()}>

@@ -12,6 +12,14 @@ const ROLES: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: '返回',
+  forward: '前進',
+  sidebar: '側邊欄',
+  tabs: '分頁',
+  newTab: '新增分頁',
+  closeTab: '關閉分頁',
+  previousTab: '上一個分頁',
+  nextTab: '下一個分頁',
+  openInNewTab: '在新分頁中開啟',
   notifications: '通知',
   unread: (n: number) => `通知，${n} 則未讀`,
   newElsewhere: '其他工作區有新通知',

@@ -1352,7 +1352,7 @@ export function Editor({
               setChose(0)
               setMenu({ at: { x: box.left, y: box.bottom, top: box.top }, from: -1 })
             }}
-            className="fixed z-[60] flex size-6 -translate-1/2 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
+            className="fixed z-[60] flex size-6 -translate-1/2 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
             style={{ left: gutter.x, top: gutter.y, color: 'var(--ink-3)' }}
           >
             <Icon name="plusThin" size={16} />
@@ -1377,53 +1377,57 @@ export function Editor({
         Drawn at the caret and not in the flow, because the thing it is about
         is where the cursor is. Fixed rather than absolute: the body scrolls
         inside a panel, and a menu positioned against the document would
-        drift away from the line it belongs to.
+        drift away from the line it belongs to. All three suggestion menus
+        live over the page, outside a document's isolated body stack.
       */}
-      {menu && shown.length > 0 && (
-        <div
-          ref={list}
-          data-testid="block-list"
-          data-menu
-          className="fixed z-40 w-[260px] overflow-y-auto py-1"
-          style={{
-            left: menu.at.x,
-            ...(up
-              ? { bottom: window.innerHeight - menu.at.top + 6, maxHeight: Math.min(328, over) }
-              : { top: menu.at.y + 6, maxHeight: Math.min(328, below) }),
-            background: 'var(--float)',
-            borderRadius: 'var(--r-panel)',
-            boxShadow: 'var(--float-shadow)',
-            ['--r-item' as string]: 'calc(var(--r-panel) - 4px)',
-          }}
-        >
-          {shown.map((b, i) => (
-            <button
-              key={b.id}
-              type="button"
-              data-block={b.id}
-              data-chosen={i === chose || undefined}
-              // Pressed rather than clicked: a click has already taken the
-              // focus out of the editor by the time it lands.
-              onMouseDown={(e) => {
-                e.preventDefault()
-                apply(b)
-              }}
-              onMouseEnter={() => setChose(i)}
-              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-              style={{
-                height: 'var(--row-h)',
-                background: i === chose ? 'var(--hover)' : undefined,
-              }}
-            >
-              <span className="flex w-4 shrink-0 justify-center text-sm text-ink-3">
-                {/^[a-z][a-zA-Z]+$/.test(b.icon) ? <Icon name={b.icon as IconName} size={16} /> : b.icon}
-              </span>
-              <span className="min-w-px flex-1 truncate">{b.said}</span>
-              {b.keys && <span className="shrink-0 text-sm text-ink-3">{b.keys}</span>}
-            </button>
-          ))}
-        </div>
-      )}
+      {menu &&
+        shown.length > 0 &&
+        createPortal(
+          <div
+            ref={list}
+            data-testid="block-list"
+            data-menu
+            className="fixed z-40 w-[260px] overflow-y-auto py-1"
+            style={{
+              left: menu.at.x,
+              ...(up
+                ? { bottom: window.innerHeight - menu.at.top + 6, maxHeight: Math.min(328, over) }
+                : { top: menu.at.y + 6, maxHeight: Math.min(328, below) }),
+              background: 'var(--float)',
+              borderRadius: 'var(--r-panel)',
+              boxShadow: 'var(--float-shadow)',
+              ['--r-item' as string]: 'calc(var(--r-panel) - 4px)',
+            }}
+          >
+            {shown.map((b, i) => (
+              <button
+                key={b.id}
+                type="button"
+                data-block={b.id}
+                data-chosen={i === chose || undefined}
+                // Pressed rather than clicked: a click has already taken the
+                // focus out of the editor by the time it lands.
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  apply(b)
+                }}
+                onMouseEnter={() => setChose(i)}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{
+                  height: 'var(--row-h)',
+                  background: i === chose ? 'var(--hover)' : undefined,
+                }}
+              >
+                <span className="flex w-4 shrink-0 justify-center text-sm text-ink-3">
+                  {/^[a-z][a-zA-Z]+$/.test(b.icon) ? <Icon name={b.icon as IconName} size={16} /> : b.icon}
+                </span>
+                <span className="min-w-px flex-1 truncate">{b.said}</span>
+                {b.keys && <span className="shrink-0 text-sm text-ink-3">{b.keys}</span>}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
       {/* Who to call in, under the `@` as the block list is under the `/`;
           over it when the foot of the window is too near. */}
       {calling &&
@@ -1432,7 +1436,7 @@ export function Editor({
           const tallPeople = callable.length * 32 + 8
           const room = window.innerHeight - calling.at.y - 14
           const above = room < tallPeople && calling.at.top - 14 > room
-          return (
+          return createPortal(
             <div
               data-mention-list
               data-menu
@@ -1465,7 +1469,8 @@ export function Editor({
                   <NotTold p={p} />
                 </button>
               ))}
-            </div>
+            </div>,
+            document.body,
           )
         })()}
       {/* What `#` can link, under it as the others are under theirs. */}
@@ -1476,7 +1481,7 @@ export function Editor({
           const tallRefs = Math.min(Math.max(found.length, 1) * 32 + 8, 328)
           const room = window.innerHeight - seeking.at.y - 14
           const above = room < tallRefs && seeking.at.top - 14 > room
-          return (
+          return createPortal(
             <div
               ref={refList}
               data-ref-list
@@ -1526,7 +1531,8 @@ export function Editor({
                   </button>
                 ))
               )}
-            </div>
+            </div>,
+            document.body,
           )
         })()}
     </div>

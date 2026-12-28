@@ -11,6 +11,38 @@ import { drawnWhole, login, openAccount, openSettings } from './helpers.js'
 const slugOf = (page: Page) => new URL(page.url()).pathname.split('/')[1]!
 const path = (page: Page) => new URL(page.url()).pathname
 
+test('token actions remain reachable by keyboard without hovering the row', async ({ page }) => {
+  await page.route('**/api/tokens', (route) =>
+    route.fulfill({
+      json: {
+        tokens: [
+          {
+            id: 'keyboard-token',
+            name: 'Keyboard agent',
+            project_ids: [],
+            created_at: '2026-01-01T00:00:00Z',
+            last_used_at: null,
+            expires_at: null,
+            revoked_at: null,
+          },
+        ],
+      },
+    }),
+  )
+  await login(page)
+  await openAccount(page, 'tokens')
+  const row = page.locator('[data-token]').filter({ hasText: 'Keyboard agent' })
+  await expect(row).toBeVisible()
+  await page.mouse.move(0, 0)
+  await page.getByTestId('create-new-token').focus()
+  await page.keyboard.press('Tab')
+  await expect(row.getByTestId('token-access')).toBeFocused()
+  await expect(row.getByTestId('token-access')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(row.getByTestId('revoke-token')).toBeFocused()
+  await expect(row.getByTestId('revoke-token')).toBeVisible()
+})
+
 test('the old addresses land on their sections, and keep what came back on them', async ({ page }) => {
   /* A provider to sign in with, so the way back has a line to speak on. */
   await page.route('**/api/me/ways-in', (r) => r.fulfill({ json: { offered: ['github'], ways: [], password: true, asks: 'password' } }))
@@ -238,6 +270,9 @@ test('a workspace whose own domain stopped carries the red dot on the gear, whic
     const answer = await route.fetch()
     const me = await answer.json()
     if (me?.workspace) me.workspace.domain_stopped = true
+    /* The signal belongs to somebody allowed to repair the domain. The
+       community seed has no custom-domain grant of its own. */
+    me.can = [...new Set([...(me.can ?? []), 'workspace.domain'])]
     await route.fulfill({ response: answer, json: me })
   })
   await login(page)

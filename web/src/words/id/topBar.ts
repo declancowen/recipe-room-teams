@@ -13,6 +13,14 @@ const ROLES: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: 'Kembali',
+  forward: 'Maju',
+  sidebar: 'Bilah sisi',
+  tabs: 'Tab',
+  newTab: 'Tab baru',
+  closeTab: 'Tutup tab',
+  previousTab: 'Tab sebelumnya',
+  nextTab: 'Tab berikutnya',
+  openInNewTab: 'Buka di tab baru',
   notifications: 'Notifikasi',
   unread: (n: number) => `Notifikasi, ${n} belum dibaca`,
   newElsewhere: 'Notifikasi baru di ruang kerja lain',

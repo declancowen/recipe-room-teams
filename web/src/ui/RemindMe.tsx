@@ -3,7 +3,8 @@ import { dayMonth, time, weekday } from '../data/words.js'
 import { REMIND as W } from '../words/remind.js'
 import { SCHEDULED as WS } from '../words/scheduled.js'
 import { atClock, clockIn, dayOf, daysFromToday, myZone, presets } from '../data/zone.js'
-import { DateButton, Fluid, Hairline, Over, inWindow } from './kit.jsx'
+import { DateButton, Fluid, Over, inWindow } from './kit.jsx'
+import { RoundFace } from './taskDetail/aside.jsx'
 import { Icon } from './glyphs.jsx'
 
 /**
@@ -65,7 +66,7 @@ export function RemindMe({
   onPick: (at: Date | null) => void
   empty?: string
   testId?: string
-  /** A round button on the task's bar, beside the hours and the history,
+  /** A button on the task's bar, beside the hours and the history,
       rather than words in its facts: the bell, lit when one is set, and the
       moment said in its title and at the head of its menu. */
   round?: boolean
@@ -113,17 +114,7 @@ export function RemindMe({
         style={round ? undefined : { color: value ? 'var(--ink)' : 'var(--ink-3)' }}
       >
         {round ? (
-          <span
-            data-control
-            className="relative flex size-9 items-center justify-center rounded-full"
-            style={{
-              background: at ? 'var(--track-on)' : 'var(--track)',
-              boxShadow: at ? 'var(--control-shadow)' : undefined,
-              color: value ? 'var(--accent)' : 'var(--ink-2)',
-            }}
-          >
-            <Icon name="bell" size={16} />
-          </span>
+          <RoundFace icon="bell" on={at !== null} lit={value !== null} />
         ) : (
           <span className="truncate">{value ? writtenMoment(value) : empty}</span>
         )}
@@ -241,9 +232,8 @@ function Menu({
         className="relative overflow-hidden py-1"
         style={{
           background: 'var(--surface)',
-          border: '1px solid var(--line)',
           borderRadius: 'var(--r-card)',
-          boxShadow: 'var(--card-shadow)',
+          boxShadow: 'var(--glass-shadow)',
         }}
       >
         <Fluid />
@@ -260,7 +250,7 @@ function Menu({
             {schedule ? (value ? WS.sends(writtenMoment(value)) : WS.schedule) : value ? W.reminderSet(writtenMoment(value)) : W.noReminder}
           </span>
         </div>
-        <Hairline inset={12} />
+        <div className="my-1 h-px bg-line" />
         {rows.map((r) => (
           <button
             key={r.key}
@@ -275,7 +265,7 @@ function Menu({
             {r.beside && <span className="shrink-0 text-sm tabular-nums text-ink-3">{writtenMoment(r.when.toISOString())}</span>}
           </button>
         ))}
-        <Hairline inset={12} />
+        <div className="my-1 h-px bg-line" />
         {/* A day and a time of your own — the calendar the due date opens,
             and the time beside it. */}
         <div className="flex flex-col gap-2 px-3 pt-2 pb-2">
@@ -303,7 +293,7 @@ function Menu({
             data-testid="remind-set"
             disabled={passed}
             onClick={() => chosen && !passed && onTake(chosen)}
-            className="flex h-8 items-center justify-center rounded-[var(--r-row)] text-base font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
+            className="flex h-8 items-center justify-center rounded-[var(--r-row)] text-sm font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
           >
             {schedule ? WS.set : W.set}
           </button>
@@ -314,7 +304,7 @@ function Menu({
             never changes while it is open. */}
         {value && !schedule && (
           <>
-            <Hairline inset={12} />
+            <div className="my-1 h-px bg-line" />
             <button
               role="menuitem"
               data-row

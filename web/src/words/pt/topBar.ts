@@ -12,6 +12,14 @@ const ROLES_PT: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: 'Voltar',
+  forward: 'Avançar',
+  sidebar: 'Barra lateral',
+  tabs: 'Abas',
+  newTab: 'Nova aba',
+  closeTab: 'Fechar aba',
+  previousTab: 'Aba anterior',
+  nextTab: 'Próxima aba',
+  openInNewTab: 'Abrir em nova aba',
   notifications: 'Notificações',
   unread: (n: number) => `Notificações, ${n} ${one(n) ? 'não lida' : 'não lidas'}`,
   newElsewhere: 'Novas notificações em outro espaço de trabalho',

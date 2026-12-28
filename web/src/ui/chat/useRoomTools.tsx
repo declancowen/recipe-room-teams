@@ -12,7 +12,7 @@ import { threadReady } from './threadRead.js'
 import { wordsOf } from './messageRow.jsx'
 import { NewChannel } from './newChannel.jsx'
 import type { TakeDelivery } from './agentField.jsx'
-import { RoomPeople, FirstAndMore } from './roomPeople.jsx'
+import { FACES, RoomPeople } from './roomPeople.jsx'
 import { type ChatProps } from '../Chat.jsx'
 import { type RoomHistory } from './useRoomHistory.js'
 import { ROOM_KEEPS, useThreadWidth } from './threadWidth.js'
@@ -30,10 +30,8 @@ export function useRoomTools({
   projectId,
   conversationId,
   meId,
-  sharedOpen = false,
   onRoomsChanged,
   onRoomGone,
-  onWide,
   at,
   canMake,
   canDelete,
@@ -46,8 +44,6 @@ export function useRoomTools({
   thread,
   setThread,
   field,
-  broad,
-  phone,
   members,
   few,
   setMembersBeat,
@@ -76,11 +72,8 @@ export function useRoomTools({
   projectId: ChatProps['projectId']
   conversationId: ChatProps['conversationId']
   meId: ChatProps['meId']
-  /** What was shared in the room is open beside it. */
-  sharedOpen?: boolean
   onRoomsChanged: ChatProps['onRoomsChanged']
   onRoomGone: ChatProps['onRoomGone']
-  onWide: ChatProps['onWide']
   at: ChatProps['at']
 } & Required<Pick<ChatProps, 'canMake' | 'canDelete' | 'canMakeTask' | 'canDeleteSaid'>> &
   Pick<
@@ -92,8 +85,6 @@ export function useRoomTools({
     | 'thread'
     | 'setThread'
     | 'field'
-    | 'broad'
-    | 'phone'
     | 'members'
     | 'few'
     | 'setMembersBeat'
@@ -368,12 +359,6 @@ export function useRoomTools({
     watch.observe(host)
     return () => watch.disconnect()
   }, [threadW])
-  /* The bar over the room widens with it while a thread is beside it. */
-  const wideNow = Boolean((head || sharedOpen) && beside)
-  useEffect(() => {
-    onWide?.(wideNow)
-  }, [wideNow, onWide])
-  useEffect(() => () => onWide?.(false), [onWide])
   /* Another room is another conversation: its threads are not this one's. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: another room is another conversation: its threads are not this one's
   useEffect(() => setThread(null), [roomId, setThread])
@@ -532,8 +517,6 @@ export function useRoomTools({
 
   const newChannel = !conversationId && projectId && canMake && (
     <NewChannel
-      round
-      wide={broad}
       projectId={projectId}
       meId={meId}
       onMade={async (id) => {
@@ -550,37 +533,30 @@ export function useRoomTools({
 
   /* Who is in the room, and the way to its settings — on the room's head,
      opened from the sidebar or under a project's tool bar. */
-  const besides = room?.project_id && !few ? W.wholeProject : ''
-  /* On a phone three names do not fit beside the faces, and they ran on
-     under what came after them: the first of the others, and how many more. Somebody else first, since you know you are there. */
-  const named = [...members].sort((a, b) => Number(a.actor_id === meId) - Number(b.actor_id === meId)).map((m) => m.name)
   /* People first, then agents, each in the order they came: the faces read
      as the team and the agents beside it. */
   const ordered = [...members].sort((a, b) => Number(Boolean(a.agent)) - Number(Boolean(b.agent)))
   const people =
     room && !alone ? (
-      <span data-members={members.length} data-open={few ? undefined : ''} className="flex min-w-px items-center overflow-hidden">
+      <span
+        data-members={members.length}
+        data-open={few ? undefined : ''}
+        className="flex min-w-px shrink-[99] items-center overflow-hidden"
+      >
         <RoomPeople
           members={ordered}
           meId={meId}
-          said={(members.length <= 3 ? ordered.map((m) => m.name).join(', ') : W.peopleCount(members.length)) + besides}
-          {...(phone && members.length > 1 && members.length <= 3
-            ? /* A group's head already names them as "Emily Brooks +1",
-                 counting the others; the row under it counting you too
-                 said "+2" beside it. So it says how many. */
-              { face: group ? W.peopleCount(members.length) : <FirstAndMore names={named} after={besides} /> }
-            : phone && !conversationId && members.length > 3
-              ? /* Beside a project room's four round buttons a phone has
-                   the width for how many and not for whose: "4 people ·
-                   every" was cut mid-word. The list says the rest. */
-                { face: W.peopleCount(members.length) }
-              : {})}
+          said={members.length <= FACES ? ordered.map((m) => m.name).join(', ') : W.peopleCount(members.length)}
+          line={
+            room.project_id && !few && members.length <= FACES
+              ? W.everyoneOnProject
+              : W.peopleCount(members.length) + (room.project_id && !few ? W.wholeProject : '')
+          }
         />
       </span>
     ) : null
   const settings = room ? (
     <RoomSettings
-      round
       members={members}
       chosen={few}
       meId={meId}

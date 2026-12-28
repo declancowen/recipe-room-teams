@@ -6,6 +6,7 @@ import { isKey } from '../../data/keys.js'
 import { Fluid } from './rows.jsx'
 import { Badge } from './controls.jsx'
 import { findField } from './fields.jsx'
+import { useWide } from './layout.jsx'
 
 export function useListKeys<T>(items: T[], onOpen: (item: T) => void): { at: number; setAt: (n: number) => void } {
   /*
@@ -167,7 +168,8 @@ export function Segments<T extends string>({
   className = '',
   /** Drop the words below 640 and keep the open one. */
   glyphsWhenNarrow = false,
-  iconSize = 16,
+  iconSize = 14,
+  line = false,
 }: {
   items: {
     key: T
@@ -191,14 +193,16 @@ export function Segments<T extends string>({
   glyphsWhenNarrow?: boolean | 'xl'
   /** How big the glyphs before the words are drawn. */
   iconSize?: number
+  /** A page's own sections: words over a line, the open one underlined. Without it, a switch. */
+  line?: boolean
 }) {
   const even = fill && !items.some((it) => it.apart)
   const chosen = items.findIndex((it) => it.key === value)
   return (
     <div
       data-fluid
-      className={`relative flex items-start gap-1 p-1 ${fill ? 'w-full' : 'w-max shrink-0'} ${className}`}
-      style={{ background: 'var(--track)', borderRadius: 'var(--r-pill)' }}
+      className={`relative flex items-start gap-0.5 ${line ? '' : 'p-0.5'} ${fill ? 'w-full' : 'w-max shrink-0'} ${className}`}
+      style={line ? { boxShadow: 'inset 0 -1px 0 var(--line)' } : { background: 'var(--track)', borderRadius: 'var(--r-pill)' }}
     >
       {/*
         The chip slides to the answer rather than being redrawn on it.
@@ -210,7 +214,7 @@ export function Segments<T extends string>({
       */}
       {/*
         Shared evenly, the chip is drawn by the stylesheet alone: a share of
-        the track wide and moved by its place, so it sits four from the
+        the track wide and moved by its place, so it sits two from the
         track on every side whatever the track does after the press. It was
         measured, and a window's body that grew a scrollbar after the press
         narrowed the track under a chip that had been measured wider — New
@@ -218,18 +222,18 @@ export function Segments<T extends string>({
         what they say, the halves do not follow the track, and the measured
         chip stays (and measures again when the track changes size).
       */}
-      {even ? (
+      {line ? null : even ? (
         <span
           data-glow
           aria-hidden
-          className="pointer-events-none absolute top-1 bottom-1 left-1"
+          className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5"
           style={{
-            width: `calc((100% - ${8 + 4 * (items.length - 1)}px) / ${items.length})`,
-            transform: `translateX(calc(${Math.max(0, chosen)} * (100% + 4px)))`,
+            width: `calc((100% - ${4 + 2 * (items.length - 1)}px) / ${items.length})`,
+            transform: `translateX(calc(${Math.max(0, chosen)} * (100% + 2px)))`,
             opacity: chosen < 0 ? 0 : 1,
-            background: 'var(--track-on)',
+            background: 'var(--surface)',
             boxShadow: 'var(--segment-shadow)',
-            borderRadius: 'var(--r-pill)',
+            borderRadius: 'calc(var(--r-pill) - 1px)',
             transition: 'transform 140ms var(--ease-out)',
           }}
         />
@@ -251,32 +255,15 @@ export function Segments<T extends string>({
               data-testid={it.testId}
               data-pick={it.key}
               data-on={on || undefined}
-              /* The one that is not the answer lights under the pointer, the
-               way every other pressable thing does. The chip is the answer,
-               and an answer does not need saying twice. */
-              {...(on ? {} : { 'data-control': '' })}
               {...it.attrs}
               onClick={() => onPick(it.key)}
-              className={`relative flex h-7 items-center gap-2 text-base font-medium ${
-                fill ? 'min-w-0 flex-1 justify-center px-1' : 'shrink-0'
-              } ${it.icon ? 'pr-3 pl-3' : fill ? '' : 'px-3'}`}
-              style={{
-                /* Twelve at the sides of the words, as it always was.
-                 took it to eight once, reading "the tabs are padded more at
-                 the sides" as the chip's own padding; we meant the
-                 track's, which is the `p-1` above — four on every side, so
-                 the chip sits as far from the track's top as from its ends.
-                 The chosen tab is left as it was.
-
-                 The pill, not the card: these sit inside a pill-shaped
-                 track and are 28 tall, so a 16 radius left them with flat
-                 sides inside round ones. The travelling chip copies this
-                 number off whichever button is on, so it is the only
-                 place to say it. */
-                borderRadius: 'var(--r-pill)',
-                letterSpacing: 'var(--track-body)',
-                color: on ? 'var(--ink)' : 'var(--ink-2)',
-              }}
+              /* The words come up to full ink under the pointer, and nothing
+                 else: a second ground in the track reads as a second answer.
+                 A thumb gets four more. */
+              className={`relative flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors ${
+                line ? 'h-9 px-2.5 text-sm' : 'h-6 px-[9px] text-xs max-sm:h-7 max-sm:text-sm'
+              } ${fill ? 'min-w-0 flex-1 justify-center' : 'shrink-0'} ${on ? 'text-ink' : 'text-ink-2 mouse:hover:text-ink'}`}
+              style={{ borderRadius: 'calc(var(--r-pill) - 1px)' }}
             >
               {it.icon && <Icon name={it.icon} size={iconSize} />}
               {/*
@@ -311,6 +298,7 @@ export function Segments<T extends string>({
                 is something in Chat and a room strip that will not say
                 which room reads as a number that is stuck. */}
               {it.count ? <Badge count={it.count} /> : null}
+              {line && on && <span aria-hidden data-tab-line className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-ink" />}
             </button>
           </Fragment>
         )
@@ -336,6 +324,98 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * The head of a page: its name over a line about it, the one thing made here
+ * at the top right, and a row of what is asked of the work under both.
+ *
+ * `flush` where the work runs to the pane's edges — a list, a board, a
+ * calendar: the head pays the gutter itself and a line across the pane ends
+ * it. Without it the page is a centred column, which has its own padding.
+ */
+export function PageHead({
+  title,
+  under,
+  action,
+  flush = false,
+  children,
+}: {
+  title: React.ReactNode
+  /** A line under the name, or none. */
+  under?: React.ReactNode
+  /** The accent button, or whatever this page keeps at its top right. */
+  action?: React.ReactNode
+  flush?: boolean
+  /** The row under the name. Left out, there is no row. */
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex w-full min-w-px shrink-0 flex-col">
+      <div className={`flex items-start gap-3 pt-5 pb-3 ${flush ? 'px-[var(--gutter)]' : ''}`}>
+        <div className="min-w-px flex-1">
+          <h1
+            className="truncate max-lg:hidden text-title font-semibold text-ink"
+            style={{ letterSpacing: 'var(--track-display)', lineHeight: 1.25 }}
+          >
+            {title}
+          </h1>
+          {under && <div className="mt-1 flex min-w-px items-center gap-1.5 truncate text-sm text-ink-2">{under}</div>}
+        </div>
+        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      </div>
+      {children && (
+        /* Eight less on the left: a control's words, not its ground, stand on the name's edge. */
+        <div
+          data-tool-row
+          className={`flex min-h-11 items-center gap-1 ${flush ? 'pr-[var(--gutter)] pl-[calc(var(--gutter)-8px)]' : ''}`}
+          style={flush ? { borderBottom: '1px solid var(--line)' } : undefined}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * An open tool's row, under the project's name and its tabs: what is asked
+ * of the work on the left, how it is drawn and the one thing made here on
+ * the right. The tab says which tool it is, so the name is only read out.
+ *
+ * Narrower than the side column the tabs are a menu on this same row, and
+ * the button comes first. A tool with nothing to ask draws no row.
+ */
+export function ToolHead({ title, action, children }: { title: string; action?: React.ReactNode; children?: React.ReactNode }) {
+  const wide = useWide()
+  return (
+    <Toolbar>
+      {wide ? (
+        <>
+          <h2 className="sr-only">{title}</h2>
+          {(children || action) && (
+            <div
+              data-tool-row
+              className="flex min-h-12 w-full min-w-px items-center gap-1 pr-[var(--gutter)] pl-[calc(var(--gutter)-8px)]"
+              style={{ borderBottom: '1px solid var(--line)' }}
+            >
+              {children ?? <span aria-hidden className="flex-1" />}
+              {action && <span className="ml-2 flex shrink-0 items-center gap-2">{action}</span>}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <span className="mr-auto flex min-w-px items-center gap-3">{action}</span>
+          {children}
+        </>
+      )}
+    </Toolbar>
+  )
+}
+
+/** A control on the row under a tool's name: words, and a ground under the pointer. */
+export const ROW_CONTROL =
+  'relative flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--r-row)] px-2 text-sm whitespace-nowrap text-ink-2 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent'
+
+/**
  * Narrowing the screen it is on: a magnifier that opens into a field.
  *
  * Not a second search — the palette looks across the workspace, this only
@@ -350,6 +430,7 @@ export function Find({
   label,
   testId,
   quiet = false,
+  still = false,
 }: {
   value: string
   onChange: (v: string) => void
@@ -359,10 +440,12 @@ export function Find({
   /** Bare, beside other bare marks — a room's head — rather than a round
       button on a tool's bar. */
   quiet?: boolean
+  /** Always the open field, where a page's row has the room for one. */
+  still?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const field = useRef<HTMLInputElement>(null)
-  const shown = open || value !== ''
+  const shown = still || open || value !== ''
   useEffect(() => {
     if (open) field.current?.focus()
   }, [open])
@@ -382,20 +465,22 @@ export function Find({
    * it moved. The same height either way; the width is what changes, over
    * one fifth of a second (`[data-find]` in the theme).
    */
-  const side = quiet ? 32 : 36
+  const side = quiet || still ? 28 : 36
   return (
     <label
       data-find
       data-open={shown || undefined}
+      {...(still ? { 'data-testid': testId } : {})}
       onClick={() => !shown && setOpen(true)}
-      className={`flex shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-full ${
+      className={`flex shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-[var(--r-row)] ${
         shown ? 'min-w-px shrink cursor-text pr-1 max-sm:!w-auto max-sm:flex-1' : 'justify-center'
       } ${quiet && !shown ? 'mouse:hover:bg-[var(--hover)]' : ''} text-ink-2`}
       style={{
-        width: shown ? 240 : side,
+        width: still ? 220 : shown ? 240 : side,
         height: side,
-        paddingLeft: shown ? 12 : 0,
-        background: shown || !quiet ? 'var(--track)' : undefined,
+        paddingLeft: still ? 8 : shown ? 12 : 0,
+        background: still ? undefined : shown || !quiet ? 'var(--track)' : undefined,
+        boxShadow: still ? 'inset 0 0 0 1px var(--line-strong)' : undefined,
       }}
     >
       {shown ? (
@@ -407,9 +492,10 @@ export function Find({
           data-testid={testId}
           aria-label={label}
           title={label}
-          className="flex size-full shrink-0 items-center justify-center"
+          className={`flex size-full shrink-0 items-center justify-center ${quiet ? 'text-ink-3 mouse:hover:text-ink' : ''}`}
         >
-          <Icon name="search" size={15} />
+          {/* Its box is tighter than the marks' beside it: 13 draws as their 16. */}
+          <Icon name="search" size={quiet ? 13 : 15} />
         </button>
       )}
       {shown && (
@@ -432,22 +518,24 @@ export function Find({
             /* Left with nothing in it, it closes: an empty open field is a
                control that narrows nothing. */
             onBlur={() => value === '' && setOpen(false)}
-            className="min-w-px flex-1 bg-transparent text-base outline-none placeholder:text-[var(--ink-3)]"
+            className={`min-w-px flex-1 bg-transparent outline-none placeholder:text-[var(--ink-3)] ${still ? 'text-sm' : 'text-base'}`}
             style={{ color: 'var(--ink)' }}
           />
-          <button
-            type="button"
-            aria-label={W.clear}
-            data-testid={`${testId}-clear`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.preventDefault()
-              shut()
-            }}
-            className={`flex shrink-0 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)] ${quiet ? 'size-6' : 'size-7'}`}
-          >
-            <Icon name="close" size={12} />
-          </button>
+          {(!still || value !== '') && (
+            <button
+              type="button"
+              aria-label={W.clear}
+              data-testid={`${testId}-clear`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault()
+                shut()
+              }}
+              className={`flex shrink-0 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)] ${quiet || still ? 'size-6' : 'size-7'}`}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          )}
         </>
       )}
     </label>

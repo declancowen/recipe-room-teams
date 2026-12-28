@@ -4,7 +4,7 @@ import { recall, remember } from '../data/memory.js'
 import { alsoSaid, clock, day, dayAndClock, verb, whereIn, type Event } from '../data/said.js'
 import { LABEL, TOOL_ICON } from '../data/tools.js'
 import { Icon } from './glyphs.jsx'
-import { Avatar, EmptyState, Find, GroupLabel, Hairline, PageTitle, Panel, Segments, Toolbar } from './kit.jsx'
+import { Avatar, EmptyState, Find, GroupLabel, Hairline, Segments, ToolHead, useWide } from './kit.jsx'
 import { HEADS, MORE, SAYS } from '../data/words.js'
 import { ACTIVITY as W } from '../words/activity.js'
 import { Origin } from './Origin.jsx'
@@ -30,6 +30,7 @@ export function Activity({
   /** Every line names what it happened to, and opens it. */
   onOpen: (tool: string, objectId: string) => void
 }) {
+  const wide = useWide()
   const [events, setEvents] = useState<Event[] | null>(() => recall(`activity:${projectId}`))
   const [cursor, setCursor] = useState<string | null>(null)
   const [more, setMore] = useState(false)
@@ -55,16 +56,6 @@ export function Activity({
     return () => clearTimeout(wait)
   }, [load, revision, narrowed])
 
-  /* On the tool's bar, where the tasks keep their name — TRA-98 — and
-     there before the feed is, so the bar does not fill in a beat late. */
-  const head = (
-    <Toolbar>
-      <span className="mr-auto flex min-w-px items-center gap-3">
-        <PageTitle>{HEADS.activity}</PageTitle>
-      </span>
-      <Find value={words} onChange={setWords} label={W.findIn} testId="find-activity" />
-    </Toolbar>
-  )
   const tabs = (
     <div className="flex min-w-px shrink-0 overflow-x-auto [scrollbar-width:none]" data-testid="activity-filter">
       <Segments
@@ -82,10 +73,17 @@ export function Activity({
       />
     </div>
   )
-  /* The bar and its tabs as one block, the tabs close under the name and
-     the first day a step below them — the column's gap alone put the tabs
-     as far from their heading as from the list. */
-  const headed = (
+  /* The tabs on the left of the row and the field on the right, or the tabs
+     under it where the window is narrow. */
+  const head = (
+    <ToolHead title={HEADS.activity}>
+      {wide && <span className="flex min-w-px flex-1 pl-2">{tabs}</span>}
+      <Find value={words} onChange={setWords} label={W.findIn} testId="find-activity" still={wide} />
+    </ToolHead>
+  )
+  const headed = wide ? (
+    head
+  ) : (
     <div className="flex shrink-0 flex-col gap-3">
       {head}
       {tabs}
@@ -97,13 +95,13 @@ export function Activity({
      jumped across the screen at the press of a tab. */
   if (!events)
     return (
-      <div {...{ className: 'reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto' }} data-reads-down data-foot>
+      <div className={FEED} data-reads-down data-foot>
         {headed}
       </div>
     )
   if (events.length === 0 && asked) {
     return (
-      <div className="reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" data-reads-down data-foot>
+      <div className={FEED} data-reads-down data-foot>
         {headed}
         <p data-testid="found-nothing" className="text-base text-ink-3">
           {W.noneMatch(asked)}
@@ -113,7 +111,7 @@ export function Activity({
   }
   if (events.length === 0 && only !== 'all') {
     return (
-      <div className="reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" data-reads-down data-foot>
+      <div className={FEED} data-reads-down data-foot>
         {headed}
         <p className="text-base text-ink-3">{W.noneIn(LABEL[only] ?? '')}</p>
       </div>
@@ -121,8 +119,8 @@ export function Activity({
   }
   if (events.length === 0) {
     return (
-      <div className="reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" data-reads-down data-foot>
-        {head}
+      <div className={FEED} data-reads-down data-foot>
+        {headed}
         <EmptyState art="abacus" title={SAYS.nothingHappenedHere}>
           {W.emptyBody}
         </EmptyState>
@@ -140,18 +138,18 @@ export function Activity({
   }
 
   return (
-    <div className="reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" data-reads-down data-foot>
+    <div className={FEED} data-reads-down data-foot>
       {/* The same heading every tool has: a screen without one is a screen
           that reads as part of the one before it. */}
       {headed}
       {days.map(({ on, of }) => (
-        <section key={on} className="flex shrink-0 flex-col gap-3">
+        <section key={on} className="flex shrink-0 flex-col gap-1">
           <GroupLabel>{on}</GroupLabel>
-          <Panel>
-            {of.map((e, i) => (
-              <EventRow key={e.id} e={e} first={i === 0} onOpen={onOpen} />
+          <div className="flex flex-col">
+            {of.map((e) => (
+              <EventRow key={e.id} e={e} onOpen={onOpen} />
             ))}
-          </Panel>
+          </div>
         </section>
       ))}
 
@@ -174,7 +172,7 @@ export function Activity({
               setMore(false)
             }
           }}
-          className="mx-auto mb-2 flex h-8 shrink-0 items-center px-3 text-base font-medium text-accent"
+          className="mx-auto mb-2 flex h-8 shrink-0 items-center px-3 text-sm font-medium text-accent"
           style={{ borderRadius: 'var(--r-pill)' }}
           data-control
         >
@@ -184,6 +182,9 @@ export function Activity({
     </div>
   )
 }
+
+/* The feed's column, narrower than the pane. */
+const FEED = 'reads flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [--reads:750px]'
 
 const TOOL: Record<string, string> = { task: 'tasks', post: 'posts', file: 'files', event: 'events' }
 
@@ -199,8 +200,9 @@ export function EventRow({
   dated = false,
 }: {
   e: Event
-  /** The first of its panel, with no line above it. */
-  first: boolean
+  /** In a panel, whether it is the first, with no line above it. Left out,
+      the row stands on the page. */
+  first?: boolean
   onOpen: (tool: string, objectId: string) => void
   /** The day beside the hour, where no heading above says it. */
   dated?: boolean
@@ -210,8 +212,15 @@ export function EventRow({
   const place = whereIn(e)
   const room = e.object_type === 'conversation' && Boolean(e.object_id && e.object_title) && e.action !== 'conversation.delete'
   return (
-    <div className="contents">
-      {!first && <Hairline inset={14} />}
+    /* On the page, a thin line from this face to the next one's. */
+    <div
+      className={
+        first === undefined
+          ? 'contents [&:not(:last-child)>*]:before:absolute [&:not(:last-child)>*]:before:top-8 [&:not(:last-child)>*]:before:-bottom-1.5 [&:not(:last-child)>*]:before:left-[21.5px] [&:not(:last-child)>*]:before:w-px [&:not(:last-child)>*]:before:bg-line-strong'
+          : 'contents'
+      }
+    >
+      {first === false && <Hairline inset={14} />}
       <div
         data-event
         data-row={named || room ? '' : undefined}
@@ -224,7 +233,7 @@ export function EventRow({
               }
             : undefined
         }
-        className="flex items-start gap-2 px-4 py-3 text-base"
+        className={`flex items-start gap-3 text-base ${first === undefined ? 'relative rounded-[var(--r-row)] px-3 py-[9px]' : 'px-4 py-3'}`}
       >
         {/*
           The face is centred on the first line of the sentence,
@@ -243,10 +252,10 @@ export function EventRow({
           lines, which is what centring the whole row would do.
         */}
         <span className="flex shrink-0 items-center" style={{ height: '1lh' }}>
-          <Avatar name={e.actor_name} id={e.actor_id} url={e.actor_avatar_url} size={22} />
+          <Avatar name={e.actor_name} id={e.actor_id} url={e.actor_avatar_url} size={20} />
         </span>
         <span className="min-w-px flex-1">
-          <span className="text-ink">{e.actor_name}</span> <span className="text-ink-2">{verb(e)}</span>{' '}
+          <span className="font-medium text-ink">{e.actor_name}</span> <span className="text-ink-2">{verb(e)}</span>{' '}
           {/* A room by its name — the feed sends it only to
               whoever may see the room — and a thing removed by
               the name it had, neither of which opens anything. */}
@@ -284,8 +293,7 @@ export function EventRow({
         <span
           data-where={place ?? ''}
           title={place ? LABEL[place] : undefined}
-          className="flex shrink-0 items-center gap-2 text-sm sm:w-[136px] text-ink-3"
-          style={{ height: '1lh' }}
+          className="flex h-5 shrink-0 items-center gap-2 text-sm sm:w-[136px] text-ink-3"
         >
           {place && (
             <>
@@ -294,7 +302,9 @@ export function EventRow({
             </>
           )}
         </span>
-        <span className="shrink-0 tabular-nums text-ink-3">{dated ? dayAndClock(e.at) : clock(e.at)}</span>
+        <span className="shrink-0 text-sm tabular-nums text-ink-3" style={{ lineHeight: '1lh' }}>
+          {dated ? dayAndClock(e.at) : clock(e.at)}
+        </span>
       </div>
     </div>
   )

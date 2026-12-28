@@ -66,8 +66,8 @@ export function PhoneTabs({
            what is not lit steps back to the second ink — the phone's own
            tabs, measured. */
         /* Round, so the ring a keyboard draws follows the capsule. */
-        className="relative z-10 flex min-w-px flex-1 flex-col items-center justify-center gap-1 rounded-full"
-        style={{ color: on ? 'var(--accent)' : 'var(--ink-2)' }}
+        className="relative z-10 flex min-w-px flex-1 flex-col items-center justify-center gap-1 rounded-[var(--r-row)]"
+        style={{ color: on ? 'var(--ink)' : 'var(--ink-3)' }}
       >
         <span className="relative flex size-6 items-center justify-center">
           <Icon name={icon} size={22} />
@@ -75,7 +75,7 @@ export function PhoneTabs({
             <span
               data-tab-count
               className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-badge font-semibold tabular-nums bg-danger"
-              style={{ color: '#fff' }}
+              style={{ color: 'var(--on-danger)' }}
             >
               {count > 99 ? '99+' : count}
             </span>
@@ -102,7 +102,7 @@ export function PhoneTabs({
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end gap-2 px-4"
       style={{ paddingBottom: 'var(--foot-gap)' }}
     >
-      <Glass radius={32} className="pointer-events-auto relative flex h-16 min-w-px flex-1 items-stretch p-1">
+      <Glass radius={12} className="pointer-events-auto relative flex h-16 min-w-px flex-1 items-stretch p-1">
         {/* The lit tab's own lighter capsule. It slides to the tab pressed
             rather than reappearing under it — the one motion in the row,
             and the story of a single thing moving rather than two
@@ -110,7 +110,7 @@ export function PhoneTabs({
         <span
           aria-hidden
           data-tab-lens
-          className="absolute top-1 bottom-1 left-1 rounded-full motion-safe:transition-[transform,opacity] motion-safe:duration-200 bg-track"
+          className="absolute top-1 bottom-1 left-1 rounded-[var(--r-row)] motion-safe:transition-[transform,opacity] motion-safe:duration-200 bg-track"
           style={{
             width: 'calc((100% - 8px) / 4)',
             transform: `translateX(${Math.max(lit, 0) * 100}%)`,
@@ -125,15 +125,15 @@ export function PhoneTabs({
         {tab(2, 'bubble', W.chat, waiting)}
         {tab(3, 'ellipsis', W.more, 0, elsewhere)}
       </Glass>
-      <Glass radius={32} className="pointer-events-auto flex size-16 shrink-0">
+      <Glass radius={12} className="pointer-events-auto flex size-16 shrink-0">
         <button
           type="button"
           data-testid="tab-search"
           aria-label={W.search}
           aria-current={view === 'search' ? 'page' : undefined}
           onClick={() => onGo('search')}
-          className="flex size-full items-center justify-center rounded-full"
-          style={{ color: view === 'search' ? 'var(--accent)' : 'var(--ink-2)' }}
+          className="flex size-full items-center justify-center rounded-[var(--r-row)]"
+          style={{ color: view === 'search' ? 'var(--ink)' : 'var(--ink-3)' }}
         >
           <Icon name="search" size={22} />
         </button>

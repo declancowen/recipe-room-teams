@@ -52,14 +52,17 @@ export function LeaveDialog({
           <p role="alert" className="mr-auto min-w-px truncate text-sm text-danger">
             {said}
           </p>
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button
             data-testid="leave-project-go"
             disabled={busy}
             onClick={() => void go()}
-            style={{ background: 'var(--danger)', color: '#fff' }}
+            style={{ background: 'var(--danger)', color: 'var(--on-danger)' }}
           >
             {busy ? W.leaving : W.leaveProject}
           </Button>

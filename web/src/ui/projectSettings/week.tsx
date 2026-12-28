@@ -99,7 +99,7 @@ export function WeekSettings({
                   onClick={() =>
                     void save({ starts, weekend: on ? weekend.filter((x) => x !== d) : [...weekend, d].sort((a, b) => a - b) })
                   }
-                  className="flex h-8 w-10 items-center justify-center rounded-full text-sm font-medium transition-[background-color,color,transform] active:scale-[0.97] disabled:opacity-50"
+                  className="flex h-8 w-10 items-center justify-center rounded-[var(--r-row)] text-sm font-medium transition-[background-color,color,transform] active:scale-[0.97] disabled:opacity-50"
                   style={{
                     background: on ? 'var(--track-on)' : 'transparent',
                     boxShadow: on ? 'var(--control-shadow)' : 'inset 0 0 0 1px var(--line)',

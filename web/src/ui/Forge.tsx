@@ -120,7 +120,7 @@ export function ProjectForge({ projectId, may }: { projectId: string; may: boole
                   data-pill
                   value={host}
                   onChange={(e) => setHost(e.target.value as Host)}
-                  className="h-8 shrink-0 rounded-full bg-transparent px-3 text-base text-ink"
+                  className="h-8 shrink-0 rounded-[var(--r-row)] bg-transparent px-3 text-base text-ink"
                   style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
                 >
                   <option value="gitlab">GitLab</option>
@@ -179,7 +179,7 @@ export function ChangesOnTask({ changes }: { changes: ChangeOnTask[] }) {
       <Panel>
         {changes.map((c, i) => (
           <div key={`${c.host}:${c.repo_name}${markOf(c)}${c.number}`} className="contents">
-            {i > 0 && <Hairline inset={16} />}
+            {i > 0 && <Hairline inset={0} />}
             <a
               data-change={c.number}
               href={c.url}

@@ -54,7 +54,7 @@ export function StarCard({ shut }: { shut: boolean }) {
           target="_blank"
           rel="noreferrer noopener"
           onClick={away}
-          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-transform active:scale-[0.97]"
+          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium transition-transform active:scale-[0.97]"
           style={quietLook}
         >
           <Icon name="github" size={16} />

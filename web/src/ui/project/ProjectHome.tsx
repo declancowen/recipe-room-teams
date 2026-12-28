@@ -12,7 +12,7 @@ import { PROJECT_SAID as W } from '../../words/project.js'
 import { ago } from '../chat/messageRow.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
 import type { ProjectProps } from '../Project.jsx'
-import { Avatar, Dot, DocMark, PageTitle, Popover, Toolbar, folderColor, writtenDay } from '../kit.jsx'
+import { Avatar, Dot, DocMark, Popover, ROW_CONTROL, folderColor, writtenDay } from '../kit.jsx'
 import { PersonDoorsContext, personOf } from '../PersonCard.jsx'
 import { calendarAhead } from '../tasks/useTaskData.js'
 import { Picture } from '../pictureMark.jsx'
@@ -87,20 +87,17 @@ export function ProjectHome({
   }, [path, revision])
 
   const tools = toolsOf(project)
-  const head = (
-    <Toolbar>
-      <span className="mr-auto flex min-w-px items-center gap-3">
-        <PageTitle>{project.name}</PageTitle>
-      </span>
+  const doors = (
+    <span className="ml-auto flex shrink-0 items-center gap-1">
       {home && home.faces.length > 0 && <Faces faces={home.faces} />}
       {canReadActivity && (
         <button
           type="button"
           data-testid="home-activity"
           onClick={() => onNavigate({ tool: 'activity', objectId: null })}
-          className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-base text-ink-2 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          className={ROW_CONTROL}
         >
-          <Icon name="history" size={16} />
+          <Icon name="history" size={14} />
           {W.viewActivity}
         </button>
       )}
@@ -111,28 +108,28 @@ export function ProjectHome({
           type="button"
           data-testid="home-settings"
           onClick={() => onNavigate({ tool: 'settings', objectId: null })}
-          className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-base text-ink-2 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          className={ROW_CONTROL}
         >
-          <Icon name={TOOL_ICON.settings ?? 'gear'} size={16} />
+          <Icon name={TOOL_ICON.settings ?? 'gear'} size={14} />
           {LABEL.settings}
         </button>
       )}
-    </Toolbar>
+    </span>
   )
 
   return (
-    /* Its own top, where every other tool takes twelve from the body: the
-       description stands close under the name it describes, as a subtitle,
-       and without one the cards start where any tool's work does. */
     <div
       data-testid="project-home"
-      className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${project.description ? '' : 'pt-3'}`}
+      className="-mb-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-4 pb-6 max-sm:-mb-[var(--gutter)]"
       data-foot
     >
-      {head}
-      {project.description && <p className="shrink-0 text-base text-ink-2">{project.description}</p>}
+      {/* What the project is, under its name, and the doors no card is. */}
+      <div className="flex shrink-0 items-start gap-4 max-sm:flex-col max-sm:gap-2">
+        {project.description && <p className="min-w-px flex-1 pt-1 text-base text-ink-2">{project.description}</p>}
+        {doors}
+      </div>
       {ready && (
-        <div className="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {tools.map((t) => (
             <HomeCard
               key={t}

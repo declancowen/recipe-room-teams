@@ -5,7 +5,7 @@ import { CALENDAR as W } from '../../words/calendar.js'
 import { EVENTS } from '../../words/events.js'
 import type { Drawn } from '../../data/events.js'
 import { TIMELINE } from '../../words/timeline.js'
-import { Button, EmptyState, Over, inWindow, writtenDay } from '../kit.jsx'
+import { Button, EmptyState, Over, Segments, inWindow, writtenDay } from '../kit.jsx'
 import { Glass } from '../Glass.jsx'
 import { Dot, markColor } from '../kit/marks.jsx'
 import { Icon } from '../glyphs.jsx'
@@ -101,31 +101,15 @@ const nameOf = (t: CalTask) => (t.event?.time ? `${t.event.time} ${t.title}` : t
 
 export type Dates = { starts_on: string | null; due_on: string | null }
 
-/** The board column's ground, and the panels on it — the month's days
-    and the tray — on the list's own row ground. Two layers: the heads
-    stand on the ground itself (`timelineView.tsx`, `listView.tsx`). */
-const BODY = 'var(--lane)'
-const PANEL = 'var(--card)'
-/** The panels inside the ground, on every side and between them: four, as
-    the Stats block holds its cards — the author's ask, 2 December 2026. */
-const SIDE = 4
 const INSET = 4
-/** The panels' corner on a desk: the ground's sixteen less its four, so
-    the two curves are concentric. */
-const PANEL_CORNER = 12
-/** The ground's corner. */
-const GROUND_CORNER = 'var(--r-card)'
-/** On a phone a day is the List's band: its panel's corner is the band's
-    sixteen less the four it is inset. */
-const CORNER = 12
-const HEAD_H = 44
+const HEAD_H = 48
 const WEEKDAYS_H = 28
 /** A day's head: its number, and the + under the pointer. */
 const DAY_HEAD = 32
 /** A task on a day, and the lane it stands in. */
 const ITEM = 24
 const LANE = 28
-/** A month's row is never shorter than a day's head and two tasks. */
+/** Before the panel is measured, room for a day's head and two tasks. */
 const MIN_ROW = 96
 const TRAY = 264
 /** How wide a task is before the face beside its title is drawn: a day of a
@@ -135,8 +119,6 @@ const DIAMOND = 8
 /** A phone's day shows this many before *+N more*: a month of three
     thousand drawn as rows is a page a phone ends. */
 const PHONE_DAY = 12
-/** Saturday and Sunday — the project's weekend — at half the lines' strength. */
-const HATCH = 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--line) 50%, transparent) 0 1px, transparent 1px 8px)'
 /** How near the grid's top or foot a carried task scrolls the weeks, and how fast. */
 const EDGE = 48
 const EDGE_SPEED = 12
@@ -191,13 +173,13 @@ export function CalendarView({
   onDraw,
   who,
   trayMore,
-  panel,
-  todayInHead,
   onDeleteEvent,
   onNear,
   showing,
   makesEvent = false,
   noTray = false,
+  controls,
+  action,
 }: {
   /** Every task the screen holds: the dated are drawn on their days, the
       open undated in the tray. */
@@ -222,19 +204,20 @@ export function CalendarView({
   who?: ((t: CalTask, size: number) => React.ReactNode) | undefined
   /** The tray's next page, as its end comes near. */
   trayMore?: (() => void) | undefined
-  /** The View panel, beside the grid. */
-  panel?: React.ReactNode
-  /** Today in the month's head, where there is no View panel to hold it. */
-  todayInHead?: boolean
   /** An event's right-click: Delete. */
   onDeleteEvent?: ((t: CalTask) => void) | undefined
   /** An event under the pointer, to read ahead of the press. */
   onNear?: ((t: CalTask) => void) | undefined
-  /** Tasks, events or both — in the head where there is no View panel to hold it. */
+  /** Tasks, events or both, in the month's head. */
   showing?: { value: CalShow; onPick: (to: CalShow) => void } | undefined
   /** No tray of undated tasks: My Tasks' calendar is the dated ones alone,
-      the list a press away holding the rest — the author's ask. */
+      the list a press away holding the rest — the author's ask — and a
+      project without the Tasks tool has none. */
   noTray?: boolean
+  /** The owning screen's View control, before the calendar's show switches. */
+  controls?: React.ReactNode
+  /** The owning screen's create action, on this same row where it fits. */
+  action?: React.ReactNode
 }) {
   const { grid, today, scale } = cal
   /* A cold start waits for the weeks, and draws what it has after 400 ms —
@@ -351,13 +334,15 @@ export function CalendarView({
   /* The tray beside the month while the month keeps room for a week of
      readable days; narrower — the View panel open on a laptop — the month
      has the width. */
-  const withTray = groundW === 0 || groundW - 2 * SIDE - 4 - TRAY >= 448
+  const withTray = groundW === 0 || groundW - TRAY >= 448
   /* A day's width: who has a task is drawn where its title keeps room. */
   const dayW = panelW / 7
-  /* A week's row is a sixth of the panel: six of them fill the view, and
-     the month's run of weeks scrolls under it by whole rows. */
+  /* Six complete weeks fill the panel, including a laptop's shorter
+     window. A fixed 96px minimum cut the sixth week off there; rounding
+     each sixth down also exposed a strip of the seventh at the foot. The
+     item cap handles shorter rows, down to room for one readable task. */
   const scrolls = scale === 'month'
-  const rowH = scrolls ? Math.max(MIN_ROW, Math.floor(panelH / WEEKS)) : panelH
+  const rowH = scrolls ? Math.max(DAY_HEAD + ITEM + INSET, panelH ? panelH / WEEKS : MIN_ROW) : panelH
   /* How many tasks a month's day has room for; a week's has room for all. */
   const cap = scale === 'month' ? Math.max(1, Math.floor((rowH - DAY_HEAD - INSET) / LANE)) : Number.POSITIVE_INFINITY
 
@@ -852,26 +837,41 @@ export function CalendarView({
   }
 
   const head = (
-    <div data-cal-head className="flex shrink-0 items-center gap-2 pr-2 pl-4" style={{ height: HEAD_H }}>
-      <span data-cal-title className={`min-w-0 truncate text-base font-medium text-ink ${todayInHead ? '' : 'flex-1'}`}>
-        {title}
-      </span>
-      {/* Today beside the month it brings back, as Apple's and Google's
-          have it — the author's ask; the switches keep the right. */}
-      {todayInHead && (
+    <div
+      data-cal-head
+      className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-[var(--gutter)] py-2"
+      style={{ minHeight: HEAD_H }}
+    >
+      <div className="flex min-w-[200px] flex-1 items-center gap-1">
         <button
           type="button"
           data-testid="calendar-today"
           onClick={cal.toToday}
-          className="flex h-6 shrink-0 items-center rounded-full px-3 text-sm text-ink-2 transition-[background-color,color,transform] bg-track active:scale-[0.97] mouse:hover:text-ink"
+          className="flex h-7 shrink-0 items-center rounded-[var(--r-row)] px-2.5 text-sm font-medium text-ink transition-[background-color,transform] active:scale-[0.97] mouse:hover:bg-[var(--hover)]"
+          style={{ boxShadow: 'var(--control-shadow)' }}
         >
           {TIMELINE.today}
         </button>
-      )}
-      {todayInHead && <span aria-hidden className="min-w-0 flex-1" />}
-      {todayInHead && showing && <ShowSwitches value={showing.value} onPick={showing.onPick} />}
-      <Step side="back" label={scale === 'month' ? W.previousMonth : W.previousWeek} onPress={() => cal.go(-1)} />
-      <Step side="on" label={scale === 'month' ? W.nextMonth : W.nextWeek} onPress={() => cal.go(1)} />
+        <Step side="back" label={scale === 'month' ? W.previousMonth : W.previousWeek} onPress={() => cal.go(-1)} />
+        <Step side="on" label={scale === 'month' ? W.nextMonth : W.nextWeek} onPress={() => cal.go(1)} />
+        <span data-cal-title className="min-w-0 flex-1 truncate text-base font-semibold text-ink">
+          {title}
+        </span>
+      </div>
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+        {controls}
+        {showing && <ShowSwitches value={showing.value} onPick={showing.onPick} />}
+        <Segments
+          items={[
+            { key: 'month' as const, label: W.month, testId: 'calendar-month' },
+            { key: 'week' as const, label: W.week, testId: 'calendar-week' },
+            { key: 'agenda' as const, label: W.agenda, testId: 'calendar-agenda' },
+          ]}
+          value={cal.chosen}
+          onPick={cal.setScale}
+        />
+        {action}
+      </div>
     </div>
   )
 
@@ -890,21 +890,15 @@ export function CalendarView({
           else onDates(menu.task, { starts_on: null, due_on: null }, { starts_on: null, due_on: null })
         }}
       />
-      <div className="flex min-h-0 flex-1">
-        <div
-          ref={groundRef}
-          data-calendar-ground
-          className="flex min-h-0 min-w-px flex-1 gap-1"
-          /* The card's own corner and not a step rounder: a ground of 32
-             inside a sheet of 12 read as a bubble in a box — the author's
-             ask. The panels four in, and four apart, as Stats' cards. */
-          style={{ background: BODY, borderRadius: GROUND_CORNER, padding: SIDE }}
-        >
+      {/* Out to the pane's edges and down to its foot, on the pane's own
+          ground: the days are parted by lines, and nothing is boxed. */}
+      <div className="-mx-[var(--gutter)] -mt-3 -mb-6 flex min-h-0 flex-1 flex-col">
+        {head}
+        <div ref={groundRef} data-calendar-ground className="flex min-h-0 min-w-px flex-1">
           {shown && scale === 'agenda' && (
             <Agenda
               tasks={tasks}
               cal={cal}
-              head={head}
               emptySaid={
                 showing?.value === 'tasks' ? W.agendaEmptyTasks : showing?.value === 'both' ? W.agendaEmptyBoth : W.agendaEmptyEvents
               }
@@ -935,13 +929,12 @@ export function CalendarView({
                   layers, a call: a block of its own between
                   them was one ground too many. */}
               <div data-cal-month className="flex min-h-0 min-w-px flex-1 flex-col">
-                {head}
                 {/* The days of the week, in the project's order. */}
-                <div className="grid shrink-0 grid-cols-7" style={{ height: WEEKDAYS_H }}>
+                <div className="grid shrink-0 grid-cols-7" style={{ height: WEEKDAYS_H, borderBottom: '1px solid var(--line)' }}>
                   {weekdays.map((d) => (
                     <span
                       key={d}
-                      className="flex items-center justify-center text-xs"
+                      className="flex items-center px-2 text-xs font-medium"
                       style={{ color: off(d) ? 'var(--ink-3)' : 'var(--ink-2)' }}
                     >
                       {capital(weekday(new Date(`${isoOf(d)}T12:00:00`)))}
@@ -966,8 +959,6 @@ export function CalendarView({
                   onScroll={scrolls ? onScroll : undefined}
                   className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] focus-visible:outline-none"
                   style={{
-                    background: PANEL,
-                    borderRadius: PANEL_CORNER,
                     overscrollBehaviorY: 'contain',
                     /* The weeks are put in place here and nowhere else: the
                        browser's own anchoring moved the scroll again as the
@@ -1084,7 +1075,6 @@ export function CalendarView({
             </>
           )}
         </div>
-        {panel}
       </div>
       {/* The days a carried task would land on, under the hand. */}
       {live && (
@@ -1126,7 +1116,7 @@ function Step({ side, label, onPress }: { side: 'back' | 'on'; label: string; on
       aria-label={label}
       title={label}
       onClick={onPress}
-      className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 mouse:hover:bg-[var(--hover)] mouse:hover:text-ink active:scale-[0.97]"
+      className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] text-ink-2 transition-colors duration-150 mouse:hover:bg-[var(--hover)] mouse:hover:text-ink active:scale-[0.97]"
     >
       <Icon name={side === 'back' ? 'chevL' : 'chevR'} size={16} />
     </button>
@@ -1220,7 +1210,7 @@ function TodayMark({ n }: { n: number }) {
   )
 }
 
-/** One day of the grid: its number, today's red mark, the weekend's hatch,
+/** One day of the grid: its number, today's red mark, quiet outside days,
     and the + under the pointer. */
 const DayCell = memo(function DayCell({
   day,
@@ -1259,14 +1249,13 @@ const DayCell = memo(function DayCell({
       data-dim={dim || undefined}
       data-cursor={cursor || undefined}
       data-landing={landing || undefined}
-      className="relative h-full transition-[background-color] duration-150"
+      className="group relative h-full transition-[background-color] duration-150"
       style={{
         borderLeft: first ? undefined : '1px solid var(--line)',
-        backgroundColor: landing ? LANDING : cursor ? 'var(--hover)' : undefined,
-        backgroundImage: off ? HATCH : undefined,
+        backgroundColor: landing ? LANDING : cursor ? 'var(--hover)' : dim ? 'var(--sunken)' : undefined,
       }}
     >
-      <div className="relative flex items-center justify-center" style={{ height: DAY_HEAD }}>
+      <div className="relative flex items-center px-1.5" style={{ height: DAY_HEAD }}>
         {today ? (
           /* Today as Apple Calendar marks it: the number in white on the
              system red, round, and a month's first day keeps its month
@@ -1277,7 +1266,7 @@ const DayCell = memo(function DayCell({
           </span>
         ) : (
           <span
-            className="relative flex h-6 items-center text-sm tabular-nums"
+            className="relative flex h-6 min-w-6 items-center justify-center text-sm tabular-nums"
             style={{
               color: dim || off ? 'var(--ink-3)' : 'var(--ink-2)',
               opacity: dim ? 0.72 : undefined,
@@ -1293,7 +1282,7 @@ const DayCell = memo(function DayCell({
             aria-label={adds(written)}
             title={adds(written)}
             onClick={() => make(day)}
-            className="absolute top-1 right-1 flex size-6 items-center justify-center text-ink-3 mouse:hover:text-ink"
+            className="absolute top-1 right-1 flex size-6 items-center justify-center text-ink-3 opacity-0 transition-opacity on-group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100 mouse:hover:text-ink"
             style={{ borderRadius: 'var(--r-field)' }}
           >
             <Icon name="plusThin" size={16} />
@@ -1589,25 +1578,24 @@ function Tray({
   onMore: (() => void) | undefined
 }) {
   return (
-    <div data-cal-tray className="flex min-h-0 shrink-0 flex-col" style={{ width: TRAY }}>
-      {/* As tall as the month's head and its days of the week, so the two
-          panels start on one line. */}
-      <div className="shrink-0" style={{ height: HEAD_H + WEEKDAYS_H }}>
-        <div data-cal-head className="flex items-center gap-2 pr-4 pl-4" style={{ height: HEAD_H }}>
-          <span className="min-w-0 flex-1 truncate text-base font-medium text-ink">{W.noDate}</span>
-        </div>
+    <div data-cal-tray className="flex min-h-0 shrink-0 flex-col" style={{ width: TRAY, borderRight: '1px solid var(--line)' }}>
+      {/* The tray's heading and the weekdays share a baseline and rule. */}
+      <div
+        className="flex shrink-0 items-center pr-4 pl-[var(--gutter)] text-xs font-medium text-ink-2"
+        style={{ height: WEEKDAYS_H, borderBottom: '1px solid var(--line)' }}
+      >
+        <span className="min-w-0 flex-1 truncate">{W.noDate}</span>
       </div>
       <div
         data-cal-tray-rows
         className="min-h-0 overflow-y-auto"
-        style={{ background: PANEL, borderRadius: PANEL_CORNER }}
         onScroll={(e) => {
           const el = e.currentTarget
           if (onMore && el.scrollTop + el.clientHeight > el.scrollHeight - 200) onMore()
         }}
       >
-        {rows.length === 0 && <div className="px-4 py-2 text-sm text-ink-3">{W.noneWithoutDate}</div>}
-        {rows.map((t, i) => (
+        {rows.length === 0 && <div className="px-[var(--gutter)] py-3 text-sm text-ink-3">{W.noneWithoutDate}</div>}
+        {rows.map((t) => (
           <div
             key={t.id}
             data-cal-tray-task={t.id}
@@ -1615,25 +1603,15 @@ function Tray({
             tabIndex={-1}
             aria-label={t.title}
             {...handlers(t)}
-            className="relative flex items-center gap-2 pr-2 pl-3 text-base text-ink transition-[background-color,opacity] duration-150 mouse:hover:bg-[var(--hover)]"
+            className="relative flex items-center gap-2 pr-3 pl-[var(--gutter)] text-base text-ink transition-[background-color,opacity] duration-150 mouse:hover:bg-[var(--hover)]"
             style={{
               height: 40,
               touchAction: 'none',
               cursor: 'default',
               opacity: carried === t.id ? 0.4 : 1,
-              borderRadius:
-                i === 0 && i === rows.length - 1
-                  ? PANEL_CORNER
-                  : i === 0
-                    ? `${PANEL_CORNER}px ${PANEL_CORNER}px 0 0`
-                    : i === rows.length - 1
-                      ? `0 0 ${PANEL_CORNER}px ${PANEL_CORNER}px`
-                      : 0,
+              borderBottom: '1px solid var(--line)',
             }}
           >
-            {i > 0 && (
-              <span aria-hidden data-row-rule className="pointer-events-none absolute top-0 right-0 h-px bg-line" style={{ left: 12 }} />
-            )}
             <span className="flex size-5 shrink-0 items-center justify-center">
               <Dot icon={t.icon} color={t.color} />
             </span>
@@ -1698,7 +1676,7 @@ function DayList({
         className="fixed z-40 focus-visible:outline-none"
         style={{ left: at.x, top: at.y, width: at.w, maxHeight: `calc(100vh - ${at.y + 16}px)` }}
       >
-        <Glass data-menu radius={16} className="flex max-h-[inherit] flex-col overflow-hidden py-1">
+        <Glass data-menu radius={10} className="flex max-h-[inherit] flex-col overflow-hidden py-1">
           <div className="shrink-0 px-3 pt-2 pb-1 text-sm font-medium text-ink-2">{heading}</div>
           <div className="min-h-0 overflow-y-auto">
             {tasks.map((t, i) => {
@@ -1750,7 +1728,6 @@ function DayList({
 function Agenda({
   tasks,
   cal,
-  head,
   emptySaid,
   onFirst,
   shows,
@@ -1760,7 +1737,6 @@ function Agenda({
 }: {
   tasks: readonly CalTask[]
   cal: Calendar
-  head: React.ReactNode
   /** What fills the list, said when nothing does. */
   emptySaid: string
   /** Making the first, from the empty list — the Calendar tab's New event. */
@@ -1930,7 +1906,7 @@ function Agenda({
     }
   })
 
-  const row = (t: CalTask, ghost: boolean, from: number, to: number, i: number) => {
+  const row = (t: CalTask, ghost: boolean, from: number, to: number) => {
     const diamond = !t.event && from === to && !(t.starts_on && !t.due_on)
     return (
       <div
@@ -1950,12 +1926,14 @@ function Agenda({
           e.preventDefault()
           onMenu(t, e.clientX, e.clientY)
         }}
-        className={`relative flex items-center gap-3 pr-4 pl-4 text-base transition-colors duration-150 ${ghost ? '' : 'mouse:hover:bg-[var(--hover)]'}`}
-        style={{ height: 44, color: ghost || finishedOf(t) ? 'var(--ink-3)' : 'var(--ink)', opacity: ghost ? 0.72 : 1 }}
+        className={`relative flex items-center gap-3 px-[var(--gutter)] text-base transition-colors duration-150 ${ghost ? '' : 'mouse:hover:bg-[var(--hover)]'}`}
+        style={{
+          height: 40,
+          borderBottom: '1px solid var(--line)',
+          color: ghost || finishedOf(t) ? 'var(--ink-3)' : 'var(--ink)',
+          opacity: ghost ? 0.72 : 1,
+        }}
       >
-        {i > 0 && (
-          <span aria-hidden data-row-rule className="pointer-events-none absolute top-0 right-0 h-px bg-line" style={{ left: 16 }} />
-        )}
         <span className="flex size-5 shrink-0 items-center justify-center">
           <RowMark t={t} diamond={diamond} ghost={ghost} />
         </span>
@@ -1970,12 +1948,8 @@ function Agenda({
       </div>
     )
   }
-  /* Clipped to its corners: a lit first or last row is the panel's shape,
-     not a square laid over its curve. */
-  const panelStyle = { background: PANEL, borderRadius: PANEL_CORNER, overflow: 'hidden' as const }
   return (
     <div data-cal-agenda className="flex min-h-0 min-w-px flex-1 flex-col">
-      {head}
       <div
         ref={scroller}
         data-cal-agenda-days
@@ -1986,14 +1960,19 @@ function Agenda({
         onTouchStart={() => {
           want.current = null
         }}
-        className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [scrollbar-width:none]"
-        style={{ overscrollBehaviorY: 'contain', borderRadius: PANEL_CORNER }}
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]"
+        style={{ overscrollBehaviorY: 'contain' }}
       >
         {days.dated.map(([d, list]) => (
           <div key={d} data-cal-agenda-day={isoOf(d)} data-today={d === today || undefined} className="flex shrink-0 flex-col">
             <div
-              className="flex items-center gap-2 pr-4 pl-4 text-base font-medium"
-              style={{ height: HEAD_H, color: d < today ? 'var(--ink-2)' : 'var(--ink)' }}
+              className="flex items-center gap-2 px-[var(--gutter)] text-sm font-semibold"
+              style={{
+                height: 40,
+                background: 'var(--lane)',
+                borderBottom: '1px solid var(--line)',
+                color: d < today ? 'var(--ink-2)' : 'var(--ink)',
+              }}
             >
               <span>{capital(fullDay(new Date(`${isoOf(d)}T12:00:00`)))}</span>
               {/* Today's word in the mark's red, as Apple Calendar's list says
@@ -2008,7 +1987,7 @@ function Agenda({
                 </span>
               )}
             </div>
-            <div style={panelStyle}>{list.map(({ t, ghost, from, to }, i) => row(t, ghost, from, to, i))}</div>
+            <div>{list.map(({ t, ghost, from, to }) => row(t, ghost, from, to))}</div>
           </div>
         ))}
         {/* Nothing in the weeks it reads: a drawing and what fills it, not a
@@ -2033,10 +2012,13 @@ function Agenda({
         {/* The tasks with no date have no day: a last block, at the foot. */}
         {days.undated.length > 0 && (
           <div data-cal-agenda-undated className="flex shrink-0 flex-col">
-            <div className="flex items-center gap-2 pr-4 pl-4 text-base font-medium text-ink" style={{ height: HEAD_H }}>
+            <div
+              className="flex items-center gap-2 px-[var(--gutter)] text-sm font-semibold text-ink"
+              style={{ height: 40, background: 'var(--lane)', borderBottom: '1px solid var(--line)' }}
+            >
               {W.noDate}
             </div>
-            <div style={panelStyle}>{days.undated.map((t, i) => row(t, false, Number.NaN, Number.NaN, i))}</div>
+            <div>{days.undated.map((t) => row(t, false, Number.NaN, Number.NaN))}</div>
           </div>
         )}
         {days.dated.length > 0 && <div ref={foot} aria-hidden data-cal-agenda-foot className="shrink-0" style={{ height: 0 }} />}
@@ -2099,8 +2081,8 @@ function PhoneDays({
     box.scrollTop = el ? el.offsetTop : 0
   }, [first])
   return (
-    <div data-calendar data-cal-phone className="-mb-6 flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 pr-1 pl-1" style={{ height: HEAD_H }}>
+    <div data-calendar data-cal-phone className="-mx-[var(--gutter)] -mt-3 -mb-6 flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-1 border-b border-line px-[var(--gutter)]" style={{ height: HEAD_H }}>
         <span data-cal-title className="min-w-0 flex-1 truncate text-base font-medium text-ink">
           {title}
         </span>
@@ -2108,14 +2090,14 @@ function PhoneDays({
           type="button"
           data-testid="calendar-today"
           onClick={cal.toToday}
-          className="flex h-8 shrink-0 items-center rounded-full px-3 text-sm text-ink-2 bg-track active:scale-[0.97]"
+          className="flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-3 text-sm text-ink-2 bg-track active:scale-[0.97]"
         >
           {TIMELINE.today}
         </button>
         <Step side="back" label={W.previousMonth} onPress={() => cal.go(-1)} />
         <Step side="on" label={W.nextMonth} onPress={() => cal.go(1)} />
       </div>
-      <div ref={scroller} data-cal-phone-days className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-6">
+      <div ref={scroller} data-cal-phone-days className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-6">
         {days.length === 0 && (
           <div className="px-4 py-8 text-center">
             <div className="text-base font-medium text-ink">{W.nothingThisMonth}</div>
@@ -2123,14 +2105,8 @@ function PhoneDays({
           </div>
         )}
         {days.map(([d, list]) => (
-          <div
-            key={d}
-            data-cal-phone-day={isoOf(d)}
-            data-today={d === today || undefined}
-            className="flex shrink-0 flex-col"
-            style={{ background: BODY, borderRadius: 'var(--r-card)', padding: INSET }}
-          >
-            <div className="flex items-center gap-2 pr-4 pl-4 text-base font-medium" style={{ height: HEAD_H, color: 'var(--ink)' }}>
+          <div key={d} data-cal-phone-day={isoOf(d)} data-today={d === today || undefined} className="flex shrink-0 flex-col">
+            <div className="flex h-10 items-center gap-2 border-b border-line bg-lane px-[var(--gutter)] text-sm font-semibold text-ink">
               <span>{capital(fullDay(new Date(`${isoOf(d)}T12:00:00`)))}</span>
               {d === today && (
                 <span data-today-word className="text-sm font-medium" style={{ color: 'var(--today)' }}>
@@ -2138,8 +2114,8 @@ function PhoneDays({
                 </span>
               )}
             </div>
-            <div style={{ background: PANEL, borderRadius: CORNER, overflow: 'hidden' }}>
-              {(open.has(d) ? list : list.slice(0, PHONE_DAY)).map(({ t, ghost, to }, i) => {
+            <div>
+              {(open.has(d) ? list : list.slice(0, PHONE_DAY)).map(({ t, ghost, to }) => {
                 const s = spanOf(t)!
                 const diamond = !t.event && s.from === s.to && !!t.due_on
                 return (
@@ -2154,10 +2130,9 @@ function PhoneDays({
                     onKeyDown={(e) => {
                       if (!ghost && e.key === 'Enter') onOpen(t)
                     }}
-                    className="relative flex items-center gap-3 pr-4 pl-4 text-base"
+                    className="relative flex items-center gap-3 border-b border-line px-[var(--gutter)] text-base"
                     style={{ height: 44, color: ghost || finishedOf(t) ? 'var(--ink-3)' : 'var(--ink)', opacity: ghost ? 0.72 : 1 }}
                   >
-                    {i > 0 && <span aria-hidden className="pointer-events-none absolute top-0 right-0 h-px bg-line" style={{ left: 16 }} />}
                     <span className="flex size-5 shrink-0 items-center justify-center">
                       <RowMark t={t} diamond={diamond} ghost={ghost} />
                     </span>
@@ -2173,10 +2148,9 @@ function PhoneDays({
                   type="button"
                   data-cal-phone-more={isoOf(d)}
                   onClick={() => setOpen((was) => new Set(was).add(d))}
-                  className="relative flex w-full items-center pr-4 pl-12 text-left text-base text-ink-2"
+                  className="relative flex w-full items-center border-b border-line pr-[var(--gutter)] pl-[calc(var(--gutter)+32px)] text-left text-base text-ink-2"
                   style={{ height: 44 }}
                 >
-                  <span aria-hidden className="pointer-events-none absolute top-0 right-0 h-px bg-line" style={{ left: 16 }} />
                   {W.more(list.length - PHONE_DAY)}
                 </button>
               )}

@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { readTaskIn, writeTaskIn, type TaskIn } from '../../data/taskPeek.js'
 import { readTheme, writeTheme, type Theme } from '../../data/theme.js'
 import { SETTINGS as S } from '../../words/settings.js'
-import { Panel, SectionHead, Segments } from '../kit.jsx'
+import { Hairline, Panel, SectionHead, Segments } from '../kit.jsx'
+import { TASK_INS } from '../TaskDetail.jsx'
 import { Line } from './line.jsx'
 
 /**
@@ -22,6 +24,8 @@ const THEMES: { key: Theme; label: string; icon: 'contrast' | 'sun' | 'moon' }[]
 
 export function ThemeChoice() {
   const [theme, setTheme] = useState<Theme>(readTheme)
+  /* How a task opens, kept here the same way — `data/taskPeek.ts`. */
+  const [taskIn, setTaskIn] = useState<TaskIn>(() => readTaskIn() ?? 'side')
   return (
     <section className="mt-9 flex flex-col gap-3">
       <SectionHead>{S.appearance}</SectionHead>
@@ -34,6 +38,19 @@ export function ThemeChoice() {
               onPick={(to) => {
                 setTheme(to)
                 writeTheme(to)
+              }}
+            />
+          </div>
+        </Line>
+        <Hairline />
+        <Line label={S.openTasksIn} hint={S.themeHint} wrap>
+          <div data-testid="open-tasks-in" data-task-in-choice={taskIn}>
+            <Segments
+              items={TASK_INS.map((t) => ({ ...t, testId: `open-tasks-in-${t.key}` }))}
+              value={taskIn}
+              onPick={(to) => {
+                setTaskIn(to)
+                writeTaskIn(to)
               }}
             />
           </div>

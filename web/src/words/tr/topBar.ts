@@ -14,6 +14,14 @@ const ROLES: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: 'Geri',
+  forward: 'İleri',
+  sidebar: 'Kenar çubuğu',
+  tabs: 'Sekmeler',
+  newTab: 'Yeni sekme',
+  closeTab: 'Sekmeyi kapat',
+  previousTab: 'Önceki sekme',
+  nextTab: 'Sonraki sekme',
+  openInNewTab: 'Yeni sekmede aç',
   notifications: 'Bildirimler',
   unread: (n: number) => `Bildirimler, ${count(n)} okunmamış`,
   newElsewhere: 'Başka bir çalışma alanında yeni bildirimler',

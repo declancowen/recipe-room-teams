@@ -147,7 +147,7 @@ export function Beside({
           data-beside-panel
           aria-label={W.openBeside}
           className="flex shrink-0 flex-col overflow-hidden"
-          style={{ width: 'var(--beside-w)', background: 'var(--chrome)', borderRadius: 'var(--r-lift)' }}
+          style={{ width: 'var(--beside-w)', background: 'var(--chrome)', borderLeft: 'var(--sheet-line)', borderTop: 'var(--sheet-line)' }}
         >
           <RoomBar>
             <Chat

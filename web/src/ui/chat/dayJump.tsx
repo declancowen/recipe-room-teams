@@ -43,8 +43,7 @@ export function DayPill({ iso, onDay }: { iso: string; onDay: (day: string) => v
         label={
           <span
             ref={face}
-            className="px-3 py-1 text-base bg-line text-ink-2 transition-colors mouse:hover:text-ink"
-            style={{ borderRadius: 'var(--r-field)' }}
+            className="rounded-[var(--r-row)] px-2 py-0.5 text-sm font-medium text-ink-3 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink in-aria-expanded:bg-track in-aria-expanded:text-ink"
           >
             {dayLabel(iso)}
           </span>

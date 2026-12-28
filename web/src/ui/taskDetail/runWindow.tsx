@@ -344,7 +344,7 @@ function RunWindow({ runId, taskId, listed, acts }: { runId: string; taskId: str
             aria-pressed={filter === 'files'}
             title={W.showFiles}
             onClick={() => pick('files')}
-            className="flex h-8 min-w-px items-center gap-2 rounded-full px-3 text-sm"
+            className="flex h-8 min-w-px items-center gap-2 rounded-[var(--r-row)] px-3 text-sm"
             style={{ background: filter === 'files' ? 'var(--accent-soft)' : 'var(--track)' }}
           >
             <Icon name="doc" size={12} />
@@ -360,7 +360,7 @@ function RunWindow({ runId, taskId, listed, acts }: { runId: string; taskId: str
             aria-pressed={filter === 'commands'}
             title={W.showCommands}
             onClick={() => pick('commands')}
-            className="flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-sm"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm"
             style={{ background: filter === 'commands' ? 'var(--accent-soft)' : 'var(--track)' }}
           >
             <Icon name="prompt" size={12} />
@@ -460,7 +460,7 @@ function RunWindow({ runId, taskId, listed, acts }: { runId: string; taskId: str
         className="relative flex w-[min(880px,94vw)] flex-col overflow-hidden bg-surface"
         style={{
           height: 'min(760px, 88dvh, calc(var(--app-h) - var(--dialog-top) - 8px))',
-          borderRadius: 16,
+          borderRadius: 'var(--r-panel)',
           boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
         }}
       >

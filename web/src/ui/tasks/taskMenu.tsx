@@ -9,6 +9,7 @@ import { Glass } from '../Glass.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
 import { type TaskActions } from './useTaskActions.js'
+import { OpenInTab, placeIn } from '../WindowTabs.jsx'
 
 /**
  * The menu a right-click opens on a task, under the hand that opened it.
@@ -29,8 +30,18 @@ export function taskMenu({
   Pick<TaskActions, 'onTask' | 'setOnTask' | 'setTriageStart' | 'duplicate' | 'remove'>): React.ReactNode {
   return (
     onTask && (
-      <div data-over data-task-menu role="menu" className="fixed z-40" style={{ left: inWindow(onTask.x, 180), top: onTask.y, width: 180 }}>
-        <Glass data-menu radius={16} className="overflow-hidden py-1">
+      <div
+        data-over
+        data-task-menu
+        role="menu"
+        ref={(el) => {
+          if (!el) return
+          el.style.top = `${Math.max(8, Math.min(onTask.y, window.innerHeight - el.offsetHeight - 8))}px`
+        }}
+        className="fixed z-40"
+        style={{ left: inWindow(onTask.x, 180), top: onTask.y, width: 180 }}
+      >
+        <Glass data-menu radius={10} className="overflow-hidden py-1">
           {/* Waiting in Triage: its three answers first, where the hand
                 already is. Duplicate opens the
                 task with its search ready, since it needs the one it
@@ -79,6 +90,11 @@ export function taskMenu({
               </>
             )
           })()}
+          <OpenInTab
+            to={placeIn('tasks', onTask.id)}
+            name={(tasks ?? []).find((x) => x.id === onTask.id)?.title ?? ''}
+            onDone={() => setOnTask(null)}
+          />
           {/* The glyph says which verb before the word is read, which is
                 most of what a two-line menu is for. 16, the size every
                 other glyph in a menu row is. */}

@@ -241,7 +241,7 @@ export function ProjectGithub({ projectId, may }: { projectId: string; may: bool
                   }
                   await load()
                 }}
-                className="h-8 max-w-full rounded-full bg-transparent px-3 text-base text-ink"
+                className="h-8 max-w-full rounded-[var(--r-row)] bg-transparent px-3 text-base text-ink"
                 style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
               >
                 <option value="">{W.noRepository}</option>
@@ -284,7 +284,7 @@ export function ProjectGithub({ projectId, may }: { projectId: string; may: bool
         </div>
         {link && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             {/* Code, or code and issues — chosen here, not a setting with a
                 default: A public repository is
                 confirmed by its name, since all of it becomes public. */}
@@ -362,12 +362,12 @@ export function PullsOnTask({
             <span className="shrink-0 text-sm tabular-nums text-ink-3">#{issue.number}</span>
           </a>
         )}
-        {issue && pulls.length > 0 && <Hairline inset={16} />}
+        {issue && pulls.length > 0 && <Hairline inset={0} />}
         {pulls.map((p, i) => {
           const mayMerge = Boolean(taskId) && canMerge && mergeOffered(p)
           return (
             <div key={`${p.repo_name}#${p.number}`} className="contents">
-              {i > 0 && <Hairline inset={16} />}
+              {i > 0 && <Hairline inset={0} />}
               <div className="@container flex min-h-[48px] items-center gap-2 pr-4 mouse:hover:bg-[var(--hover)]">
                 <a
                   data-pull={p.number}
@@ -441,7 +441,7 @@ export function PullsOnTask({
                         if (!opened) setMerging({ pull: p, first: ready.get(key) ?? null })
                       })
                     }}
-                    className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition-transform active:scale-[0.97]"
+                    className="inline-flex h-7 shrink-0 items-center rounded-[var(--r-row)] px-3 text-sm font-medium whitespace-nowrap transition-transform active:scale-[0.97]"
                     style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
                   >
                     {/* On a phone the short word, so the row keeps its title. */}
@@ -616,7 +616,11 @@ function MergeDialog({
           >
             {refusal ?? why}
           </p>
-          <button type="button" onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.cancel}
           </button>
           <Button tone="primary" data-testid="merge-go" disabled={off} onClick={() => void go()} style={{ opacity: off ? 0.5 : 1 }}>

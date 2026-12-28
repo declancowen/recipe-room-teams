@@ -125,7 +125,7 @@ export function Health() {
       <Panel>
         {rows.map(([id, label, { state, hint }], i) => (
           <div key={id} className="contents">
-            {i > 0 && <Hairline inset={16} />}
+            {i > 0 && <Hairline inset={0} />}
             <div data-testid={`instance-health-${id}`} data-state={state}>
               <Line
                 label={

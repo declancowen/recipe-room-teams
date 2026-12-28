@@ -285,7 +285,7 @@ export function LabelPick({
           {/* Glass, like the calendar and for the same reason: `glass.md`
               names floating panels among the places it goes, and these
               menus are that object at a smaller size. */}
-          <Glass data-fluid radius={16} className="overflow-hidden py-1">
+          <Glass data-fluid radius={10} className="overflow-hidden py-1">
             <input
               {...findField}
               data-testid="label-search"
@@ -350,7 +350,7 @@ export function LabelPick({
                     }}
                   />
                   <span className="min-w-px flex-1 truncate">{l.name}</span>
-                  {on.has(l.id) && <Icon name="tasks" size={14} className="text-ink-2" />}
+                  {on.has(l.id) && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 </button>
               ))}
               {matching.length === 0 && !typed.trim() && <div className="px-3 py-2 text-base text-ink-3">{SAYS.noLabelsYet}</div>}
@@ -412,7 +412,7 @@ export function LabelPick({
                   tone="primary"
                   data-testid="label-make"
                   onClick={make}
-                  className="inline-flex w-full min-w-px items-center justify-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+                  className="inline-flex w-full min-w-px items-center justify-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
                 >
                   <span className="truncate">{W.makeNamed(typed.trim())}</span>
                 </Button>

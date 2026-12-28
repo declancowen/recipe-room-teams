@@ -14,7 +14,6 @@ import { HOLD_MS, THRESHOLD, useCarrying } from '../useDrag.js'
 import { datesInOrder } from '@tracker/shared-schema'
 import { useWeek } from '../../data/week.js'
 import { given, type List, type Task } from './model.jsx'
-import { ViewPanel, type ViewProps } from './view.jsx'
 import type { Timeline } from './timelineBar.jsx'
 import type { TaskData } from './useTaskData.js'
 import type { BoardMoves } from './useBoardMoves.js'
@@ -53,40 +52,21 @@ import {
 
 /** The heights and widths everything is laid out on. */
 const HEADER = 48
-/** A band's head: the List view's 44, under the block's four. */
-const HEAD_H = 44
-const BAND = 48
+/** A band's head. */
+const BAND = 40
 const ROW = 32
 const BAR = 24
 /** The names column, as it starts and as far as it goes either way. */
 const NAMES = 360
 const NAMES_LEAST = 200
 const NAMES_MOST = 560
-/** The timeline's ground: one block on the board column's ground, as one
-    big column. */
-const BODY = 'var(--lane)'
-/** A band's block, a step darker on it, as the List view's band is on its
-    page; and the panel its rows sit on, the list's own row ground, inset by
-    four under the head — `listView.tsx`. */
-/* Mixed in sRGB: in oklch two greys this close to neutral carry hues that
-   are noise, and the mix took a pink one on the light theme. */
-const HEAD = 'color-mix(in srgb, var(--ink) 4%, var(--lane))'
-/** The block under the pointer on its head, a step darker, as the List's
-    block darkens under its own (`[data-band-block]` in `theme.css`). */
-/** Today: the line, its dot and its number in the ink — white on the dark
-    theme, near-black on the light. It was the accent, and a blue line ran
-    into the blue of every In Progress bar it crossed. */
-const TODAY = 'var(--ink)'
-const HEAD_LIT = 'color-mix(in srgb, var(--ink) 9%, var(--lane))'
-const PANEL = 'var(--card)'
-const INSET = 4
-/** Between two bands, as between two of the List view's. */
-const GAP = 12
-/** The panel's corner, `--r-card` less the inset. */
-const CORNER = 12
-/** The bands inside the timeline's block, on every side. The block's
-    corner is the bands' own sixteen, to sit with the sheet's twelve. */
-const SIDE = 16
+/** The pane's own ground, solid: the names cover what scrolls under them. */
+const BODY = 'var(--chrome)'
+/** A band's head, a strip a step off the ground, and lit under the pointer. */
+const HEAD = 'var(--lane)'
+const HEAD_LIT = 'color-mix(in srgb, var(--ink) 5%, var(--lane))'
+/** Today: the line, its dot and its number in the accent. */
+const TODAY = 'var(--accent)'
 /** Saturday and Sunday: thin stripes at 45°, a pixel every eight, in the
     page's own hairline, so they read as quietly in the dark as the light. */
 /* At half the day lines' strength: drawn as strong as them, the weekend
@@ -101,10 +81,10 @@ type Row =
   | { kind: 'band'; list: List; count: number; top: number }
   /* Every task of the list, dated or not: one with no dates is an empty
      row on the scale, to draw its bar on. */
-  | { kind: 'task'; task: Task; mark: Mark | null; list: List; top: number; first: boolean; last: boolean }
+  | { kind: 'task'; task: Task; mark: Mark | null; list: List; top: number; first: boolean }
 
-/** A band's block: where it starts and ends, and its panel of rows. */
-type Block = { id: string; top: number; bottom: number; panel: { top: number; bottom: number } | null }
+/** A band's block: where it starts and ends. */
+type Block = { id: string; top: number; bottom: number }
 
 /** How a press on a row's empty days draws: a span (a row with no bar, or a
     start alone), a start up to the diamond, or nothing (a row with a bar). */
@@ -171,7 +151,7 @@ export function TimelineView({
   timeline,
   byColumn,
   moveTo,
-  answers,
+  shows,
 }: {
   projectId: string
   projectKey: string
@@ -179,14 +159,14 @@ export function TimelineView({
   canMake: boolean
   revision: number
   timeline: Timeline
-  /** The View panel's answers, beside the scale — `ViewPanel`. */
-  answers: ViewProps & { open: boolean }
+  /** What a row's name carries: its number and who has it. */
+  shows: { id: boolean; who: boolean }
 } & Pick<
   TaskData,
   'tasks' | 'lists' | 'people' | 'isShut' | 'narrow' | 'patch' | 'setOpen' | 'load' | 'more' | 'unread' | 'taskWhat' | 'byColumn'
 > &
   Pick<BoardMoves, 'undone' | 'moveTo'>) {
-  const { scale, setScale, toToday } = timeline
+  const { scale, toToday } = timeline
   const px = DAY_PX[scale]
   /* How wide the names are, kept on the device per project and taken back
      to its first width by a double-click on its edge. */
@@ -216,35 +196,28 @@ export function TimelineView({
   }, [byColumn, projectKey])
   const rows = useMemo(() => {
     const out: Row[] = []
-    let top = SIDE
+    let top = 0
     /* Every list a band, an empty one too, as the author's reference draws
        them; every task of it a row, dated or not — the board's own columns,
        so the View menu's whose, labels and order are the board's answers,
        and a task they leave out is not a row. */
-    /* Each band the List view's block: its head on the block's ground, its
-       rows on a lighter panel inset under it, a gap before the next. */
+    /* Each band its head, and its rows under it across the pane. */
     const blocks: Block[] = []
     for (const l of lists) {
       const mine = byColumn.get(l.id) ?? []
-      if (blocks.length) top += GAP
-      const block: Block = { id: l.id, top, bottom: top + BAND, panel: null }
+      const block: Block = { id: l.id, top, bottom: top + BAND }
       out.push({ kind: 'band', list: l, count: mine.length, top })
       top += BAND
       if (folded[lists.indexOf(l)] !== '1') {
-        const from = top
         mine.forEach((t, i) => {
-          out.push({ kind: 'task', task: t, mark: markOf(t), list: l, top, first: i === 0, last: i === mine.length - 1 })
+          out.push({ kind: 'task', task: t, mark: markOf(t), list: l, top, first: i === 0 })
           top += ROW
         })
-        /* Making a task is the + at the right of the band's head, as the
-           List's; an empty band is its head alone. */
-        if (mine.length) block.panel = { top: from, bottom: top }
       }
-      top += INSET
       block.bottom = top
       blocks.push(block)
     }
-    return { rows: out, height: top + SIDE, blocks }
+    return { rows: out, height: top, blocks }
   }, [byColumn, lists, folded])
 
   /* ------------------------------------------------- the window onto it */
@@ -258,14 +231,9 @@ export function TimelineView({
      cut the scroll short to the narrower scale. */
   const middleDay = useRef<number | null>(null)
   const scaleOf = useRef(px)
-  /* Whether the rows are scrolled to their end: the block's foot is round
-     only there. Above it the block goes on past the window's edge, and a
-     round foot drawn at the edge said the work ended where it does not. */
-  const [atFoot, setAtFoot] = useState(true)
   const read = useCallback(() => {
     const el = scroller.current
     if (!el) return
-    setAtFoot(Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight - 2)
     if (el.clientWidth > names) middleDay.current = origin + (el.scrollLeft + (el.clientWidth - names) / 2) / scaleOf.current
     /* What is drawn moves in steps of a whole window, not a pixel: the
        scroll is the compositor's, and the screen is drawn again only when
@@ -289,7 +257,6 @@ export function TimelineView({
   const settle = useCallback(() => {
     const el = scroller.current
     if (!el) return
-    setAtFoot(Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight - 2)
     const from = origin + Math.ceil(el.scrollLeft / px)
     const to = origin + Math.floor((el.scrollLeft + el.clientWidth - names) / px) - 1
     setSeen((v) => (v && v.from === from && v.to === to ? v : { from, to }))
@@ -1060,17 +1027,8 @@ export function TimelineView({
       )}
     </>
   )
-  /* A row's name on the panel, inside the block's four: the band's first
-     and last rows round the panel's corners on the names' side. */
-  const cell = (first: boolean, last: boolean): React.CSSProperties => ({
-    left: SIDE + INSET,
-    width: names - SIDE - INSET - 1,
-    ...(first ? { borderTopLeftRadius: CORNER } : {}),
-    ...(last ? { borderBottomLeftRadius: CORNER } : {}),
-  })
-
   return (
-    <div data-timeline className="-mb-6 flex min-h-0 flex-1 flex-col">
+    <div data-timeline className="-mx-[var(--gutter)] -mt-3 -mb-6 flex min-h-0 flex-1 flex-col">
       {/* The new-task window, with the band's list chosen. */}
       <NewDialog open={adding !== null} what={taskWhat(adding ?? undefined)} onClose={() => setAdding(null)} onMade={load} />
       {/* A bar's right-click: its dates taken off, the board's menu's look. */}
@@ -1091,12 +1049,6 @@ export function TimelineView({
             style={{
               overscrollBehaviorX: 'contain',
               background: BODY,
-              /* Four corners named, never a shorthand with a corner over it:
-                 React clearing the corner took the shorthand's with it. */
-              borderTopLeftRadius: 'var(--r-card)',
-              borderTopRightRadius: 'var(--r-card)',
-              borderBottomLeftRadius: atFoot ? 'var(--r-card)' : 0,
-              borderBottomRightRadius: atFoot ? 'var(--r-card)' : 0,
             }}
           >
             {ready && (
@@ -1192,10 +1144,13 @@ export function TimelineView({
                 <div className="relative" style={{ height: bodyHeight }}>
                   {/* Behind the names, down the whole height: what scrolls under
                   them goes out of sight there, rows or not. */}
-                  <div aria-hidden className="sticky left-0 z-[2]" style={{ width: names, height: bodyHeight, background: BODY }} />
-                  {/* Each band the List view's block: its ground, and the
-                      panel its rows sit on, inset under its head — held to the
-                      window's width so their corners show at both ends. */}
+                  <div
+                    aria-hidden
+                    className="sticky left-0 z-[2]"
+                    style={{ width: names, height: bodyHeight, background: BODY, borderRight: '1px solid var(--line)' }}
+                  />
+                  {/* Each band's head, a strip across the window, and the names'
+                      edge down its rows. */}
                   {rows.blocks
                     .filter((b) => b.bottom >= yFrom && b.top <= yTo)
                     .map((b) => (
@@ -1203,64 +1158,13 @@ export function TimelineView({
                         key={`g${b.id}`}
                         aria-hidden
                         className="pointer-events-none absolute left-0"
-                        style={{ top: b.top, height: b.bottom - b.top, width: names + scaleWidth }}
+                        style={{ top: b.top, height: BAND, width: names + scaleWidth }}
                       >
                         <div
                           data-band-ground
-                          className="sticky h-full"
-                          style={{
-                            left: SIDE,
-                            width: Math.max(0, view.width - 2 * SIDE),
-                            borderRadius: 'var(--r-card)',
-                            background: ground(b.id),
-                          }}
-                        >
-                          {b.panel && (
-                            <div
-                              className="absolute"
-                              style={{
-                                left: INSET,
-                                right: INSET,
-                                top: b.panel.top - b.top,
-                                height: b.panel.bottom - b.panel.top,
-                                borderRadius: CORNER,
-                                background: PANEL,
-                              }}
-                            />
-                          )}
-                        </div>
-                        {/* And its names' half again, over what scrolls under
-                            the names: the same block and panel, concentric —
-                            the block's corner sixteen, the panel inset four
-                            and its corner twelve — open to the right, where
-                            the scale goes on. */}
-                        <div
-                          className="sticky z-[2] h-full"
-                          style={{
-                            marginTop: -(b.bottom - b.top),
-                            left: SIDE,
-                            width: names - SIDE,
-                            borderTopLeftRadius: 'var(--r-card)',
-                            borderBottomLeftRadius: 'var(--r-card)',
-                            background: ground(b.id),
-                          }}
-                          data-band-ground
-                        >
-                          {b.panel && (
-                            <div
-                              className="absolute right-0"
-                              style={{
-                                left: INSET,
-                                top: b.panel.top - b.top,
-                                height: b.panel.bottom - b.panel.top,
-                                borderTopLeftRadius: CORNER,
-                                borderBottomLeftRadius: CORNER,
-                                background: PANEL,
-                                borderRight: '1px solid var(--line)',
-                              }}
-                            />
-                          )}
-                        </div>
+                          className="sticky left-0 z-[2] h-full"
+                          style={{ width: view.width, background: ground(b.id), borderBottom: '1px solid var(--line)' }}
+                        />
                       </div>
                     ))}
                   {/* Today, one line from the head's dot to the foot, over the
@@ -1378,12 +1282,12 @@ export function TimelineView({
                             e.preventDefault()
                             setOpen(r.task.id)
                           }}
-                          className="sticky left-0 z-[2] flex h-full cursor-default items-center gap-2 pr-4 pl-4 text-left"
-                          style={{ ...cell(r.first, r.last), touchAction: 'pan-x' }}
+                          className="sticky left-0 z-[2] flex h-full cursor-default items-center gap-2 pr-3 pl-[var(--gutter)] text-left"
+                          style={{ width: names - 1, touchAction: 'pan-x' }}
                           {...nameHandlers(r.task, r.list)}
                         >
                           {!r.first && <Rule />}
-                          {answers.shows.id && (
+                          {shows.id && (
                             <span className="shrink-0 text-sm tabular-nums text-ink-3" style={{ width: handleWidth }}>
                               {projectKey}-{r.task.number}
                             </span>
@@ -1399,7 +1303,7 @@ export function TimelineView({
                               of its own so a title never moves when somebody
                               is picked. Its presses are its own — not a carry
                               of the row, not the task opening. */}
-                          {answers.shows.who && (
+                          {shows.who && (
                             <span
                               data-no-drag
                               data-timeline-who
@@ -1498,50 +1402,6 @@ export function TimelineView({
                       </div>
                     )
                   })}
-                  {/* The panels' right ends, held to the window's edge: the
-                      block's ground and the panel's corners over the rows'
-                      lines and bars, so they end inside the panel's radius. */}
-                  {rows.blocks
-                    .filter((b) => b.panel && b.bottom >= yFrom && b.top <= yTo)
-                    .map((b) => (
-                      <div
-                        key={`c${b.id}`}
-                        aria-hidden
-                        className="pointer-events-none absolute left-0 z-[1] flex justify-end"
-                        style={{ top: b.panel!.top, height: b.panel!.bottom - b.panel!.top, width: names + scaleWidth }}
-                      >
-                        <div className="sticky right-0 h-full" style={{ width: SIDE + INSET + CORNER }}>
-                          <div className="absolute inset-y-0 right-0" style={{ width: SIDE, background: BODY }} />
-                          {/* The block's ground beside the panel, down to where the
-                              block's own corner begins. */}
-                          <div className="absolute top-0" style={{ right: SIDE, width: INSET, bottom: CORNER, background: ground(b.id) }} />
-                          <div
-                            className="absolute top-0"
-                            style={{
-                              right: SIDE + INSET,
-                              width: CORNER,
-                              height: CORNER,
-                              background: `radial-gradient(circle at 0 100%, transparent ${CORNER - 0.5}px, ${ground(b.id)} ${CORNER}px)`,
-                            }}
-                          />
-                          {/* The bottom corner, panel's and block's in one: the two
-                              radii are concentric, so inside the panel's the rows
-                              show, between the two the block's ground, and outside
-                              the block's the timeline's — the block's corner was a
-                              square of its ground here, over its own curve. */}
-                          <div
-                            className="absolute"
-                            style={{
-                              bottom: -INSET,
-                              right: SIDE,
-                              width: INSET + CORNER,
-                              height: INSET + CORNER,
-                              background: `radial-gradient(circle at 0 0, transparent ${CORNER - 0.5}px, ${ground(b.id)} ${CORNER}px, ${ground(b.id)} ${CORNER + INSET - 0.5}px, ${BODY} ${CORNER + INSET}px)`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
                   {/* Where a carried row would land. */}
                   {lifted?.spot && (
                     <div
@@ -1573,8 +1433,6 @@ export function TimelineView({
             </div>
           </div>
         </div>
-        {/* The board's View panel, beside the scale as beside the board. */}
-        <ViewPanel {...answers} scale={{ value: scale, onPick: setScale }} onToday={() => toToday.current()} />
       </div>
     </div>
   )
@@ -1621,10 +1479,8 @@ function Band({
         onClick={onFold}
         onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(true)}
         onPointerLeave={() => onHover(false)}
-        /* The List's head: four into the block, forty-four tall, sixteen
-           to the chevron — over the block's ground drawn behind the names. */
-        className="sticky z-[2] flex items-center gap-2 pr-4 pl-4 text-left"
-        style={{ left: SIDE + INSET, marginTop: INSET, height: HEAD_H, width: names - SIDE - INSET }}
+        className="sticky left-0 z-[2] flex items-center gap-2 pr-4 pl-[var(--gutter)] text-left"
+        style={{ height: BAND, width: names }}
       >
         <span
           className="flex shrink-0 text-ink-3 transition-transform duration-150"
@@ -1633,15 +1489,15 @@ function Band({
           <Icon name="chevR" size={16} />
         </span>
         {mark}
-        <span className="min-w-0 truncate text-base font-medium text-ink">{name}</span>
-        <span className="shrink-0 text-base tabular-nums text-ink-3">{count}</span>
+        <span className="min-w-0 truncate text-sm font-semibold text-ink">{name}</span>
+        <span className="shrink-0 text-sm font-medium tabular-nums text-ink-3">{count}</span>
       </button>
       {/* The +, at the right of the block as the window shows it — the
           List's own, where its head's ends. Held to the window, as the
           block's corners are, so it stays at the edge as the scale scrolls. */}
       {plus && (
-        <div className="pointer-events-none sticky left-0 z-[2] h-0" style={{ width: shows, marginTop: -(INSET + HEAD_H) }}>
-          <div className="pointer-events-auto absolute flex items-center" style={{ right: SIDE + INSET + 12, top: INSET, height: HEAD_H }}>
+        <div className="pointer-events-none sticky left-0 z-[2] h-0" style={{ width: shows, marginTop: -BAND }}>
+          <div className="pointer-events-auto absolute flex items-center" style={{ right: 'var(--gutter)', height: BAND }}>
             {plus}
           </div>
         </div>
@@ -1853,7 +1709,7 @@ function Away({ side, day, colour, onPress }: { side: 'left' | 'right'; day: num
         e.stopPropagation()
         onPress()
       }}
-      className="pointer-events-auto absolute flex h-6 items-center gap-1 rounded-full px-2 text-sm tabular-nums text-ink-2 transition-[filter] mouse:hover:brightness-95"
+      className="pointer-events-auto absolute flex h-6 items-center gap-1 rounded-[var(--r-row)] px-2 text-sm tabular-nums text-ink-2 transition-[filter] mouse:hover:brightness-95"
       style={{
         top: (ROW - 24) / 2,
         [side]: 8,

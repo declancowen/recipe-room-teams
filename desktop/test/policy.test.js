@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds } from '../src/policy.js'
+
+test('development defaults and packaged HTTPS config (never the environment)', () => {
+  assert.equal(appURL({ packaged: false }), 'http://localhost:5180/')
+  assert.equal(appURL({ packaged: false, development: 'http://localhost:5300/app' }), 'http://localhost:5300/app')
+  assert.equal(
+    appURL({ packaged: true, configured: 'https://example.invalid/app', development: 'http://localhost:5300' }),
+    'https://example.invalid/app',
+  )
+  for (const configured of ['', undefined, 'bad', 'http://example.invalid', 'file:///tmp/app', 'https://user:pass@example.invalid']) {
+    assert.throws(() => appURL({ packaged: true, configured, development: 'https://ignored.invalid' }))
+  }
+})
+
+test('origin and external-link boundaries include scheme, port and credentials', () => {
+  const origin = 'https://example.invalid'
+  assert.ok(sameOrigin(`${origin}/tasks?q=1`, origin))
+  for (const value of [
+    'https://example.invalid.evil.test/',
+    'http://example.invalid',
+    'https://example.invalid:444',
+    'about:blank',
+    'file:///tmp/a',
+    'javascript:alert(1)',
+    'data:text/html,a',
+    'https://a:b@example.invalid',
+  ]) {
+    assert.equal(sameOrigin(value, origin), false, value)
+  }
+  for (const value of ['https://elsewhere.invalid/', 'http://localhost:5180', 'mailto:test@example.invalid']) assert.ok(externalURL(value))
+  for (const value of ['file:///tmp/a', 'javascript:alert(1)', 'data:text/html,a', 'tuff://app', 'bad', 'https://a:b@example.invalid'])
+    assert.equal(externalURL(value), false, value)
+  assert.ok(browserSignIn(`${origin}/auth/oauth/oidc/start?invite=a`, origin))
+  assert.equal(browserSignIn(`${origin}/auth/oauth/oidc/callback`, origin), false)
+  assert.equal(browserSignIn('https://elsewhere.invalid/auth/oauth/oidc/start', origin), false)
+})
+
+test('chrome accepts only complete RGB hex colors; removed displays are clamped', () => {
+  assert.deepEqual(chromeColors({ color: '#aAbB00', ink: '#123456' }), { color: '#aAbB00', ink: '#123456' })
+  for (const color of ['red', '#fff', '#123456ff', '#12345g', null]) assert.equal(chromeColors({ color, ink: '#123456' }), null)
+  assert.equal(chromeColors(null), null)
+  const screen = { x: 0, y: 25, width: 1440, height: 875 }
+  assert.deepEqual(visibleBounds({ x: 3000, y: -200, width: 2000, height: 1500 }, [screen]), screen)
+  const second = { x: -1920, y: 0, width: 1920, height: 1080 }
+  const kept = { x: -1700, y: 100, width: 1100, height: 700 }
+  assert.deepEqual(visibleBounds(kept, [screen, second]), kept)
+})

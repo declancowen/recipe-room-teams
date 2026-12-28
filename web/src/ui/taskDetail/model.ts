@@ -10,7 +10,6 @@ import type { Reaction } from '../Reactions.jsx'
 import { type Event } from '../../data/said.js'
 import { SHOWN } from './time.jsx'
 import type { Run } from '../../data/runs.js'
-import { readAside } from './triage.jsx'
 import { type Related } from './blockers.jsx'
 
 /**
@@ -182,9 +181,6 @@ export function near(taskId: string): void {
   const had = recall<Read>(`task:${taskId}`)
   if (had && had.task.author_id) return
   asked.add(taskId)
-  /* Its history beside it, when the panel that shows it is the one this
-     device keeps open — or the panel opens a beat after the task. */
-  if (readAside() === 'history') void readHistory(taskId).catch(() => {})
   void readTask(taskId).catch(() => asked.delete(taskId))
 }
 
@@ -242,12 +238,8 @@ export function readHistory(taskId: string): Promise<Event[]> {
   return r
 }
 
-/**
- * Whether what is kept about a task is enough to draw its screen whole: its
- * read, and its history when that is the panel this device keeps open.
- */
-export const drawable = (taskId: string): boolean =>
-  wholeRead(recall<Read>(`task:${taskId}`)) && (readAside() !== 'history' || recall(`history:${taskId}`) !== null)
+/** Whether what is kept about a task is enough to draw its screen whole. */
+export const drawable = (taskId: string): boolean => wholeRead(recall<Read>(`task:${taskId}`))
 
 /*
  * When a press last stopped waiting for a task — see `taskReady`. A screen
@@ -271,14 +263,11 @@ export const waitedFor = (taskId: string): boolean => Date.now() - (waitedAt.get
  */
 export function taskReady(taskId: string): Promise<void> {
   if (drawable(taskId)) return Promise.resolve()
-  const history = readAside() === 'history' && recall(`history:${taskId}`) === null ? readHistory(taskId) : null
-  const read = wholeRead(recall<Read>(`task:${taskId}`)) ? null : (readingTask(taskId) ?? readTask(taskId))
-  const settled = (p: Promise<unknown> | null) =>
-    p?.then(
-      () => undefined,
-      () => undefined,
-    )
-  return Promise.race([Promise.all([settled(read), settled(history)]), new Promise<void>((r) => setTimeout(r, 400))]).then(() => {
+  const read = (readingTask(taskId) ?? readTask(taskId)).then(
+    () => undefined,
+    () => undefined,
+  )
+  return Promise.race([read, new Promise<void>((r) => setTimeout(r, 400))]).then(() => {
     waitedAt.set(taskId, Date.now())
   })
 }

@@ -2,6 +2,13 @@ import { KIT as W } from '../../words/kit.js'
 import { Icon } from '../glyphs.jsx'
 import { quietLook } from './controls.jsx'
 
+/* A list the page draws (`appearance: base-select` in the theme) is in the
+   page, so its keys are heard there too: a letter that finds an answer would
+   make a task, and Escape would shut the window round it as well. They stay
+   with the list, which still does what they ask. */
+if (typeof window !== 'undefined')
+  window.addEventListener('keydown', (e) => e.target instanceof HTMLOptionElement && e.stopImmediatePropagation(), true)
+
 /**
  * One answer out of several, in the space of one.
  *
@@ -34,9 +41,8 @@ export function Popup<T extends string>({
       {options.find((o) => o.id === value)?.label ?? ''}
       <Icon name="updown" size={14} className="text-ink-2" />
       {/* The real control, invisible over the drawn one: a native select
-          brings the platform's own menu, its keyboard and its accessibility,
-          and none of that is worth rebuilding to change what it looks like
-          when shut. */}
+          brings a menu, its keyboard and its accessibility, and none of that
+          is worth rebuilding to change what it looks like when shut. */}
       <select
         aria-label={label}
         value={value}
@@ -64,9 +70,7 @@ export function Popup<T extends string>({
  *
  * The ground is on a span round it rather than on the select, because a
  * select draws no `::after`, and the wash every control takes under the
- * pointer is one. The select itself is visible and fills the span, so the
- * control is as wide as its longest answer, as a select is: choosing a
- * shorter one does not move its left edge along a right-aligned line.
+ * pointer is one. The select itself is visible and fills the span.
  */
 export function Select<T extends string>({
   value,
@@ -84,7 +88,7 @@ export function Select<T extends string>({
   testId?: string
 }) {
   return (
-    <span data-control className="inline-flex shrink-0 rounded-full" style={quietLook}>
+    <span data-control className="inline-flex shrink-0 rounded-[var(--r-row)]" style={quietLook}>
       <select
         aria-label={label}
         data-testid={testId}
@@ -92,7 +96,7 @@ export function Select<T extends string>({
         data-pill
         value={value}
         onChange={(e) => onPick(e.target.value as T)}
-        className="h-8 cursor-pointer rounded-full bg-transparent pl-4 text-sm font-medium outline-none text-ink"
+        className="h-8 cursor-pointer rounded-[var(--r-row)] bg-transparent pl-4 text-sm font-medium outline-none text-ink"
       >
         {options.map((o) => (
           <option key={o.id} value={o.id} disabled={o.disabled}>

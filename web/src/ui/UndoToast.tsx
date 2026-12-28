@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { ACTS } from '../data/words.js'
 import { isKey } from '../data/keys.js'
 import { dropUndo, useUndoOffer } from '../data/undo.js'
-import { Glass } from './Glass.jsx'
 
 /**
  * How long the way back is offered.
@@ -48,7 +47,6 @@ export function UndoBar({
 
   const key = offer?.key ?? null
   const said = offer?.said ?? ''
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the offer is a new object each render; its key and words are what change
   useEffect(() => {
     if (key !== null) {
       setLast({ key, said })
@@ -83,19 +81,21 @@ export function UndoBar({
         onFocus={() => setHeld(true)}
         onBlur={() => setHeld(false)}
       >
-        <Glass radius={16} className="flex items-center gap-4 py-2 pr-2 pl-4">
-          <span className="max-w-[320px] truncate text-base text-ink">{shown.said}</span>
+        <div
+          className="flex min-h-10 items-center gap-3 rounded-[var(--r-field)] bg-ink py-1.5 pr-1.5 pl-3 text-sm text-canvas"
+          style={{ boxShadow: 'var(--glass-shadow)' }}
+        >
+          <span className="max-w-[320px] truncate">{shown.said}</span>
           <button
             type="button"
             {...(leaving ? {} : { 'data-testid': 'undo-delete' })}
             tabIndex={leaving ? -1 : undefined}
             onClick={onUndo}
-            className="flex h-8 shrink-0 items-center px-3 text-base font-medium text-accent"
-            style={{ borderRadius: 'var(--r-pill)' }}
+            className="flex h-7 shrink-0 items-center rounded-[5px] px-2 text-sm font-semibold transition-colors mouse:hover:bg-[color-mix(in_srgb,var(--canvas)_14%,transparent)]"
           >
             {ACTS.undo}
           </button>
-        </Glass>
+        </div>
       </div>
     </div>
   )

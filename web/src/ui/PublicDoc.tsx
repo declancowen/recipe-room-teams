@@ -20,7 +20,7 @@ const LOOKS: { id: Theme; icon: IconName; said: string }[] = [
 export function Looks() {
   const [theme, setTheme] = useState<Theme>(readTheme)
   return (
-    <span role="radiogroup" aria-label={W.theme} className="flex items-center gap-[2px] rounded-full p-[2px] bg-track">
+    <span role="radiogroup" aria-label={W.theme} className="flex items-center gap-[2px] rounded-[var(--r-row)] p-[2px] bg-track">
       {LOOKS.map((l) => {
         const on = l.id === theme
         return (
@@ -36,7 +36,7 @@ export function Looks() {
               setTheme(l.id)
               writeTheme(l.id)
             }}
-            className="flex size-7 items-center justify-center rounded-full transition-colors"
+            className="flex size-7 items-center justify-center rounded-[var(--r-row)] transition-colors"
             style={
               on ? { background: 'var(--surface)', color: 'var(--ink)', boxShadow: 'var(--segment-shadow)' } : { color: 'var(--ink-3)' }
             }

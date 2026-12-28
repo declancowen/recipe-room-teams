@@ -5,7 +5,7 @@ import { AGENTS as W } from '../words/agents.js'
 import { api } from '../data/api.js'
 import { cliName } from '../data/clis.js'
 import { edition } from '../edition.jsx'
-import { Avatar, GroupLabel, Hairline, Panel, Segments, Select, findField, notALogin } from './kit.jsx'
+import { Avatar, Hairline, Panel, SectionHead, Segments, Select, findField, notALogin } from './kit.jsx'
 import { Line } from './account/line.jsx'
 import { Icon } from './glyphs.jsx'
 import { ProjectMark, markOf } from './icons.jsx'
@@ -55,13 +55,17 @@ export function tabsOf(agent: Pick<AgentSettingsRow, 'reach' | 'can_manage'>): A
 export const tabShown = (asked: string | undefined, tabs: readonly AgentTab[]): AgentTab =>
   (tabs as readonly string[]).includes(asked ?? '') ? (asked as AgentTab) : 'overview'
 
-/** The tabs, under the head: a segmented control, one height whichever is open. */
+/** The tabs, under the head. */
 export function AgentTabs({ tabs, value, onPick }: { tabs: readonly AgentTab[]; value: AgentTab; onPick: (t: AgentTab) => void }) {
   const label = { overview: W.tabOverview, settings: W.tabSettings, capabilities: W.tabCapabilities }
+  const icon = { overview: 'chart', settings: 'gear', capabilities: 'sliders' } as const
   return (
     <nav aria-label={W.tabs} className="mt-5 flex" data-agent-tabs>
       <Segments
-        items={tabs.map((t) => ({ key: t, label: label[t], testId: `agent-tab-${t}`, attrs: { 'data-agent-tab': t } }))}
+        line
+        iconSize={16}
+        className="grow [&>button:first-child]:-ml-2"
+        items={tabs.map((t) => ({ key: t, label: label[t], icon: icon[t], testId: `agent-tab-${t}`, attrs: { 'data-agent-tab': t } }))}
         value={value}
         onPick={onPick}
       />
@@ -119,7 +123,7 @@ export function AgentAccess({ agent, onChanged }: { agent: AgentSettingsRow; onC
               type="button"
               data-testid="agent-make-read-only"
               onClick={() => void choose(true)}
-              className="h-8 shrink-0 rounded-full px-4 text-sm font-medium bg-hover text-ink transition-transform active:scale-[0.97]"
+              className="h-8 shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium bg-hover text-ink transition-transform active:scale-[0.97]"
             >
               {W.makeReadOnly}
             </button>
@@ -225,8 +229,8 @@ export function Instructions({ agent, onChanged }: { agent: AgentSettingsRow; on
     await onChanged()
   }
   return (
-    <div className="mt-5" data-agent-instructions>
-      <GroupLabel>{W.instructionsHead}</GroupLabel>
+    <div className="mt-6" data-agent-instructions>
+      <SectionHead>{W.instructionsHead}</SectionHead>
       <div className="mt-2 px-4 py-4 bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
         {agent.can_manage ? (
           <textarea
@@ -286,8 +290,8 @@ export function Memory({
 }) {
   const kept = agent.memory ?? []
   return (
-    <div className="mt-5" data-agent-memory>
-      <GroupLabel>{W.memoryHead}</GroupLabel>
+    <div className="mt-6" data-agent-memory>
+      <SectionHead>{W.memoryHead}</SectionHead>
       <div className="mt-2 px-4 py-4 bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
         {projects.length === 0 ? (
           <p className="text-base leading-6 text-ink-3">{W.memoryNoProjects}</p>
@@ -566,17 +570,17 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
           <Line label={W.cliLabel}>
             <span className="text-sm text-ink-2">{cliName(said.cli)}</span>
           </Line>
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Line label={W.modelLabel}>
             <span data-agent-model-shown className="text-sm text-ink-2">
               {said.model ? (modelsOf(said.cli).find((m) => m.id === said.model)?.name ?? said.model) : W.modelDefault(cliName(said.cli))}
             </span>
           </Line>
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Line label={W.thinkingLabel}>
             <span className="text-sm text-ink-2">{THINKING_SAID[said.thinking]}</span>
           </Line>
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Line label={W.atOnceLabel}>
             <span className="text-sm text-ink-2 tabular-nums">{said.concurrency}</span>
           </Line>
@@ -706,7 +710,7 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
               }}
             />
           </Line>
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           {list.length ? (
             <>
               <Line label={W.modelLabel} hint={modelSaid}>
@@ -743,7 +747,7 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
               {modelField(false)}
             </Line>
           )}
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Line label={W.thinkingLabel} hint={W.thinkingHint} wrap>
             <Segments
               items={THINKING.map((t) => ({ key: t || 'default', label: THINKING_SAID[t], testId: `agent-thinking-${t || 'default'}` }))}
@@ -756,7 +760,7 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
               }}
             />
           </Line>
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Line label={W.atOnceLabel} hint={W.atOnceHint}>
             <Stepper
               value={concurrency}
@@ -780,7 +784,7 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
           Mac app alone. */}
       {Folders && (
         <div className="mt-3 flex flex-col" data-agent-on-this-mac>
-          <GroupLabel>{W.onThisMac}</GroupLabel>
+          <SectionHead>{W.onThisMac}</SectionHead>
           <div className="mt-2">
             <Folders agentId={agent.actor_id} />
           </div>
@@ -793,9 +797,9 @@ export function Runtime({ agent, onChanged }: { agent: AgentSettingsRow; onChang
 /** A number with a press either side, one width whatever it says. */
 function Stepper({ value, min, max, onStep }: { value: number; min: number; max: number; onStep: (to: number) => void }) {
   const step =
-    'flex size-8 items-center justify-center rounded-full text-ink transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:text-ink-3 disabled:active:scale-100 mouse:hover:bg-[var(--hover)]'
+    'flex size-8 items-center justify-center rounded-[var(--r-row)] text-ink transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:text-ink-3 disabled:active:scale-100 mouse:hover:bg-[var(--hover)]'
   return (
-    <div data-testid="agent-concurrency" className="flex items-center gap-1 rounded-full bg-sunken p-0">
+    <div data-testid="agent-concurrency" className="flex items-center gap-1 rounded-[var(--r-row)] bg-sunken p-0">
       <button
         type="button"
         data-testid="agent-concurrency-fewer"
@@ -847,11 +851,11 @@ export function Capabilities({ agent }: { agent: AgentSettingsRow }) {
      listing them under it read as if it had them. */
   const clis = [agent.cli ?? 'claude']
   return (
-    <div className="mt-5 flex flex-col gap-5" data-agent-capabilities>
+    <div className="mt-6 flex flex-col gap-6" data-agent-capabilities>
       <p className="px-1 text-sm leading-5 text-ink-3">{W.capsHint}</p>
       {clis.map((name) => (
         <div key={name} className="flex flex-col gap-2" data-agent-capabilities-cli={name}>
-          <GroupLabel>{cliName(name)}</GroupLabel>
+          <SectionHead>{cliName(name)}</SectionHead>
           <Panel>
             <div className="px-4 pt-3 pb-1 text-sm font-medium text-ink-2">{W.skillsHead}</div>
             {(skills[name] ?? []).length === 0 ? (
@@ -864,7 +868,7 @@ export function Capabilities({ agent }: { agent: AgentSettingsRow }) {
                 </div>
               ))
             )}
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div className="px-4 pt-3 pb-1 text-sm font-medium text-ink-2">{W.mcpHead}</div>
             {(mcp[name] ?? []).length === 0 ? (
               <p className="px-4 pb-3 text-sm text-ink-3">{W.capsNone}</p>

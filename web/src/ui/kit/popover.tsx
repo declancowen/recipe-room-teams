@@ -374,9 +374,7 @@ export function Popover({
                screen, and a rounded corner there draws a card floating on
                nothing. */
               borderRadius: phone ? 'var(--r-panel) var(--r-panel) 0 0' : 'var(--r-card)',
-              boxShadow: phone ? 'var(--glass-shadow)' : 'var(--card-shadow)',
-              border: phone ? 'none' : '1px solid var(--line)',
-              borderTop: phone ? '1px solid var(--glass-edge)' : undefined,
+              boxShadow: 'var(--glass-shadow)',
               /*
                * It grows from the button that opened it, so it comes from
                * somewhere rather than appearing over the work.
@@ -395,7 +393,13 @@ export function Popover({
                is attached to, and the same movement takes it back. A scale
                from the corner of a button is the wrong story for something
                the width of the screen. */
-              transform: shown ? (drag ? `translateY(${drag}px)` : 'translateY(0) scale(1)') : phone ? 'translateY(100%)' : 'scale(0.97)',
+              transform: shown
+                ? drag
+                  ? `translateY(${drag}px)`
+                  : 'translateY(0) scale(1)'
+                : phone
+                  ? 'translateY(100%)'
+                  : `translateY(${at.from === 'bottom' ? 4 : -4}px) scale(0.97)`,
               /* Nothing while a finger is on it: the sheet is where the
                finger is, and an eased follow is a sheet trailing behind
                the hand that is holding it. */

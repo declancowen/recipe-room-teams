@@ -17,6 +17,8 @@ export const MY_TASKS: Words<typeof en.MY_TASKS> = {
   dueToday: 'आज',
   dueWeek: 'इस हफ़्ते',
   dueMonth: 'इस महीने',
+  nToday: (n: number) => `आज नियत ${n}`,
+  nUpcoming: (n: number) => `${n} आने वाले`,
   noneToday: 'आज नियत कोई टास्क नहीं',
   noneWeek: 'इस हफ़्ते नियत कोई टास्क नहीं',
   noneMonth: 'इस महीने नियत कोई टास्क नहीं',

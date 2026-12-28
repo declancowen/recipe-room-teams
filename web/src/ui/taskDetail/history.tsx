@@ -40,7 +40,7 @@ export function HistoryPanel({
   onAll: () => void
   subscribed: boolean
   onSubscribe: () => void
-  /** In a phone's sheet: Subscribe forty tall. */
+  /** On a phone: Subscribe forty tall. */
   roomy?: boolean
 }) {
   const [events, setEvents] = useState<Event[]>(() => recall<Event[]>(`history:${taskId}`) ?? [])
@@ -69,13 +69,12 @@ export function HistoryPanel({
 
   return (
     <section className="flex flex-col" data-testid="task-history">
-      <div className="flex items-center gap-2 px-4 pt-3 pb-2">
-        <span className="flex-1 text-base font-medium text-ink">{MORE.history}</span>
+      <div className="flex justify-end pb-1">
         <button
           data-testid="watch-task"
           aria-pressed={subscribed}
           onClick={onSubscribe}
-          className={`inline-flex items-center rounded-full font-medium transition-colors ${
+          className={`inline-flex items-center rounded-[var(--r-row)] font-medium transition-colors ${
             roomy ? 'h-10 px-4 text-base' : 'h-7 px-3 text-sm'
           }`}
           style={{
@@ -87,11 +86,11 @@ export function HistoryPanel({
           {subscribed ? MORE.subscribed : MORE.subscribe}
         </button>
       </div>
-      {read && events.length === 0 && <p className="px-4 pb-3 text-sm text-ink-3">{W.noHistory}</p>}
+      {read && events.length === 0 && <p className="text-sm text-ink-3">{W.noHistory}</p>}
       {events.slice(0, SHOWN).map((e, i) => (
         <div key={e.id} className="contents">
-          {i > 0 && <Hairline inset={14} />}
-          <div data-event className="flex gap-3 px-4 py-3 text-sm">
+          {i > 0 && <Hairline />}
+          <div data-event className="flex gap-3 py-3 text-sm">
             {/* One line box of this row, so the face sits on the middle of
                 the first line and a sentence that wraps hangs below it. */}
             <span className="flex shrink-0 items-center" style={{ height: '1lh' }}>
@@ -119,7 +118,7 @@ export function HistoryPanel({
       ))}
       {/* The rest is the project's feed, where paging already works. */}
       {events.length > SHOWN && (
-        <button data-testid="all-activity" onClick={onAll} className="self-start px-4 pt-1 pb-3 text-sm font-medium text-accent">
+        <button data-testid="all-activity" onClick={onAll} className="self-start pt-1 pb-3 text-sm font-medium text-accent">
           {W.seeMoreInActivity}
         </button>
       )}

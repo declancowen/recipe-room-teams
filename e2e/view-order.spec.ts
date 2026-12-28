@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { add, drawnWhole, login, make, openProject, shownAs, viewAnswers } from './helpers.js'
+import { add, drawnWhole, login, make, openProject, shownAs, pickView, viewAnswers } from './helpers.js'
 
 /* An 80 × 40 PNG of one colour: twice as wide as it is tall, so its frame
    on a card is half the card's width high. */
@@ -199,17 +199,15 @@ test('tasks ordered by Created stand newest first, in the list and on the board'
   const cards = () => page.locator('[data-card] [data-open-task]').allTextContents()
   const mine = (all: string[]) => all.filter((t) => t.endsWith(String(stamp)))
 
-  await viewAnswers(page, true)
-  await page.getByTestId('view-sort').selectOption('created')
+  await pickView(page, 'view-sort', 'created')
   await expect(page).toHaveURL(/sort=created/)
   await expect.poll(async () => mine(await rows())).toEqual(newest)
   await shot(page, 'list-ordered-by-created')
 
   // Direction turns it round: oldest first.
-  await page.getByTestId('view-dir').locator('[data-pick="desc"]').click()
+  await pickView(page, 'view-sort', 'desc')
   await expect.poll(async () => mine(await rows())).toEqual([...newest].reverse())
-  await page.getByTestId('view-dir').locator('[data-pick="asc"]').click()
-  await viewAnswers(page, false)
+  await pickView(page, 'view-sort', 'asc')
 
   // The board takes the same order from the address, newest at the top.
   await shownAs(page, 'board')
@@ -359,4 +357,84 @@ test('a card and a row say the start of the description, when asked', async ({ p
   await viewAnswers(page, true)
   await page.getByTestId('shows-excerpt').click()
   await expect(page.locator('[data-excerpt]')).toHaveCount(0)
+})
+
+test('the assignee filter stays above View and remains usable as the screen narrows', async ({ page }) => {
+  await login(page)
+  await openProject(page, 'Website')
+
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.getByTestId('view-menu').click()
+    const who = page.getByTestId('view-who')
+    await expect(who).toBeVisible()
+    await who.scrollIntoViewIfNeeded()
+    const before = (await who.boundingBox())!
+    await who.click()
+    const menu = page.locator('[data-who-menu]')
+    await expect(menu).toBeVisible()
+    await expect
+      .poll(() =>
+        menu.evaluate((el) => {
+          const b = el.getBoundingClientRect()
+          const options = [...el.querySelectorAll('[data-who-option]')].slice(0, 3)
+          return (
+            b.left >= 0 &&
+            b.top >= 0 &&
+            b.right <= innerWidth &&
+            b.bottom <= innerHeight &&
+            options.length === 3 &&
+            options.every((option) => {
+              const r = option.getBoundingClientRect()
+              return option.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+            })
+          )
+        }),
+      )
+      .toBe(true)
+    /* Focusing the nested search must not scroll the parent popover's
+       hidden overflow and shift its controls out of view. */
+    const after = (await who.boundingBox())!
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1)
+    await menu.locator('[data-who-option="none"]').click()
+    await expect(menu).toBeHidden()
+    await expect(who).toHaveAttribute('data-who-filter', 'none')
+    await who.click()
+    await page.locator('[data-who-option="all"]').click()
+    await expect(who).toHaveAttribute('data-who-filter', 'all')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('view-panel')).toBeHidden()
+  }
+})
+
+test('a task context menu keeps its added tab action and delete row inside the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await login(page)
+  await openProject(page, 'Website')
+  await shownAs(page, 'list')
+  const row = page.locator('[data-task]').first()
+  await row.click({ modifiers: ['ControlOrMeta'] })
+  await expect(row).toHaveAttribute('data-taken', '')
+  await row.dispatchEvent('contextmenu', { clientX: 1268, clientY: 788 })
+  const menu = page.locator('[data-task-menu]')
+  await expect(menu.getByTestId('open-in-tab')).toBeVisible()
+  await expect
+    .poll(() =>
+      menu.evaluate((el) => {
+        const menu = el.getBoundingClientRect()
+        const last = el.querySelector('[data-testid="task-delete"]')!
+        const r = last.getBoundingClientRect()
+        return (
+          menu.bottom <= innerHeight - 8 &&
+          menu.right <= innerWidth - 8 &&
+          last.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
+        )
+      }),
+    )
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(row).toHaveAttribute('data-taken', '')
+  await page.keyboard.press('Escape')
+  await expect(row).not.toHaveAttribute('data-taken', '')
 })

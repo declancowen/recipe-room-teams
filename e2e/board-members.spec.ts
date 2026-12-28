@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
-import { login, drawnWhole, make, viewAnswers } from './helpers.js'
+import { login, drawnWhole, make, openPick, pickView, viewAnswers, viewSays } from './helpers.js'
 
 /**
  * The board by members. On a desk the board's
@@ -134,12 +134,13 @@ test('on a desk, the board’s Columns choice draws a column per member, and its
   await expect(page.locator('[data-card]').filter({ hasText: s.tasks.mine.title })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('view-members')).toHaveCount(0)
 
-  /* The board's View menu asks what the columns are, first. */
-  await viewAnswers(page, true)
+  /* The row over the board says what the columns are. */
   await expect(page.getByTestId('view-columns')).toBeVisible()
-  await expect(page.getByTestId('view-columns')).toHaveValue('list')
-  /* Three answers, so a menu — `Choice`: Status, Members, Labels (`label-board.md`). */
-  expect(await page.getByTestId('view-columns').locator('option').allTextContents()).toEqual(['Status', 'Members', 'Labels'])
+  await expect(viewSays(page, 'view-columns')).toHaveAttribute('data-value', 'list')
+  /* Three answers: Status, Members, Labels (`label-board.md`). */
+  expect(await (await openPick(page, 'view-columns')).getByRole('menuitemradio').allTextContents()).toEqual(['Status', 'Members', 'Labels'])
+  await page.keyboard.press('Escape')
+  await viewAnswers(page, true)
   /* The board of lists offers the Assignee switch; the board of members does not. */
   await expect(page.getByTestId('shows-who')).toBeVisible()
   if (SHOTS) {
@@ -151,15 +152,11 @@ test('on a desk, the board’s Columns choice draws a column per member, and its
   /* Drawn whole: a card appears at its height and keeps it. */
   const column = (key: string) => page.locator(`[data-person-column="${key}"]`)
   const cards = (key: string) => column(key).locator('[data-card]')
-  const heights = await drawnWhole(page, `[data-person-column="${s.me}"] [data-card]`, () =>
-    page
-      .getByTestId('view-columns')
-      .selectOption('who')
-      .then(() => {}),
-  )
+  const heights = await drawnWhole(page, `[data-person-column="${s.me}"] [data-card]`, () => pickView(page, 'view-columns', 'who'))
   expect(heights.length, `a card's heights: ${heights.join(', ')}`).toBe(1)
   await expect(page).toHaveURL(/[?&]view=board/)
   await expect(page).toHaveURL(/[?&]group=who/)
+  await viewAnswers(page, true)
   await expect(page.getByTestId('shows-who')).toHaveCount(0)
   await viewAnswers(page, false)
 
@@ -405,7 +402,7 @@ test('one answer to grouped by what: a list grouped by assignee opens the board 
   await page.getByTestId('view-reset').click()
   await expect(page.locator('[data-person-column]')).toHaveCount(0)
   await expect(page.locator('[data-card]').filter({ hasText: s.tasks.mine.title })).toBeVisible()
-  await expect(page.getByTestId('view-columns')).toHaveValue('list')
+  await expect(viewSays(page, 'view-columns')).toHaveAttribute('data-value', 'list')
   await expect(page).not.toHaveURL(/group=who/)
 
   /* A grouping the board does not draw is the list's, and the board draws lists for it. */

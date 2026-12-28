@@ -101,7 +101,7 @@ export function Nowhere() {
                     data-testid="nowhere-join"
                     disabled={joining !== null}
                     onClick={() => void join(w.id)}
-                    className="h-8 rounded-full px-4 text-base font-medium"
+                    className="h-8 rounded-[var(--r-row)] px-4 text-sm font-medium"
                     style={primaryLook}
                   >
                     {joining === w.id ? W.joining : W.join}

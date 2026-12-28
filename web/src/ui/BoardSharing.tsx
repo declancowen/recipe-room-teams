@@ -149,7 +149,7 @@ export function BoardSharing({
                 rel="noopener noreferrer"
                 data-testid="board-sharing-open"
                 aria-disabled={!href}
-                className="inline-flex shrink-0 items-center rounded-full px-4 text-sm font-medium bg-control text-ink"
+                className="inline-flex shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium bg-control text-ink shadow-[var(--control-shadow)]"
                 style={{ height: 'var(--control-h)', opacity: href ? 1 : 0.5 }}
               >
                 {W.open}
@@ -223,7 +223,7 @@ export function BoardSharing({
         )}
       </Panel>
       {trouble && (
-        <p data-testid="board-sharing-trouble" className="max-w-[560px] px-1 text-sm text-danger">
+        <p data-testid="board-sharing-trouble" className="max-w-[560px] text-sm text-danger">
           {trouble}
         </p>
       )}

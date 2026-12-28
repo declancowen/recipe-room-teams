@@ -75,7 +75,7 @@ export function PushOffer() {
       aria-label={W.turnOnNotifications}
       className="absolute inset-x-0 bottom-2 z-20 mx-auto flex w-[calc(100%-16px)] max-w-[440px] items-center gap-3 rounded-[16px] px-4 py-3 transition-[opacity,transform] duration-200 ease-[var(--ease-out)] starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none bg-surface"
       style={{
-        boxShadow: 'var(--card-shadow), inset 0 0 0 1px var(--line)',
+        boxShadow: 'var(--card-shadow)',
         ...(leaving ? { opacity: 0, transform: 'translateY(8px)' } : {}),
       }}
     >
@@ -87,7 +87,7 @@ export function PushOffer() {
         type="button"
         data-testid="push-offer-later"
         onClick={close}
-        className="h-8 shrink-0 rounded-full px-3 text-sm font-medium text-ink-2"
+        className="h-8 shrink-0 rounded-[var(--r-row)] px-3 text-sm font-medium text-ink-2"
       >
         {W.notNow}
       </button>
@@ -106,8 +106,8 @@ export function PushOffer() {
               close()
             })
         }}
-        className="h-8 shrink-0 rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] bg-accent"
-        style={{ color: '#fff' }}
+        className="h-8 shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] bg-accent"
+        style={{ color: 'var(--on-accent)' }}
       >
         {W.turnOn}
       </button>

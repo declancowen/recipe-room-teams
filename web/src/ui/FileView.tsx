@@ -95,7 +95,7 @@ function FileView({ name, kind, url, seen, onClose }: Open & { onClose: () => vo
           href={save}
           download={name}
           aria-disabled={!save || undefined}
-          className="flex h-8 items-center gap-2 rounded-full px-4 text-base font-medium"
+          className="flex h-8 items-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium"
           style={{ background: 'rgb(255 255 255 / 0.14)', color: '#fff' }}
         >
           <Icon name="download" size={16} />
@@ -104,7 +104,7 @@ function FileView({ name, kind, url, seen, onClose }: Open & { onClose: () => vo
         <button
           aria-label={BAR.close}
           onClick={onClose}
-          className="flex size-8 items-center justify-center rounded-full"
+          className="flex size-8 items-center justify-center rounded-[var(--r-row)]"
           style={{ background: 'rgb(255 255 255 / 0.14)', color: '#fff' }}
         >
           <Icon name="close" size={16} />
@@ -140,7 +140,7 @@ function FileView({ name, kind, url, seen, onClose }: Open & { onClose: () => vo
               <a
                 href={save}
                 download={name}
-                className="flex h-8 items-center gap-2 rounded-full bg-accent px-4 text-base font-medium text-on-accent"
+                className="flex h-8 items-center gap-2 rounded-[var(--r-row)] bg-accent px-4 text-sm font-medium text-on-accent"
               >
                 <Icon name="download" size={16} />
                 {W.download}

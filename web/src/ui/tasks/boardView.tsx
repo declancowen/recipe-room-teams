@@ -1,10 +1,9 @@
 import { SAYS, MAKE } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { NewButton } from '../New.jsx'
-import { Dot, Fluid } from '../kit.jsx'
+import { Dot } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { SORT_SAID } from './model.jsx'
-import { ViewPanel } from './view.jsx'
 import { BoardCard, ColumnFade, BoardBar } from './board.jsx'
 import { ListBar } from './listBar.jsx'
 import { ListTaker } from './listTaker.jsx'
@@ -14,7 +13,6 @@ import { carriedStyle } from '../useDrag.js'
 import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type BoardLayout } from './useBoardLayout.js'
-import { type ListShape } from './useListShape.js'
 import { type CardRenderer } from './cardRenderer.jsx'
 import { type TaskKeys } from './useTaskKeys.js'
 import { type ColumnPanes } from './useColumnPanes.js'
@@ -24,19 +22,8 @@ import { type ColumnPanes } from './useColumnPanes.js'
  */
 export function boardView({
   canMake,
-  group,
   sort,
-  dir,
-  who,
-  list,
-  onNavigate,
-  meId,
-  labels,
   view,
-  wide,
-  panel,
-  shows,
-  setShows,
   isShut,
   narrow,
   people,
@@ -54,49 +41,21 @@ export function boardView({
   arranged,
   held,
   stack,
-  allLabels,
   card,
   cardFns,
   look,
   partsSaid,
   columnPane,
-}: Pick<TasksProps, 'canMake' | 'group' | 'sort' | 'dir' | 'who' | 'list' | 'onNavigate' | 'meId'> &
-  Required<Pick<TasksProps, 'labels'>> &
-  Pick<
-    TaskData,
-    | 'view'
-    | 'wide'
-    | 'panel'
-    | 'shows'
-    | 'setShows'
-    | 'isShut'
-    | 'narrow'
-    | 'people'
-    | 'lists'
-    | 'load'
-    | 'more'
-    | 'unread'
-    | 'taskWhat'
-    | 'byColumn'
-  > &
+}: Pick<TasksProps, 'canMake' | 'sort'> &
+  Pick<TaskData, 'view' | 'isShut' | 'narrow' | 'people' | 'lists' | 'load' | 'more' | 'unread' | 'taskWhat' | 'byColumn'> &
   Pick<BoardMoves, 'taken' | 'drag' | 'board' | 'layer' | 'handlers'> &
   Pick<BoardLayout, 'arranged' | 'held' | 'stack'> &
-  Pick<ListShape, 'allLabels'> &
   Pick<CardRenderer, 'card'> &
   Pick<TaskKeys, 'cardFns' | 'look' | 'partsSaid'> &
   Pick<ColumnPanes, 'columnPane'>): React.ReactNode {
   return (
     view === 'board' && (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {/*
-          The board gets the panel too, now that it is only there while
-          somebody is using it.
-          
-          It could not have one standing open: four columns need 760 pixels
-          at their narrowest, and 280 beside them pushed the last column off
-          the screen at 1400. Taking the width by choice is a different
-          bargain from taking it always.
-        */}
         {/*
          * The board reaches the bottom of the pane it is in.
          *
@@ -111,16 +70,16 @@ export function boardView({
          * the same screen still wants it. The scrollbar keeps its sixteen:
          * it is a control, not a margin.
          */}
-        {/* On a phone the columns scroll out to the sheet's edges, padded
-            back in: inside the gutter they were cut off a gutter short of
-            the edge, a strip of sheet with half a column clipped in it. */}
-        <div className="-mb-6 flex min-h-0 flex-1 max-lg:-mx-[var(--gutter)]">
+        {/* The columns scroll out to the sheet's edges, padded back in:
+            inside the gutter they were cut off a gutter short of the edge,
+            a strip of sheet with half a column clipped in it. */}
+        <div className="-mx-[var(--gutter)] -mb-6 flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-px flex-1 flex-col">
             <div
               ref={board}
               data-board
               {...handlers}
-              className="flex min-h-0 min-w-px flex-1 gap-3 overflow-x-auto max-lg:scroll-px-[var(--gutter)] max-lg:px-[var(--gutter)]"
+              className="flex min-h-0 min-w-px flex-1 scroll-px-[var(--gutter)] gap-3 overflow-x-auto px-[var(--gutter)] pt-1"
               /*
                * No `touch-action` at all, which is the whole of it.
                *
@@ -344,7 +303,7 @@ export function boardView({
                   pays the three between its own middle and the ink's.
                 */}
                         <span
-                          className="min-w-0 truncate text-lg leading-7 font-medium text-ink"
+                          className="min-w-0 truncate text-base leading-7 font-semibold text-ink"
                           style={{ letterSpacing: 'var(--track-title)' }}
                         >
                           {l.name}
@@ -354,7 +313,7 @@ export function boardView({
                     beside it. */}
                         <span
                           data-count
-                          className="text-lg leading-7 font-medium tabular-nums text-ink-3"
+                          className="text-base leading-7 font-medium tabular-nums text-ink-3"
                           style={{ letterSpacing: 'var(--track-title)' }}
                         >
                           {/* The cards drawn and the ones the list has not
@@ -447,23 +406,11 @@ export function boardView({
                             columnPane(l.id).current = n
                           }}
                           data-foot
-                          className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto"
+                          className="relative -mx-2 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-2 pt-px pb-2"
                           /* Left to the browser. Naming an axis here would refuse
                    the other one to everything inside the column, and a
                    card is the thing a finger starts on. */
                         >
-                          {/*
-                  The same travelling light the lists have, over the cards
-                  rather than under them: a card has a ground of its own, and
-                  a highlight behind something opaque is a highlight nobody
-                  sees.
-
-                  Not while a card is being carried. What answers "where will
-                  this land" during a drag is the gap left in the column, and
-                  a second light following the pointer is a second answer to
-                  the one question the board is being asked.
-                */}
-                          {!drag && <Fluid what="[data-card]" tone="over" />}
                           {(arranged.get(l.id) ?? []).map((t) =>
                             /*
                              * A hole only while the card is actually in the air.
@@ -685,7 +632,7 @@ export function boardView({
                       <span
                         data-carrying
                         className="absolute -top-2 -right-2 z-10 flex h-5 min-w-5 items-center justify-center px-2 text-xs font-medium bg-accent"
-                        style={{ borderRadius: 999, color: '#fff' }}
+                        style={{ borderRadius: 'var(--r-row)', color: 'var(--on-accent)' }}
                       >
                         {stack}
                       </span>
@@ -697,25 +644,6 @@ export function boardView({
             </div>
             <BoardBar of={board} />
           </div>
-          {wide && (
-            <ViewPanel
-              open={panel}
-              on="board"
-              group={group}
-              sort={sort}
-              dir={dir}
-              who={who}
-              labels={labels}
-              people={people}
-              meId={meId}
-              allLabels={allLabels}
-              lists={lists}
-              list={list}
-              shows={shows}
-              onShows={setShows}
-              onPick={onNavigate}
-            />
-          )}
         </div>
       </div>
     )

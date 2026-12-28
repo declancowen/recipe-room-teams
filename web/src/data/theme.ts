@@ -51,6 +51,12 @@ export function applyTheme(theme: Theme): void {
     document.head.appendChild(bar)
   }
   bar.content = canvas
+  /* The desktop app's own window buttons stand on the strip of tabs. */
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
+  ;(window as Window & { tuffDesktop?: { setChrome?: (c: { color: string; ink: string }) => void } }).tuffDesktop?.setChrome?.({
+    color: canvas,
+    ink,
+  })
 }
 
 export function writeTheme(theme: Theme): void {

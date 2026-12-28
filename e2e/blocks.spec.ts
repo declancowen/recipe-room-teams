@@ -132,9 +132,10 @@ test('a long document has its headings beside it, which follow the reading and d
   await expect
     .poll(async () => {
       const h = await page.getByTestId('file-body').locator('h2').boundingBox()
-      return h ? Math.round(h.y) : 10_000
+      const frame = await page.locator('[data-foot]:has([data-testid="file-body"])').boundingBox()
+      return h && frame ? h.y + h.height - (frame.y + frame.height) : 10_000
     })
-    .toBeLessThan(800)
+    .toBeLessThan(0)
 
   /* Scrolled back up by hand, the mark follows. */
   await page.locator('[data-foot]:has([data-testid="file-body"])').evaluate((el) => el.scrollTo({ top: 0 }))

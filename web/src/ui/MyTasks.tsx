@@ -3,14 +3,19 @@ import { repeatSaid } from '../words/repeat.js'
 import { Stats, readPerson, type PersonRead } from './Stats.jsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../data/api.js'
-import { Dot, EmptyState, Hairline, PageTitle, Panel, ProjectChip, Segments, useListKeys, usePhone } from './kit.jsx'
-import { Icon } from './glyphs.jsx'
+import { Dot, EmptyState, Fluid, PageHead, ProjectChip, RowPick, Segments, useListKeys, usePhone, useSideFade } from './kit.jsx'
+import { NewButton } from './New.jsx'
+import { Icon, type IconName } from './glyphs.jsx'
 import { near, seen, taskReady } from './TaskDetail.jsx'
 import { recall, remember } from '../data/memory.js'
 import { onHeard } from '../data/live.js'
 import { goTo, numbered } from '../data/route.js'
-import { PLACES, dayMonth } from '../data/words.js'
+import { ACTS, HEADS, MAKE, PLACES, dayMonth } from '../data/words.js'
 import { MY_TASKS as W } from '../words/myTasks.js'
+import { STATS } from '../words/stats.js'
+import { REPORTS } from '../words/reports.js'
+import { TASKS } from '../words/tasks.js'
+import { EVENTS } from '../words/events.js'
 import { REMIND } from '../words/remind.js'
 import { today as todayHere } from '../data/calendar.js'
 import { CALENDAR } from '../words/calendar.js'
@@ -22,9 +27,9 @@ import { CalendarView, eventOnCalendar, type CalTask, type Dates } from './tasks
 import { eventsAhead, useCalendarEvents } from '../data/events.js'
 import { useEventAhead } from './EventWindow.jsx'
 import { offerUndo } from '../data/undo.js'
-import { EVENTS } from '../words/events.js'
 import { dayOf, isoOf } from './tasks/timeline/scale.js'
 import { spanOf } from './tasks/calendar/month.js'
+import { tabTo } from './WindowTabs.jsx'
 
 type Mine = {
   id: string
@@ -56,10 +61,10 @@ type Mine = {
  * where a task opens are the same whichever way it came to be mine.
  */
 export type MyTab = 'assigned' | 'created' | 'subscribed' | 'activity'
-const TABS: { key: MyTab; label: string }[] = [
-  { key: 'assigned', label: W.assigned },
-  { key: 'created', label: W.created },
-  { key: 'subscribed', label: W.subscribed },
+const TABS: { key: MyTab; label: string; icon: IconName }[] = [
+  { key: 'assigned', label: W.assigned, icon: 'person' },
+  { key: 'created', label: W.created, icon: 'compose' },
+  { key: 'subscribed', label: W.subscribed, icon: 'bell' },
   /* No "Activity": what you touched lately, under the name a project's
      feed has, read as that feed and was the tab nobody needed.
      An old link to it opens Assigned. */
@@ -80,11 +85,11 @@ export function myTab(asked: string | undefined, canActivity: boolean): MyTab {
  * Created is newest first, so a range over it would cut the
  * list it was not sorted by.
  */
-const RANGES: { key: DueWithin; label: string; testId: string }[] = [
-  { key: 'all', label: W.dueAll, testId: 'my-due-all' },
-  { key: 'today', label: W.dueToday, testId: 'my-due-today' },
-  { key: 'week', label: W.dueWeek, testId: 'my-due-week' },
-  { key: 'month', label: W.dueMonth, testId: 'my-due-month' },
+const RANGES: { id: DueWithin; label: string }[] = [
+  { id: 'all', label: W.dueAll },
+  { id: 'today', label: W.dueToday },
+  { id: 'week', label: W.dueWeek },
+  { id: 'month', label: W.dueMonth },
 ]
 const NONE_DUE: Record<Exclude<DueWithin, 'all'>, string> = {
   today: W.noneToday,
@@ -98,7 +103,32 @@ const EMPTY: Record<MyTab, { title: string; body: string }> = {
   activity: { title: W.noActivity, body: W.noActivityBody },
 }
 
-/** Whether the numbers over Assigned have anything in them yet. */
+/**
+ * The list's groups, by when: late, today's, what is ahead, and what has no
+ * day. A group with nothing in it is not drawn.
+ */
+type When = 'overdue' | 'today' | 'upcoming' | 'undated'
+const GROUPS: { key: When; said: string; icon: IconName; tone?: string }[] = [
+  { key: 'overdue', said: STATS.overdue, icon: 'clock', tone: 'var(--due)' },
+  { key: 'today', said: W.dueToday, icon: 'sun' },
+  { key: 'upcoming', said: REPORTS.listUpcoming, icon: 'calendar' },
+  { key: 'undated', said: TASKS.noDueDate, icon: 'statusBacklog' },
+]
+const whenOf = (due: string | null, today: string): When =>
+  !due ? 'undated' : due < today ? 'overdue' : due === today ? 'today' : 'upcoming'
+
+/* Which groups are folded, on this device. */
+const SHUT = 'tuff:my-shut'
+const readShut = (): When[] => {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(SHUT) ?? '[]')
+    return Array.isArray(kept) ? GROUPS.map((g) => g.key).filter((k) => kept.includes(k)) : []
+  } catch {
+    return []
+  }
+}
+
+/** Whether the numbers under Assigned have anything in them yet. */
 function somethingToCount(read: PersonRead): boolean {
   return read.open.length > 0 || read.weeks.some((w) => w.done > 0 || w.said > 0) || read.days.some((d) => d.n > 0)
 }
@@ -232,6 +262,7 @@ export function MyTasks({
   mode = 'list',
   meId,
   canActivity,
+  canMake,
   onTab,
   onMode = () => {},
   onOpen,
@@ -244,6 +275,8 @@ export function MyTasks({
   meId: string
   /** The tab is built from the activity log, and asks what the log asks. */
   canActivity: boolean
+  /** Whether there is a project a task can be made in. */
+  canMake: boolean
   onTab: (tab: MyTab) => void
   /**
    * Open the task itself.
@@ -260,15 +293,13 @@ export function MyTasks({
      kept, so they are there with the list. */
   /* Kept under `my:stats` as well: `person:` is one thing's answer, which a
      start does not read back off the disk (`hydrate`, light), so the list
-     came back at once from last time and the numbers over it waited for
-     the server — the whole block held, then drawn late. */
+     came back at once from last time and the numbers waited for the
+     server. */
   const [mineRead, setMineRead] = useState<PersonRead | null>(() => recall(`person:${meId}`) ?? recall(`my:stats:${meId}`))
-  const [settled, setSettled] = useState(mineRead !== null)
   useEffect(() => {
     void readPerson(meId, true)
       .then((r) => setMineRead(remember(`my:stats:${meId}`, r)))
       .catch(() => {})
-      .finally(() => setSettled(true))
   }, [meId])
   const key = `my:tasks:${tab}`
   const [mine, setMine] = useState<Mine[] | null>(() => recall(key))
@@ -344,7 +375,6 @@ export function MyTasks({
      do, and count the finished rather than list it. */
   const everything = tab === 'activity'
   const unfinished = (mine ?? []).filter((t) => everything || !t.completed_at)
-  const tabs = TABS
   const today = todayHere()
   /* Today, this week or this month, over the tabs ordered by due date:
      on a phone "what do I do today" was under everything else. Filtered
@@ -357,6 +387,19 @@ export function MyTasks({
   const dated = tab === 'assigned' || tab === 'subscribed'
   const by = dated ? dueBy(range, today) : null
   const open = by === null ? unfinished : unfinished.filter((t) => isDueBy(t.due_on, by))
+  const [shut, setShut] = useState(readShut)
+  const fold = (k: When) => {
+    const next = shut.includes(k) ? shut.filter((x) => x !== k) : [...shut, k]
+    setShut(next)
+    try {
+      localStorage.setItem(SHUT, JSON.stringify(next))
+    } catch {
+      /* Private window: folded until the page goes. */
+    }
+  }
+  const groups = GROUPS.map((g) => ({ ...g, rows: open.filter((t) => whenOf(t.due_on, today) === g.key) })).filter((g) => g.rows.length > 0)
+  /* The rows in the order they are drawn, for the keys: a folded group's are not walked. */
+  const drawn = groups.flatMap((g) => (shut.includes(g.key) ? [] : g.rows))
   /*
    * Opened when it can be drawn: the press waits for the task's read — up
    * to 400 ms, and usually not at all, since the pointer resting on the row
@@ -382,16 +425,13 @@ export function MyTasks({
       onOpen(t.project_id, t.id)
     })
   }
-  const { at, setAt } = useListKeys(mode === 'calendar' ? [] : open, openTask)
+  const { at, setAt } = useListKeys(mode === 'calendar' ? [] : drawn, openTask)
   /* Read ahead on the row the keys are on, as on the one under the pointer. */
   useEffect(() => {
-    const t = at >= 0 ? open[at] : undefined
+    const t = at >= 0 ? drawn[at] : undefined
     if (t) near(t.id)
-  }, [at, open])
+  }, [at, drawn])
 
-  /* The calendar, a round button beside the tabs that the list is the
-     other side of — a decision: a switch of two words for one
-     thing the list can turn into. */
   const cal = mode === 'calendar'
   /* Opened when it can be drawn, as a task is: the press waits for the
      month's weeks — up to 400 ms, and usually not at all, since the pointer
@@ -414,104 +454,114 @@ export function MyTasks({
     },
     [],
   )
-  const drawings = (
-    <button
-      type="button"
-      data-testid="my-view-calendar"
-      aria-label={CALENDAR.calendar}
-      title={CALENDAR.calendar}
-      aria-pressed={cal}
-      onPointerEnter={cal ? undefined : () => void calendarAhead(calTab, true)}
-      onFocus={cal ? undefined : () => void calendarAhead(calTab, true)}
-      onClick={() => (cal ? onMode?.('list') : openCalendar())}
-      className="flex shrink-0"
-    >
-      <span
-        data-control
-        className="flex size-9 items-center justify-center rounded-full"
-        style={{
-          background: cal ? 'var(--track-on)' : 'var(--track)',
-          boxShadow: cal ? 'var(--control-shadow)' : undefined,
-          color: cal ? 'var(--ink)' : 'var(--ink-2)',
-        }}
-      >
-        <Icon name="calendar" size={16} />
+  const ahead = cal ? undefined : () => void calendarAhead(calTab, true)
+  const fade = useSideFade()
+  const count = (k: When) => unfinished.filter((t) => whenOf(t.due_on, today) === k).length
+  const counts = [
+    [count('today'), W.nToday],
+    [count('overdue'), STATS.nOverdue],
+    [count('upcoming'), W.nUpcoming],
+  ] as const
+  /* A task made here is on the maker where the tab is what is on them. */
+  const make = (due?: string) => ({
+    kind: 'task' as const,
+    projectId: null,
+    list: null,
+    ...(tab === 'assigned' ? { who: meId } : {}),
+    ...(due ? { due } : {}),
+  })
+  const made = () => load({ stale: false })
+
+  const controls = (
+    <div className="flex min-h-11 w-full min-w-0 flex-wrap items-center gap-1 sm:flex-nowrap max-sm:pb-2">
+      {/* The tabs take their own line on a phone, so every source stays visible. */}
+      <div ref={fade} className="flex min-w-px items-center self-stretch overflow-x-auto max-sm:basis-full [scrollbar-width:none]">
+        <Segments
+          line
+          iconSize={16}
+          className="shrink-0 shadow-none! sm:[&_[data-tab-line]]:-bottom-1"
+          items={TABS}
+          value={tab}
+          onPick={onTab}
+        />
+      </div>
+      {dated && !cal && (
+        <span data-my-due={range} className="flex shrink-0">
+          <RowPick
+            icon="cal"
+            said={TASKS.dueDate}
+            testId="my-due"
+            value={range}
+            options={RANGES}
+            onPick={(v) => pickRange(v as DueWithin)}
+          />
+        </span>
+      )}
+      <span className="ml-auto flex shrink-0" onPointerEnter={ahead} onFocus={ahead}>
+        <Segments
+          items={[
+            { key: 'list' as const, label: ACTS.list, icon: 'listView' as const, testId: 'my-view-list' },
+            {
+              key: 'calendar' as const,
+              label: CALENDAR.calendar,
+              icon: 'calendar' as const,
+              testId: 'my-view-calendar',
+              attrs: { 'aria-pressed': String(cal) },
+            },
+          ]}
+          value={mode}
+          onPick={(k) => (k === mode ? undefined : k === 'list' ? onMode('list') : openCalendar())}
+          glyphsWhenNarrow
+        />
       </span>
-    </button>
+    </div>
+  )
+  const head = (
+    <PageHead
+      flush
+      title={PLACES.myTasks}
+      under={<span className="truncate">{mine ? counts.map(([n, said]) => said(n)).join(' · ') : '\u00a0'}</span>}
+      action={canMake && <NewButton label={MAKE.newTask} what={make()} onMade={made} />}
+    >
+      {cal ? controls : undefined}
+    </PageHead>
   )
 
-  if (mode === 'calendar') {
+  if (cal)
     return (
-      /* In the list's own column, 800 wide and centred, so the title, the
-         tabs and the button stay where they were when it opens — the
-         author's ask. The tray steps aside when the month needs the room. */
-      <div className="mx-auto flex h-full w-full max-w-[calc(800px+2*var(--gutter))] flex-col px-[var(--gutter)] pt-7 pb-6 max-sm:pt-3">
-        <PageTitle>{PLACES.myTasks}</PageTitle>
-        <div className="flex shrink-0 items-center gap-3 overflow-x-auto pt-5 pb-4 [scrollbar-width:none] max-sm:pt-0">
-          <Segments items={tabs.filter((t) => t.key !== 'activity')} value={tab} onPick={onTab} />
-          <span className="ml-auto flex shrink-0">{drawings}</span>
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
+        {head}
+        <div className="flex min-h-0 flex-1 flex-col px-[var(--gutter)] pt-3 pb-6">
+          <MyCalendar tab={calTab} onOpen={openTask} />
         </div>
-        <MyCalendar tab={tab === 'activity' ? 'assigned' : tab} onOpen={openTask} />
       </div>
     )
-  }
 
+  let i = -1
   return (
-    <div className="flex h-full flex-col">
-      {/* One scroller for the whole screen, the title and the tabs going up
-          with the list — the way Projects reads. Held still over a list of
-          their own, they were a lid over the one long thing on the screen,
-          and the list scrolled in a box under them. */}
+    <div className="flex h-full min-h-0 min-w-0 flex-col">
+      {head}
       {/* The highlight goes out with the pointer — see the tasks list. */}
-      {/*
-        The width is capped inside the scroller, not on it, so the scrollbar
-        stays at the window's edge.
-      */}
-      {/* The scrollbar's room kept on both sides whether or not a tab's
-          list is long enough to need it, so going from a short tab to a
-          long one does not slide the column sideways — on a mouse, where
-          the bar takes room. */}
       <div
         data-reads-down
-        data-steady
         data-foot
-        className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-7 pb-6 max-sm:pt-3"
+        className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-[var(--gutter)] pb-6"
         onPointerLeave={() => setAt(-1)}
       >
-        <div className="mx-auto w-full max-w-[800px]">
-          {/* The same words the sidebar uses to get here. A door and the room
-            behind it with different names on them is two places to somebody
-            reading the screen, and the name of the person is not news to the
-            person reading it. */}
-          <PageTitle>{PLACES.myTasks}</PageTitle>
-          {/* Scrolls sideways rather than running off a phone's edge. */}
-          <div className="flex items-center gap-3 overflow-x-auto pt-5 [scrollbar-width:none] max-sm:pt-0">
-            <Segments items={tabs} value={tab} onPick={onTab} />
-            <span className="ml-auto flex shrink-0">{drawings}</span>
+        {/* The personal overview leads; the task table stays together below it. */}
+        {tab === 'assigned' && mine && mineRead && somethingToCount(mineRead) && (
+          <div className="shrink-0">
+            <Stats open={mineRead.open} weeks={mineRead.weeks} days={mineRead.days ?? []} />
           </div>
-        </div>
-
-        {/* Drawn with the numbers or not at all: the list arriving first
-            and then pushed down by them is the screen moving under the
-            reader. Remembered from the last time, it is at once. */}
-        <div className="mx-auto max-w-[800px] pt-5" hidden={tab === 'assigned' && !settled}>
-          {/* How your weeks have gone, over what is on you — on Assigned,
-                the tab that is about you. Only when there is something to
-                count: three zeros and an empty year read as a broken
-                screen, not a fresh one. */}
-          {tab === 'assigned' && mineRead && somethingToCount(mineRead) && (
-            <div className="mb-5 [&>[data-person-stats]]:mt-0">
-              <Stats open={mineRead.open} weeks={mineRead.weeks} days={mineRead.days ?? []} />
-            </div>
-          )}
-          {/* Over the list, and only when there is a list to narrow: the
-              tab's own empty screen says the rest. Its own row, not beside
-              the tabs, which already fill a phone's width. */}
-          {dated && unfinished.length > 0 && (
-            <div data-my-due={range} className="mb-4 flex overflow-x-auto [scrollbar-width:none]">
-              <Segments items={RANGES} value={range} onPick={pickRange} />
-            </div>
-          )}
+        )}
+        <section
+          data-my-table
+          aria-label={HEADS.tasks}
+          className="shrink-0 overflow-clip rounded-[var(--r-card)] border border-line-strong [--gutter:16px]"
+        >
+          <div data-tool-row className="flex min-h-11 items-center border-b border-line pr-4 pl-1.5">
+            {controls}
+          </div>
           {mine && unfinished.length === 0 && (
             <EmptyState art="inbox" title={EMPTY[tab].title}>
               {EMPTY[tab].body}
@@ -522,124 +572,170 @@ export function MyTasks({
               {W.noneDueBody}
             </EmptyState>
           )}
-          {/* The keyboard walks these, so the highlight follows its
-                cursor when the pointer is somewhere else — `Fluid`. */}
-          <Panel also="[data-lit]">
-            {open.map((t, i) => (
-              <div key={t.id} className="contents">
-                {/* Not beside the lit row — the same rule the project's list
-                  keeps, because it is the same list of tasks. */}
-                {i > 0 && <Hairline away={at === i || at === i - 1} />}
+          {groups.length > 0 && (
+            <div
+              aria-hidden
+              data-my-columns
+              className="sticky top-0 z-10 flex h-8 shrink-0 items-center gap-3 border-b border-line bg-chrome pr-[var(--gutter)] pl-[calc(var(--gutter)+24px)] text-xs font-medium text-ink-3 max-sm:hidden"
+            >
+              <span className="min-w-px flex-1 truncate">{EVENTS.task}</span>
+              <span className={`${ID} truncate`}>{TASKS.number}</span>
+              <span className={`${DUE} truncate`}>{TASKS.dueDate}</span>
+              <span className={`${PROJECT} truncate`}>{PLACES.project}</span>
+            </div>
+          )}
+          {groups.map((g) => {
+            const folded = shut.includes(g.key)
+            return (
+              <section key={g.key} data-my-group={g.key} aria-label={g.said} className="flex shrink-0 flex-col">
                 <div
-                  data-mine
-                  data-row
-                  data-selected={i === at || undefined}
-                  /* Marked, not painted: the panel's one highlight travels
-                   between these the way it does in a project's list. The
-                   cursor is still said, because the keyboard walks it. */
-                  data-lit={i === at ? '' : undefined}
-                  onPointerEnter={() => {
-                    setAt(i)
-                    /* Read ahead, the way a project's list does: the words
-                     then arrive with the screen rather than after it. */
-                    near(t.id)
-                  }}
-                  onPointerDown={() => near(t.id)}
-                  /* The whole row opens it, the same as a project's list: a
-                   row lit end to end that answers a press on one word of
-                   it is a target inside a target. */
-                  onClick={(e) => {
-                    if ((e.target as Element).closest('button,a,input,select')) return
-                    openTask(t)
-                  }}
-                  /* The row a project's list draws, to the pixel: its gap,
-                   its padding and its height, so the two screens are the
-                   same list seen from two places. A thirty-two pixel row
-                   here against a forty-four pixel one there read as a
-                   smaller product on the screen you open first. */
-                  className="flex items-center gap-3 py-3 pr-4"
-                  style={{ paddingLeft: 16 }}
+                  className="flex h-10 items-center gap-1 border-b border-line pr-[var(--gutter)] transition-colors mouse:hover:bg-[var(--hover)]"
+                  onPointerEnter={() => setAt(-1)}
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center">
-                    <Dot icon={t.icon} color={t.color} />
-                  </span>
+                  {/* The strip is the switch, from its arrow to the plus. */}
                   <button
-                    data-open-mine
-                    onClick={() => openTask(t)}
-                    className="flex min-w-px flex-1 flex-col text-left text-base text-ink"
+                    type="button"
+                    data-testid={`my-fold-${g.key}`}
+                    aria-expanded={!folded}
+                    onClick={() => fold(g.key)}
+                    className="flex h-full min-w-0 items-center pl-[var(--gutter)] text-left text-sm font-semibold text-ink"
                     style={{ letterSpacing: 'var(--track-body)' }}
                   >
-                    <span className="flex min-w-px items-center gap-2">
-                      <span className="truncate">{t.title}</span>
-                      {/* A reminder of yours waits on it: a bell and no more,
-                        since the time is in the task. */}
-                      {t.reminder_at && Date.parse(t.reminder_at) > Date.now() && (
-                        <span data-reminder title={REMIND.reminder} className="flex shrink-0 text-ink-3">
-                          <Icon name="bell" size={12} />
-                        </span>
-                      )}
+                    <span className="mr-2 flex size-4 shrink-0 items-center justify-center">
+                      <Icon
+                        name="chevR"
+                        size={14}
+                        tone="quiet"
+                        style={{ transform: folded ? undefined : 'rotate(90deg)', transition: 'transform 140ms var(--ease-out)' }}
+                      />
                     </span>
-                    {/* A phone has no room for the columns, so the handle and
-                      the project go under the title — the title was the
-                      thing squeezed to nothing. */}
-                    <span className="truncate text-xs sm:hidden text-ink-3">
-                      {t.project_key}-{t.number} · {t.project_name}
+                    <span className="mr-3 flex w-[18px] shrink-0 justify-center" style={{ color: g.tone ?? 'var(--ink-2)' }}>
+                      <Icon name={g.icon} size={16} />
+                    </span>
+                    <span className="truncate">{g.said}</span>
+                    <span data-my-count className="mx-2 font-medium tabular-nums text-ink-3">
+                      {g.rows.length}
                     </span>
                   </button>
-                  {/*
-                  The facts, in the columns a project's list puts them in.
-                  
-                  They were a caption under the title, on the grounds that a
-                  column on the right cut the title to make room for a date
-                  it had nothing to do with. What that cost is the thing
-                  this screen is for: four projects' work read as one list,
-                  and a list is read down its columns. The same two widths
-                  as `Tasks` — the handle at 74 and the date at 86 — so the
-                  two screens line up with each other, and the project after
-                  them because here it is the one fact that is not on every
-                  row of the same project.
-                */}
-                  <span data-id className="w-[74px] shrink-0 font-mono text-sm max-sm:hidden text-ink-3">
-                    {t.project_key}-{t.number}
-                  </span>
-                  <span className="flex h-5 w-[86px] shrink-0 items-center justify-end max-sm:w-auto">
-                    {t.due_on && (
-                      <span
-                        data-due={t.due_on}
-                        {...(t.repeat ? { 'data-repeats': repeatSaid(t.repeat), title: repeatSaid(t.repeat) } : {})}
-                        className="flex items-center gap-1 text-base tabular-nums"
-                        style={{
-                          // The only colour on the screen, and only for the one
-                          // thing here that is wrong rather than merely true.
-                          color: t.due_on <= today ? 'var(--due)' : 'var(--ink-3)',
-                        }}
-                      >
-                        <Icon name={t.repeat ? 'repeat' : 'cal'} size={14} />
-                        {short(t.due_on)}
-                      </span>
-                    )}
-                  </span>
-                  {/*
-                   * Which project it is in, which is the whole point of this
-                   * screen — the tasks on it come from everywhere.
-                   *
-                   * A fixed 150 lines the chips up down the list on a wide
-                   * screen and runs off the right of a phone. Below 640 it
-                   * takes what it needs and no more: the column is gone, and
-                   * what is left is a chip at the end of the row.
-                   */}
-                  <span className="flex w-auto shrink-0 items-center overflow-hidden max-sm:hidden sm:w-[150px]">
-                    <ProjectChip id={t.project_id} name={t.project_name} />
-                  </span>
+                  {/* Under the two heads that say a day, or that there is none. */}
+                  {canMake && (g.key === 'today' || g.key === 'undated') && (
+                    <NewButton
+                      label={MAKE.addTask}
+                      variant="bare"
+                      testId={`my-add-${g.key}`}
+                      what={make(g.key === 'today' ? today : undefined)}
+                      onMade={made}
+                    />
+                  )}
                 </div>
-              </div>
-            ))}
-          </Panel>
-          {/* No "n finished" under the list: the numbers over it say what
-                was finished, and a count with nothing to open was a line
-                to read past. */}
-        </div>
+                {!folded && (
+                  <div data-fluid className="relative flex flex-col">
+                    {/* The keyboard walks these, so the highlight follows its
+                      cursor when the pointer is somewhere else — `Fluid`. */}
+                    <Fluid what="[data-mine]" also="[data-lit]" />
+                    {g.rows.map((t) => {
+                      const n = ++i
+                      return <Row key={t.id} task={t} today={today} lit={n === at} onEnter={() => setAt(n)} onOpen={() => openTask(t)} />
+                    })}
+                  </div>
+                )}
+              </section>
+            )
+          })}
+        </section>
       </div>
+    </div>
+  )
+}
+
+/* The facts' columns, the same under their names and on every row. */
+const ID = 'w-[74px] shrink-0 max-sm:hidden'
+const DUE = 'w-[120px] shrink-0 max-sm:w-auto'
+const PROJECT = 'w-[180px] shrink-0 max-lg:w-[150px] max-sm:hidden'
+
+function Row({
+  task: t,
+  today,
+  lit,
+  onEnter,
+  onOpen,
+}: {
+  task: Mine
+  today: string
+  lit: boolean
+  onEnter: () => void
+  onOpen: () => void
+}) {
+  return (
+    <div
+      data-mine
+      data-row
+      data-selected={lit || undefined}
+      /* Marked, not painted: the list's one highlight travels between the
+         rows. The cursor is still said, because the keyboard walks it. */
+      data-lit={lit ? '' : undefined}
+      onPointerEnter={() => {
+        onEnter()
+        /* Read ahead, the way a project's list does: the words then arrive
+           with the screen rather than after it. */
+        near(t.id)
+      }}
+      onPointerDown={() => near(t.id)}
+      /* The whole row opens it, the same as a project's list. */
+      onClick={(e) => {
+        if ((e.target as Element).closest('button,a,input,select')) return
+        onOpen()
+      }}
+      {...tabTo({ view: 'projects', projectId: t.project_id, tool: 'tasks', objectId: t.id }, t.title)}
+      className="relative flex min-h-10 items-center gap-3 border-b border-line py-2 pr-[var(--gutter)] pl-[calc(var(--gutter)+24px)]"
+    >
+      <span data-my-status className="flex w-[18px] shrink-0 items-center justify-center">
+        <Dot icon={t.icon} color={t.color} />
+      </span>
+      <button
+        data-open-mine
+        onClick={onOpen}
+        className="flex min-w-px flex-1 flex-col text-left text-base text-ink"
+        style={{ letterSpacing: 'var(--track-body)' }}
+      >
+        <span className="flex w-full min-w-px items-center gap-2">
+          <span className="truncate">{t.title}</span>
+          {/* A reminder of yours waits on it: a bell and no more, since the
+              time is in the task. */}
+          {t.reminder_at && Date.parse(t.reminder_at) > Date.now() && (
+            <span data-reminder title={REMIND.reminder} className="flex shrink-0 text-ink-3">
+              <Icon name="bell" size={12} />
+            </span>
+          )}
+        </span>
+        {/* A phone has no room for the columns, so the number and the project
+            go under the title. */}
+        <span className="truncate text-xs sm:hidden text-ink-3">
+          {t.project_key}-{t.number} · {t.project_name}
+        </span>
+      </button>
+      <span data-id className={`${ID} font-mono text-xs text-ink-3`}>
+        {t.project_key}-{t.number}
+      </span>
+      <span className={`${DUE} flex h-5 items-center`}>
+        {t.due_on && (
+          <span
+            data-due={t.due_on}
+            {...(t.repeat ? { 'data-repeats': repeatSaid(t.repeat), title: repeatSaid(t.repeat) } : {})}
+            className="flex items-center gap-1.5 text-sm tabular-nums"
+            /* The only colour on the row, for the one thing here that is
+               wrong rather than merely true. */
+            style={{ color: t.due_on <= today ? 'var(--due)' : 'var(--ink-2)' }}
+          >
+            <Icon name={t.repeat ? 'repeat' : 'cal'} size={14} />
+            {short(t.due_on)}
+          </span>
+        )}
+      </span>
+      {/* Which project it is in: the tasks here come from everywhere. */}
+      <span className={`${PROJECT} flex items-center overflow-hidden`}>
+        <ProjectChip id={t.project_id} name={t.project_name} />
+      </span>
     </div>
   )
 }
@@ -862,7 +958,6 @@ function MyCalendar({ tab, onOpen }: { tab: MyTab; onOpen: (t: Mine) => void }) 
       }}
       onNear={(c) => c.event && ahead(c.event.id)}
       showing={{ value: cal.show, onPick: cal.setShow }}
-      todayInHead
       noTray
     />
   )

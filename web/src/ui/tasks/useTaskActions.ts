@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { dropUndo } from '../../data/undo.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { api } from '../../data/api.js'
@@ -54,6 +54,16 @@ export function useTaskActions({
    *
    */
   const [onTask, setOnTask] = useState<{ id: string; x: number; y: number } | null>(null)
+  useEffect(() => {
+    if (!onTask) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      setOnTask(null)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onTask])
   /* A task opened from the menu to be marked a duplicate. */
   const [triageStart, setTriageStart] = useState<'duplicate' | null>(null)
   /*

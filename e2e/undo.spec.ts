@@ -134,21 +134,19 @@ test('a channel is asked about first, and comes back from the toast', async ({ p
   const name = `second-thoughts-${Date.now()}`
   await page.getByTestId('draft-new-channel').fill(name)
   await page.getByTestId('make-channel').click()
-  const tab = page.locator('[data-pick]').filter({ hasText: name })
-  await expect(tab).toBeVisible({ timeout: 15_000 })
-  await tab.click()
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
 
   await page.getByTestId('room-settings').click()
   await page.getByTestId('delete-channel').click()
   /* It says what goes, and nothing has gone yet. */
   await expect(page.getByTestId('delete-channel-ask')).toContainText(`${name} for everyone`)
   await expect(page.getByTestId('delete-channel-ask')).toContainText('messages go with it')
-  await expect(tab).toHaveCount(1)
+  await expect(page.locator('main [data-room-title]')).toHaveText(name)
   const deleted = page.waitForResponse((r) => /\/api\/conversations\/[^/]+$/.test(r.url()) && r.request().method() === 'DELETE')
   await page.getByTestId('delete-channel-confirm').click()
   expect((await deleted).status()).toBe(200)
   await expect(toast(page)).toContainText(name, { timeout: 5_000 })
-  await expect(page.locator('[data-pick]').filter({ hasText: name })).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.locator('main [data-room-title]')).not.toHaveText(name, { timeout: 15_000 })
 
   const restored = page.waitForResponse((r) => r.url().includes('/restore') && r.request().method() === 'POST')
   await page.getByTestId('undo-delete').click()
@@ -158,5 +156,6 @@ test('a channel is asked about first, and comes back from the toast', async ({ p
   /* Back on the server, where the room's list is read from. */
   await page.reload()
   await expect(page.getByLabel('Message')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('[data-pick]').filter({ hasText: name })).toHaveCount(1, { timeout: 15_000 })
+  await page.getByTestId('room-switch').click()
+  await expect(page.locator(`[data-menu] [data-room="${name}"]`)).toHaveCount(1, { timeout: 15_000 })
 })

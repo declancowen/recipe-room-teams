@@ -43,7 +43,7 @@ export function AddMember({ offered, onPick }: { offered: Person[]; onPick: (who
       testId="add-member"
       onOpenChange={(open) => !open && setTyped('')}
       label={
-        <span className="flex h-8 items-center gap-3 text-base font-medium text-accent">
+        <span className="flex h-8 items-center gap-3 text-sm font-medium text-accent">
           <Icon name="plusThin" size={14} />
           {W.addPeople}
         </span>
@@ -121,7 +121,7 @@ export function AddAway({ href, testId, children = W.addPeople }: { href: string
       target="_blank"
       rel="noreferrer"
       title={says}
-      className="flex h-8 items-center gap-3 self-start text-base font-medium text-accent"
+      className="flex h-8 items-center gap-3 self-start text-sm font-medium text-accent"
     >
       <Icon name="plusThin" size={14} />
       <span className="flex items-center gap-1">

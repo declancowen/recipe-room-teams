@@ -10,6 +10,8 @@ import { type DocRow } from './Docs.jsx'
 import { FileDetail } from './FileDetail.jsx'
 import { PostDetail } from './PostDetail.jsx'
 import { Chat } from './Chat.jsx'
+import { NewButton } from './New.jsx'
+import { MAKE } from '../data/words.js'
 import { ToolbarSlot } from './kit.jsx'
 import { type Room } from './Sidebar.jsx'
 import { filesList } from './project/filesList.jsx'
@@ -186,10 +188,8 @@ export function Project({
     resting,
     restMoving,
     held,
-    setThreadWide,
     objectHead,
-    roomBar,
-    barHeld,
+    taskIn,
     waiting,
     warmRooms,
     asked,
@@ -208,7 +208,7 @@ export function Project({
   /* Folded into the sidebar only where the sidebar has a place for it:
      below the breakpoint, or before the sidebar has drawn the project's
      row, the column stays. */
-  const { folded: foldWanted, moving: foldMoving, slot: foldPlace } = useFold()
+  const { folded: foldWanted, moving: foldMoving, slot: foldPlace, tucked, rail } = useFold()
   const folded = wide && foldWanted && !!foldPlace
   const {
     load,
@@ -346,6 +346,8 @@ export function Project({
         warmRooms,
         folded,
         resting,
+        tucked,
+        rail,
         moving: foldMoving || restMoving,
         slot: foldPlace,
         liftTool,
@@ -356,12 +358,14 @@ export function Project({
           — `--surface` against their `--chrome`. */}
       <div
         data-panel
-        className="flex min-w-px flex-1 flex-col overflow-hidden bg-chrome"
+        /* Clipped, not hidden: a task sliding in from its right made it a
+           thing that scrolls, and a focus left the sheet twelve to the left. */
+        className="relative flex min-w-px flex-1 flex-col overflow-clip bg-chrome"
         /* A sheet on a phone too, with its corners: the work stood straight
            on the window's black there, while the same screen on a desk is a
            card — one product drawn two ways. */
         style={{
-          borderRadius: 'var(--r-lift)',
+          borderLeft: 'var(--sheet-line)',
         }}
       >
         {/*
@@ -385,27 +389,6 @@ export function Project({
           view switch moved into the panel. A tool that has something to say
           on the left says it with `mr-auto`.
         */}
-        {/*
-          Held to 1200 and stood in the middle, like an open task.
-          
-          A list of tasks is a column of sentences, and across a 2700px
-          window a title at the far left and a button at the far right had a
-          metre of nothing between them while the row underneath ran the
-          whole way. The measure is the same one `TaskDetail` uses, and it
-          is on the bar as well as the work, or the name of the screen sits
-          somewhere its contents do not.
-          
-          Except the board, which takes the width. The rule is about reading:
-          a line of text past a certain length is one the eye loses its place
-          in, and columns of cards are not lines. Held to 1200 a board of
-          five lists showed three of them on a screen with room for six,
-          which is taking something away and giving nothing back.
-        */}
-        {/* The gutter goes inside the measure, on the bar as on the work
-            below it. Outside it, the two boxes were both 1200 but one of
-            them counted the gutter and the other did not, so the button
-            that makes a task sat thirty-two pixels right of where the tasks
-            end — the one alignment this is for. */}
         {/* Over an open task the bar is the task's own head — its way back,
             its handle and its controls across the whole width — and a light
             line under it says where the head ends and the task begins. */}
@@ -419,8 +402,22 @@ export function Project({
           phone,
           shown,
           objectHead,
-          roomBar,
-          barHeld,
+          rooms,
+          can,
+          waiting,
+          warmRooms,
+          tabsAction:
+            shown === 'posts' && !objectId && canWrite ? (
+              <NewButton
+                label={MAKE.newPost}
+                variant="accent"
+                testId="create-new-post"
+                what={{ kind: 'post', projectId: project.id }}
+                onMade={async () => {
+                  await load()
+                }}
+              />
+            ) : undefined,
         })}
 
         <ToolbarSlot value={slot}>
@@ -467,7 +464,7 @@ export function Project({
            sat under it and read as the list stopping short of the screen.
            The chat's foot is its typing slot's twenty and four more: the
            twenty-four under the line to write on read as a gap. */
-            className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${roomBar || shown === 'home' ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)] ${held}`}
+            className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${shown === 'messages' || shown === 'home' ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)] ${held}`}
           >
             {/* Tasks and the Calendar are one screen drawn two ways, so going
                 from one tab to the other keeps what was read. */}
@@ -514,6 +511,7 @@ export function Project({
                 asCalendar={shown === 'calendar'}
                 hasTasks={project.tools.includes('tasks')}
                 openId={tool === 'events' ? null : objectId}
+                taskIn={taskIn}
                 eventId={tool === 'events' ? objectId : null}
                 mode={shown === 'calendar' ? 'calendar' : mode}
                 group={group}
@@ -550,7 +548,7 @@ export function Project({
               />
             )}
 
-            {postsList({ project, canWrite, objectId, onNavigate, posts, setPosts, shown, load })}
+            {postsList({ project, canWrite, objectId, onNavigate, posts, setPosts, shown, wide, load })}
 
             {shown === 'files' && objectId && !openedFolder && (
               <FileDetail
@@ -660,7 +658,6 @@ export function Project({
                 canMakeTask={can.includes('task.create')}
                 canDeleteSaid={can.includes('content.edit.said')}
                 onRoomsChanged={onRoomsChanged}
-                onWide={setThreadWide}
                 /* The room on the screen is the address's: `/messages/<room>`.
                A press on another room is a step; the room the tab settles
                on when the address names none is the same place said more

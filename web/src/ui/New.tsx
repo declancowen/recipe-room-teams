@@ -26,7 +26,6 @@ import { TASKS } from '../words/tasks.js'
 import { EDITOR } from '../words/editor.js'
 import { Fact } from './TaskDetail.jsx'
 import { Icon } from './glyphs.jsx'
-import { Glass } from './Glass.jsx'
 import { ProjectMark, markOf, markRadius, type Marked } from './icons.jsx'
 import {
   Button,
@@ -421,6 +420,19 @@ function useCreateMore(): [boolean, (on: boolean) => void] {
   return [on, set]
 }
 
+/** A task just made fades in where it is drawn, a row or a card, once it is. */
+function arrives(id: string): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const seen = new MutationObserver(() => {
+    const it = document.querySelector(`[data-task-row="${id}"], [data-card="${id}"]`)
+    if (!it) return
+    seen.disconnect()
+    it.animate({ opacity: [0, 1], transform: ['translateY(4px)', 'none'] }, { duration: 200, easing: 'ease-out' })
+  })
+  seen.observe(document.body, { childList: true, subtree: true })
+  setTimeout(() => seen.disconnect(), 4000)
+}
+
 /** "Task created", at the foot of the screen, with the way into it. */
 function MadeToast({ told, onOpen }: { told: Told; onOpen: () => void }) {
   return createPortal(
@@ -432,22 +444,24 @@ function MadeToast({ told, onOpen }: { told: Told; onOpen: () => void }) {
       /* Above a phone's tabs, which are at the foot too. */
       style={{ bottom: 'calc(24px + var(--foot))' }}
     >
-      <Glass radius={16} className="flex items-center gap-4 py-2 pr-2 pl-4">
-        <span className="flex min-w-px items-center gap-2 text-base">
-          <Icon name="check" size={16} className="text-accent" style={{ flexShrink: 0 }} />
-          <span className="shrink-0 text-ink">{W.taskCreated}</span>
-          <span className="max-w-[240px] truncate text-ink-3">{told.title}</span>
+      <div
+        className="undo-bar flex min-h-10 items-center gap-3 rounded-[var(--r-field)] bg-ink py-1.5 pr-1.5 pl-3 text-sm text-canvas"
+        style={{ boxShadow: 'var(--glass-shadow)' }}
+      >
+        <span className="flex min-w-px items-center gap-2">
+          <Icon name="check" size={14} className="shrink-0" />
+          <span className="shrink-0">{W.taskCreated}</span>
+          <span className="max-w-[240px] truncate opacity-70">{told.title}</span>
         </span>
         <button
           type="button"
           data-testid="open-made"
           onClick={onOpen}
-          className="flex h-8 shrink-0 items-center px-3 text-base font-medium text-accent"
-          style={{ borderRadius: 'var(--r-pill)' }}
+          className="flex h-7 shrink-0 items-center rounded-[5px] px-2 text-sm font-semibold transition-colors mouse:hover:bg-[color-mix(in_srgb,var(--canvas)_14%,transparent)]"
         >
           {W.openIt}
         </button>
-      </Glass>
+      </div>
     </div>,
     document.body,
   )
@@ -584,7 +598,7 @@ function Maker({ what, d, setD, onClose, onMade }: MakerProps) {
           {...notALogin}
           ref={first}
           data-testid="new-title"
-          className="bg-transparent text-xl font-medium outline-none placeholder:text-[var(--ink-3)]"
+          className="bg-transparent text-lg font-semibold outline-none placeholder:text-[var(--ink-3)]"
           style={{ color: 'var(--ink)', letterSpacing: 'var(--track-title)' }}
           placeholder={W.projectName}
           value={d.title}
@@ -1374,6 +1388,7 @@ async function make(what: What, d: Draft, title: string, kept = false): Promise<
       ...(d.template ? { template_id: d.template.id } : {}),
     }),
   })
+  arrives(r.id)
   /* Its number, so the address it opens at is the one a person reads. */
   numbered([{ id: r.id, number: r.number ?? null }], d.project, 'task')
   return { id: r.id, projectId: d.project }

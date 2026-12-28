@@ -3,18 +3,59 @@ import { BAR } from '../../data/words.js'
 import { warm, projectSettingsReads } from '../../data/ahead.js'
 import { ProjectMark, markOf } from '../icons.jsx'
 import { Resizer, Fluid, Row, Badge, COLUMN_MS } from '../kit.jsx'
+import { FoldToggle } from './foldToggle.jsx'
 import { Icon } from '../glyphs.jsx'
 import { tabs, toolsOf, TOOL_ICON, LABEL } from '../../data/tools.js'
 import { roomCount } from '../Sidebar.jsx'
 import { type ProjectProps } from '../Project.jsx'
 import { type ProjectFrame } from './useProjectFrame.js'
 import { calendarAhead } from '../tasks/useTaskData.js'
+import { tabTo } from '../WindowTabs.jsx'
 
 /** One curve for everything that moves when the column folds. */
 const travel = (props: string[]) => props.map((p) => `${p} ${COLUMN_MS}ms var(--ease-out)`).join(', ')
 
 /** The projects whose Calendar press is waiting for its weeks: once each. */
 const calendarOpening = new Set<string>()
+
+/**
+ * What a press on a tool does, wherever it is drawn — the sidebar, the
+ * column, the tabs over the work — and what is read ahead under the pointer.
+ *
+ * The Calendar's first weeks, tasks and events, are read while the pointer
+ * rests on it and again as it is pressed; the press waits for them, up to
+ * 400 ms and usually not at all, with the tab it leaves still on the screen.
+ * Opened at once, a first visit drew the month's ground, then its weeks.
+ */
+export function toolPress({
+  project,
+  can,
+  shown,
+  warmRooms,
+  onNavigate,
+}: Pick<ProjectProps, 'project' | 'can'> & Pick<ProjectFrame, 'shown' | 'warmRooms' | 'onNavigate'>) {
+  const openCalendar = () => {
+    if (calendarOpening.has(project.id)) return
+    calendarOpening.add(project.id)
+    void Promise.race([calendarAhead(project.id), new Promise((r) => setTimeout(r, 400))]).then(() => {
+      calendarOpening.delete(project.id)
+      onNavigate({ tool: 'calendar', objectId: null })
+    })
+  }
+  return (t: string) => ({
+    onClick: () => (t === 'calendar' && shown !== t ? openCalendar() : onNavigate({ tool: t, objectId: null })),
+    onPointerEnter:
+      t === 'messages'
+        ? warmRooms
+        : /* Its reads asked while the pointer is on it, so it opens whole — `data/ahead.ts`. */
+          t === 'settings'
+          ? () => warm(projectSettingsReads(project.id, can))
+          : t === 'calendar' && shown !== t
+            ? () => void calendarAhead(project.id)
+            : undefined,
+    ...tabTo({ view: 'projects', projectId: project.id, tool: t }, `${project.name} › ${LABEL[t]}`),
+  })
+}
 
 /** `visibility` waits out the travel when going, and is immediate when coming. */
 const hide = (going: boolean) => `visibility 0s linear ${going ? COLUMN_MS : 0}ms`
@@ -40,6 +81,8 @@ export function toolsNav({
   warmRooms,
   folded,
   resting,
+  tucked,
+  rail,
   moving,
   slot,
   liftTool,
@@ -52,6 +95,10 @@ export function toolsNav({
    * the two kept for when a tool is opened.
    */
   resting: boolean
+  /** Shut up under the project's own row. */
+  tucked: boolean
+  /** The sidebar is shut to its glyphs. */
+  rail: boolean
   /** Travelling between the two, so it eases; a key's change does not. */
   moving: boolean
   /** The place under the project's row in the sidebar, while there is one. */
@@ -76,22 +123,9 @@ export function toolsNav({
      the home; the rows under the project's row are there only when it is
      folded and not put away. */
   const away = folded || resting
-  const under = folded && !resting
+  const under = folded && !resting && !tucked
   const urgent = rooms.some((r) => r.project_id === project.id && roomCount(r).urgent)
-  /* The Calendar's first weeks — tasks and events — read while the pointer
-     rests on its tab, and again as it is pressed; the press waits for them,
-     up to 400 ms and usually not at all, with the tab it leaves still on
-     the screen, as My Tasks' calendar button does. Opened at once, a first
-     visit drew the month's ground, then its weeks. */
-  const nearCalendar = () => void calendarAhead(project.id)
-  const openCalendar = () => {
-    if (calendarOpening.has(project.id)) return
-    calendarOpening.add(project.id)
-    void Promise.race([calendarAhead(project.id), new Promise((r) => setTimeout(r, 400))]).then(() => {
-      calendarOpening.delete(project.id)
-      onNavigate({ tool: 'calendar', objectId: null })
-    })
-  }
+  const press = toolPress({ project, can, shown, warmRooms, onNavigate })
   return (
     wide && (
       <>
@@ -126,7 +160,6 @@ export function toolsNav({
               width: toolsWidth,
               /* The second column is a sheet too, not a strip of the ground. */
               background: 'var(--chrome)',
-              borderRadius: 'var(--r-lift)',
               transform: away ? 'translateX(-100%)' : undefined,
               opacity: away ? 0 : 1,
               /* Hidden once it has gone, as the drawer is: slid away it was
@@ -208,18 +241,29 @@ export function toolsNav({
               {/* With the project's home on, the name is the way to it. The
             column is put away while the home is open, so the name is never
             lit. */}
-              <Head home={project.home === true} onHome={() => onNavigate({ tool: 'home', objectId: null })}>
-                <ProjectMark {...markOf(project)} size={20} />
-                {/*
-            The name and nothing behind it. It opened a menu that held one
-            thing, the way off the project, and that was a press away from
-            the work and too easy to make by accident — leaving is on the
-            Projects index now, beside archiving.
-          */}
-                <h1 className="min-w-0 flex-1 truncate text-xl font-medium text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
-                  {project.name}
-                </h1>
-              </Head>
+              <div className="relative">
+                <Head home={project.home === true} onHome={() => onNavigate({ tool: 'home', objectId: null })}>
+                  <ProjectMark {...markOf(project)} size={20} />
+                  {/*
+              The name and nothing behind it. It opened a menu that held one
+              thing, the way off the project, and that was a press away from
+              the work and too easy to make by accident — leaving is on the
+              Projects index now, beside archiving.
+            */}
+                  <h1
+                    className="min-w-0 flex-1 truncate pr-7 text-md font-semibold text-ink"
+                    style={{ letterSpacing: 'var(--track-title)' }}
+                  >
+                    {project.name}
+                  </h1>
+                </Head>
+                {/* Beside the name, not in it: with a home the name is a press. */}
+                {!away && (
+                  <span className="absolute top-1/2 right-0 flex -translate-y-1/2">
+                    <FoldToggle />
+                  </span>
+                )}
+              </div>
 
               {/* Only for somebody who may read it: a tab that answers 403 is a
             door painted on a wall. */}
@@ -233,21 +277,10 @@ export function toolsNav({
                   <Row
                     key={t}
                     selected={on}
-                    onClick={() => (t === 'calendar' && !on ? openCalendar() : onNavigate({ tool: t, objectId: null }))}
-                    onPointerEnter={
-                      t === 'messages'
-                        ? warmRooms
-                        : /* Its reads asked while the pointer is on it, so it opens
-                       whole — `data/ahead.ts`. */
-                          t === 'settings'
-                          ? () => warm(projectSettingsReads(project.id, can))
-                          : t === 'calendar' && !on
-                            ? nearCalendar
-                            : undefined
-                    }
+                    {...press(t)}
                     data-testid={`tool-${t}`}
                     data-tool={t}
-                    className="group relative flex w-full shrink-0 items-center gap-3 px-3 text-left text-base"
+                    className={`group relative flex w-full shrink-0 items-center gap-2 px-3 text-left text-base ${on ? 'font-medium' : 'font-[450]'}`}
                     /* The five tools are carried into the project's order;
                        Activity and Settings stay at the end. */
                     {...(t === 'activity' || t === 'settings'
@@ -257,7 +290,7 @@ export function toolsNav({
                             borderRadius: 'var(--r-row)',
                             color: 'var(--ink)',
                             letterSpacing: 'var(--track-body)',
-                            background: on ? 'var(--hover)' : undefined,
+                            ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
                           },
                         }
                       : liftTool(t, {
@@ -267,10 +300,12 @@ export function toolsNav({
                              of them is what says which tab is open. */
                           color: 'var(--ink)',
                           letterSpacing: 'var(--track-body)',
-                          background: on ? 'var(--hover)' : undefined,
+                          ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
                         }))}
                   >
-                    <Icon name={TOOL_ICON[t] ?? 'doc'} size={18} style={{ color: on ? 'var(--accent)' : 'var(--ink-3)' }} />
+                    <span className="flex size-5 shrink-0 items-center justify-center">
+                      <Icon name={TOOL_ICON[t] ?? 'doc'} size={16} style={{ color: on ? 'var(--ink-2)' : 'var(--n-6)' }} />
+                    </span>
                     {/* Quieter unless open or waiting, as the side column's
                         places are — `--side-ink`, `ui/Sidebar.tsx`. */}
                     <span
@@ -332,7 +367,7 @@ export function toolsNav({
                 {/* Cut top and bottom only. An `overflow` cut the sides too,
                     and shut to glyphs the scroller's content box is 28 wide
                     under its 40px tiles — every tile there overhangs it. */}
-                <div data-lift-list className="flex min-h-0 flex-col gap-1" style={{ clipPath: 'inset(0 -16px)' }}>
+                <div data-lift-list className="relative flex min-h-0 flex-col gap-0.5 pt-0.5" style={{ clipPath: 'inset(0 -16px)' }}>
                   {/* The four between the project's row and its first tool,
                     as a gap rather than a padding: a padding cannot fold
                     to nothing, a gap after an empty box can. */}
@@ -343,19 +378,10 @@ export function toolsNav({
                       <Row
                         key={t}
                         selected={on}
-                        onClick={() => (t === 'calendar' && !on ? openCalendar() : onNavigate({ tool: t, objectId: null }))}
-                        onPointerEnter={
-                          t === 'messages'
-                            ? warmRooms
-                            : t === 'settings'
-                              ? () => warm(projectSettingsReads(project.id, can))
-                              : t === 'calendar' && !on
-                                ? nearCalendar
-                                : undefined
-                        }
+                        {...press(t)}
                         data-testid={`side-tool-${t}`}
                         data-side-tool={t}
-                        title={LABEL[t]}
+                        {...(rail ? { title: LABEL[t] } : {})}
                         /* Indented under the project, the way Linear keeps a
                          team's views under the team: the row and its light
                          start twenty-four in, and the icon eight inside it —
@@ -365,7 +391,7 @@ export function toolsNav({
                          as its own. Shut to glyphs, a smaller tile than the
                          places above it — thirty-two in forty — so the
                          project's tools read as the project's. */
-                        className="group relative ml-6 flex shrink-0 items-center gap-3 pr-2 pl-2 text-left text-base group-data-[shut]/sidebar:ml-1 group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:p-0"
+                        className={`group relative ml-6 flex shrink-0 items-center gap-2 pr-2 pl-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'} group-data-[shut]/sidebar:ml-0 group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:p-0`}
                         {...(t === 'activity' || t === 'settings'
                           ? {
                               style: {
@@ -373,7 +399,7 @@ export function toolsNav({
                                 borderRadius: 'var(--r-row)',
                                 color: 'var(--ink)',
                                 letterSpacing: 'var(--track-body)',
-                                background: on ? 'var(--hover)' : undefined,
+                                ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
                               },
                             }
                           : liftTool(t, {
@@ -381,10 +407,12 @@ export function toolsNav({
                               borderRadius: 'var(--r-row)',
                               color: 'var(--ink)',
                               letterSpacing: 'var(--track-body)',
-                              background: on ? 'var(--hover)' : undefined,
+                              ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
                             }))}
                       >
-                        <Icon name={TOOL_ICON[t] ?? 'doc'} size={16} style={{ color: on ? 'var(--accent)' : 'var(--ink-3)' }} />
+                        <span className="flex size-[18px] shrink-0 items-center justify-center">
+                          <Icon name={TOOL_ICON[t] ?? 'doc'} size={16} style={{ color: on ? 'var(--ink-2)' : 'var(--n-6)' }} />
+                        </span>
                         <span
                           data-side-name={on || (waiting[t] ?? 0) > 0 ? undefined : ''}
                           className="min-w-px flex-1 truncate group-data-[shut]/sidebar:hidden"

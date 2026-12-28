@@ -3,7 +3,7 @@ import { RUNS as R } from '../../words/runs.js'
 import { api } from '../../data/api.js'
 import { recall, remember } from '../../data/memory.js'
 import { type Run, cursorOf } from '../../data/runs.js'
-import { GroupLabel, Hairline, Panel } from '../kit.jsx'
+import { Hairline, Panel, SectionHead } from '../kit.jsx'
 import { RunLine } from './runs.jsx'
 
 type Page = { runs: Run[]; next_cursor?: string | null }
@@ -33,12 +33,12 @@ export function AgentRuns({ agentId, onOpen }: { agentId: string; onOpen: (proje
   const now = Date.now()
   return (
     <div className="mt-5" data-agent-runs>
-      <GroupLabel>{R.agentRuns}</GroupLabel>
+      <SectionHead>{R.agentRuns}</SectionHead>
       <div className="mt-2">
         <Panel>
           {page.runs.map((r, i) => (
             <div key={r.id} className="contents">
-              {i > 0 && <Hairline inset={16} />}
+              {i > 0 && <Hairline inset={0} />}
               <RunLine
                 run={r}
                 now={now}
@@ -51,7 +51,7 @@ export function AgentRuns({ agentId, onOpen }: { agentId: string; onOpen: (proje
           ))}
           {page.next_cursor && (
             <>
-              <Hairline inset={16} />
+              <Hairline inset={0} />
               <button
                 type="button"
                 data-row

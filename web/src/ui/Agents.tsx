@@ -13,7 +13,7 @@ import {
   Avatar,
   Button,
   Dialog,
-  GroupLabel,
+  SectionHead,
   Popover,
   quietLook,
   SecretInput,
@@ -129,7 +129,7 @@ type Project = {
 }
 
 /** How long ago, as the people list says it. */
-function since(at: string): string {
+export function since(at: string): string {
   const s = (Date.now() - new Date(at).getTime()) / 1000
   if (s < 3600) return relative(-Math.max(1, Math.round(s / 60)), 'minute')
   if (s < 86_400) return relative(-Math.round(s / 3600), 'hour')
@@ -206,7 +206,7 @@ export function McpSteps({ token }: { token?: string }) {
             data-agent-client={c.client}
             aria-pressed={client === c.client}
             onClick={() => setClient(c.client)}
-            className="h-8 rounded-full px-4 text-sm font-medium"
+            className="h-8 rounded-[var(--r-row)] px-4 text-sm font-medium"
             style={client === c.client ? { background: 'var(--accent)', color: 'var(--on-accent)' } : quietLook}
           >
             {c.client === 'other' ? W.otherClient : c.name}
@@ -687,14 +687,14 @@ export function AgentPage({
 
   /* Drawn whole: until its numbers are in, nothing — rather than the name,
      then the numbers pushing everything under them down. As a person's. */
-  if (!work) return <div className="min-w-px flex-1" />
+  if (!work) return null
 
   return (
-    <div data-agent-open={agent.actor_id} className="min-w-px max-w-[640px] flex-1">
+    <div data-agent-open={agent.actor_id} className="mx-auto w-full max-w-[860px]">
       <button
         data-testid="agent-back"
         onClick={onBack}
-        className="mb-3 flex items-center gap-1 text-base font-medium sm:hidden text-accent"
+        className="mb-4 -ml-1 flex h-7 items-center gap-1 rounded-[var(--r-row)] pr-2 text-sm font-medium text-ink-2 transition-colors mouse:hover:text-ink"
       >
         <Icon name="chevL" size={16} />
         {W.head}
@@ -795,10 +795,10 @@ export function AgentPage({
                 }
               }}
               onBlur={(e) => void rename(e.target.value)}
-              className="-mx-1 min-w-px truncate rounded-[var(--r-row)] bg-transparent px-1 text-lg font-medium text-ink outline-none focus:bg-[var(--sunken)]"
+              className="-mx-1 min-w-px truncate rounded-[var(--r-row)] bg-transparent px-1 text-title font-semibold text-ink outline-none focus:bg-[var(--sunken)]"
             />
           ) : (
-            <span className="truncate text-lg font-medium text-ink">{agent.name}</span>
+            <span className="truncate text-title font-semibold text-ink">{agent.name}</span>
           )}
           {/* What happened to its picture, in the line under its name, for
               as long as it matters; then who connected it again. */}
@@ -844,9 +844,9 @@ export function AgentPage({
             <button
               data-testid="agent-message"
               onClick={() => onMessage(agent.actor_id)}
-              className="rounded-full px-4 text-sm font-medium bg-hover text-ink"
-              style={{ height: 'var(--control-h)' }}
+              className="flex h-8 items-center gap-1.5 rounded-[var(--r-row)] px-3 text-sm font-medium bg-track text-ink"
             >
+              <Icon name="bubble" size={14} />
               {W.message}
             </button>
           )}
@@ -859,7 +859,7 @@ export function AgentPage({
               said={APP.more}
               sheet={false}
               label={
-                <span data-control className="flex size-9 items-center justify-center rounded-full bg-hover text-ink-2">
+                <span data-control className="flex size-8 items-center justify-center rounded-[var(--r-row)] bg-track text-ink-2">
                   <Icon name="ellipsis" size={16} />
                 </span>
               }
@@ -919,7 +919,7 @@ export function AgentPage({
             <button
               data-testid="agent-connect-again"
               onClick={() => onTab('settings')}
-              className="shrink-0 rounded-full px-4 text-sm font-medium bg-hover text-ink"
+              className="shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium bg-hover text-ink"
               style={{ height: 'var(--control-h)' }}
             >
               {W.connectAgain}
@@ -938,7 +938,11 @@ export function AgentPage({
 
         {/* Its numbers, the person's block. No
             hours: an agent logs no time. */}
-        {work && <Stats open={work.open} weeks={work.weeks} days={work.days} />}
+        {work && (
+          <div className="mt-6">
+            <Stats open={work.open} weeks={work.weeks} days={work.days} />
+          </div>
+        )}
 
         {/* What it did this week, and what that cost.
             Drawn only for whoever may read it; the server says who. */}
@@ -968,8 +972,8 @@ export function AgentPage({
         {/* Who can give it work. Chosen by
             whoever manages it; anybody else sees the one chosen, with its
             connector's name. */}
-        <div className="mt-5">
-          <GroupLabel>{W.givesHead}</GroupLabel>
+        <div className="mt-6">
+          <SectionHead>{W.givesHead}</SectionHead>
           <div className="mt-2 px-4 py-4 bg-panel" data-agent-work-from-card style={{ borderRadius: 'var(--r-card)' }}>
             {agent.can_manage ? (
               <WorkFromPicker agent={agent} onChanged={onChanged} />
@@ -986,8 +990,8 @@ export function AgentPage({
           </div>
         </div>
 
-        <div className="mt-5">
-          <GroupLabel>{W.projects}</GroupLabel>
+        <div className="mt-6">
+          <SectionHead>{W.projects}</SectionHead>
           {where.length === 0 ? (
             <p className="mt-2 px-3 text-sm text-ink-3">{W.noProjects}</p>
           ) : (
@@ -1025,7 +1029,7 @@ export function AgentPage({
                         aria-label={W.removeFrom(p.name)}
                         title={W.removeFrom(p.name)}
                         onClick={() => void remove(p.id)}
-                        className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-150 ease-[var(--ease-out)] group-focus-within:opacity-100 active:scale-[0.97] mouse:opacity-0 mouse:on-group-hover:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-3"
+                        className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] group-focus-within:opacity-100 active:scale-[0.97] mouse:opacity-0 mouse:on-group-hover:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-3"
                       >
                         <Icon name="close" size={14} />
                       </button>
@@ -1087,8 +1091,8 @@ export function AgentPage({
         {/* How it is reached, on a ground of its own, with the picker the
             window that connected it drew — changed here by whoever manages
             it, shown to anybody else. */}
-        <div className="mt-5">
-          <GroupLabel>{W.reachedHead}</GroupLabel>
+        <div className="mt-6">
+          <SectionHead>{W.reachedHead}</SectionHead>
           <div className="mt-2 px-4 py-4 bg-panel" data-agent-reach-card style={{ borderRadius: 'var(--r-card)' }}>
             {agent.can_manage && agent.webhook_stopped && (
               <p data-agent-reach-stopped className="mb-4 text-sm leading-5 text-ink-2">
@@ -1104,8 +1108,8 @@ export function AgentPage({
         </div>
 
         {/* Read only or full access. */}
-        <div className="mt-5" data-agent-access-card>
-          <GroupLabel>{W.accessHead}</GroupLabel>
+        <div className="mt-6" data-agent-access-card>
+          <SectionHead>{W.accessHead}</SectionHead>
           <div className="mt-2 px-4 py-4 bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
             <AgentAccess agent={agent} onChanged={onChanged} />
           </div>
@@ -1114,8 +1118,8 @@ export function AgentPage({
         {/* What Tuff's connector signed in as it, for whoever may take it
             away — its connector, and the owner: seen, and ended one by one. */}
         {agent.can_disconnect && (connections.length > 0 || endSaid) && (
-          <div className="mt-5" data-agent-connections>
-            <GroupLabel>{W.signedInHead}</GroupLabel>
+          <div className="mt-6" data-agent-connections>
+            <SectionHead>{W.signedInHead}</SectionHead>
             <div className="mt-2 flex flex-col bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
               {connections.map((o) => (
                 <div key={o.id} data-agent-connection={o.id} className="flex items-center gap-3 py-3 pr-2 pl-4">
@@ -1127,7 +1131,7 @@ export function AgentPage({
                     data-testid="agent-end-connection"
                     aria-label={W.endConnectionOf(o.client)}
                     onClick={() => void endConnection(o.id)}
-                    className="shrink-0 rounded-full px-4 text-sm font-medium bg-hover text-ink"
+                    className="shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium bg-hover text-ink"
                     style={{ height: 'var(--control-h)' }}
                   >
                     {W.endConnection}
@@ -1144,8 +1148,8 @@ export function AgentPage({
         )}
 
         {agent.reach === 'mcp' && agent.can_disconnect && (
-          <div className="mt-5 flex flex-col">
-            <GroupLabel>{W.setUp}</GroupLabel>
+          <div className="mt-6 flex flex-col">
+            <SectionHead>{W.setUp}</SectionHead>
             <div className="mt-2 px-4 py-4 bg-panel" data-agent-setup style={{ borderRadius: 'var(--r-card)' }}>
               <McpSteps />
             </div>
@@ -1154,8 +1158,8 @@ export function AgentPage({
 
         {/* How it runs, for an agent reached by a runner. */}
         {agent.reach === 'runner' && (
-          <div className="mt-5" data-agent-runtime-card>
-            <GroupLabel>{W.runtimeHead}</GroupLabel>
+          <div className="mt-6" data-agent-runtime-card>
+            <SectionHead>{W.runtimeHead}</SectionHead>
             <div className="mt-2">
               <Runtime agent={agent} onChanged={onChanged} />
             </div>
@@ -1519,7 +1523,10 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
     footer:
       step === 'start' ? (
         <div className="flex flex-1 items-center justify-between gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="primary" data-testid="agent-connect-next" disabled={!reached} onClick={() => setStep('face')}>
@@ -1528,7 +1535,11 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
         </div>
       ) : (
         <div className="flex flex-1 items-center justify-between gap-2">
-          <button data-testid="agent-connect-back" onClick={() => setStep('start')} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            data-testid="agent-connect-back"
+            onClick={() => setStep('start')}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.back}
           </button>
           <Button tone="primary" data-testid="agent-connect-go" disabled={!ready || busy} onClick={() => void go()}>
@@ -1591,7 +1602,7 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
                   placeholder={W.findProject}
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
-                  className="h-8 rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)]"
+                  className="h-8 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)]"
                   style={ground}
                 />
               )}
@@ -1694,7 +1705,7 @@ function ReachNeeds({
             {CLIENTS.filter((c) => c.client !== 'other' && (!runner || c.client !== 'cursor')).map((c) => (
               <span
                 key={c.client}
-                className="flex h-6 items-center rounded-full px-2 text-sm text-ink-2"
+                className="flex h-6 items-center rounded-[var(--r-row)] px-2 text-sm text-ink-2"
                 style={{ background: 'var(--track)' }}
               >
                 {c.name}
@@ -1793,7 +1804,10 @@ function Disconnect({ agent, onClose, onGone }: { agent: Agent; onClose: () => v
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button
@@ -1842,7 +1856,10 @@ function NewToken({ agent, onClose, onChanged }: { agent: Agent; onClose: () => 
             </Button>
           ) : (
             <>
-              <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={onClose}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {MORE.cancel}
               </button>
               <Button
@@ -1968,7 +1985,10 @@ function GitWithoutAsking({
           onClose={() => setAsking(false)}
           footer={
             <div className="flex flex-1 items-center justify-end gap-2">
-              <button onClick={() => setAsking(false)} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={() => setAsking(false)}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {MORE.cancel}
               </button>
               <Button
@@ -2036,8 +2056,8 @@ function Allows({ agent, onChanged }: { agent: Agent_; onChanged: () => Promise<
   if (rows === null) return null
   const shown = rows.filter((r) => !gone.includes(r.id))
   return (
-    <div className="mt-5" data-agent-allows>
-      <GroupLabel>{W.allowsHead}</GroupLabel>
+    <div className="mt-6" data-agent-allows>
+      <SectionHead>{W.allowsHead}</SectionHead>
       <div className="mt-2 flex flex-col bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
         {runner && <GitWithoutAsking agent={agent} on={unheld} setOn={setUnheld} onChanged={onChanged} />}
         {shown.map((r) => (
@@ -2051,7 +2071,7 @@ function Allows({ agent, onChanged }: { agent: Agent_; onChanged: () => Promise<
               data-testid="agent-allow-take-back"
               aria-label={W.allowsTakeBackOf(r.kind)}
               onClick={() => void takeBack(r.id)}
-              className="shrink-0 rounded-full px-4 text-sm font-medium bg-hover text-ink"
+              className="shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium bg-hover text-ink"
               style={{ height: 'var(--control-h)' }}
             >
               {W.allowsTakeBack}

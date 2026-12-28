@@ -252,8 +252,8 @@ export function useAppPlace({
     beneath.view === 'projects' && beneath.tool === 'posts'
       ? 'post'
       : beneath.view === 'projects' && beneath.tool === 'files'
-        ? 'file':
-        /* An event, off the counter posts and files share. */
+        ? 'file'
+        : /* An event, off the counter posts and files share. */
           beneath.view === 'projects' && beneath.tool === 'events'
           ? 'event'
           : 'task'

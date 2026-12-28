@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Icon } from '../glyphs.jsx'
-import { Dialog, Popover, TintRail, folderColor, notALogin } from '../kit.jsx'
+import { Dialog, Popover, TintRail, folderColor, notALogin, useWide } from '../kit.jsx'
 import { LOCALE } from '../../data/words.js'
 import { LABEL } from '../../data/tools.js'
 import { DOCS as W } from '../../words/docs.js'
-import { type DocRow, Slot } from '../Docs.jsx'
+import { type DocRow, FLAT_ROW, FileColumns, Slot } from '../Docs.jsx'
 import { type DragKit, Grip, dropTarget } from '../filesDrag.jsx'
 
 /**
@@ -110,6 +110,7 @@ export function FolderRow({
   /** Give it a colour, or its own back with null — for whoever may rename it. */
   onTint?: ((f: DocRow, tint: number | null) => void) | undefined
 }) {
+  const wide = useWide()
   const pending = f.id.startsWith('pending:')
   const editable = !pending && mayEdit(f)
   const deletable = !pending && mayDelete(f)
@@ -133,18 +134,22 @@ export function FolderRow({
         if (pending || (e.target as Element).closest('button:not([data-open-folder]),a,input')) return
         onOpen(f)
       }}
-      className="drop-target group flex cursor-pointer items-center gap-3 px-3 py-2"
+      className={`drop-target ${FLAT_ROW} cursor-pointer`}
     >
       {editable && drag && <Grip />}
-      <span className="flex size-12 shrink-0 items-center justify-center" data-folder-tint={f.mark_tint ?? 'own'}>
-        <Icon name="folder" size={32} style={{ color: folderColor(f.mark_tint) }} />
+      <span className={`flex shrink-0 items-center justify-center ${wide ? 'size-7' : 'size-10'}`} data-folder-tint={f.mark_tint ?? 'own'}>
+        <Icon name="folder" size={wide ? 20 : 28} style={{ color: folderColor(f.mark_tint) }} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
-        <button data-open-folder disabled={pending} className="w-full truncate text-left text-base text-ink">
+      <span className={`flex min-w-0 flex-1 text-left ${wide ? 'items-center gap-2' : 'flex-col items-start gap-0.5'}`}>
+        <button
+          data-open-folder
+          disabled={pending}
+          className={`truncate text-left text-base font-medium text-ink ${wide ? 'min-w-0 shrink' : 'w-full'}`}
+        >
           {f.name}
         </button>
-        <span className="flex w-full min-w-0 items-center gap-1 text-sm text-ink-2">
-          <span className="shrink-0">{W.folder}</span>
+        <span className={`flex min-w-0 items-center gap-1 text-sm text-ink-2 ${wide ? '' : 'w-full'}`}>
+          {!wide && <span className="shrink-0">{W.folder}</span>}
           {where && (
             <>
               <span className="shrink-0">{W.in}</span>
@@ -160,6 +165,7 @@ export function FolderRow({
           )}
         </span>
       </span>
+      {wide && <FileColumns f={f} />}
       {/* The pin, as a file row's: under the pointer on a computer, always
           on a phone or a tablet, and standing, in the accent, once pinned.
           In the first of a file row's three slots, the second held empty —
@@ -325,7 +331,7 @@ export function FolderPath({
       data-crumb={target ?? 'top'}
       onClick={go}
       {...dropTarget(drag, target, label, tint)}
-      className="drop-target flex h-8 min-w-0 shrink items-center truncate rounded-full px-2 text-ink-2 mouse:hover:bg-[var(--hover)]"
+      className="drop-target flex h-8 min-w-0 shrink items-center truncate rounded-[var(--r-row)] px-2 text-ink-2 mouse:hover:bg-[var(--hover)]"
     >
       <span className="truncate">{label}</span>
     </button>
@@ -333,7 +339,11 @@ export function FolderPath({
   const here = hereAs ?? path[path.length - 1]
   const hereTint = hereAs ? null : (path[path.length - 1]?.mark_tint ?? null)
   return (
-    <nav aria-label={W.whereItIs} data-testid="folder-path" className="-ml-2 flex h-8 min-w-0 shrink-0 items-center gap-1 text-base">
+    <nav
+      aria-label={W.whereItIs}
+      data-testid="folder-path"
+      className="-mx-[var(--gutter)] flex h-11 min-w-0 shrink-0 items-center gap-1 border-b border-line px-[calc(var(--gutter)-8px)] text-base"
+    >
       {crumb(null, LABEL.files ?? '', onTop)}
       {(hereAs ? path : path.slice(0, -1)).map((f) => (
         <span key={f.id} className="flex min-w-0 shrink items-center gap-1">
@@ -393,13 +403,16 @@ export function FolderNameDialog({
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.cancel}
           </button>
           <button
             data-testid="folder-name-done"
             onClick={go}
-            className="flex h-8 items-center rounded-full px-4 text-base font-medium bg-accent text-on-accent"
+            className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium bg-accent text-on-accent"
           >
             {action}
           </button>
@@ -488,7 +501,10 @@ export function MoveDialog({
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.cancel}
           </button>
         </div>

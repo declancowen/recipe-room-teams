@@ -118,7 +118,7 @@ export function NewWorkspace({ onClose }: { onClose: () => void }) {
       data-testid={opts.testId}
       disabled={opts.disabled}
       onClick={onClick}
-      className={`flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-40 ${opts.primary ? '' : 'px-3'}`}
+      className={`flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium disabled:opacity-40 ${opts.primary ? '' : 'px-3'}`}
       style={opts.primary ? { background: 'var(--accent)', color: 'var(--on-accent)' } : { color: 'var(--ink-2)' }}
     >
       {label}
@@ -162,7 +162,7 @@ export function NewWorkspace({ onClose }: { onClose: () => void }) {
                 </button>
               </div>
             ) : (
-              <label className="flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-base font-medium bg-hover text-ink">
+              <label className="flex h-8 cursor-pointer items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium bg-hover text-ink">
                 <Icon name="upload" size={16} />
                 {W.uploadPicture}
                 <input
@@ -393,14 +393,18 @@ function Invite({
       onClose={onDone}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button data-testid="invite-skip" onClick={onDone} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            data-testid="invite-skip"
+            onClick={onDone}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {refused.length || handed.length ? W.goToWorkspace : W.skip}
           </button>
           <button
             data-testid="invite-send"
             disabled={count === 0 || over || sending}
             onClick={() => void sendAll()}
-            className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-40 bg-accent text-on-accent"
+            className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium disabled:opacity-40 bg-accent text-on-accent"
           >
             {sending ? W.sending : count > 1 ? W.sendMany(count) : W.sendOne}
           </button>
@@ -408,7 +412,7 @@ function Invite({
       }
     >
       <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
-        <h2 className="text-lg font-medium text-ink">{W.isReady(name)}</h2>
+        <h2 className="text-lg font-semibold text-ink">{W.isReady(name)}</h2>
         <p className="text-base text-ink-2">{W.peopleHint}</p>
         <EmailChips
           emails={emails}

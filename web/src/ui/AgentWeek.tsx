@@ -5,7 +5,7 @@ import { asDollars, asTokens } from '../data/spend.js'
 import type { Event } from '../data/said.js'
 import { MORE } from '../data/words.js'
 import { AGENT_WEEK as W } from '../words/agentWeek.js'
-import { Dot, Hairline, ProjectChip, Segments } from './kit.jsx'
+import { Dot, Hairline, ProjectChip, SectionHead, Segments } from './kit.jsx'
 import { EventRow } from './Activity.jsx'
 import { short } from './MyTasks.jsx'
 
@@ -183,12 +183,12 @@ export function AgentWeek({
   const shown = opened && list && list.of === opened ? list : null
 
   return (
-    /* A block of its own on the list's ground, as the stats above it are:
-       its heading and the switch, the numbers on white under them. */
-    <div className="mt-5 flex flex-col gap-1 p-1" data-agent-week style={{ background: 'var(--lane)', borderRadius: 'var(--r-card)' }}>
-      <div className="flex h-10 items-center gap-2 pl-3">
-        <span className="min-w-px flex-1 truncate text-base font-medium text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
-          {period === 'week' ? W.thisWeek : W.thisMonth}
+    /* Its heading and the switch over one strip of numbers, as the stats
+       above it are; what a number counted opens under the strip. */
+    <div className="mt-6 flex flex-col gap-3" data-agent-week>
+      <div className="flex h-7 items-center gap-2">
+        <span className="min-w-px flex-1 truncate">
+          <SectionHead>{period === 'week' ? W.thisWeek : W.thisMonth}</SectionHead>
         </span>
         {/* The other span read ahead under the pointer, so the switch
             changes the numbers in place rather than to nothing. */}
@@ -204,7 +204,7 @@ export function AgentWeek({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--r-card)] border border-line bg-line sm:grid-cols-5">
         {tiles.map((t) => (
           <button
             key={t.of}
@@ -215,17 +215,13 @@ export function AgentWeek({
             onPointerEnter={() => void readAgentTasks(agentId, period, t.of).catch(() => {})}
             onFocus={() => void readAgentTasks(agentId, period, t.of).catch(() => {})}
             onClick={() => void press(t.of)}
-            className="flex flex-col items-start gap-1 px-4 py-3 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] mouse:hover:bg-[var(--hover)]"
-            style={{
-              background: opened === t.of ? 'var(--hover)' : 'var(--card)',
-              borderRadius: 'calc(var(--r-card) - 4px)',
-            }}
+            className={`flex flex-col-reverse items-start justify-end gap-1 px-4 py-3 text-left transition-colors last:max-sm:col-span-2 bg-[var(--panel)] ${opened === t.of ? 'bg-[linear-gradient(var(--hover),var(--hover))]' : 'mouse:hover:bg-[linear-gradient(var(--hover),var(--hover))]'}`}
           >
-            <span className="text-title font-medium tabular-nums text-ink" data-n>
+            <span className="text-title font-semibold tabular-nums text-ink" data-n>
               {t.n}
             </span>
             {/* One line, whatever the number: the tiles keep one height. */}
-            <span className="w-full truncate text-sm text-ink-3">
+            <span className="w-full truncate text-sm text-ink-2">
               {t.label}
               {t.also && ` · ${t.also}`}
             </span>
@@ -237,12 +233,12 @@ export function AgentWeek({
         <div
           data-agent-week-list={opened}
           className="flex flex-col overflow-hidden transition-opacity duration-200 ease-[var(--ease-out)] starting:opacity-0 motion-reduce:transition-none"
-          style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
+          style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
         >
           {shown && shown.tasks.length === 0 && <p className="px-4 py-3 text-sm text-ink-3">{W.noTasks}</p>}
           {shown?.tasks.map((t, i) => (
             <div key={t.id} className="contents">
-              {i > 0 && <Hairline inset={14} />}
+              {i > 0 && <Hairline inset={0} />}
               <WorkRow t={t} of={shown.of} onOpen={onOpenTask} />
             </div>
           ))}
@@ -251,7 +247,7 @@ export function AgentWeek({
               data-testid="agent-week-more"
               disabled={more}
               onClick={() => void showMore()}
-              className="mx-auto my-1 flex h-8 shrink-0 items-center px-3 text-base font-medium text-accent"
+              className="mx-auto my-1 flex h-8 shrink-0 items-center px-3 text-sm font-medium text-accent"
               style={{ borderRadius: 'var(--r-pill)' }}
               data-control
             >
@@ -265,9 +261,9 @@ export function AgentWeek({
       <div
         className="flex flex-col overflow-hidden"
         data-agent-latest
-        style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
+        style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
       >
-        <span className="px-4 pt-3 pb-1 text-sm text-ink-2">{W.latest}</span>
+        <span className="px-4 pt-3 pb-1 text-sm font-semibold text-ink">{W.latest}</span>
         {work.events.length === 0 ? (
           <p className="px-4 pb-3 text-sm text-ink-3">{period === 'week' ? W.nothingThisWeek : W.nothingThisMonth}</p>
         ) : (

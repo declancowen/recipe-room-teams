@@ -42,6 +42,9 @@ export const DOCS: Words<typeof en.DOCS> = {
   cannotBeUndone: 'Viene eliminato subito, con i suoi commenti, e non si può annullare.',
   andItsPictures: (n: number) =>
     one(n) ? 'Verrà eliminato anche il file che contiene.' : `Verranno eliminati anche i ${n} file che contiene.`,
+  make: 'Nuovo',
+  addedBy: 'Aggiunto da',
+  lastUpdated: 'Aggiornato',
   updated: (when: string) => `Aggiornato ${when}`,
   link: 'Link',
   figmaFile: 'File Figma',

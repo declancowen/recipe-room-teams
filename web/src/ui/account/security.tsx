@@ -5,8 +5,10 @@ import { ACCOUNT as W } from '../../words/account.jsx'
 import { api, Refused } from '../../data/api.js'
 import { known, ahead } from '../../data/ahead.js'
 import { Create } from '../Create.jsx'
-import { SectionHead, Button, Empty, Panel, Hairline, RowActions, InboxCode } from '../kit.jsx'
+import { SectionHead, Button, Empty, Panel, Hairline, InboxCode } from '../kit.jsx'
 import { type Token, day, type Factor, field, fieldStyle } from '../Account.jsx'
+import { CELL, RECORD, RecordTable } from '../RecordTable.jsx'
+import { AGENTS } from '../../words/agents.js'
 import { Line } from './line.jsx'
 
 /**
@@ -49,28 +51,28 @@ export function Tokens({ agents = true, onSettings }: { agents?: boolean; onSett
 
   return (
     <section className="mt-9">
-      <div className="flex items-center justify-between">
-        <SectionHead>{HEADS.tokens}</SectionHead>
+      <SectionHead>{HEADS.tokens}</SectionHead>
+      <div className="flex items-start justify-between gap-6 max-sm:flex-col max-sm:gap-4">
+        <div className="flex max-w-[520px] flex-col gap-2 text-sm leading-[18px] text-ink-2">
+          <p>{W.tokensAbout}</p>
+          {/* An agent on the web connects by address and needs no token made
+              here. Its token is listed below once it is connected, and
+              revoking it disconnects it. */}
+          <p>
+            {W.connectOnTheWeb(
+              <code data-testid="mcp-address" className="select-all text-ink">
+                {location.origin}/mcp
+              </code>,
+              edition.help ? (
+                <a href="/help/connect-chatgpt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  {W.howToConnect}
+                </a>
+              ) : null,
+            )}
+          </p>
+        </div>
         <Create label={MAKE.newToken} placeholder={MAKE.whatIsItFor} onCreate={make} />
       </div>
-      {/* Under the heading's own inset and at the size every section's
-          words are, not twelve pixels reaching past the heading's edge. */}
-      <p className="mt-1 px-1 text-sm leading-[18px] text-ink-3">{W.tokensAbout}</p>
-      {/* An agent on the web connects by address and needs no token made
-          here. Its token is listed below once
-          it is connected, and revoking it disconnects it. */}
-      <p className="mt-2 px-1 text-sm leading-[18px] text-ink-3">
-        {W.connectOnTheWeb(
-          <code data-testid="mcp-address" className="select-all text-ink-2">
-            {location.origin}/mcp
-          </code>,
-          edition.help ? (
-            <a href="/help/connect-chatgpt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              {W.howToConnect}
-            </a>
-          ) : null,
-        )}
-      </p>
 
       {fresh && (
         <div data-testid="fresh-token" className="mt-3 flex flex-col gap-2 p-3 text-sm bg-sunken" style={{ borderRadius: 'var(--r-row)' }}>
@@ -82,18 +84,19 @@ export function Tokens({ agents = true, onSettings }: { agents?: boolean; onSett
         </div>
       )}
 
-      {/* The list every settings screen draws — a panel of rows with their
-          one action behind the pointer, as a project's people are. */}
-      <div className="mt-3">
+      <div className="mt-4">
         {tokens && live.length === 0 && <Empty>{SAYS.noneYet}</Empty>}
         {live.length > 0 && (
-          <Panel>
-            {live.map((t, i) => (
-              <div key={t.id} className="contents">
-                {i > 0 && <Hairline inset={14} />}
-                <div data-token className="group flex items-center gap-3 px-4 py-3 text-base">
-                  <span className="flex min-w-px flex-1 items-center gap-2">
-                    <span className="min-w-px truncate text-ink">{t.name}</span>
+          <RecordTable
+            heads={[AGENTS.name, AGENTS.accessHead, W.colLastUsed, W.colExpires]}
+            cols="minmax(0,1.4fr) minmax(0,1fr) 108px 108px"
+          >
+            {live.map((t) => {
+              const reach = t.project_ids?.length ? W.projects(t.project_ids.length) : W.allYourProjects
+              return (
+                <div key={t.id} data-token className={`group relative ${RECORD}`}>
+                  <span className="flex min-w-px items-center gap-2">
+                    <span className="min-w-px truncate text-base font-medium text-ink">{t.name}</span>
                     {/* Read only. */}
                     {t.read_only && (
                       <span data-testid="token-read-only" className="shrink-0 rounded-full px-2 text-sm leading-6 bg-sunken text-ink-2">
@@ -101,18 +104,25 @@ export function Tokens({ agents = true, onSettings }: { agents?: boolean; onSett
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 truncate text-ink-3">
-                    {t.project_ids?.length ? W.projects(t.project_ids.length) : W.allYourProjects}{' '}
-                    {W.usedAndExpires(day(t.last_used_at), day(t.expires_at))}
+                  {/* A phone has no columns: the same facts on a line under the name. */}
+                  <span className="truncate text-xs tabular-nums text-ink-3 sm:hidden">
+                    {[reach, `${W.colLastUsed} ${day(t.last_used_at)}`, `${W.colExpires} ${day(t.expires_at)}`].join(' · ')}
                   </span>
-                  <RowActions>
+                  <span className={CELL}>{reach}</span>
+                  {/* Its actions stand where the dates are while the pointer is on it; under a finger, on a line of their own. */}
+                  {[t.last_used_at, t.expires_at].map((at, i) => (
+                    <span key={i} className={`${CELL} tabular-nums mouse:group-focus-within:invisible on-group-hover:invisible`}>
+                      {day(at)}
+                    </span>
+                  ))}
+                  <span className="absolute inset-y-0 right-4 flex items-center justify-end gap-4 text-sm whitespace-nowrap mouse:pointer-events-none mouse:opacity-0 on-group-hover:pointer-events-auto on-group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-sm:static max-sm:col-span-full max-sm:justify-start touch:static touch:col-span-full touch:justify-start">
                     <button
                       data-testid="token-access"
                       onClick={async () => {
                         await api(`/tokens/${t.id}`, { method: 'PATCH', body: JSON.stringify({ read_only: !t.read_only }) })
                         await load()
                       }}
-                      className="text-sm text-ink-3"
+                      className="text-ink-2 mouse:hover:text-[var(--ink)]"
                     >
                       {t.read_only ? W.giveFullAccess : W.makeReadOnly}
                     </button>
@@ -122,15 +132,15 @@ export function Tokens({ agents = true, onSettings }: { agents?: boolean; onSett
                         await api(`/tokens/${t.id}/revoke`, { method: 'POST' })
                         await load()
                       }}
-                      className="text-sm text-ink-3"
+                      className="text-danger"
                     >
                       {W.revoke}
                     </button>
-                  </RowActions>
+                  </span>
                 </div>
-              </div>
-            ))}
-          </Panel>
+              )
+            })}
+          </RecordTable>
         )}
       </div>
     </section>
@@ -341,7 +351,7 @@ export function SecondFactor() {
             <button
               data-testid="2fa-disable"
               onClick={() => void disable()}
-              className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium text-danger"
+              className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium text-danger"
             >
               {W.turnOff}
             </button>
@@ -357,7 +367,7 @@ export function SecondFactor() {
 
         {proving && !url && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <form
               className="flex flex-col gap-2 px-4 py-3 text-sm"
               onSubmit={(e) => {
@@ -391,7 +401,11 @@ export function SecondFactor() {
                 <Button tone="primary" type="submit" data-testid="2fa-continue" disabled={!proven || busy}>
                   {W.continue}
                 </Button>
-                <button type="button" onClick={stopProving} className="h-8 px-3 text-sm font-medium text-ink-2">
+                <button
+                  type="button"
+                  onClick={stopProving}
+                  className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+                >
                   {W.cancel}
                 </button>
               </div>
@@ -401,7 +415,7 @@ export function SecondFactor() {
 
         {url && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div className="flex flex-col gap-2 px-4 py-3 text-sm">
               <p className="text-ink-2">{SAYS.addToAuthenticator}</p>
               <QrCode text={url} />
@@ -428,7 +442,7 @@ export function SecondFactor() {
 
         {codes && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div data-testid="recovery-codes" className="flex flex-col gap-2 px-4 py-3 text-sm">
               <p className="text-ink-2">{W.saveCodes}</p>
               <div className="grid grid-cols-2 gap-x-8 gap-y-1 font-mono select-all text-ink">

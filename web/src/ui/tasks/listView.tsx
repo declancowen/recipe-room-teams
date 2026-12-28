@@ -1,9 +1,10 @@
 import { MAKE } from '../../data/words.js'
 import { NewButton } from '../New.jsx'
-import { EmptyState, Fluid, Hairline, Popover } from '../kit.jsx'
+import { EmptyState, Fluid, Popover } from '../kit.jsx'
+import { Dot } from '../kit/marks.jsx'
 import { Icon } from '../glyphs.jsx'
 import { TASKS as W } from '../../words/tasks.js'
-import { EMPTY_TASKS, ViewPanel, type ViewProps } from './view.jsx'
+import { EMPTY_TASKS } from './view.jsx'
 import { ListBar } from './listBar.jsx'
 import { ListTaker } from './listTaker.jsx'
 import { Unread } from './unread.jsx'
@@ -21,19 +22,8 @@ export function listView({
   canWrite,
   canMake,
   group,
-  sort,
-  dir,
-  who,
-  list,
-  onNavigate,
-  meId,
-  labels,
   tasks,
   view,
-  wide,
-  panel,
-  shows,
-  setShows,
   people,
   lists,
   load,
@@ -43,36 +33,23 @@ export function listView({
   partsDrawn,
   bandParts,
   foldBandParts,
-  subtasks,
-  allLabels,
   shut,
   bands,
-  indexOf,
-  at,
   setAt,
   row,
   fold,
   paneNode,
   paneReady,
   pane,
-}: Pick<TasksProps, 'canWrite' | 'canMake' | 'group' | 'sort' | 'dir' | 'who' | 'list' | 'onNavigate' | 'meId'> &
-  Required<Pick<TasksProps, 'labels'>> &
-  Pick<
-    TaskData,
-    'tasks' | 'view' | 'wide' | 'panel' | 'shows' | 'setShows' | 'people' | 'lists' | 'load' | 'more' | 'unread' | 'taskWhat'
-  > &
-  Pick<ListShape, 'partsDrawn' | 'bandParts' | 'foldBandParts' | 'allLabels' | 'shut' | 'bands' | 'indexOf' | 'at' | 'setAt'> & {
-    /** Expand all or Collapse all, for the panel. */
-    subtasks: ViewProps['subtasks']
-  } & Pick<RowRenderer, 'row'> &
+}: Pick<TasksProps, 'canWrite' | 'canMake' | 'group'> &
+  Pick<TaskData, 'tasks' | 'view' | 'people' | 'lists' | 'load' | 'more' | 'unread' | 'taskWhat'> &
+  Pick<ListShape, 'partsDrawn' | 'bandParts' | 'foldBandParts' | 'shut' | 'bands' | 'setAt'> &
+  Pick<RowRenderer, 'row'> &
   Pick<TaskKeys, 'fold'> &
   Pick<ColumnPanes, 'paneNode' | 'paneReady' | 'pane'>): React.ReactNode {
   return (
     view === 'list' && (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {/* The work and how it is being looked at, side by side and starting
-              on the same line. No gap: the panel carries it, so that when the
-              panel is nothing there is nothing — see `ViewPanel`. */}
         <div className="flex min-h-0 flex-1">
           {/*
             The highlight goes out with the pointer.
@@ -154,7 +131,7 @@ export function listView({
                    more below, which is how a list says it goes on, and the
                    room under the last one is the spacer at the end of the
                    scroll — there only when the end is reached. */
-                className="relative -mb-6 flex min-h-0 flex-1 max-sm:-mb-[var(--gutter)]"
+                className="relative -mx-[var(--gutter)] -mb-6 flex min-h-0 flex-1 lg:-mt-3 max-sm:-mb-[var(--gutter)]"
               >
                 <div
                   ref={pane}
@@ -163,169 +140,30 @@ export function listView({
                   data-own-bar
                   data-foot
                   className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
-                  /*
-                   * The corners are on the scroller as well, and this is the
-                   * pair that matters.
-                   *
-                   * The sheet inside has had `--r-card` and `overflow: hidden`
-                   * all along, so it was never missing corners — it was missing
-                   * them *where they can be seen*. Measured on a full list the
-                   * sheet is 2647px tall inside a 576px pane: its own bottom
-                   * edge, rounded, is two thousand pixels below the window, and
-                   * what the eye gets at the bottom of the work area is the
-                   * straight cut the scroller makes through the middle of it.
-                   *
-                   * So the scroller is rounded too. It is the element that
-                   * actually ends where the work area ends, so its radius is
-                   * the one the bottom edge takes, whether the list is four
-                   * rows or four hundred.
-                   *
-                   * Both, not one instead of the other. The sheet keeps its own
-                   * because it is what the rows are painted on and what the
-                   * highlight is clipped by — and because on a short list the
-                   * sheet ends above the scroller, and then the corners that
-                   * show are the sheet's.
-                   *
-                   * No ground here, only the shape.
-                   *
-                   * The scroller was painted `--panel` for a while, to carry
-                   * the ground the last twelve pixels out to the rounded
-                   * corner — the sheet being inset from the reserved gutter
-                   * and so stopping short of its own panel's edge.
-                   *
-                   * The gutter is gone and the sheet now shares every edge
-                   * with this, so there is nothing left for a second coat of
-                   * the same colour to reach. What it did instead was fill
-                   * the whole height whether or not there was anything on it:
-                   * fold every band away and the panel went on below the last
-                   * one, a field of ground with nothing standing in it.
-                   *
-                   * The sheet is `shrink-0`, so it is exactly as tall as what
-                   * it holds. Leaving the ground to it alone is what makes a
-                   * folded list end where its names end.
-                   */
-                  style={{ borderRadius: 'var(--r-card)' }}
                 >
-                  {/* One highlight for the sheet, travelling between the rows
-                    and the strips — `Fluid`. `also` is the keyboard's
-                    cursor: where it goes when the pointer is elsewhere. */}
                   {/*
-                  The sheet is inside the gutter, not around it.
-                  
-                  The ground and the corners were on the scroller, which
-                  reserves ten pixels down its right for the bar —
-                  `scrollbar-gutter: stable`, and the reason is in
-                  `theme.css`. Its rows fill the content box and the gutter
-                  is outside that, so every row, and the highlight that
-                  takes a row's shape, stopped ten pixels short of a panel
-                  that went on without them. A sheet of paper with a strip
-                  of itself nobody can touch.
-                  
-                  Painted one level in, the sheet is exactly as wide as the
-                  rows on it and the bar rides in the strip beside it.
+                  One flat list, edge to edge: a heading for each group and
+                  its rows under it, parted by lines across the pane. Each
+                  group was a block with its rows on a sheet inside that, a
+                  box four pixels inside another box.
                 */}
-                  {/*
-                  The highlight lives inside the sheet and is clipped by it.
-                  
-                  It was a sibling, drawn over the sheet from the scroller,
-                  so it kept its own square corners over the sheet's round
-                  ones: the first band and the last row had the top and
-                  bottom of the panel cut off behind them. A highlight takes
-                  the shape of the row it is on — and at the edges the shape
-                  of the row is the shape of the sheet.
-                */}
-                  {/*
-                  All four corners, now that nothing is inset.
-
-                  This was square at the foot for a while, and the reason is
-                  worth keeping because it is the reason the gutter went.
-                  The scroller used to reserve twelve pixels for the bar, so
-                  the sheet sat inside them: rounded at the bottom its curve
-                  began twelve pixels early and left a notch before the
-                  scroller's own, and squaring it let the scroller's radius
-                  do the shaping.
-
-                  Both of those were answers to the inset, and the inset is
-                  gone — `scrollbar-gutter` in `theme.css`, dropped because a
-                  bar that is transparent until the pointer arrives has
-                  nothing to reserve against. The sheet and the scroller now
-                  share every edge, so the radius can simply be on the sheet,
-                  where the ground it shapes is.
-                */}
-                  {/*
-                  Each list a block of its own, its tasks a white sheet
-                  nested in it — the board's column, laid down as a row:
-                  the list's ground (`--lane`) round its heading and its
-                  tasks, and the tasks on the card's white (`--card`). One
-                  grey field with the rows on it read as one long list with
-                  stripes, not as lists.
-                */}
-                  <div data-sheet className="relative flex shrink-0 flex-col gap-3">
+                  <div data-sheet className="relative flex shrink-0 flex-col">
                     {bands.map((band, bi) => (
-                      <div
-                        key={band.key}
-                        data-band-block
-                        className="relative flex flex-col p-1"
-                        style={{ background: band.said !== null ? 'var(--lane)' : undefined, borderRadius: 'var(--r-card)' }}
-                      >
-                        {/*
-                      Nothing between the bands but the band itself — except
-                      between two that are shut.
-                      
-                      There was a hairline here always, from when a band was
-                      bare and needed something to say a group had ended. It
-                      has its own shade now — `--band`, a strip the rows do
-                      not have — and where rows follow, that strip already is
-                      the boundary: drawn as well, the line sat on the edge
-                      of a block that was visibly a block, so every heading
-                      carried a rule saying what the shade beneath it had
-                      already said.
-                      
-                      That argument holds only while something separates one
-                      strip from the next. Folded, it does not: the rows are
-                      gone and the shade is continuous, so four shut bands
-                      are four names on one unbroken field with nothing to
-                      say where one ends. The strip cannot be its own
-                      boundary when the strip never stops.
-                      
-                      So the line is drawn whenever the band *above* is shut,
-                      which is exactly when two strips meet with nothing
-                      between them. Both shut is the obvious case; a shut one
-                      above an open one is the same meeting and wants the
-                      same line, which asking about both missed. What it is
-                      not is a line under an open band — there the rows below
-                      it are the separation, and the rule would be the
-                      heading saying twice what the shade said once.
-                      
-                      The rows inside a band keep their hairline, inset to
-                      where the titles start. That is the weaker boundary and
-                      it is the one that still needs drawing.
-                    */}
+                      <div key={band.key} data-band-block className="relative flex flex-col">
                         {band.said !== null && (
                           <div
                             data-band
                             data-shut={shut(band.key) ? '' : undefined}
-                            /* Even above and below, not tucked under its rows.
-                           It was 14 above and 6 below, which reads as a
-                           heading leaning on what follows it — and a band
-                           that is shut has nothing to lean on, so four shut
-                           bands were four names sitting high in their own
-                           strips. The strip is the same height either way.
-                           
-                           The whole strip lights under the pointer, because
-                           the whole strip is the switch. A band folded by a
-                           name-sized target in a full-width heading is a
-                           control you have to aim at. */
-                            /* The row's own right edge, so the plus on a band
-                           and the face on a row below it stop at one line. */
-                            className="relative flex items-center gap-1 pr-4"
+                            /* The row's own edges, so the plus on a heading and
+                           the face on a row below it stop at one line. The
+                           whole strip lights, because the whole strip is the
+                           switch. */
+                            className="relative flex h-10 items-center gap-1 pr-[var(--gutter)] transition-colors mouse:hover:bg-[var(--hover)]"
+                            style={{ borderBottom: '1px solid var(--line)' }}
                             /* The cursor comes off the rows when the pointer
-                           reaches a strip: one thing at a time is pointed
-                           at, and with one highlight between them that is
-                           not a rule to keep but the shape of the thing. */
+                           reaches a strip: one thing at a time is pointed at. */
                             onPointerEnter={() => setAt(-1)}
                             data-no-drag
-                            /* The block's own ground: the block is the group now. */
                           >
                             {/*
                           The strip is the switch.
@@ -342,25 +180,13 @@ export function listView({
                               data-band-fold
                               aria-expanded={!shut(band.key)}
                               onClick={() => fold(band.key, !shut(band.key))}
-                              /* The chevron where the ring below it is, and the
-                             name where the title is: a heading whose parts
-                             stand in the row's own two columns rather than
-                             in columns of its own. `pl-4` is the row's
-                             padding, and the gap is the ring's width plus
-                             the row's gap after it — 16 and 16, which puts
-                             the name at the same 556 the titles start at. */
-                              className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-4 text-left text-base font-medium text-ink-2"
+                              /* In the rows' own columns: the chevron over a
+                             row's fold, the list's mark over the rings, the
+                             name over the titles. */
+                              className="flex h-full min-w-0 flex-1 items-center pl-[var(--gutter)] text-left text-sm font-semibold text-ink"
                               style={{ letterSpacing: 'var(--track-body)' }}
                             >
-                              {/* Two pixels right, onto the ring below it.
-                              The chevron is a 14 glyph in a 16 box and the
-                              status ring under it is 18 wide, so centring
-                              each in its own column left their middles at
-                              532 and 534 — the heading's mark hanging a
-                              fraction left of the column of marks it is
-                              supposed to head. The box keeps its width so
-                              the name after it does not move. */}
-                              <span className="flex size-4 items-center justify-center translate-x-[2px]">
+                              <span className="mr-2 flex size-4 shrink-0 items-center justify-center">
                                 <Icon
                                   name="chevR"
                                   size={14}
@@ -371,14 +197,16 @@ export function listView({
                                   }}
                                 />
                               </span>
+                              {group === 'list' && lists.some((l) => l.id === band.key) && (
+                                <span className="mr-3 flex size-5 shrink-0 items-center justify-center">
+                                  <Dot
+                                    icon={lists.find((l) => l.id === band.key)!.icon}
+                                    color={lists.find((l) => l.id === band.key)!.color}
+                                  />
+                                </span>
+                              )}
                               <span className="truncate">{band.said}</span>
-                              {/* How many, against the name rather than adrift
-                              between it and the rest of the strip. It carried
-                              four of its own on top of the button's sixteen,
-                              so the number sat twenty out — further from the
-                              word it counts than the word is from the mark
-                              beside it. The gap is the strip's own now. */}
-                              <span className="-ml-2 tabular-nums text-ink-3">
+                              <span className="ml-2 font-medium tabular-nums text-ink-3">
                                 {band.rows.length + (group === 'list' ? unread(band.key) : 0)}
                               </span>
                               {/* The agent that takes its new tasks. */}
@@ -456,46 +284,19 @@ export function listView({
                           </div>
                         )}
                         {!shut(band.key) && band.rows.length > 0 && (
-                          <div
-                            data-band-rows
-                            className="relative flex flex-col overflow-hidden"
-                            style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
-                          >
-                            {/* The rows' own highlight, inside the white sheet
-                              so its corners are the sheet's at the first row
-                              and the last. */}
+                          <div data-band-rows className="relative flex flex-col">
                             <Fluid what="[data-task]" also="[data-lit]" />
                             {band.rows.map((t, j) => (
                               <div key={t.id} className="contents">
-                                {/* Not beside the row the pointer is on: the line
-                              above it and the line below it both belong to a
-                              boundary that row does not have while it is lit.
-                              The index is the one the keyboard walks, so the
-                              two agree about which row is which. */}
-                                {(indexOf.get(t.id) ?? 0) > 0 && j > 0 && (
-                                  <Hairline away={at === (indexOf.get(t.id) ?? 0) || at === (indexOf.get(t.id) ?? 0) - 1} />
-                                )}
                                 {row(t, 0)}
                                 {/* Its parts, under it and indented to it. Never rows
                               of their own, in any grouping or ordering: a part
                               that floats away from the task it belongs to is a
                               line nobody can read. */}
-                                {/* Parted like any other rows, with the line inset to
-                              where a part's title starts rather than a task's:
-                              the line says these are rows of their own, and
-                              where it starts says whose. */}
                                 {/* Not while they are folded under it — the arrow at
                               the left of its row, or Collapse all in the
                               panel. */}
-                                {partsDrawn(t).map((c) => {
-                                  const i = indexOf.get(c.id) ?? 0
-                                  return (
-                                    <div key={c.id} className="contents">
-                                      <Hairline inset={46 + 32} away={at === i || at === i - 1} />
-                                      {row(c, 1)}
-                                    </div>
-                                  )
-                                })}
+                                {partsDrawn(t).map((c) => row(c, 1))}
                               </div>
                             ))}
                             {/* The room the rest of the list will take, read
@@ -505,7 +306,7 @@ export function listView({
                                 count={unread(band.key)}
                                 of={paneNode}
                                 what="[data-band-rows] > .contents > [data-task]"
-                                guess={44}
+                                guess={41}
                                 onNear={() => void more(band.key)}
                               />
                             )}
@@ -535,26 +336,6 @@ export function listView({
               </div>
             )}
           </div>
-          {wide && (
-            <ViewPanel
-              open={panel}
-              on="list"
-              group={group}
-              sort={sort}
-              dir={dir}
-              who={who}
-              labels={labels}
-              people={people}
-              meId={meId}
-              allLabels={allLabels}
-              lists={lists}
-              list={list}
-              shows={shows}
-              onShows={setShows}
-              onPick={onNavigate}
-              subtasks={subtasks}
-            />
-          )}
         </div>
       </div>
     )

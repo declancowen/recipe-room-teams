@@ -96,6 +96,13 @@ export async function asTheBrowserOf(page: Page, email: string): Promise<void> {
     try {
       localStorage.setItem('device', b.device)
       localStorage.setItem('device-key', b.key)
+      /* A project's column starts folded into the sidebar. These tests walk
+         its column, as somebody who has opened it: `project-column.spec.ts`
+         asks about the first visit. */
+      if (localStorage.getItem('tools-width-shut') === null) localStorage.setItem('tools-width-shut', '0')
+      /* And a task opens as the whole page, which is what most of them walk:
+         `task-peek.spec.ts` asks about the other two. */
+      if (localStorage.getItem('open-tasks-in') === null) localStorage.setItem('open-tasks-in', 'full')
     } catch {
       // A frame with no storage signs nobody in.
     }
@@ -245,7 +252,11 @@ export async function openProject(page: Page, name: string) {
     }
   }
   await row.first().click()
-  await expect(page.getByTestId('tool-tasks')).toBeVisible({ timeout: 30_000 })
+  // Project tabs stay visible whether its tools are in a separate column
+  // or folded into the sidebar. Narrow windows expose the same navigation
+  // through the tool menu.
+  const width = page.viewportSize()?.width ?? 1280
+  await expect(page.getByTestId(width >= 1024 ? 'tab-tasks' : 'tool-menu')).toBeVisible({ timeout: 30_000 })
 }
 
 /**
@@ -258,20 +269,10 @@ export async function openProject(page: Page, name: string) {
  */
 /**
  * Draw the work as a list or as a board.
- *
- * The switch is one of the View's answers, and the View stands beside the
- * list but is a menu on the board — the board needs its width for columns.
- * So going is one press and coming back is open-then-press. Written once, so
- * the asymmetry lives in one place instead of at every call.
  */
 export async function shownAs(page: Page, which: 'list' | 'board') {
-  /* The two drawings are a pair of chips on the bar, and `view-list` named
-     the Everything chip until the lists moved into the panel — so the
-     list drawing has a handle of its own now. */
   const pick = page.getByTestId(which === 'list' ? 'view-list-mode' : 'view-board')
-  if (!(await pick.isVisible().catch(() => false))) {
-    await page.getByTestId('view-menu').click()
-  }
+  await viewAnswers(page, false)
   await pick.click()
 }
 
@@ -308,27 +309,40 @@ export function statusOf(page: Page, title: string) {
 }
 
 /**
- * Make the view's answers readable, or put them away.
- *
- * One button, two shapes: where there is room beside the work it is a switch
- * for the standing panel, and where there is not it opens a menu. Asked for
- * by what should be true afterwards rather than by pressing and hoping —
- * pressing it when the panel is already open shuts it.
+ * Make the view's answers readable, or put them away: the View menu, open or
+ * shut. It covers the button while it is open, so Escape is what shuts it.
  */
 export async function viewAnswers(page: Page, want: boolean) {
   const button = page.getByTestId('view-menu')
-  /* The screen first. Asked straight after a reload, "is the panel
-     showing?" was answered before anything was drawn — no — and the press
-     that followed shut a panel this machine had left open. */
+  /* The screen first: asked straight after a reload, before anything is
+     drawn, "is it open?" is always no. */
   await expect(button).toBeVisible({ timeout: 15_000 })
-  const showing = await page
-    .getByTestId('view-who')
-    .isVisible()
-    .catch(() => false)
-  if (showing === want) return
-  await button.click()
-  if (want) await expect(page.getByTestId('view-who')).toBeVisible({ timeout: 10_000 })
-  else await expect(page.getByTestId('view-who')).toBeHidden({ timeout: 10_000 })
+  const panel = page.getByTestId('view-panel')
+  if ((await panel.isVisible().catch(() => false)) === want) return
+  if (want) await button.click()
+  else await page.keyboard.press('Escape')
+  if (want) await expect(panel).toBeVisible({ timeout: 10_000 })
+  else await expect(panel).toBeHidden({ timeout: 10_000 })
+}
+
+/** What Group, Columns or Sort says on the row above the tasks. */
+export const viewSays = (page: Page, which: 'view-sort' | 'view-group' | 'view-columns') =>
+  page.getByTestId(which).locator('[data-value]').first()
+
+/** Open Group, Columns or Sort, on the row above the tasks. */
+export async function openPick(page: Page, which: 'view-sort' | 'view-group' | 'view-columns') {
+  await viewAnswers(page, false)
+  await page.getByTestId(which).click()
+  const menu = page.locator('[role="menu"][data-menu]')
+  await expect(menu).toBeVisible()
+  return menu
+}
+
+/** Answer one of them. Sort's menu asks the direction too: `asc`, `desc`. */
+export async function pickView(page: Page, which: 'view-sort' | 'view-group' | 'view-columns', value: string) {
+  const menu = await openPick(page, which)
+  await menu.locator(`[data-pick="${value}"]`).click()
+  await expect(menu).toHaveCount(0)
 }
 
 export async function add(page: Page, label: string, text: string) {
@@ -635,8 +649,9 @@ export async function drawnWhole(page: Page, selector: string, open: () => Promi
       w.heights = []
       let first = 0
       const look = (t: number) => {
-        const el = document.querySelector(sel)
-        const h = el ? Math.round(el.getBoundingClientRect().height) : 0
+        /* Its laid-out height: a window arriving is scaled, not re-laid. */
+        const el = document.querySelector<HTMLElement>(sel)
+        const h = el ? (el.offsetHeight ?? Math.round(el.getBoundingClientRect().height)) : 0
         if (h > 0) {
           if (!first) first = t
           if (w.heights[w.heights.length - 1] !== h) w.heights.push(h)

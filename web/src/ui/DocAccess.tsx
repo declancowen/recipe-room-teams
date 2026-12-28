@@ -95,7 +95,11 @@ export function DocAccess({
        published one: said, and nothing to open. */
     if (draft) return null
     return (
-      <span data-doc-access={audience} className="inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium" style={quiet}>
+      <span
+        data-doc-access={audience}
+        className="inline-flex h-8 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium"
+        style={quiet}
+      >
         {look}
       </span>
     )
@@ -117,7 +121,7 @@ export function DocAccess({
           <span
             data-control
             data-doc-access={audience}
-            className="inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium"
+            className="inline-flex h-8 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium"
             style={draft ? primary : quiet}
           >
             {look}
@@ -281,7 +285,7 @@ function AccessPanel({
           else next.add(p.actor_id)
           setEditing(next)
         }}
-        className={`flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-medium ${off ? 'opacity-40' : ''}`}
+        className={`flex h-6 shrink-0 items-center gap-1 rounded-[var(--r-row)] px-2 text-sm font-medium ${off ? 'opacity-40' : ''}`}
         style={on ? { background: 'var(--accent)', color: 'var(--on-accent)' } : quiet}
       >
         <Icon name={on ? 'check' : 'compose'} size={12} />
@@ -372,7 +376,7 @@ function AccessPanel({
           type="button"
           data-testid="doc-access-save"
           onClick={save}
-          className="ml-auto flex h-8 shrink-0 items-center px-4 text-base font-medium"
+          className="ml-auto flex h-8 shrink-0 items-center px-4 text-sm font-medium"
           style={primary}
         >
           {draft ? W.publish : MORE.save}

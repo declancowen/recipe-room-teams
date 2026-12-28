@@ -59,7 +59,7 @@ export function Row({ children }: { children: React.ReactNode }) {
  * one block of things floating at different heights.
  */
 export function Between() {
-  return <Hairline inset={16} />
+  return <Hairline inset={0} />
 }
 
 /**
@@ -263,7 +263,7 @@ function Section({ projectId, owner, s, onSaved }: { projectId: string; owner: b
                 target="_blank"
                 rel="noopener"
                 data-testid="feedback-open"
-                className="inline-flex shrink-0 items-center rounded-full px-4 text-sm font-medium bg-control text-ink"
+                className="inline-flex shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium bg-control text-ink shadow-[var(--control-shadow)]"
                 style={{ height: 'var(--control-h)' }}
               >
                 {W.open}
@@ -298,7 +298,7 @@ function Section({ projectId, owner, s, onSaved }: { projectId: string; owner: b
           id="feedback-slug-said"
           data-testid={slugSaid ? 'feedback-slug-said' : undefined}
           role="status"
-          className="max-w-[560px] px-1 text-sm"
+          className="max-w-[560px] text-sm"
           style={{ color: slugSaid || trouble ? 'var(--danger)' : 'var(--ink-3)' }}
         >
           {slugSaid ?? trouble ?? W.noTriage}

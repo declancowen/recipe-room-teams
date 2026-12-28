@@ -706,7 +706,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       className={`relative mt-3 flex shrink-0 flex-col transition-[background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
         dropping
           ? 'bg-[var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]'
-          : 'bg-[var(--track)] focus-within:shadow-[inset_0_0_0_1px_var(--line-strong)]'
+          : 'bg-surface shadow-[inset_0_0_0_1px_var(--line-strong)] focus-within:shadow-[inset_0_0_0_1px_var(--accent),0_0_0_3px_var(--accent-soft)]'
       }`}
       style={{ borderRadius: 'var(--r-card)' }}
     >
@@ -939,7 +939,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
               data-testid="cancel-edit-message"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onCancel?.()}
-              className="flex h-8 items-center rounded-full px-3 text-base font-medium transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+              className="flex h-8 items-center rounded-[var(--r-row)] px-3 text-sm font-medium transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
             >
               {MORE.cancel}
             </button>
@@ -949,7 +949,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
               disabled={empty && !holding}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => send()}
-              className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-50 bg-accent text-on-accent"
+              className="flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium disabled:opacity-50 bg-accent text-on-accent"
             >
               {MORE.save}
             </button>
@@ -976,7 +976,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
                   const b = chevron.current?.getBoundingClientRect()
                   if (b) setLater({ x: b.left, y: b.bottom - 4, r: b.right })
                 }}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] disabled:pointer-events-none"
+                className="flex size-6 shrink-0 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] disabled:pointer-events-none"
                 style={{ color: !empty || holding || held ? 'var(--ink-2)' : 'var(--n-5)' }}
               >
                 <Icon name="chevron" size={12} />
@@ -1015,7 +1015,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           data-task-list
           data-menu
           className="absolute bottom-full left-2 z-40 mb-2 max-h-[360px] w-[400px] max-w-[calc(100%-16px)] overflow-y-auto py-1 bg-surface"
-          style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+          style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {/* Said once, at the head: the words after # are the search. */}
           <div className="px-3 pt-1 pb-2 text-xs text-ink-3">
@@ -1069,7 +1069,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         <div
           data-task-list
           className="absolute bottom-full left-2 z-40 mb-2 w-[300px] max-w-[calc(100%-16px)] px-3 py-2 text-sm bg-surface text-ink-3"
-          style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+          style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {only === 'doc' ? W.noDocs : only === 'task' ? W.noTasks : W.noTasksOrDocs}
         </div>
@@ -1080,7 +1080,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           data-emoji-list
           data-menu
           className="absolute bottom-full left-2 z-40 mb-2 w-[280px] max-w-[calc(100%-16px)] overflow-hidden py-1 bg-surface"
-          style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+          style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {faces.map((x, i) => (
             <button
@@ -1106,7 +1106,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         <div
           data-mention-list
           className="absolute bottom-full left-2 z-40 mb-2 w-[260px] max-w-[calc(100%-16px)] overflow-hidden py-1 bg-surface"
-          style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+          style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {found.map((p, i) => (
             <button

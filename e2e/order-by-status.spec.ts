@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { add, login, make, openProject, viewAnswers } from './helpers.js'
+import { add, login, make, openProject, openPick, pickView, viewSays } from './helpers.js'
 
 /*
  * Ordered by status.
@@ -69,22 +69,23 @@ test('a list grouped by assignee orders by status in the project’s list order,
   expect(manual).toHaveLength(2)
 
   // Grouped by list, it is not offered: every band is one list.
-  await viewAnswers(page, true)
-  const sort = page.getByTestId('view-sort')
-  await expect(sort.locator('option[value="status"]')).toHaveCount(0)
+  const menu = await openPick(page, 'view-sort')
+  await expect(menu.locator('[data-pick="manual"]')).toBeVisible()
+  await expect(menu.locator('[data-pick="status"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   // Grouped by assignee it is, and orders by the lists.
-  await page.getByTestId('view-group').selectOption('who')
+  await pickView(page, 'view-group', 'who')
   await expect(page).toHaveURL(/group=who/)
-  await sort.selectOption('status')
+  await pickView(page, 'view-sort', 'status')
   await expect(page).toHaveURL(/sort=status/)
   const byStatus = [...manual, t('Cherry'), t('Apple'), t('Apple part')]
   await expect.poll(rows).toEqual(byStatus)
 
   // Last to first turns the lists, not the two tasks that share one.
-  await page.getByTestId('view-dir').locator('[data-pick="desc"]').click()
+  await pickView(page, 'view-sort', 'desc')
   await expect.poll(rows).toEqual([t('Apple'), t('Apple part'), t('Cherry'), ...manual])
-  await page.getByTestId('view-dir').locator('[data-pick="asc"]').click()
+  await pickView(page, 'view-sort', 'asc')
   await expect.poll(rows).toEqual(byStatus)
 
   /* Left and opened again from the sidebar, with nothing in the address:
@@ -98,13 +99,12 @@ test('a list grouped by assignee orders by status in the project’s list order,
 
   /* Grouped by list again, it settles to manual: the menu says so and the
      mark does not light for it, while the address keeps it waiting. */
-  await viewAnswers(page, true)
-  await page.getByTestId('view-group').selectOption('list')
-  await expect(sort).toHaveValue('manual')
+  await pickView(page, 'view-group', 'list')
+  await expect(viewSays(page, 'view-sort')).toHaveAttribute('data-value', 'manual')
   await expect(page).toHaveURL(/sort=status/)
   await expect(page.locator('[data-view-changed]')).toHaveCount(0)
   // And back to an assignee's bands, ordered by status again.
-  await page.getByTestId('view-group').selectOption('who')
-  await expect(sort).toHaveValue('status')
+  await pickView(page, 'view-group', 'who')
+  await expect(viewSays(page, 'view-sort')).toHaveAttribute('data-value', 'status')
   await expect.poll(rows).toEqual(byStatus)
 })

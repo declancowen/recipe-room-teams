@@ -53,7 +53,18 @@ export {
   ProjectMarksContext,
   ProjectChip,
 } from './kit/page.jsx'
-export { useListKeys, useSideFade, Segments, ToolbarSlot, Toolbar, Find } from './kit/lists.jsx'
+export {
+  useListKeys,
+  useSideFade,
+  Segments,
+  ToolbarSlot,
+  Toolbar,
+  PageHead,
+  ToolHead,
+  ROW_CONTROL,
+  Find,
+} from './kit/lists.jsx'
+export { RowPick } from './kit/rowPick.jsx'
 export { Popup, Select } from './kit/select.jsx'
 export { useNaming, Composer } from './kit/composer.jsx'
 export { WIDE, useWide, PHONE, usePhone, useWidth, SHUT, COLUMN_MS, useColumn, Resizer } from './kit/layout.jsx'

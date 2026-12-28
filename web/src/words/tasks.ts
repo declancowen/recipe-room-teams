@@ -66,11 +66,11 @@ export const TASKS = say('tasks', 'TASKS', {
 
   /* The View panel. */
   allLists: 'All lists',
-  grouping: 'Grouping',
+  grouping: 'Group',
   label: 'Label',
   dueDate: 'Due date',
   startDate: 'Start date',
-  ordering: 'Ordering',
+  ordering: 'Sort',
   manual: 'Manual',
   /* The project's lists, in their order. */
   status: 'Status',

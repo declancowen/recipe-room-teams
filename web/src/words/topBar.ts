@@ -3,6 +3,15 @@ import { say } from '../data/words.js'
 /** The bar across the top, and the workspace menu — `ui/TopBar.tsx`. */
 export const TOP_BAR = say('topBar', 'TOP_BAR', {
   back: 'Back',
+  /* The strip of tabs — `ui/WindowTabs.tsx`. */
+  forward: 'Forward',
+  sidebar: 'Sidebar',
+  tabs: 'Tabs',
+  newTab: 'New tab',
+  closeTab: 'Close tab',
+  previousTab: 'Previous tab',
+  nextTab: 'Next tab',
+  openInNewTab: 'Open in new tab',
   notifications: 'Notifications',
   unread: (n: number) => `Notifications, ${n} unread`,
   /* The dot on a workspace's mark. */

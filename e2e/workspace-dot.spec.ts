@@ -40,7 +40,7 @@ test('another workspace with something waiting puts a dot on the switcher and it
   const waiting = { now: false }
   await another(page, waiting)
   await login(page)
-  const chip = page.locator('[data-top-bar]').getByTestId('workspace-menu')
+  const chip = page.locator('aside').getByTestId('workspace-menu')
   await expect(chip).toBeVisible()
 
   // Nothing waiting: no dot, on the chip or on any row.

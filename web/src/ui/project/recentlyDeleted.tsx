@@ -6,8 +6,8 @@ import { ACTIVITY } from '../../words/activity.js'
 import { Icon } from '../glyphs.jsx'
 import { BrandIcon } from '../brandIcons.jsx'
 import { Picture } from '../pictureMark.jsx'
-import { Dialog, DocMark, Hairline, Panel } from '../kit.jsx'
-import { type DocRow, KIND_ICON, KIND_TINT, PDF_TINT, isImage, isPdf, linkInfo, tileOf, what } from '../Docs.jsx'
+import { Dialog, DocMark } from '../kit.jsx'
+import { type DocRow, FLAT_ROW, FLAT_ROWS, KIND_ICON, KIND_TINT, PDF_TINT, isImage, isPdf, linkInfo, tileOf, what } from '../Docs.jsx'
 
 /**
  * A project's Recently Deleted.
@@ -96,17 +96,16 @@ export function RecentlyDeleted({
   const w = words.trim().toLowerCase()
   const rows = w ? page.files.filter((f) => f.name.toLowerCase().includes(w)) : page.files
   return (
-    <div data-bin className="flex shrink-0 flex-col gap-3">
-      <p className="px-1 text-sm text-ink-3">{page.files.length > 0 ? W.binHint(page.kept_days) : W.binEmpty(page.kept_days)}</p>
+    <div data-bin className="flex shrink-0 flex-col">
+      <p className="py-3 text-sm text-ink-3">{page.files.length > 0 ? W.binHint(page.kept_days) : W.binEmpty(page.kept_days)}</p>
       {rows.length > 0 && (
-        <Panel className="shrink-0">
-          {rows.map((f, i) => (
+        <div className={`${FLAT_ROWS} border-t border-line`}>
+          {rows.map((f) => (
             <div key={f.id} className="contents">
-              {i > 0 && <Hairline inset={68} />}
-              <div data-bin-row data-file data-kind={f.kind} className="flex items-center gap-3 px-3 py-2">
+              <div data-bin-row data-file data-kind={f.kind} className={FLAT_ROW}>
                 <Mark f={f} />
-                <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                  <span className="w-full truncate text-base text-ink">{f.name}</span>
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                  <span className="w-full truncate text-base font-medium text-ink">{f.name}</span>
                   <span className="w-full truncate text-sm text-ink-2">
                     {what(f)}
                     {f.inside ? ` · ${W.items(f.inside)}` : null}
@@ -123,7 +122,7 @@ export function RecentlyDeleted({
                   aria-label={W.restoreName(f.name)}
                   title={W.restore}
                   onClick={() => restore(f)}
-                  className="flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-base font-medium text-accent mouse:hover:bg-[var(--hover)]"
+                  className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium text-accent mouse:hover:bg-[var(--hover)]"
                 >
                   <Icon name="history" size={16} />
                   <span className="max-[639px]:hidden">{W.restore}</span>
@@ -133,7 +132,7 @@ export function RecentlyDeleted({
                   aria-label={W.deleteForeverName(f.name)}
                   title={W.deleteForever}
                   onClick={() => setAsking(f)}
-                  className="flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-base font-medium text-danger mouse:hover:bg-[var(--hover)]"
+                  className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium text-danger mouse:hover:bg-[var(--hover)]"
                 >
                   <Icon name="trash" size={16} />
                   <span className="max-[639px]:hidden">{W.deleteForever}</span>
@@ -141,10 +140,10 @@ export function RecentlyDeleted({
               </div>
             </div>
           ))}
-        </Panel>
+        </div>
       )}
       {page.next_cursor && !w && (
-        <button onClick={() => void more()} className="self-start px-1 text-base font-medium text-accent">
+        <button onClick={() => void more()} className="self-start py-3 text-sm font-medium text-accent">
           {ACTIVITY.showMore}
         </button>
       )}
@@ -155,7 +154,10 @@ export function RecentlyDeleted({
           onClose={() => setAsking(null)}
           footer={
             <div className="flex flex-1 items-center justify-end gap-2">
-              <button onClick={() => setAsking(null)} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={() => setAsking(null)}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {W.cancel}
               </button>
               <button
@@ -165,7 +167,7 @@ export function RecentlyDeleted({
                   setAsking(null)
                   purge(f)
                 }}
-                className="flex h-8 items-center rounded-full bg-danger px-4 text-base font-medium text-white"
+                className="flex h-8 items-center rounded-[var(--r-row)] bg-danger px-4 text-sm font-medium text-[var(--on-danger)]"
               >
                 {W.deleteForever}
               </button>
@@ -183,33 +185,33 @@ export function RecentlyDeleted({
   )
 }
 
-/** The row's mark, as its own list draws it, in a 48-pixel slot. */
+/** The row's mark, as its own list draws it, in a 40-pixel slot. */
 function Mark({ f }: { f: BinRow }) {
   const where = f.kind === 'link' && f.url ? linkInfo(f.url) : null
   if (isImage(f) && f.thumb_url)
     return (
-      <span className="relative size-12 shrink-0 overflow-hidden bg-sunken" style={{ borderRadius: 'var(--r-row)' }}>
+      <span className="relative size-10 shrink-0 overflow-hidden bg-sunken" style={{ borderRadius: 'var(--r-row)' }}>
         <Picture src={f.thumb_url} loading="lazy" decoding="async" className="size-full object-cover" />
       </span>
     )
   if (where?.brand)
     return (
-      <span className="flex size-12 shrink-0 items-center justify-center">
-        <BrandIcon brand={where.brand} size={32} />
+      <span className="flex size-10 shrink-0 items-center justify-center">
+        <BrandIcon brand={where.brand} size={28} />
       </span>
     )
-  if (f.kind === 'document') return <DocMark icon={f.mark_icon ?? null} tint={f.mark_tint ?? null} size={48} />
+  if (f.kind === 'document') return <DocMark icon={f.mark_icon ?? null} tint={f.mark_tint ?? null} size={40} />
   return (
     <span
-      className="flex size-12 shrink-0 items-center justify-center text-base font-semibold"
+      className="flex size-10 shrink-0 items-center justify-center text-sm font-semibold"
       style={tileOf(where ? 'var(--n-6)' : isPdf(f) ? PDF_TINT : (KIND_TINT[f.kind] ?? 'var(--n-6)'))}
     >
       {where ? (
-        <Icon name="link" size={20} />
+        <Icon name="link" size={18} />
       ) : isPdf(f) ? (
         'PDF'
       ) : (
-        <Icon name={isImage(f) ? 'image' : (KIND_ICON[f.kind] ?? 'doc')} size={20} />
+        <Icon name={isImage(f) ? 'image' : (KIND_ICON[f.kind] ?? 'doc')} size={18} />
       )}
     </span>
   )

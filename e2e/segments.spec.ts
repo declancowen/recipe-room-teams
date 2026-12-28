@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { login } from './helpers'
 
 /*
- * A segmented control's chip sits on the answer, four from the track on
+ * A segmented control's chip sits on the answer, two from the track on
  * every side, whatever happens to the track after the press — `ui/kit/rows.tsx`,
  * `Fluid`. New conversation's switch lost its inset on one side when the
  * window's body grew a scrollbar after a tab was pressed: the track

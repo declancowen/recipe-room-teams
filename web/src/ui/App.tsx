@@ -30,6 +30,7 @@ import { Chat } from './Chat.jsx'
 import { PersonDoorsContext, PersonWindow } from './PersonCard.jsx'
 import { AgentIdsContext } from './Origin.jsx'
 import { TopBar } from './TopBar.jsx'
+import { WindowTabs } from './WindowTabs.jsx'
 import { inboxCount, bumped, type Unread } from './app/model.js'
 import { NotesPanel, readable } from './app/notes.jsx'
 import { SignInNotice } from './app/signInNotice.jsx'
@@ -118,8 +119,6 @@ export function App() {
     setFindPeople,
     adding,
     setAdding,
-    shutGroups,
-    foldGroup,
     invites,
     setInvites,
     loadInvites,
@@ -307,7 +306,6 @@ export function App() {
     mayConnect,
     mayInvite,
     agentsHeld,
-    openedId,
     agentOpen,
     onAgents,
     doors,
@@ -346,6 +344,19 @@ export function App() {
     setAdding,
   })
 
+  const tabStrip = (
+    <WindowTabs
+      route={route}
+      actorId={me.actor.id}
+      projects={projects}
+      shut={wide ? column.shut : !drawer}
+      column={wide ? column.width : 0}
+      moving={wide && column.moving}
+      onSidebar={toggleSidebar}
+      onMake={() => setMaking(true)}
+    />
+  )
+
   return (
     <PersonDoorsContext.Provider value={doors}>
       <AgentIdsContext.Provider value={agentIds}>
@@ -369,9 +380,9 @@ export function App() {
         One horizon across the window.
         
         Above the sidebar as well as the work, because what is in it is
-        about the window rather than a place in it: the workspace everything
-        is inside of, the thing this product makes most of, the search over
-        all of it, what is addressed to you, how it looks, and you.
+        about the window rather than a place in it: the way back, the tabs,
+        the search over all of it, the thing this product makes most of,
+        what is addressed to you, and you.
       */}
             {/* Not over a room on a phone: the room's own head says where you
           are and has the way back, and a second band above it was two
@@ -380,10 +391,7 @@ export function App() {
               <TopBar
                 me={me}
                 title={barTitle}
-                /* The bar's left block is the column's width, so the workspace and
-             what it opens stand over the column they are about. */
-                column={wide ? column.width : 0}
-                moving={wide && column.moving}
+                tabs={(wide || 'tuffDesktop' in window) && tabStrip}
                 waiting={inboxCount(unread)}
                 view={view}
                 wide={wide}
@@ -734,11 +742,15 @@ export function App() {
            fade with their contents. `docs/specs/arrival.md`. */
                 data-panel={wide && (onProject || view === 'members' || view === 'settings') ? undefined : ''}
                 className="flex min-w-0 flex-1 flex-col overflow-y-auto"
+                /* The one sheet everything is on, under the bar and beside the
+           sidebar: a line along both and a round corner where they meet. */
                 style={
-                  wide && !onProject && view !== 'members' && view !== 'settings'
+                  wide
                     ? {
                         background: 'var(--chrome)',
-                        borderRadius: 'var(--r-lift)',
+                        borderLeft: 'var(--sheet-line)',
+                        borderTop: 'var(--sheet-line)',
+                        borderTopLeftRadius: 'var(--r-lift)',
                       }
                     : undefined
                 }
@@ -806,6 +818,7 @@ export function App() {
                     projects={projects}
                     loaded={loaded}
                     canManage={me.can.includes('project.archive')}
+                    canReports={reportsDoor(me.can)}
                     meId={me.actor.id}
                     owner={me.can.includes('workspace.billing')}
                     onOpen={(id) => navigate({ view: 'projects', projectId: id })}
@@ -834,6 +847,7 @@ export function App() {
                     tab={myTab(beneath.view === 'my' ? beneath.tab : undefined, me.can.includes('activity.read'))}
                     mode={beneath.view === 'my' && beneath.mode === 'calendar' ? 'calendar' : 'list'}
                     canActivity={me.can.includes('activity.read')}
+                    canMake={me.can.includes('task.create') || projects.some((p) => p.can?.includes('task.create'))}
                     onTab={(tab) => navigate({ view: 'my', tab, ...(beneath.view === 'my' && beneath.mode ? { mode: beneath.mode } : {}) })}
                     onMode={(mode) =>
                       navigate({
@@ -971,15 +985,12 @@ export function App() {
                   navigate,
                   beneath,
                   view,
-                  wide,
                   agents,
                   loadAgents,
                   membersWhole,
                   findPeople,
                   setFindPeople,
                   setAdding,
-                  shutGroups,
-                  foldGroup,
                   setInvites,
                   loadInvites,
                   load,
@@ -988,7 +999,6 @@ export function App() {
                   mayConnect,
                   mayInvite,
                   agentsHeld,
-                  openedId,
                   agentOpen,
                   onAgents,
                   open_,

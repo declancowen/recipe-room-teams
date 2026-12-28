@@ -3,13 +3,14 @@ import { PROJECT_SAID as W } from '../../words/project.js'
 import { Doc } from '../Doc.jsx'
 import { nearPost, publishPost } from '../PostDetail.jsx'
 import { NewButton } from '../New.jsx'
-import { Toolbar, PageTitle, EmptyState, Avatar, Button } from '../kit.jsx'
+import { ToolHead, EmptyState, Avatar, Button } from '../kit.jsx'
 import { POST_DETAIL } from '../../words/postDetail.js'
 import { LABEL } from '../../data/tools.js'
 import { dayAndClock } from '../../data/said.js'
 import { type Post, type ProjectProps } from '../Project.jsx'
 import { type ProjectFrame } from './useProjectFrame.js'
 import { type ProjectContent } from './useProjectContent.js'
+import { tabTo } from '../WindowTabs.jsx'
 
 /* A card that said it could not be published — this screen's, never the
    server's. */
@@ -26,9 +27,10 @@ export function postsList({
   posts,
   setPosts,
   shown,
+  wide,
   load,
 }: Pick<ProjectProps, 'project' | 'canWrite' | 'objectId'> &
-  Pick<ProjectFrame, 'onNavigate' | 'posts' | 'setPosts' | 'shown'> &
+  Pick<ProjectFrame, 'onNavigate' | 'posts' | 'setPosts' | 'shown' | 'wide'> &
   Pick<ProjectContent, 'load'>): React.ReactNode {
   /*
    * A draft published from its card: it leaves the drafts and lands at the
@@ -62,32 +64,28 @@ export function postsList({
   return (
     shown === 'posts' &&
     !objectId && (
-      <div data-foot className="reads flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
-        {/* The bar the tasks have: the name and a round plus beside it
-                on the left, the rest on the right — TRA-98. */}
-        <Toolbar>
-          <span className="mr-auto flex min-w-px items-center gap-3">
-            <PageTitle>{LABEL.posts}</PageTitle>
-            {/* A window with a title and the words, in the editor a
-                    task's description has — an announcement is what it says,
-                    and a one-line field made it a headline with nothing under
-                    it. */}
-            {canWrite && (
-              <NewButton
-                label={MAKE.newPost}
-                variant="round"
-                testId="create-new-post"
-                what={{ kind: 'post', projectId: project.id }}
-                onMade={async () => {
-                  await load()
-                }}
-              />
-            )}
-          </span>
-          {/* No "Ask every week": nothing ever asked again, so it made an
-                  announcement with a question for a title and a promise the
-                  product did not keep. */}
-        </Toolbar>
+      <div data-foot className="reads flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [--reads:750px]">
+        {/* A window with a title and the words, in the editor a task's
+            description has — an announcement is what it says, and a one-line
+            field made it a headline with nothing under it. */}
+        {!wide && (
+          <ToolHead
+            title={LABEL.posts ?? ''}
+            action={
+              canWrite && (
+                <NewButton
+                  label={MAKE.newPost}
+                  variant="round"
+                  testId="create-new-post"
+                  what={{ kind: 'post', projectId: project.id }}
+                  onMade={async () => {
+                    await load()
+                  }}
+                />
+              )
+            }
+          />
+        )}
 
         {posts && posts.length === 0 && (
           <EmptyState
@@ -134,6 +132,7 @@ export function postsList({
           <article
             key={p.id}
             data-post
+            {...tabTo({ view: 'projects', projectId: project.id, tool: 'posts', objectId: p.id }, p.title)}
             data-post-draft={p.audience === 'author' || undefined}
             onPointerEnter={() => nearPost(p.id)}
             onClick={(e) => {
@@ -143,14 +142,13 @@ export function postsList({
               if (window.getSelection()?.toString()) return
               onNavigate({ tool: 'posts', objectId: p.id })
             }}
-            className="flex shrink-0 cursor-pointer flex-col gap-3 bg-[var(--panel)] px-4 py-4 transition-[background-color] duration-150 mouse:hover:bg-[color-mix(in_oklch,var(--panel),var(--ink)_4%)]"
-            style={{ borderRadius: 'var(--r-card)' }}
+            className="flex shrink-0 cursor-pointer flex-col gap-3 rounded-[var(--r-card)] border border-line bg-surface p-5 transition-[border-color] duration-150 mouse:hover:border-line-strong"
           >
             <div className="flex items-center gap-3">
               <Avatar name={p.author_name} {...(p.author_id ? { id: p.author_id } : {})} url={p.author_avatar_url} size={28} />
               <div className="flex min-w-px flex-col">
-                <span className="text-base font-medium text-ink">{p.author_name}</span>
-                <span className="text-base text-ink-2">
+                <span className="text-base font-semibold text-ink">{p.author_name}</span>
+                <span className="text-sm text-ink-3">
                   {/* A draft has not been said, so it has no hour yet:
                       where the hour goes, what it is. Only its author
                       ever sees one. */}
@@ -175,7 +173,7 @@ export function postsList({
                     the bottom is a card people read and leave. */}
             <button
               data-open-post
-              className="self-start text-left text-xl font-medium text-ink"
+              className="self-start text-left text-lg font-semibold text-ink"
               style={{ letterSpacing: 'var(--track-title)' }}
               onClick={() => onNavigate({ tool: 'posts', objectId: p.id })}
             >

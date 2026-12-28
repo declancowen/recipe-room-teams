@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { ACTS, FACTS, MORE, PLACES } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
-import { TIMELINE } from '../../words/timeline.js'
 import { CALENDAR } from '../../words/calendar.js'
 import {
   type Label,
@@ -12,8 +12,8 @@ import {
   Toggle,
   Hairline,
   Popover,
-  useShown,
-  SLIDING,
+  ROW_CONTROL,
+  RowPick,
   Avatar,
   Over,
   inWindow,
@@ -23,7 +23,6 @@ import {
 import { Dot } from '../kit/marks.jsx'
 import { Icon } from '../glyphs.jsx'
 import { Glass } from '../Glass.jsx'
-import { ShowSwitches } from './calendarShow.jsx'
 import { daysAfter } from '../../data/calendar.js'
 import { onASharedBoard } from '../../data/sharedBoard.js'
 
@@ -150,7 +149,6 @@ export const SHOWS_CALENDAR: Shows = { ...SHOWS_BOARD, id: false, who: true }
 
 const SHOWS_KEY = 'tasks-shows'
 export const showsKey = (view: 'list' | 'board' | 'timeline' | 'calendar') => `${SHOWS_KEY}:${view}`
-export const PANEL_KEY = 'tasks-view-open'
 export const FOLDS_KEY = 'tasks-folds'
 export const SHUT_KEY = 'board-shut'
 export const OPEN_KEY = 'board-open'
@@ -174,23 +172,6 @@ export function readShut(key: string = SHUT_KEY): Set<string> {
     return new Set(Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [])
   } catch {
     return new Set()
-  }
-}
-
-/**
- * Shut until somebody opens it, and then as they left it.
- *
- * It opened by default, on the argument that answers nobody can see are no
- * use. On a first project that is a column of sorting and grouping beside
- * two tasks, standing in front of the work before there is any to sort —
- * we asked for it gone. Linear and Asana keep their
- * display options behind a button too.
- */
-export function readPanel(): boolean {
-  try {
-    return localStorage.getItem(PANEL_KEY) === '1'
-  } catch {
-    return false
   }
 }
 
@@ -321,7 +302,7 @@ export function readShows(view: 'list' | 'board' | 'timeline' | 'calendar'): Sho
  * and are waiting in the address for the list, which is where switching to
  * the board and back should leave them.
  */
-export type ViewProps = {
+type ViewProps = {
   /** Which drawing is on the screen. The people view is the board with
       assignees for columns, so it is offered what the board is. */
   on: 'list' | 'board' | 'people' | 'labels' | 'timeline' | 'calendar'
@@ -347,17 +328,114 @@ export type ViewProps = {
   shows: Shows
   onShows: (s: Shows) => void
   onPick: (to: Record<string, string | null>) => void
-  /** The timeline's scale, at the top of its panel. */
-  scale?: { value: 'weeks' | 'months'; onPick: (to: 'weeks' | 'months') => void }
-  /** And the way back to today, in the panel's head. */
-  onToday?: () => void
-  /** Tasks, events or both. */
-  calShow?: { value: 'both' | 'tasks' | 'events'; onPick: (to: 'both' | 'tasks' | 'events') => void }
   /** The calendar shows events alone: what narrows or draws a task is not offered. */
   eventsOnly?: boolean
   /** Whether the list's sub-tasks are drawn under their parents — given on
       the list, and only while some task has them. */
   subtasks?: { value: 'shown' | 'folded'; onPick: (to: 'shown' | 'folded') => void } | undefined
+}
+
+/**
+ * What a drawing is grouped and ordered by, and what it may be.
+ *
+ * Asked on the row under the tool's name where there is one, and in the menu
+ * where there is not — one list of answers, so neither can offer one the
+ * other has lost.
+ */
+function questions({ on, group }: Pick<ViewProps, 'on' | 'group'>, desk: boolean) {
+  /* A board shared to the web is read without sprints or votes. */
+  const unread = onASharedBoard() ? new Set(['cycle', 'votes']) : null
+  const answered = <T extends { id: string }>(options: T[]): T[] => (unread ? options.filter((o) => !unread.has(o.id)) : options)
+  if (on === 'calendar') return { groups: null, sorts: null }
+  if (on === 'timeline')
+    return {
+      groups: null,
+      sorts: [
+        { id: 'manual', label: W.manual },
+        { id: 'due', label: W.dueDate },
+        { id: 'start', label: W.startDate },
+      ],
+    }
+  const list = on === 'list'
+  /* The project's lists in their order, inside a band or a column of
+     something else. Not offered where the bands or columns are the lists:
+     it would be the manual order under another name, and the address keeps
+     it for the grouping where it means something (`drawnSort`). The sprints
+     the same, grouped by sprint. */
+  const byStatus = list ? group !== 'list' : desk && (group === 'who' || group === 'label')
+  return {
+    groups: list
+      ? {
+          testId: 'view-group',
+          said: W.grouping,
+          value: group,
+          options: answered([
+            { id: 'list', label: W.status },
+            { id: 'who', label: FACTS.assignee },
+            { id: 'priority', label: FACTS.priority },
+            { id: 'label', label: W.label },
+            { id: 'due', label: W.dueDate },
+            { id: 'cycle', label: FACTS.cycle },
+          ]),
+        }
+      : desk
+        ? {
+            /* What the columns are: the lists, the members or the labels.
+               The same answer as the list's grouping, so going between them
+               keeps it. */
+            testId: 'view-columns',
+            said: W.columns,
+            value: group === 'who' || group === 'label' ? group : 'list',
+            options: [
+              { id: 'list', label: W.columnsLists },
+              { id: 'who', label: W.columnsMembers },
+              { id: 'label', label: W.columnsLabels },
+            ],
+          }
+        : null,
+    sorts: answered([
+      { id: 'manual', label: W.manual },
+      ...(byStatus ? [{ id: 'status', label: W.status }] : []),
+      { id: 'priority', label: FACTS.priority },
+      { id: 'title', label: W.title },
+      { id: 'due', label: W.dueDate },
+      ...(list && group === 'cycle' ? [] : [{ id: 'cycle', label: FACTS.cycle }]),
+      { id: 'recent', label: W.lastUpdated },
+      { id: 'created', label: W.createdOrder },
+      /* Most votes first. */
+      { id: 'votes', label: W.votesWord },
+    ]),
+  }
+}
+
+/** The same questions on the row under the tool's name: "Sort: Manual". */
+export function ViewRow({ on, group, sort, dir, onPick }: Pick<ViewProps, 'on' | 'group' | 'sort' | 'dir' | 'onPick'>) {
+  const { groups, sorts } = questions({ on, group }, true)
+  return (
+    <>
+      {groups && <RowPick icon="group" {...groups} onPick={(v) => onPick({ group: v })} />}
+      {sorts && (
+        <RowPick
+          icon="sort"
+          said={W.ordering}
+          testId="view-sort"
+          value={sort}
+          options={sorts}
+          onPick={(v) => onPick({ sort: v })}
+          then={{
+            said: W.direction,
+            testId: 'view-dir',
+            value: dir,
+            options: [
+              { id: 'asc', label: W.firstToLast },
+              { id: 'desc', label: W.lastToFirst },
+            ],
+            onPick: (v) => onPick({ dir: v }),
+          }}
+        />
+      )}
+    </>
+  )
 }
 
 /**
@@ -383,8 +461,6 @@ function ViewAnswers({
   shows,
   onShows,
   onPick,
-  scale,
-  calShow,
   eventsOnly = false,
   subtasks,
 }: ViewProps) {
@@ -395,7 +471,6 @@ function ViewAnswers({
    * the start of a description, so it is not offered what those answer.
    */
   const unread = onASharedBoard() ? new Set<string>(['cycle', 'votes', 'pictures', 'excerpt', 'agentRun']) : null
-  const answered = <T extends { id: string }>(options: T[]): T[] => (unread ? options.filter((o) => !unread.has(o.id)) : options)
   const arranging = on === 'list'
   /* The timeline is offered whose, which labels and an order inside its
      bands — no columns and no switches for what a card shows: its rows are
@@ -414,6 +489,7 @@ function ViewAnswers({
   const phone = usePhone()
   /* The board's columns can be its members on a desk only. */
   const desk = useWide()
+  const { groups, sorts } = questions({ on, group }, desk)
   const byMembers = group === 'who'
   /* Or its labels. */
   const byLabels = group === 'label'
@@ -465,65 +541,10 @@ function ViewAnswers({
           options={[{ id: 'all', label: W.allLists }, ...lists.map((l) => ({ id: l.id, label: l.name }))]}
         />
       )}
-      {arranging && (
+      {!desk && groups && <Choice {...groups} onPick={(v) => onPick({ group: v })} />}
+      {!desk && sorts && (
         <>
-          <Choice
-            said={W.grouping}
-            testId="view-group"
-            value={group}
-            onPick={(v) => onPick({ group: v })}
-            options={answered([
-              { id: 'list', label: ACTS.list },
-              { id: 'who', label: FACTS.assignee },
-              { id: 'priority', label: FACTS.priority },
-              { id: 'label', label: W.label },
-              { id: 'due', label: W.dueDate },
-              { id: 'cycle', label: FACTS.cycle },
-            ])}
-          />
-          {/*
-        A sprint is not made from here.
-        
-        It was: grouping by cycle is the moment somebody wants another one,
-        and the argument was that sending them to settings and back is a
-        trip through two screens to type a name. That is true and it was
-        not worth the form. This panel answers one kind of question — how
-        am I looking at this list — and a name with two dates in the middle
-        of it is a different kind of thing wearing the same clothes, under
-        a heading that says Cycle and means "group by".
-        
-        A project has a handful of cycles and makes them four times a year.
-        The place for that is the project's settings, beside its lists,
-        where the other things a project *has* are made.
-      */}
-          <Choice
-            said={W.ordering}
-            testId="view-sort"
-            value={sort}
-            onPick={(v) => onPick({ sort: v })}
-            options={answered([
-              { id: 'manual', label: W.manual },
-              /*
-               * The project's lists in their order, inside a band of
-               * something else — whose, how urgent, which label. Not offered
-               * grouped by list: every band is one list, so it would be the
-               * manual order under another name, and the address keeps it
-               * for the grouping where it means something (`drawnSort`).
-               */
-              ...(group === 'list' ? [] : [{ id: 'status', label: W.status }]),
-              { id: 'priority', label: FACTS.priority },
-              { id: 'title', label: W.title },
-              { id: 'due', label: W.dueDate },
-              /* The sprints in the order their bands stand. Not offered
-                 grouped by sprint, for the same reason as Status grouped
-                 by list. */
-              ...(group === 'cycle' ? [] : [{ id: 'cycle', label: FACTS.cycle }]),
-              { id: 'recent', label: W.lastUpdated },
-              { id: 'created', label: W.createdOrder },
-              /* Most votes first. */
-              { id: 'votes', label: W.votesWord },
-            ])}
-          />
+          <Choice said={W.ordering} testId="view-sort" value={sort} onPick={(v) => onPick({ sort: v })} options={sorts} />
           <Choice
             said={W.direction}
             testId="view-dir"
@@ -534,6 +555,10 @@ function ViewAnswers({
               { id: 'desc', label: W.lastToFirst },
             ]}
           />
+        </>
+      )}
+      {arranging && (
+        <>
           {/*
             Every parent's sub-tasks, one way or the other — and a press on
             the answer already chosen still does it, because what it puts
@@ -553,122 +578,6 @@ function ViewAnswers({
               ]}
             />
           )}
-        </>
-      )}
-      {/*
-        The board gets them too, and gives up its drag while one is on.
-        
-        It used to be refused here, on the argument that a card is where
-        somebody put it and an order that overrides the hand makes the
-        drag lie — you let a card go and it leaves. That is true and it
-        is an argument against *both at once*, not against the ordering.
-        
-        So: pick an order and the cards answer to it, and dragging within
-        a column goes quiet while it is on, because the gap under the
-        pointer is no longer the gap the card lands in. `Order` puts the
-        drag back. Moving a card to another column still works either
-        way — that is changing which list it is in, not where it sits in
-        one.
-      */}
-      {calendar && calShow && (
-        <div className="flex flex-col gap-2 px-4 pt-3 pb-1" data-testid="view-show">
-          <span className="text-base text-ink-2">{CALENDAR.show}</span>
-          <div className="grid grid-cols-2 gap-2">
-            <ShowSwitches value={calShow.value} onPick={calShow.onPick} wide />
-          </div>
-        </div>
-      )}
-      {timeline && scale && (
-        <>
-          <Choice
-            said={TIMELINE.scale}
-            testId="view-scale"
-            value={scale.value}
-            onPick={(v) => scale.onPick(v)}
-            options={[
-              { id: 'weeks', label: TIMELINE.weeks, testId: 'timeline-weeks' },
-              { id: 'months', label: TIMELINE.months, testId: 'timeline-months' },
-            ]}
-          />
-        </>
-      )}
-      {timeline && (
-        <>
-          <Choice
-            said={W.ordering}
-            testId="view-sort"
-            value={sort}
-            onPick={(v) => onPick({ sort: v })}
-            options={[
-              { id: 'manual', label: W.manual },
-              { id: 'due', label: W.dueDate },
-              { id: 'start', label: W.startDate },
-            ]}
-          />
-          <Choice
-            said={W.direction}
-            testId="view-dir"
-            value={dir}
-            onPick={(v) => onPick({ dir: v })}
-            options={[
-              { id: 'asc', label: W.firstToLast },
-              { id: 'desc', label: W.lastToFirst },
-            ]}
-          />
-        </>
-      )}
-      {!arranging && !timeline && !calendar && (
-        <>
-          {/*
-            What the columns are, first, because it is the question the rest
-            of a board's answers sit inside: the lists, or the members. The
-            same answer as the list's grouping — `?group=who` is the list
-            grouped by assignee and the board with a column per member — so
-            going between them keeps it.
-          */}
-          {desk && (
-            <Choice
-              said={W.columns}
-              testId="view-columns"
-              value={byMembers ? 'who' : byLabels ? 'label' : 'list'}
-              onPick={(v) => onPick({ group: v })}
-              options={[
-                { id: 'list', label: W.columnsLists },
-                { id: 'who', label: W.columnsMembers },
-                { id: 'label', label: W.columnsLabels },
-              ]}
-            />
-          )}
-          <Choice
-            said={W.ordering}
-            testId="view-sort"
-            value={sort}
-            onPick={(v) => onPick({ sort: v })}
-            options={answered([
-              { id: 'manual', label: W.manual },
-              /* On a board whose columns are its members or its labels, and
-                 not where its columns are the lists themselves. */
-              ...(desk && (byMembers || byLabels) ? [{ id: 'status', label: W.status }] : []),
-              { id: 'priority', label: FACTS.priority },
-              { id: 'title', label: W.title },
-              { id: 'due', label: W.dueDate },
-              { id: 'cycle', label: FACTS.cycle },
-              { id: 'recent', label: W.lastUpdated },
-              { id: 'created', label: W.createdOrder },
-              /* Most votes first. */
-              { id: 'votes', label: W.votesWord },
-            ])}
-          />
-          <Choice
-            said={W.direction}
-            testId="view-dir"
-            value={dir}
-            onPick={(v) => onPick({ dir: v })}
-            options={[
-              { id: 'asc', label: W.firstToLast },
-              { id: 'desc', label: W.lastToFirst },
-            ]}
-          />
         </>
       )}
       {/* Whose, by name. It was everyone or mine,
@@ -702,7 +611,7 @@ function ViewAnswers({
                     else next.add(l.id)
                     onPick({ status: [...next].join(',') })
                   }}
-                  className="flex h-7 items-center gap-2 rounded-full pr-3 pl-2 text-sm font-medium"
+                  className="flex h-7 items-center gap-2 rounded-[var(--r-row)] pr-3 pl-2 text-sm font-medium"
                   style={{
                     background: on ? 'var(--track-on)' : 'transparent',
                     boxShadow: on ? 'var(--control-shadow)' : 'inset 0 0 0 1px var(--line)',
@@ -738,7 +647,7 @@ function ViewAnswers({
                     else next.add(l.id)
                     onPick({ labels: [...next].join(',') })
                   }}
-                  className="flex h-7 items-center gap-2 rounded-full px-3 text-sm font-medium"
+                  className="flex h-7 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium"
                   style={{
                     background: on ? 'var(--track-on)' : 'transparent',
                     boxShadow: on ? 'var(--control-shadow)' : 'inset 0 0 0 1px var(--line)',
@@ -886,36 +795,14 @@ function ViewAnswers({
 }
 
 /**
- * The button the answers live behind, and what it does at each width.
+ * The button the answers live behind: a menu, on the row under the tool's
+ * name with its word, and on a narrow bar as its glyph alone.
  *
- * Given `open` and `onOpen` it is a switch: the panel stands beside the work
- * or it does not, and the board can have it too because it is only taking
- * the width while somebody is using it. Without them it is a menu, which is
- * what a narrow screen gets — there is no room beside anything there.
- *
- * One button either way, and the same mark on it: a dot when an answer is
- * off its default, so "something is narrowing this list" can be read without
- * opening anything.
- *
- * It stands at the right end of the row the list chips are on, rather than
- * up on the project's own bar. That bar is what this project is and what can
- * be made in it; this row is what is being looked at, and both halves of
- * that question belong on it — which of the lists on the left, and how it is
- * drawn on the right.
- *
- * The same material as the switch beside it, at the same height, because a
- * row with two controls in two materials reads as an oversight.
- * Round rather than another pill, so it is not read
- * as one more list.
+ * A dot when an answer is off its default, so "something is narrowing this"
+ * can be read without opening anything.
  */
-export function View(
-  props: ViewProps & {
-    className?: string
-    open?: boolean
-    onOpen?: (open: boolean) => void
-  },
-) {
-  const { on, group, sort, dir, who, list, shows, className, open, onOpen } = props
+export function View(props: ViewProps) {
+  const { on, group, sort, dir, who, list, shows } = props
   const arranging = on === 'list'
   /*
    * Every answer this surface offered, not four of the five.
@@ -952,196 +839,44 @@ export function View(
     /* Sub-tasks collapsed is a list drawn shorter than anybody else's. */
     (!arranging || props.subtasks?.value !== 'folded')
 
-  /*
-   * Faders, not a list.
-   *
-   * The glyph was the picture of the thing being looked at rather than of
-   * the looking, and beside a switch that draws the same rows as a board it
-   * was simply the wrong picture. The word went with it: a round button in
-   * a corner is read by its shape and its place, and "View" beside two
-   * faders was the icon said twice.
-   */
-  const face = (
-    /* The mark goes on the round thing, not on the button around it: the
-       wash inherits its corners from whatever wears it, and the button is a
-       square box with a circle drawn inside. */
+  const dot = !plain && (
     <span
-      data-control
-      className="relative flex size-9 items-center justify-center rounded-full"
-      style={{
-        background: open ? 'var(--track-on)' : 'var(--track)',
-        boxShadow: open ? 'var(--control-shadow)' : undefined,
-        color: open ? 'var(--ink)' : 'var(--ink-2)',
-      }}
-    >
-      <Icon name="sliders" size={16} />
-      {/* A mark, not a word: the button has to say "something is on" without
-          growing every time another answer is chosen. */}
-      {!plain && (
-        <span
-          data-view-changed
-          aria-hidden
-          /* On the rim rather than inside it, which is where a count or a
-             state sits on a round control everywhere else. Inside, it had
-             the glyph's own strokes behind it and read as part of the
-             drawing. */
-          className="absolute top-0.5 right-0.5 size-2 rounded-full bg-accent"
-          style={{
-            /* A ring in the colour behind the button, so the dot is held
-               off whatever it overlaps — the circle's edge here, and the
-               page where it hangs past it. Drawn as a shadow rather than a
-               border: a border would make the dot bigger, and this one is
-               two pixels of meaning. */
-            boxShadow: '0 0 0 2px var(--canvas)',
-          }}
-        />
-      )}
-    </span>
+      data-view-changed
+      aria-hidden
+      className={desk ? 'size-1.5 rounded-full bg-accent' : 'absolute top-0.5 right-0.5 size-2 rounded-full bg-accent'}
+      /* On the glyph alone, a ring in the ground behind it holds the dot off
+         the button's edge. */
+      style={desk ? undefined : { boxShadow: '0 0 0 2px var(--canvas)' }}
+    />
   )
-
-  if (onOpen) {
-    return (
-      <button
-        type="button"
-        data-testid="view-menu"
-        aria-label={ACTS.view}
-        title={ACTS.view}
-        aria-pressed={open}
-        onClick={() => onOpen(!open)}
-        className={`flex shrink-0 ${className ?? ''}`}
-      >
-        {face}
-      </button>
-    )
-  }
-
   return (
-    <span className={className}>
-      <Popover testId="view-menu" said={ACTS.view} width={300} align="right" shape="bare" label={face}>
-        {() => <ViewAnswers {...props} />}
-      </Popover>
-    </span>
-  )
-}
-
-/**
- * The same answers, standing beside the list rather than hidden behind a
- * button.
- *
- * On a wide screen there is room to the right of the work that nothing was
- * using, and a menu has to be opened before it can say what is on. Here it
- * is read at a glance. The board keeps the menu: its columns want the width.
- * A narrow screen keeps it too, because there is no room beside anything.
- */
-export function ViewPanel({ open, ...props }: ViewProps & { open: boolean }) {
-  const { there, shown, ref } = useShown(open, SLIDING)
-  if (!there) return null
-  return (
-    <div
-      ref={ref}
-      data-testid="view-panel"
-      /*
-       * The room and the panel are one movement, because they are one
-       * property.
-       *
-       * This has been three arrangements. The panel faded where it stood and
-       * the list jumped three hundred pixels afterwards — two events, and the
-       * one you could see was the smaller one. Then it slid its own width
-       * while the list took or gave back the room in a single frame — one
-       * movement and one jump, at the same moment, which is the jerk you can
-       * see when they are almost but not quite the same thing.
-       *
-       * What animates now is this box's width, and the list beside it is
-       * flexible, so its width is the same number arrived at from the other
-       * end. Not two things synchronised — one thing, which is the only kind
-       * of synchronised that cannot drift. The panel inside keeps its 280
-       * pixels and is clipped, so its edge travels with the opening and it
-       * reads as sliding in from the right.
-       *
-       * It costs a layout of the list on every frame, which is the thing
-       * this was written three ways to avoid. Measured on a full page of
-       * tasks it is around a millisecond — the list is one flex column of
-       * rows with no width-dependent wrapping in it, and it never holds more
-       * than the two hundred a page brings.
-       */
-      /* The panel used to be as tall as its own contents, so on a short screen
-         its foot — Reset — hung below the window with no way to reach it. It
-         is bounded now and the box inside scrolls.
-
-         Bounded by the window rather than by the flex line it sits on: the
-         line is as tall as the list beside it, and a panel whose height
-         follows the list is a panel that moves whenever the list does. */
-      data-view-panel
-      className="hidden shrink-0 self-start overflow-hidden lg:block"
-      style={{
-        /* The gap belongs to this box, not to the row: a gap in the row
-           stays 24 pixels wide when the panel is nothing, which is a strip
-           of nothing the list cannot have back.
-
-           It is the inner box's margin rather than this one's padding,
-           because padding is a floor a border box cannot go under: shutting,
-           the width stopped dead at 24 with a fifth of the movement left,
-           sat there for a sixth of a second, and then the strip vanished
-           when the node went. That was the jerk. */
-        /* The panel plus the gap before it. Both numbers are here because
-           the box is what animates — the panel inside keeps its 280 and is
-           clipped, so its edge travels with the opening. */
-        width: shown ? 292 : 0,
-        /* The drawer curve, because it keeps moving: the house ease-out is
-           nine tenths of the way through in half the time, which over this
-           distance is a flick rather than a panel. */
-        transition: `width ${SLIDING}ms var(--ease-drawer)`,
-      }}
-    >
-      <div
-        data-reads-down
-        /* Down, never sideways: the answers are rows of a fixed width, and a
-           bar along the bottom of a panel is furniture. */
-        /* The same gap the three columns of the shell stand apart by. It
-           was twenty-four, three times anything else on the screen, so the
-           answers read as belonging to the window rather than to the list
-           they are about. */
-        className="ml-3 flex w-[280px] flex-col overflow-x-hidden overflow-y-auto"
-        /* The toolbar above and a breath below it. */
-        /*
-         * A border and no ground.
-         *
-         * This panel stands beside the list rather than over it — nothing
-         * is pushed back for it and nothing is waiting on an answer. A
-         * filled surface says the opposite: a second block of ground inside
-         * the sheet the list is already on, competing with it for the eye.
-         *
-         * The sheets outside dropped their borders because the gap between
-         * them already says where one ends. There is no gap here — this is
-         * inside the work's own card — so the line is the only thing that
-         * can say it.
-         */
-        style={{
-          maxHeight: 'calc(100vh - 140px)',
-          borderRadius: 'var(--r-card)',
-          boxShadow: 'inset 0 0 0 1px var(--line)',
-        }}
-      >
-        <div className="flex items-center gap-2 px-4 pt-3 pb-1">
-          <span className="min-w-px flex-1 text-base font-medium text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
+    <Popover
+      testId="view-menu"
+      said={ACTS.view}
+      width={300}
+      align={desk ? 'left' : 'right'}
+      shape="bare"
+      label={
+        desk ? (
+          <span data-control className={ROW_CONTROL}>
+            <Icon name="sliders" size={14} />
             {ACTS.view}
+            {dot}
           </span>
-          {/* The timeline's Today, on the title's line: it brings today to
-              the middle and the panel stays. */}
-          {props.onToday && (
-            <button
-              type="button"
-              data-testid="timeline-today"
-              onClick={props.onToday}
-              className="flex h-6 shrink-0 items-center rounded-full px-3 text-sm text-ink-2 transition-[background-color,color,transform] bg-track active:scale-[0.97] mouse:hover:text-ink focus-visible:outline-none"
-            >
-              {TIMELINE.today}
-            </button>
-          )}
+        ) : (
+          <span data-control className="relative flex size-9 items-center justify-center rounded-[var(--r-row)] bg-track text-ink-2">
+            <Icon name="sliders" size={16} />
+            {dot}
+          </span>
+        )
+      }
+    >
+      {() => (
+        <div data-testid="view-panel">
+          <ViewAnswers {...props} />
         </div>
-        <ViewAnswers {...props} />
-      </div>
-    </div>
+      )}
+    </Popover>
   )
 }
 
@@ -1240,61 +975,65 @@ function WhoFilter({
         <span className="min-w-px flex-1 truncate text-left">{now.label}</span>
         <Icon name="chevron" size={10} className="text-ink-3" />
       </button>
-      {at && <Over onClose={() => setAt(null)} />}
-      {at && (
-        <div
-          data-over
-          data-who-menu
-          role="menu"
-          className="fixed z-40"
-          style={{
-            left: inWindow(at.x, 240, at.r),
-            top: at.y + 6 + Math.min(rows.length, 7) * 36 + 48 > window.innerHeight ? undefined : at.y + 6,
-            bottom: at.y + 6 + Math.min(rows.length, 7) * 36 + 48 > window.innerHeight ? window.innerHeight - at.y + 46 : undefined,
-            width: 240,
-          }}
-        >
-          <Glass radius={16} className="overflow-hidden py-1">
-            <input
-              {...findField}
-              data-testid="view-who-find"
-              autoFocus
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setAt(null)
-                if (e.key === 'Enter' && rows.length === 1) {
-                  e.preventDefault()
-                  pick(rows[0]!.id)
-                }
+      {at &&
+        createPortal(
+          <div className="relative z-[60]">
+            <Over onClose={() => setAt(null)} />
+            <div
+              data-over
+              data-who-menu
+              role="menu"
+              className="fixed z-40"
+              style={{
+                left: inWindow(at.x, 240, at.r),
+                top: at.y + 6 + Math.min(rows.length, 7) * 36 + 48 > window.innerHeight ? undefined : at.y + 6,
+                bottom: at.y + 6 + Math.min(rows.length, 7) * 36 + 48 > window.innerHeight ? window.innerHeight - at.y + 46 : undefined,
+                width: 240,
               }}
-              placeholder={PLACES.findSomebody}
-              className="w-full bg-transparent px-3 py-2 text-base outline-none text-ink"
-            />
-            <Hairline inset={0} />
-            <div className="relative max-h-[252px] overflow-y-auto py-1" data-fluid data-menu data-reads-down>
-              <Fluid />
-              {rows.map((r, i) => (
-                <button
-                  key={r.id}
-                  role="menuitem"
-                  data-row
-                  data-who-option={r.id}
-                  onClick={() => pick(r.id)}
-                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                  style={{ height: 'var(--row-h)' }}
-                >
-                  {glyph(r)}
-                  <span className="min-w-px flex-1 truncate">{r.label}</span>
-                  {r.id === value && <Icon name="tasks" size={14} className="text-ink-2" />}
-                  {!typed && i < 9 && <span className="shrink-0 text-sm text-ink-3">{i + 1}</span>}
-                </button>
-              ))}
-              {rows.length === 0 && <div className="px-3 py-2 text-base text-ink-3">{W.noOneByThatName}</div>}
+            >
+              <Glass radius={10} className="overflow-hidden py-1">
+                <input
+                  {...findField}
+                  data-testid="view-who-find"
+                  autoFocus
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setAt(null)
+                    if (e.key === 'Enter' && rows.length === 1) {
+                      e.preventDefault()
+                      pick(rows[0]!.id)
+                    }
+                  }}
+                  placeholder={PLACES.findSomebody}
+                  className="w-full bg-transparent px-3 py-2 text-base outline-none text-ink"
+                />
+                <Hairline inset={0} />
+                <div className="relative max-h-[252px] overflow-y-auto py-1" data-fluid data-menu data-reads-down>
+                  <Fluid />
+                  {rows.map((r, i) => (
+                    <button
+                      key={r.id}
+                      role="menuitem"
+                      data-row
+                      data-who-option={r.id}
+                      onClick={() => pick(r.id)}
+                      className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                      style={{ height: 'var(--row-h)' }}
+                    >
+                      {glyph(r)}
+                      <span className="min-w-px flex-1 truncate">{r.label}</span>
+                      {r.id === value && <Icon name="check" size={14} className="text-ink-2" />}
+                      {!typed && i < 9 && <span className="shrink-0 text-sm text-ink-3">{i + 1}</span>}
+                    </button>
+                  ))}
+                  {rows.length === 0 && <div className="px-3 py-2 text-base text-ink-3">{W.noOneByThatName}</div>}
+                </div>
+              </Glass>
             </div>
-          </Glass>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

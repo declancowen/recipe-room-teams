@@ -173,7 +173,7 @@ export function Join({ token }: { token: string }) {
                   : void into(api<Session>(`/workspaces/${seen.workspace_id}/enter`, { method: 'POST' }))
               }
               disabled={busy}
-              className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+              className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
               style={primaryLook}
             >
               {W.open(where)}
@@ -199,7 +199,7 @@ export function Join({ token }: { token: string }) {
             data-testid="join-as-me"
             onClick={() => void into(api<Session>(`/invite/${encodeURIComponent(token)}/join`, { method: 'POST' }))}
             disabled={busy}
-            className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+            className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
             style={primaryLook}
           >
             {busy ? W.joining : W.join(where)}
@@ -277,7 +277,7 @@ export function Join({ token }: { token: string }) {
           type="submit"
           data-testid="join"
           disabled={busy}
-          className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+          className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
           style={primaryLook}
         >
           {busy ? W.joining : W.joinButton}

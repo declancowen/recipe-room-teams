@@ -193,7 +193,11 @@ export function Setup() {
         <div className="flex flex-col items-center gap-4 text-center" data-testid="setup-closed" data-state={stage}>
           <p className="text-md leading-[1.5] text-ink-2">{stage === 'bad' ? W.badLink : W.done}</p>
           {stage === 'done' && (
-            <a href="/signin" className="flex h-11 w-full items-center justify-center rounded-full text-md font-medium" style={primaryLook}>
+            <a
+              href="/signin"
+              className="flex h-11 w-full items-center justify-center rounded-[var(--r-row)] text-md font-medium"
+              style={primaryLook}
+            >
               {W.signIn}
             </a>
           )}
@@ -222,7 +226,7 @@ export function Setup() {
             data-testid="setup-skip-go"
             disabled={busy}
             onClick={() => void withoutMail()}
-            className="h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+            className="h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
             style={primaryLook}
           >
             {W.skipGo}
@@ -273,7 +277,7 @@ export function Setup() {
             type="submit"
             data-testid="setup-create"
             disabled={busy || !name.trim() || !EMAIL.test(email.trim()) || password.length < PASSWORD_MIN}
-            className="h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+            className="h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
             style={primaryLook}
           >
             {busy ? W.creating : W.create}
@@ -318,7 +322,7 @@ export function Setup() {
                   data-testid="setup-test"
                   disabled={busy || !ready || !EMAIL.test(testTo.trim())}
                   onClick={() => void sendTest()}
-                  className="h-11 shrink-0 rounded-full px-4 text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+                  className="h-11 shrink-0 rounded-[var(--r-row)] px-4 text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
                   style={{ background: 'var(--surface)', color: 'var(--ink)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
                 >
                   {test === 'sending' ? W.testing : W.test}
@@ -337,7 +341,7 @@ export function Setup() {
           data-testid="setup-continue"
           disabled={busy || !ready}
           onClick={() => void goOn()}
-          className="h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+          className="h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
           style={primaryLook}
         >
           {W.continue}

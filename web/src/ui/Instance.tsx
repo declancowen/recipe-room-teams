@@ -141,7 +141,7 @@ export function Instance({ meId }: { meId: string }) {
         <Panel>
           {whole.owners.map((o, i) => (
             <div key={o.actor_id} className="contents">
-              {i > 0 && <Hairline inset={16} />}
+              {i > 0 && <Hairline inset={0} />}
               <div data-testid="instance-owner" data-id={o.actor_id}>
                 <Line label={o.actor_id === meId ? `${o.name} (${W.you})` : o.name} hint={o.email ?? undefined}>
                   {!alone && (
@@ -153,7 +153,7 @@ export function Instance({ meId }: { meId: string }) {
               </div>
             </div>
           ))}
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <form onSubmit={(e) => void add(e)} className="flex flex-wrap items-center gap-2 px-4 py-3">
             <div className="min-w-[160px] flex-1">
               <Field
@@ -171,11 +171,7 @@ export function Instance({ meId }: { meId: string }) {
             </Button>
           </form>
         </Panel>
-        <p
-          className="h-5 px-1 text-sm"
-          role={ownersSaid ? 'alert' : undefined}
-          style={{ color: ownersSaid ? 'var(--danger)' : 'var(--ink-3)' }}
-        >
+        <p className="h-5 text-sm" role={ownersSaid ? 'alert' : undefined} style={{ color: ownersSaid ? 'var(--danger)' : 'var(--ink-3)' }}>
           {ownersSaid ?? W.ownersHint}
         </p>
       </section>
@@ -205,7 +201,7 @@ export function Instance({ meId }: { meId: string }) {
           </Line>
           {whole.mail_setup && (
             <>
-              <Hairline inset={16} />
+              <Hairline inset={0} />
               {whole.mail_setup.source === 'env' ? (
                 <Line testId="instance-mail-env" label={M.fromEnv} hint={M.fromEnvHint} />
               ) : (
@@ -228,7 +224,7 @@ export function Instance({ meId }: { meId: string }) {
       {whole.version && <Version v={whole.version} onDismiss={() => void dismiss()} />}
 
       {/* Always at the foot, and only a link: nothing asks GitHub anything. */}
-      <p className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm text-ink-3" data-testid="instance-star">
+      <p className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-3" data-testid="instance-star">
         <span>{STAR.said}</span>
         <a
           data-testid="instance-star-link"
@@ -333,10 +329,10 @@ function MailForm({ setup, onSaved }: { setup: MailSetup; onSaved: (w: Whole) =>
     <div className="flex flex-col gap-3 px-4 py-3" data-testid="instance-mail-form">
       <MailFields look="window" setup={setup} draft={draft} onChange={setDraft} />
       <div className="mt-2 flex flex-col gap-3" data-testid="instance-mail-proof">
-        <span className="px-1 text-sm text-ink-3">{W.proveIt}</span>
+        <span className="text-sm text-ink-3">{W.proveIt}</span>
         {asks?.password && (
           <div className="flex flex-col gap-2">
-            <span aria-hidden className="px-1 text-sm text-ink-3">
+            <span aria-hidden className="text-sm text-ink-3">
               {W.yourPassword}
             </span>
             <PasswordField
@@ -351,7 +347,7 @@ function MailForm({ setup, onSaved }: { setup: MailSetup; onSaved: (w: Whole) =>
         )}
         {asks?.code && (
           <label className="flex flex-col gap-2">
-            <span className="px-1 text-sm text-ink-3">{W.codeFromAuthenticator}</span>
+            <span className="text-sm text-ink-3">{W.codeFromAuthenticator}</span>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -365,7 +361,7 @@ function MailForm({ setup, onSaved }: { setup: MailSetup; onSaved: (w: Whole) =>
         )}
         {inbox && (
           <div className="flex flex-col gap-2">
-            <span className="px-1 text-sm text-ink-3">{W.codeFromEmail}</span>
+            <span className="text-sm text-ink-3">{W.codeFromEmail}</span>
             <InboxCode value={code} onChange={setCode} testId="instance-mail-proof-inbox" purpose="mail" look={look} />
           </div>
         )}
@@ -393,7 +389,7 @@ function MailForm({ setup, onSaved }: { setup: MailSetup; onSaved: (w: Whole) =>
       </div>
       {/* One line, kept whether or not it says anything, so nothing under it moves. */}
       <p
-        className="flex min-h-5 items-center px-1 text-sm"
+        className="flex min-h-5 items-center text-sm"
         role={said?.bad ? 'alert' : undefined}
         aria-live="polite"
         style={{ color: said?.bad ? 'var(--danger)' : 'var(--ink-3)' }}
@@ -425,7 +421,7 @@ export function Version({ v, onDismiss }: { v: ServerVersion; onDismiss?: () => 
         {v.updated && <Updated u={v.updated} onDismiss={onDismiss} />}
         {latest && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div data-testid="instance-version-latest" data-security={latest.security ? 'yes' : 'no'}>
               <Line
                 label={
@@ -461,7 +457,7 @@ function NotesLink({ href, testId }: { href: string; testId: string }) {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="inline-flex shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+      className="inline-flex shrink-0 items-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
       style={{ height: 'var(--control-h)', ...quietLook }}
     >
       {W.releaseNotes}
@@ -479,7 +475,7 @@ function Updated({ u, onDismiss }: { u: ServerUpdate; onDismiss?: (() => void) |
   const backup = backupState(u)
   return (
     <>
-      <Hairline inset={16} />
+      <Hairline inset={0} />
       <div data-testid="instance-version-updated" data-backup={backup}>
         <Line
           label={u.from && u.from !== u.to ? W.updatedFromTo(u.from, u.to) : W.updatedTo(u.to)}

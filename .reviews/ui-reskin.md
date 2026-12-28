@@ -1,0 +1,75 @@
+# Review: accumulated UI reskin and desktop integration
+
+## Context
+
+- Repository: `https://github.com/declancowen/tuff.git`, branch `main`.
+- Base HEAD: `ffae6fa84c1a54cafb82e74fcd73be677a67041f`.
+- Target: all accumulated tracked and new UI, desktop, documentation and test changes against that base.
+- Intent: match the supplied Gr8r Studio reference, improve layout across existing screens and states, preserve supported actions, and integrate the native window controls into the app shell.
+- Review date: 2026-12-28. Risk: high because shared controls, navigation, persistent tabs, task presentation and a native bridge change together.
+- Method: owner reviews of correctness/permissions/action wiring, followed by maintainability/ownership checks, integration regression tests and a final shared-layout challenger pass. This is a review of the changed surface and necessary consumers, not a fresh audit of all unchanged server/editor/platform internals.
+
+## Scope and ownership
+
+- Task list/board/timeline/calendar/public-board behavior: `tasks-ui.md`.
+- Shell/sidebar/window tabs/Electron policy and runtime: `shell-navigation.md`.
+- Pages, people/agents, settings, activity, files, announcements, chat, task detail and editor menus: `pages-panels.md`.
+- Root integration: MyTasks/Stats layout, shared kit and theme/glyph/type consumers, translation additions and assets, toolbar slots, project integrations, regression harness changes, complete intended diff inventory and analyzer interpretation. Supporting schema, runner and backend source files are unchanged.
+
+## Acceptance and resulting behavior
+
+- My Tasks puts Stats above a separate bordered task table. Its Task label aligns with the status icon, and trailing facts share row/header column widths. Phone tabs stay reachable and the table fits its pane.
+- Calendar owns one scale/navigation toolbar. View sits immediately before Tasks/Events, with the creation action on that row where space allows. Six full weeks fit short laptop panes; the undated tray and weekday/date baselines align. Narrow layouts retain the existing day-list behavior.
+- Project tabs remain. New announcement shares their desktop row, eliminating the redundant row. Phone navigation and creation remain available through the existing compact header.
+- Full page, Side peek and Centre peek remain device defaults in Preferences. Full page and default Centre have no presentation switches. Side can expand to Centre; only that expansion can collapse back to Side. The task draft and address survive this temporary expansion; paging/close clears it.
+- Side close moves the mounted panel out before closing the route, leaving list geometry steady. Repeated close uses one animation; opening another task cancels the old exit. Reduced motion closes immediately. Focus returns to the originating row.
+- Electron's native controls and app tabs share one 44px strip at wide and narrow sizes. The traffic lights occupy reserved space inside the app shell. Existing native commands route through the page's current actions.
+
+## Correctness findings resolved
+
+- Task History now leaves its cached tab when refreshed permissions remove activity access.
+- Token-row actions remain reachable from the keyboard and reveal on focus.
+- My Tasks' new creation action requires an actual workspace/project creation grant.
+- Nested assignee and editor suggestion menus portal outside transformed/isolated ancestors, retaining real hit targets and callbacks.
+- Added tab actions no longer clip task/date/window-tab menus at the lower viewport edge. Task/date menus consume Escape; dismissing a menu preserves task selection and dates.
+- Native narrow layouts no longer create two header strips. Repeated native root launches no longer accumulate duplicate My Tasks tabs.
+- Pane-based file columns, empty Activity filters, responsive task-table controls, row/status alignment and tool/header sizing were corrected during the rendered review.
+
+These fixes were checked across their sibling paths and existing permission, route, optimistic update, draft, focus and API owners. They do not add unsupported action buttons or backend features. Detailed root causes and bounded proof are in the scoped ledgers.
+
+## Maintainability and branch interaction
+
+- Shared geometry stays in the kit/RecordTable/theme, while row actions and grants stay with owning screens. Calendar controls have one owner; the toolbar slot carries existing actions rather than copying state into Project.
+- The temporary peek expansion has one task-local owner. Obsolete universal presentation overrides, old member fold/redirect state, redundant ViewPanel renderer arguments and unused timeline fields were removed.
+- Side-close navigation follows the browser Animation completion and cancels on task/presentation change or unmount. It does not use a free-running navigation timeout. One narrow effect-dependency comment preserves the intentional lifecycle cancellation.
+- Tabs/title and desktop policy remain separate owners. Bridge calls are restricted to the configured origin's main frame; foreign navigation does not acquire the bridge. Packaging cannot silently ship the local development URL.
+- Existing large App/TaskDetail/task controllers remain complexity debt; unrelated decomposition was not mixed into the reskin. Analyzer counts and the production/full distinction are recorded in `.audits/fallow.md`. No analyzer policy was weakened.
+- Licensed local font and icon assets include their notices. Translation catalogs retain the existing key/type pattern; linguistic quality across all locales was not independently audited.
+
+## Verification
+
+- Production web build passed after the final motion and menu changes, 17.20s. Existing large-chunk and third-party annotation warnings remain.
+- Web typecheck passed. Biome checked all 321 changed source/test/script files with zero errors or warnings. `git diff --check` passed.
+- Web unit tests: 246 passed. Desktop policy tests: 3 passed. Later edits are UI motion/menu lifecycle and regression harness changes; their mounted coverage is below.
+- Broad stable-build browser batch: 87 passed, 1 intentional screenshot-only skip, 3 failures. The three failures were resolved: task-menu Escape handling; a read-only fixture missing paginated project URLs; and synthetic contenteditable clearing racing editor reconciliation. Original focus, geometry and permission assertions were preserved.
+- Final production-build rerun: all 13 affected cases passed in 18.5s, retries disabled. Includes all nine peek cases, the three previously failing cases and calendar dismissal/drag/undo/tray behavior. Across the broad batch and rerun, 93 distinct checks passed and one screenshot-only case was skipped.
+- Chat keyboard stability after real-key clearing: five consecutive repeats passed; no product keyboard logic was changed.
+- Native macOS Electron: actual app checks passed for integrated wide/narrow strip, equal native/content bounds, traffic-light position/reserved area, native menu actions, tabs, sidebar, new task, minimize/restore, fullscreen/restore, theme colors and bridge close. Two consecutive relaunches retained the same tab count.
+- Representative rendered desktop/tablet/phone, light/dark, populated/empty, menu, task and panel states were reviewed. These checks do not claim every route, locale, data volume or physical device.
+
+Local logs: `/private/tmp/tuff-release-{build,typecheck,biome,rechecks}.log`, `/private/tmp/tuff-final-{e2e,unit,desktop-unit}.log`, and `/private/tmp/tuff-electron-audit/verification.json`. The temporary isolated test API and browser servers were stopped; the normal app remains at `http://localhost:5180` with its API on port 8788.
+
+## Residual limits
+
+- The unconfigured Fallow default severity gate reports existing debt on both base and current trees (730→725 error-severity findings). This review does not claim a clean repository-wide static inventory.
+- Native redirect OAuth/SSO has no session return handoff; password sign-in is the verified desktop flow. SSO remains in the ordinary browser, as documented in desktop README.
+- Windows runtime, physical OS drag/double-click/traffic-light pointer gestures, signed packaging, notarization and production deployment were not verified. Native window operations and drag/no-drag CSS regions were verified.
+- Source commit/push is the authorized delivery. This change does not publish an installer, configure signing or deploy a service.
+
+## Final disposition
+
+The read-only challenger pass reviewed staged theme rules, shared lists/controls/select/popover/layout/RowPick, MyTasks, Stats and the App permission mapping. No concrete blocker remained. Its unused MyTasks `canActivity` prop advisory was compared with HEAD and is preexisting; the independent `myTab` permission parameter remains active.
+
+Reviewed source/assets/tests/specs SHA-256: `b4a4de8b9f3bc2fbdc47590192792141a2f619a21b394a748b2aa2dab930ddc6`, computed from `git diff --cached --binary HEAD -- web desktop e2e docs`. The review/audit files are excluded to avoid a self-referential fingerprint. The only post-build asset edit trims trailing whitespace in the bundled font license; its text is unchanged.
+
+No unresolved blocking finding remains from the scoped reviews, challenger pass or final regression rerun. The intended index contains 348 files. Staged whitespace checks pass, HEAD remains the stated base, and origin/main matches it before commit. Final full-index fingerprint and preflight evidence are retained outside the tree under `/private/tmp/tuff-review-staged-*`; both source identity and the full index must remain unchanged between capture and commit.

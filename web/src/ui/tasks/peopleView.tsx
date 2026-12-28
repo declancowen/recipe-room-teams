@@ -5,16 +5,14 @@ import { TASKS as W } from '../../words/tasks.js'
 import { useWorkingOf } from '../../data/working.js'
 import { severalIn } from '../../data/several.js'
 import { carriedStyle, columnAt, useBoardDrag, slid, stopSlides, type Drag, type Spot } from '../useDrag.js'
-import { Avatar, Fluid, doingSaid, whoOf, TINT_AT, tintOf, type Label } from '../kit.jsx'
+import { Avatar, doingSaid, whoOf, TINT_AT, tintOf, type Label } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { NewButton, type What } from '../New.jsx'
 import { type Task, type List, given, inOrder, inKeyOrder, chainKeys, takenBy } from './model.jsx'
-import { ViewPanel } from './view.jsx'
 import { ListBar } from './listBar.jsx'
 import { BoardCard, BoardBar, ColumnFade, type CardFns } from './board.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
-import { type ListShape } from './useListShape.js'
 import { type ColumnPanes } from './useColumnPanes.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskKeys } from './useTaskKeys.js'
@@ -486,22 +484,9 @@ export function peopleView({
   projectId,
   canMake,
   view,
-  wide,
-  panel,
-  shows,
-  setShows,
-  people,
   lists,
   load,
-  group,
   sort,
-  dir,
-  who,
-  list,
-  labels,
-  meId,
-  onNavigate,
-  allLabels,
   columns,
   columnPane,
   taken,
@@ -510,10 +495,8 @@ export function peopleView({
   card,
   fns,
   moves,
-}: Pick<TasksProps, 'projectId' | 'canMake' | 'group' | 'sort' | 'dir' | 'who' | 'list' | 'onNavigate' | 'meId'> &
-  Required<Pick<TasksProps, 'labels'>> &
-  Pick<TaskData, 'view' | 'wide' | 'panel' | 'shows' | 'setShows' | 'people' | 'lists' | 'load'> &
-  Pick<ListShape, 'allLabels'> &
+}: Pick<TasksProps, 'projectId' | 'canMake' | 'sort'> &
+  Pick<TaskData, 'view' | 'lists' | 'load'> &
   Pick<ColumnPanes, 'columnPane'> &
   Pick<BoardMoves, 'taken'> &
   Pick<TaskKeys, 'look' | 'partsSaid'> & {
@@ -559,14 +542,14 @@ export function peopleView({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* Down into the tool body's foot, as the board does: its columns are the floor. */}
-      <div className="-mb-6 flex min-h-0 flex-1">
+      <div className="-mx-[var(--gutter)] -mb-6 flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-px flex-1 flex-col">
           <div
             ref={board}
             data-board
             {...(byLabel ? { 'data-label-board': true } : { 'data-people-board': true })}
             {...handlers}
-            className="flex min-h-0 min-w-px flex-1 gap-3 overflow-x-auto"
+            className="flex min-h-0 min-w-px flex-1 scroll-px-[var(--gutter)] gap-3 overflow-x-auto px-[var(--gutter)] pt-1"
           >
             {columns.map((c) => {
               const name = byLabel ? (c.label?.name ?? W.noLabels) : (c.person?.name ?? (c.key === NOBODY ? W.noAssignee : W.notOnProject))
@@ -616,9 +599,8 @@ export function peopleView({
                       ref={(n) => {
                         pane.current = n
                       }}
-                      className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto"
+                      className="relative -mx-2 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-2 pt-px pb-2"
                     >
-                      {!drag && <Fluid what="[data-card]" tone="over" />}
                       {rowsOf(c).map(({ t, hole }) => {
                         const slot = slotOf(c.key, t.id)
                         /* The place it will land, held open while it is in
@@ -704,25 +686,6 @@ export function peopleView({
           </div>
           <BoardBar of={board} />
         </div>
-        {wide && (
-          <ViewPanel
-            open={panel}
-            on={view}
-            group={group}
-            sort={sort}
-            dir={dir}
-            who={who}
-            labels={labels}
-            people={people}
-            meId={meId}
-            allLabels={allLabels}
-            lists={lists}
-            list={list}
-            shows={shows}
-            onShows={setShows}
-            onPick={onNavigate}
-          />
-        )}
       </div>
     </div>
   )
@@ -744,7 +707,7 @@ function LabelHead({ column, name, newTask, onMade }: { column: PersonColumn; na
       </span>
       <span
         data-label-name
-        className="min-w-0 truncate text-lg leading-7 font-medium text-ink"
+        className="min-w-0 truncate text-base leading-7 font-semibold text-ink"
         style={{ letterSpacing: 'var(--track-title)' }}
       >
         {name}
@@ -752,7 +715,7 @@ function LabelHead({ column, name, newTask, onMade }: { column: PersonColumn; na
       <span
         data-count
         aria-label={W.openCount(count)}
-        className="text-lg leading-7 font-medium tabular-nums text-ink-3"
+        className="text-base leading-7 font-medium tabular-nums text-ink-3"
         style={{ letterSpacing: 'var(--track-title)' }}
       >
         {count}
@@ -796,7 +759,7 @@ function PersonHead({ column, name, newTask, onMade }: { column: PersonColumn; n
       </span>
       <span
         data-person-name
-        className="min-w-0 truncate text-lg leading-7 font-medium text-ink"
+        className="min-w-0 truncate text-base leading-7 font-semibold text-ink"
         style={{ letterSpacing: 'var(--track-title)' }}
       >
         {name}
@@ -804,7 +767,7 @@ function PersonHead({ column, name, newTask, onMade }: { column: PersonColumn; n
       <span
         data-count
         aria-label={W.openCount(count)}
-        className="text-lg leading-7 font-medium tabular-nums text-ink-3"
+        className="text-base leading-7 font-medium tabular-nums text-ink-3"
         style={{ letterSpacing: 'var(--track-title)' }}
       >
         {count}

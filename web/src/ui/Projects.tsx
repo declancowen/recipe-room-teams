@@ -2,14 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { recall, remember } from '../data/memory.js'
 import { HEADS, MAKE, SAYS, shortDay } from '../data/words.js'
 import { PROJECTS_SAID as W } from '../words/projects.js'
-import type { ProjectInList } from '@tracker/shared-schema'
+import { APP } from '../words/app.js'
+import { REPORTS } from '../words/reports.js'
+import type { ProjectInList, Report, ReportProject } from '@tracker/shared-schema'
 import { api, everyPage } from '../data/api.js'
+import { REPORTS_DASHBOARD, ahead, known } from '../data/ahead.js'
 import { NewButton } from './New.jsx'
-import { EmptyState, GroupLabel, Hairline, PageTitle, Panel, Popover, useWide } from './kit.jsx'
-import { Icon, ProjectMark, markOf } from './icons.jsx'
+import { EmptyState, PageHead, Popover, Segments } from './kit.jsx'
+import { RecordTable } from './RecordTable.jsx'
+import { Icon, type IconName, ProjectMark, markOf } from './icons.jsx'
 import { LeaveDialog } from './LeaveProject.jsx'
 import { PROJECT_SAID } from '../words/project.js'
 import { BOARD_SHARING } from '../words/publicBoard.js'
+import { tabTo } from './WindowTabs.jsx'
 
 /* From the contract — `shared-schema/src/responses.ts`. Three screens each
    kept their own Project, differing only in what they left out. */
@@ -69,6 +74,7 @@ export function Projects({
   projects,
   loaded,
   canManage,
+  canReports,
   onOpen,
   onCreate,
   onChanged,
@@ -83,6 +89,8 @@ export function Projects({
   /** Whether the list has arrived. Empty and not-yet-known are different. */
   loaded: boolean
   canManage: boolean
+  /** Whether how far each has got may be read: the figures are Reports'. */
+  canReports: boolean
   onOpen: (id: string) => void
   /** Called after one was made, to bring the new list in. */
   onCreate: () => Promise<void>
@@ -97,11 +105,14 @@ export function Projects({
     const t = setTimeout(() => setWhole(true), 400)
     return () => clearTimeout(t)
   }, [whole])
-  /* What is put away, folded under one row until it is asked for: the
-     archive and the bin are for tidying up, and open they stood longer than
-     the list of projects this screen is for. `projects-index.md`. */
-  const [shown, setShown] = useState(false)
-  const wide = useWide()
+  /* The archive and the bin are pages of their own behind the tabs: they are
+     for tidying up, and there only when they hold something. */
+  const [tab, setTab] = useState<'live' | 'archived' | 'bin'>('live')
+  const held = { live: 1, archived: archived.length, bin: deleted.length }
+  const on = held[tab] > 0 ? tab : 'live'
+  const [figures, setFigures] = useState<readonly ReportProject[]>(() =>
+    canReports ? (known<Report>(REPORTS_DASHBOARD)?.dashboard?.projects ?? []) : [],
+  )
   /* The one row whose Delete for good has been pressed once: the second
      press does it, anything else lets it go. `projects-index.md`. */
   const [arming, setArming] = useState<string | null>(null)
@@ -114,10 +125,16 @@ export function Projects({
   }, [arming])
 
   const load = useCallback(async () => {
-    const r = await readPutAway(canManage).finally(() => setWhole(true))
+    const [r] = await Promise.all([
+      readPutAway(canManage),
+      canReports &&
+        ahead<Report>(REPORTS_DASHBOARD)
+          .then((d) => setFigures(d.dashboard?.projects ?? []))
+          .catch(() => {}),
+    ]).finally(() => setWhole(true))
     setArchived(r.archived)
     setDeleted(r.deleted)
-  }, [canManage])
+  }, [canManage, canReports])
   useEffect(() => void load().catch(() => {}), [load])
 
   /* One act on a row, then both lists asked again — the app's and this
@@ -139,7 +156,7 @@ export function Projects({
         e.stopPropagation()
         void run()
       }}
-      className="h-7 rounded-full px-2 text-sm transition-colors mouse:hover:bg-[var(--hover)]"
+      className="h-7 rounded-[var(--r-row)] px-2 text-sm transition-colors mouse:hover:bg-[var(--hover)]"
       style={{ color: tone === 'danger' ? 'var(--danger)' : 'var(--ink-3)' }}
     >
       {said}
@@ -148,20 +165,40 @@ export function Projects({
 
   return (
     <div className="flex h-full flex-col">
-      <div data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-5 pb-6">
-        <div className="mx-auto flex w-full max-w-[800px] flex-col gap-8">
-          {/* The heading over the column it heads, its edges on the list's
-              edges — at the sheet's corners the title and the button stood
-              a screen apart from the list between them. */}
-          <div data-projects-head className="flex items-center gap-3">
-            <PageTitle>{HEADS.projects}</PageTitle>
-            {/* On a phone there is no title here — it is in the bar — and the
-                button stands where the list starts, under the thumb's line
-                of reading, not alone at the far edge. */}
-            {wide && <span className="flex-1" />}
-            {canManage && <NewButton label={MAKE.newProject} what={{ kind: 'project' }} onMade={onCreate} />}
-          </div>
-          {loaded && projects.length === 0 && (
+      <div data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-10 sm:[scrollbar-gutter:stable]!">
+        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+          <PageHead
+            title={HEADS.projects}
+            under={loaded && projects.length > 0 && APP.nProjects(projects.length)}
+            action={canManage && <NewButton label={MAKE.newProject} what={{ kind: 'project' }} onMade={onCreate} />}
+          >
+            {whole && (archived.length > 0 || deleted.length > 0) && (
+              <Segments
+                line
+                iconSize={16}
+                className="grow [&>button:first-child]:-ml-2"
+                items={[
+                  { key: 'live' as const, label: HEADS.projects, icon: 'folder' as const, testId: 'projects-live' },
+                  ...(archived.length > 0
+                    ? [
+                        {
+                          key: 'archived' as const,
+                          label: `${HEADS.archived} · ${archived.length}`,
+                          icon: 'history' as const,
+                          testId: 'projects-archived',
+                        },
+                      ]
+                    : []),
+                  ...(deleted.length > 0
+                    ? [{ key: 'bin' as const, label: `${HEADS.bin} · ${deleted.length}`, icon: 'trash' as const, testId: 'projects-bin' }]
+                    : []),
+                ]}
+                value={on}
+                onPick={setTab}
+              />
+            )}
+          </PageHead>
+          {on === 'live' && loaded && projects.length === 0 && (
             <EmptyState
               art="crate"
               title={W.noProjectsYet}
@@ -175,205 +212,104 @@ export function Projects({
             </EmptyState>
           )}
 
-          {whole && projects.length > 0 && (
-            <Panel>
-              {projects.map((p, i) => (
-                <div key={p.id} className="contents">
-                  {i > 0 && <Hairline inset={56} />}
-                  <div
-                    data-row
-                    data-project-row
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpen(p.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && onOpen(p.id)}
-                    className="group flex cursor-pointer items-center gap-3 px-4 text-left"
-                    style={{ minHeight: 56 }}
-                  >
+          {on === 'live' && whole && projects.length > 0 && (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-3">
+              {projects.map((p) => (
+                <ProjectCard
+                  key={p.id}
+                  project={p}
+                  figures={figures.find((f) => f.id === p.id)}
+                  onOpen={() => onOpen(p.id)}
+                  acts={[
+                    ...(canManage
+                      ? [
+                          { testId: 'archive-row', icon: 'folder' as const, said: W.archive, run: act(`/projects/${p.id}/archive`) },
+                          { testId: 'bin-row', icon: 'trash' as const, said: W.moveToBin, run: act(`/projects/${p.id}`, 'DELETE') },
+                        ]
+                      : []),
+                    /* Leaving lives here and nowhere else — behind the card's
+                       own ⋯, then the window that says what it does. */
+                    ...(p.can?.includes('project.leave')
+                      ? [{ testId: 'leave-project', icon: 'close' as const, said: PROJECT_SAID.leaveProject, run: () => setLeaving(p) }]
+                      : []),
+                  ]}
+                />
+              ))}
+            </div>
+          )}
+
+          {on === 'archived' && (
+            <RecordTable>
+              {archived.map((p) => (
+                /* Pressed, it opens as it was — `projects-index.md`. */
+                <div
+                  key={p.id}
+                  data-row
+                  data-archived-row
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpen(p.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && onOpen(p.id)}
+                  className="group flex min-h-[52px] cursor-pointer items-center gap-3 px-4"
+                >
+                  <span className="flex opacity-60">
                     <ProjectMark {...markOf(p)} size={24} />
-                    <span className="flex min-w-px flex-1 items-center gap-2">
-                      <span className="min-w-px truncate text-base font-medium text-ink">{p.name}</span>
-                      {/* Its board on the web: said where it is listed, so nobody
-                          shares one and forgets. */}
-                      {p.public_board && (
-                        <span data-project-public title={BOARD_SHARING.shared} className="inline-flex shrink-0 text-accent">
-                          <Icon name="globe" size={14} />
-                        </span>
-                      )}
-                    </span>
-                    {/* Only where there is room for them beside the name. On a
-                        phone a pointer's actions are never reached by a thumb,
-                        and drawn across a 390 row they stood in its middle,
-                        under the press that opens it. */}
-                    {canManage && wide && (
-                      <Acts>
-                        {action('archive-row', W.archive, act(`/projects/${p.id}/archive`))}
-                        {action('bin-row', W.moveToBin, act(`/projects/${p.id}`, 'DELETE'), 'danger')}
-                      </Acts>
-                    )}
-                    {/*
-                      Leaving lives here and nowhere else — behind the row's
-                      own ⋯, then the window that says what it does. It was
-                      behind the project's name in its column too, a press
-                      away from the work and too easy to make by accident.
-                      Not among the actions the pointer reveals: those
-                      appear under a pointer already on its way to open the
-                      row, and on a phone the third of them landed where the
-                      thumb opens it.
-                    */}
-                    {p.can?.includes('project.leave') && (
-                      /* The row opens on a press; this press is the menu's. */
-                      <span className="flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                        <Popover
-                          shape="bare"
-                          width={200}
-                          align="right"
-                          testId="project-row-menu"
-                          said={W.more}
-                          label={
-                            <span data-control className="flex size-8 items-center justify-center rounded-full text-ink-3">
-                              <Icon name="ellipsis" size={16} />
-                            </span>
-                          }
-                        >
-                          {(close) => (
-                            <div data-menu className="py-1">
-                              <button
-                                data-row
-                                data-testid="leave-project"
-                                onClick={() => {
-                                  close()
-                                  setLeaving(p)
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-danger"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="close" size={16} />
-                                {PROJECT_SAID.leaveProject}
-                              </button>
-                            </div>
-                          )}
-                        </Popover>
-                      </span>
-                    )}
-                  </div>
+                  </span>
+                  <span className="min-w-px flex-1 truncate text-base text-ink-2">{p.name}</span>
+                  <span className="ml-auto shrink-0 text-sm group-focus-within:hidden on-group-hover:hidden text-ink-3">
+                    {p.archived_at ? W.archivedOn(day(p.archived_at)) : ''}
+                  </span>
+                  {canManage && (
+                    <Acts>
+                      {action('put-back', W.unarchive, act(`/projects/${p.id}/unarchive`))}
+                      {action('bin-archived', W.moveToBin, act(`/projects/${p.id}`, 'DELETE'), 'danger')}
+                    </Acts>
+                  )}
                 </div>
               ))}
-            </Panel>
+            </RecordTable>
           )}
 
-          {whole && (archived.length > 0 || deleted.length > 0) && (
-            <button
-              type="button"
-              data-row
-              data-testid="put-away"
-              aria-expanded={shown}
-              onClick={() => setShown((v) => !v)}
-              className="flex h-12 items-center gap-2 px-4 text-left text-base text-ink-2"
-              style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
-            >
-              <span className="flex min-w-px flex-1 gap-4 truncate">
-                {archived.length > 0 && (
-                  <span>
-                    {HEADS.archived} · {archived.length}
-                  </span>
-                )}
-                {deleted.length > 0 && (
-                  <span>
-                    {HEADS.bin} · {deleted.length}
-                  </span>
-                )}
-              </span>
-              <Icon name="chevR" size={14} className="text-ink-3" style={{ transform: shown ? 'rotate(90deg)' : 'none' }} />
-            </button>
-          )}
-
-          {shown && archived.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <GroupLabel>
-                {HEADS.archived} · {archived.length}
-              </GroupLabel>
-              <Panel>
-                {archived.map((p, i) => (
-                  <div key={p.id} className="contents">
-                    {i > 0 && <Hairline inset={56} />}
-                    {/* Pressed, it opens as it was — `projects-index.md`. */}
-                    <div
-                      data-row
-                      data-archived-row
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => onOpen(p.id)}
-                      onKeyDown={(e) => e.key === 'Enter' && onOpen(p.id)}
-                      className="group flex cursor-pointer items-center gap-3 px-4"
-                      style={{ minHeight: 48 }}
-                    >
-                      <span className="flex opacity-60">
-                        <ProjectMark {...markOf(p)} size={24} />
-                      </span>
-                      <span className="min-w-px flex-1 truncate text-base text-ink-2">{p.name}</span>
-                      <span className="ml-auto shrink-0 text-sm group-focus-within:hidden on-group-hover:hidden text-ink-3">
-                        {p.archived_at ? W.archivedOn(day(p.archived_at)) : ''}
-                      </span>
-                      {canManage && (
-                        <Acts>
-                          {action('put-back', W.unarchive, act(`/projects/${p.id}/unarchive`))}
-                          {action('bin-archived', W.moveToBin, act(`/projects/${p.id}`, 'DELETE'), 'danger')}
-                        </Acts>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </Panel>
-            </section>
-          )}
-
-          {shown && deleted.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <GroupLabel>
-                {HEADS.bin} · {deleted.length}
-              </GroupLabel>
-              <p className="px-1 text-sm text-ink-3">{SAYS.clearedOutAfterThirty}</p>
-              <Panel>
-                {deleted.map((p, i) => (
-                  <div key={p.id} className="contents">
-                    {i > 0 && <Hairline inset={16} />}
-                    <div
-                      data-deleted-row
-                      onMouseLeave={() => arming === p.id && setArming(null)}
-                      className="group flex items-center gap-3 px-4"
-                      style={{ minHeight: 44 }}
-                    >
-                      <span className="min-w-px flex-1 truncate text-base text-ink-3">{p.name}</span>
-                      <span className="ml-auto shrink-0 text-sm tabular-nums group-focus-within:hidden on-group-hover:hidden text-ink-3">
-                        {W.deletedOn(day(p.deleted_at), left(p.deleted_at))}
-                      </span>
-                      <Acts>
-                        {action('restore', W.restore, act(`/projects/${p.id}/restore`))}
-                        {/* Twice, because it is the one act here that cannot
+          {on === 'bin' && (
+            <section className="flex flex-col gap-3">
+              <p className="text-sm text-ink-2">{SAYS.clearedOutAfterThirty}</p>
+              <RecordTable>
+                {deleted.map((p) => (
+                  <div
+                    key={p.id}
+                    data-deleted-row
+                    onMouseLeave={() => arming === p.id && setArming(null)}
+                    className="group flex min-h-[52px] items-center gap-3 px-4"
+                  >
+                    <span className="min-w-px flex-1 truncate text-base text-ink-3">{p.name}</span>
+                    <span className="ml-auto shrink-0 text-sm tabular-nums group-focus-within:hidden on-group-hover:hidden text-ink-3">
+                      {W.deletedOn(day(p.deleted_at), left(p.deleted_at))}
+                    </span>
+                    <Acts>
+                      {action('restore', W.restore, act(`/projects/${p.id}/restore`))}
+                      {/* Twice, because it is the one act here that cannot
                             be taken back. Both words are laid in one cell, so
                             the first press does not move the button under the
                             pointer that has to press it again. */}
-                        {action(
-                          'delete-forever',
-                          <span className="grid">
-                            <span style={{ gridArea: '1 / 1', visibility: arming === p.id ? 'hidden' : 'visible' }}>
-                              {W.deletePermanently}
-                            </span>
-                            <span style={{ gridArea: '1 / 1', visibility: arming === p.id ? 'visible' : 'hidden' }}>{W.pressAgain}</span>
-                          </span>,
-                          async () => {
-                            if (arming !== p.id) return setArming(p.id)
-                            setArming(null)
-                            await act(`/projects/${p.id}/forever`, 'DELETE')()
-                          },
-                          'danger',
-                        )}
-                      </Acts>
-                    </div>
+                      {action(
+                        'delete-forever',
+                        <span className="grid">
+                          <span style={{ gridArea: '1 / 1', visibility: arming === p.id ? 'hidden' : 'visible' }}>
+                            {W.deletePermanently}
+                          </span>
+                          <span style={{ gridArea: '1 / 1', visibility: arming === p.id ? 'visible' : 'hidden' }}>{W.pressAgain}</span>
+                        </span>,
+                        async () => {
+                          if (arming !== p.id) return setArming(p.id)
+                          setArming(null)
+                          await act(`/projects/${p.id}/forever`, 'DELETE')()
+                        },
+                        'danger',
+                      )}
+                    </Acts>
                   </div>
                 ))}
-              </Panel>
+              </RecordTable>
             </section>
           )}
         </div>
@@ -390,6 +326,109 @@ export function Projects({
           }}
         />
       )}
+    </div>
+  )
+}
+
+type Act = { testId: string; icon: IconName; said: string; run: () => void }
+
+/**
+ * A project as a card: its mark and name, what it is, how far it has got and
+ * what is late. The whole card opens it; what can be done to it is behind
+ * its ⋯.
+ */
+function ProjectCard({
+  project: p,
+  figures,
+  onOpen,
+  acts,
+}: {
+  project: Project
+  figures: ReportProject | undefined
+  onOpen: () => void
+  acts: Act[]
+}) {
+  const done = figures?.total ? Math.round((figures.done / figures.total) * 100) : 0
+  return (
+    <div
+      data-project-row
+      {...tabTo({ view: 'projects', projectId: p.id }, p.name)}
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      className="flex min-w-0 cursor-pointer flex-col gap-3 rounded-[var(--r-card)] bg-panel p-3.5 text-left transition-[outline-color] mouse:hover:outline-line-strong"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <ProjectMark {...markOf(p)} size={28} />
+        <span className="min-w-px truncate text-base font-semibold text-ink">{p.name}</span>
+        {/* Its board on the web: said where it is listed, so nobody shares
+            one and forgets. */}
+        {p.public_board && (
+          <span data-project-public title={BOARD_SHARING.shared} className="inline-flex shrink-0 text-accent">
+            <Icon name="globe" size={14} />
+          </span>
+        )}
+        <span className="flex-1" />
+        {acts.length > 0 && (
+          /* The card opens on a press; this press is the menu's. */
+          <span className="-mr-1 flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <Popover
+              shape="bare"
+              width={200}
+              align="right"
+              testId="project-row-menu"
+              said={W.more}
+              label={
+                <span data-control className="flex size-7 items-center justify-center rounded-[var(--r-row)] text-ink-3">
+                  <Icon name="ellipsis" size={16} />
+                </span>
+              }
+            >
+              {(close) => (
+                <div data-menu className="py-1">
+                  {acts.map((a) => (
+                    <button
+                      key={a.testId}
+                      data-row
+                      data-testid={a.testId}
+                      onClick={() => {
+                        close()
+                        a.run()
+                      }}
+                      className={`flex w-full items-center gap-3 px-3 text-left text-base ${a.testId === 'archive-row' ? 'text-ink' : 'text-danger'}`}
+                      style={{ height: 'var(--row-h)' }}
+                    >
+                      <Icon name={a.icon} size={16} />
+                      {a.said}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Popover>
+          </span>
+        )}
+      </div>
+      {/* Two lines kept whether or not they are filled, so the cards of a row line up. */}
+      <p className="line-clamp-2 min-h-[2.9em] text-sm leading-[1.45] text-ink-2">{p.description}</p>
+      {figures && (
+        <div className="flex items-center gap-2.5 text-xs tabular-nums text-ink">
+          <span aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-track">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${done}%` }} />
+          </span>
+          {done}%
+        </div>
+      )}
+      <div className="flex h-4 items-center gap-2.5 text-xs tabular-nums text-ink-3">
+        <span className="font-mono">{p.key}</span>
+        {figures && (
+          <span className="flex items-center gap-1.5">
+            <Icon name="tasks" size={13} />
+            {figures.done}/{figures.total}
+          </span>
+        )}
+        {!!figures?.late && <span className="text-due">{REPORTS.late(figures.late)}</span>}
+      </div>
     </div>
   )
 }

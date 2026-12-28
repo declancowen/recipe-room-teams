@@ -193,16 +193,14 @@ export function Dialog({
           className="relative flex w-full flex-col overflow-hidden bg-chrome"
           style={{
             height: 'calc(var(--app-h) - var(--above) - 8px)',
-            borderRadius: '16px 16px 0 0',
+            borderRadius: '12px 12px 0 0',
             boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
           }}
         >
           <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
             {/* Cancel and the actions at the top, where they are above the
-                keys whatever the keys cover. No inset on the left: Cancel is
-                a quiet button, so its word is what is seen, and its padding
-                puts that word on the edge everything under it starts from. */}
-            <div data-sheet-bar className="flex shrink-0 items-center gap-2 pt-3 pr-4 pb-2">
+                keys whatever the keys cover. */}
+            <div data-sheet-bar className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2">
               <Button data-testid="dialog-close" onClick={leave}>
                 {MORE.cancel}
               </Button>
@@ -239,7 +237,7 @@ export function Dialog({
             data-staged
             className="pointer-events-auto relative flex w-[min(440px,calc(100vw-16px))] overflow-hidden bg-[var(--staged-ground)]"
             style={{
-              borderRadius: 16,
+              borderRadius: 'var(--r-panel)',
               boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
               height: 'var(--staged-h)',
             }}
@@ -259,7 +257,7 @@ export function Dialog({
                 >
                   <div className="col-start-2 flex min-w-0 justify-center">
                     {head ?? (
-                      <span className="truncate text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
+                      <span className="truncate text-md font-semibold text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
                         {title}
                       </span>
                     )}
@@ -320,7 +318,7 @@ export function Dialog({
         data-dialog-panel
         className={`relative flex flex-col overflow-hidden ${large ? 'w-[min(800px,94vw)]' : 'w-[min(600px,94vw)]'} bg-surface`}
         style={{
-          borderRadius: 16,
+          borderRadius: 'var(--r-panel)',
           boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
           /* The ground the open task is on — the work's sheet — since this
              is that screen before it exists. */
@@ -352,7 +350,7 @@ export function Dialog({
         <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
           <div className={`flex items-center gap-2 px-4 pt-4 text-sm ${large ? 'pb-2' : 'pb-1'}`}>
             {head ?? (
-              <span className="text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
+              <span className="text-md font-semibold text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
                 {title}
               </span>
             )}

@@ -124,15 +124,16 @@ test('a board is shared to the web with a password, read by somebody with no acc
   await expect(reads).not.toHaveURL(/view=/)
   await expect(card).toBeVisible()
 
-  /* The View panel: whose and which labels, by name — and nobody is "Mine". */
+  /* The columns on the row, and the View menu: whose and which labels, by
+     name — and nobody is "Mine". */
+  await expect(reads.getByTestId('view-columns')).toBeVisible()
   await reads.getByTestId('view-menu').click()
   const panel = reads.getByTestId('view-panel')
   await expect(panel).toBeVisible()
-  await expect(panel.getByTestId('view-columns')).toBeVisible()
   await panel.getByTestId('view-who').click()
   await expect(reads.getByText('Mine', { exact: true })).toHaveCount(0)
   await reads.keyboard.press('Escape')
-  await reads.getByTestId('view-menu').click()
+  await reads.keyboard.press('Escape')
 
   /* The grant outlives a reload: the password is not asked again in this browser. */
   await reads.reload()

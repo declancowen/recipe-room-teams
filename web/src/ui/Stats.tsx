@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../data/api.js'
 import { remember } from '../data/memory.js'
-import { usePhone, writtenDay } from './kit.jsx'
+import { SectionHead, usePhone, writtenDay } from './kit.jsx'
 import { asHours } from '../data/hours.js'
 import { Icon } from './glyphs.jsx'
 import { dayMonth, monthName } from '../data/words.js'
@@ -159,28 +159,15 @@ export function Stats({ open, weeks, days = [] }: { open: Theirs[]; weeks: Week[
     [W.finishedFourWeeks, finished, undefined],
   ]
   return (
-    /* A block of its own, as a list is on the tasks screen: its heading and
-       its cards on the list's ground (`--lane`), the cards on white — and
-       the block stays, as a plate with its name, when it is folded. Under
-       the pointer the heading darkens the block's own ground rather than
-       lighting a box inside it (`theme.css`, `[data-fold-block]`). */
-    <div
-      className="mt-5 flex flex-col p-1"
-      data-person-stats
-      data-fold-block
-      style={{ background: 'var(--lane)', borderRadius: 'var(--r-card)' }}
-    >
-      {/* Folded, the three numbers stay as a line beside the heading:
-          folding is for the charts' height, not for what they count. */}
-      {/* Lit under the pointer as a row of the column is, the whole width
-          of it, open or folded — and no wider than the cards under it: a
-          ground that stuck out past their edge read as out of line. */}
+    <section className="@container flex flex-col" data-person-stats>
+      {/* A heading of the page's, as a group's is on a list. Folded, the
+          three numbers stay as a line beside it: folding is for the charts'
+          height, not for what they count. */}
       <button
         data-testid="stats-fold"
         aria-expanded={!shut}
         onClick={fold}
-        data-fold-head
-        className="flex h-10 items-center gap-2 px-3 text-left text-base font-medium text-[var(--ink-2)] transition-colors mouse:hover:text-[var(--ink)]"
+        className="flex h-9 items-center gap-2 text-left text-sm font-semibold text-ink"
         style={{ letterSpacing: 'var(--track-body)' }}
       >
         <span className="flex size-4 items-center justify-center">
@@ -220,28 +207,29 @@ export function Stats({ open, weeks, days = [] }: { open: Theirs[]; weeks: Week[
         style={{ gridTemplateRows: shut ? '0fr' : '1fr', transition: 'grid-template-rows 200ms var(--ease-out)' }}
       >
         <div
-          className="flex min-h-0 flex-col gap-1 overflow-hidden motion-reduce:transition-none"
+          className="flex min-h-0 flex-col gap-3 overflow-hidden motion-reduce:transition-none"
           style={{ opacity: shut ? 0 : 1, transition: 'opacity 200ms var(--ease-out)' }}
         >
-          <div className="grid grid-cols-3 gap-1">
+          <div className="mt-1 grid grid-cols-3 rounded-[var(--r-card)] bg-panel">
             {tiles.map(([label, n, tone]) => (
-              <div
-                key={label}
-                className="flex flex-col gap-1 px-4 py-3"
-                style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
-              >
-                <span className="text-title font-medium tabular-nums" style={{ color: tone ?? 'var(--ink)' }}>
+              <div key={label} className="flex flex-col gap-1.5 px-4 py-3.5 not-first:border-l not-first:border-line">
+                <span className="truncate text-sm text-ink-2">{label}</span>
+                <span
+                  className="text-title leading-none font-semibold tabular-nums"
+                  style={{ color: tone ?? 'var(--ink)', letterSpacing: 'var(--track-display)' }}
+                >
                   {n}
                 </span>
-                <span className="text-sm text-ink-3">{label}</span>
               </div>
             ))}
           </div>
-          {days.length > 0 && <Grid days={days} />}
-          {weeks.length > 0 && <Bars title={W.finishedByWeek} weeks={weeks} pick={(w) => w.done} said="finished" />}
+          <div className="grid gap-3 @3xl:grid-cols-2">
+            {days.length > 0 && <Grid days={days} />}
+            {weeks.length > 0 && <Bars title={W.finishedByWeek} weeks={weeks} pick={(w) => w.done} said="finished" />}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -251,15 +239,11 @@ function Bars({ title, weeks, pick, said }: { title: string; weeks: Week[]; pick
   const top = Math.max(1, ...weeks.map(pick))
   const H = 96
   return (
-    <figure
-      className="flex flex-col gap-2 px-4 py-3"
-      style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
-      data-bars={said}
-    >
+    <figure className="flex min-w-0 flex-col gap-2 rounded-[var(--r-card)] bg-panel px-4 py-3.5" data-bars={said}>
       {/* One line, whatever is hovered: the readout grew the heading onto
           a second line and the chart jumped under the pointer. */}
       <figcaption className="flex h-5 items-baseline gap-2 text-sm whitespace-nowrap text-ink-2">
-        <span className="min-w-px flex-1 truncate">{title}</span>
+        <span className="min-w-px flex-1 truncate text-base font-semibold text-ink">{title}</span>
         <span className="shrink-0 tabular-nums text-ink-3">
           {on !== null ? `${pick(weeks[on]!)} · ${writtenDay(weeks[on]!.week)}` : W.inTwelveWeeks(weeks.reduce((n, w) => n + pick(w), 0))}
         </span>
@@ -312,10 +296,12 @@ export function Hours({ hours, onOpen }: { hours: Spent[]; onOpen?: (projectId: 
   const all = [...projects.entries()].sort((a, b) => b[1].minutes - a[1].minutes)
   const top = Math.max(...all.map(([, p]) => p.minutes))
   return (
-    <section className="mt-5 flex flex-col gap-2" data-person-hours>
-      <div className="flex items-baseline px-1 text-sm text-ink-3">
-        <span className="flex-1">{W.hoursThirtyDays}</span>
-        <span className="tabular-nums">{asHours(hours.reduce((n, h) => n + h.minutes, 0))}</span>
+    <section className="mt-6 flex flex-col gap-2" data-person-hours>
+      <div className="flex items-baseline gap-2">
+        <span className="min-w-px flex-1">
+          <SectionHead>{W.hoursThirtyDays}</SectionHead>
+        </span>
+        <span className="text-sm tabular-nums text-ink-2">{asHours(hours.reduce((n, h) => n + h.minutes, 0))}</span>
       </div>
       <div className="flex flex-col gap-2">
         {all.map(([id, p]) => (
@@ -417,13 +403,9 @@ export function Grid({ days }: { days: Day[] }) {
   const total = shown.reduce((n, d) => n + d.n, 0)
   const active = shown.filter((d) => d.n > 0).length
   return (
-    <figure
-      className="flex flex-col gap-2 px-4 py-3"
-      style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
-      data-person-grid
-    >
+    <figure className="flex min-w-0 flex-col gap-2 rounded-[var(--r-card)] bg-panel px-4 py-3.5" data-person-grid>
       <figcaption className="flex h-5 items-baseline gap-2 text-sm whitespace-nowrap text-ink-2">
-        <span className="min-w-px flex-1 truncate">{W.activity}</span>
+        <span className="min-w-px flex-1 truncate text-base font-semibold text-ink">{W.activity}</span>
         <span className="shrink-0 tabular-nums text-ink-3">
           {on ? `${on.n} · ${writtenDay(on.day)}` : `${W.activeDays(active)} · ${W.actions(total)}`}
         </span>

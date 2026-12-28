@@ -90,7 +90,7 @@ export function TemplatePick({
           const box = face.current?.getBoundingClientRect()
           if (box) setAt({ x: box.left, y: box.bottom })
         }}
-        className="flex h-7 max-w-[280px] min-w-px shrink items-center gap-2 rounded-lg px-2 text-ink-2 hover:bg-track"
+        className="flex h-7 max-w-[280px] min-w-px shrink items-center gap-2 rounded-[var(--r-row)] px-2 text-ink-2 hover:bg-track"
         style={{ letterSpacing: 'var(--track-body)' }}
       >
         <span className="truncate">{chosen?.title ?? MAKE.newTask}</span>
@@ -105,7 +105,7 @@ export function TemplatePick({
           className="fixed z-40"
           style={{ left: inWindow(at.x, 280), top: at.y + 8, width: 280 }}
         >
-          <Glass radius={16} className="overflow-hidden py-1">
+          <Glass radius={10} className="overflow-hidden py-1">
             {acting ? (
               /* One template's own rows: its name, Rename and Delete. */
               <div data-menu data-template-actions className="py-1">
@@ -198,7 +198,7 @@ export function TemplatePick({
                 >
                   <Icon name="plus" size={16} className="text-ink-2" />
                   <span className="min-w-px flex-1 truncate">{MAKE.newTask}</span>
-                  {!chosen && <Icon name="check" size={14} className="text-ink-2" />}
+                  {!chosen && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 </button>
                 <Hairline inset={0} />
                 <div className="px-3 pt-2 pb-1 text-sm font-medium text-ink-3">{DOC_TEMPLATE.templates}</div>
@@ -218,7 +218,7 @@ export function TemplatePick({
                     >
                       <Icon name="copy" size={16} className="text-ink-2" />
                       <span className="min-w-px flex-1 truncate">{t.title}</span>
-                      {chosen?.id === t.id && <Icon name="check" size={14} className="text-ink-2" />}
+                      {chosen?.id === t.id && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                     </button>
                     {(t.can?.length ?? 0) > 0 && (
                       <button
@@ -226,7 +226,7 @@ export function TemplatePick({
                         data-testid="template-more"
                         aria-label={W.templateOptions(t.title)}
                         onClick={() => setActing(t)}
-                        className="absolute right-2 flex size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-track hover:text-ink"
+                        className="absolute right-2 flex size-8 items-center justify-center rounded-[var(--r-row)] text-ink-3 hover:bg-track hover:text-ink"
                       >
                         <Icon name="ellipsis" size={16} />
                       </button>

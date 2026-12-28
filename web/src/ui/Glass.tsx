@@ -35,7 +35,7 @@
  */
 export function Glass({
   children,
-  radius = 16,
+  radius = 10,
   tone = 'regular',
   className = '',
   style,

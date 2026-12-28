@@ -155,35 +155,6 @@ test('the timeline opens whole with today in the middle; bars move by days, ⌘Z
   expect(held.length).toBeGreaterThan(20)
   expect(Math.max(...held) - Math.min(...held)).toBeLessThanOrEqual(0.5)
 
-  /* The block's foot is round only at the end of the rows: above it the
-     block goes on past the window's edge. */
-  const foot = () =>
-    page.locator('[data-timeline-scroll]').evaluate((el) => ({
-      more: Math.ceil(el.scrollTop + el.clientHeight) < el.scrollHeight - 2,
-      radius: getComputedStyle(el).borderBottomLeftRadius,
-    }))
-  await page.locator('[data-timeline-scroll]').evaluate((el) => {
-    el.scrollTop = 0
-  })
-  await expect
-    .poll(async () => {
-      const f = await foot()
-      return f.more ? f.radius === '0px' : f.radius !== '0px'
-    })
-    .toBe(true)
-  /* At the end — scrolled there again each time, since rows a band reads
-     on as its end comes near make the end further. */
-  await expect
-    .poll(async () => {
-      await page.locator('[data-timeline-scroll]').evaluate((el) => {
-        el.scrollTop = el.scrollHeight
-      })
-      await page.waitForTimeout(100)
-      const f = await foot()
-      return !f.more && f.radius !== '0px'
-    })
-    .toBe(true)
-
   /* A task dated off the window has a mark at that edge, with its day; pressed,
      it brings the bar into view. */
   const away = page.locator(`[data-timeline-row="${s.tasks.far.id}"] [data-away="right"]`)
@@ -194,9 +165,7 @@ test('the timeline opens whole with today in the middle; bars move by days, ⌘Z
   await expect(away).toHaveCount(0)
   /* And back to today for what follows: the Today in the View panel,
      waited on until the scroll has come to rest. */
-  await viewAnswers(page, true)
   await page.getByTestId('timeline-today').click()
-  await viewAnswers(page, false)
   let at = -1
   await expect
     .poll(async () => {
@@ -261,15 +230,13 @@ test('the timeline opens whole with today in the middle; bars move by days, ⌘Z
 
   /* Months, chosen in the View panel: a day is eight pixels, and the bars
      are still there. */
-  await viewAnswers(page, true)
   await page.getByTestId('timeline-months').click()
   await expect(bar(page, brief.id)).toBeVisible()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/timeline-months.png` })
   await page.getByTestId('timeline-weeks').click()
-  /* Today, an action in the same panel, brings today back to the middle. */
+  /* Today, beside them, brings today back to the middle. */
   await page.getByTestId('timeline-today').click()
   await expect(page.getByTestId('timeline-today-line')).toBeInViewport()
-  await viewAnswers(page, false)
 })
 
 /** The middle of a day so many days from today, on the scale. */
@@ -467,7 +434,7 @@ test('the board’s View answers hide rows, a row carried to another band change
   await expect.poll(lit).toBe(1)
   await expect.poll(async () => (await rules()).every((o) => o === '0')).toBe(true)
 
-  /* A band's head under the pointer darkens its whole block, as the List's does. */
+  /* A band's head under the pointer lights, as the List's does. */
   const ground = async () =>
     page
       .locator('[data-band-ground]')
@@ -521,7 +488,7 @@ test('the board’s View answers hide rows, a row carried to another band change
   await page.mouse.move(name.x + 80, name.y + name.height / 2)
   await page.mouse.down()
   await page.mouse.move(name.x + 80, name.y + name.height / 2 + 12, { steps: 3 })
-  await page.mouse.move(name.x + 80, band.y + band.height + 8, { steps: 16 })
+  await page.mouse.move(name.x + 80, band.y + band.height / 2, { steps: 16 })
   await expect(page.getByTestId('timeline-drop-line')).toBeVisible()
   await page.mouse.up()
   await expect

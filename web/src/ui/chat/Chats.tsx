@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { SAYS } from '../../data/words.js'
 import { api } from '../../data/api.js'
+import { APP } from '../../words/app.js'
 import { CHATS as W } from '../../words/chats.js'
 import { CreateButton } from '../Create.jsx'
 import { Icon } from '../glyphs.jsx'
-import { Avatar, Empty, GroupLabel, Hairline, PageTitle, Panel } from '../kit.jsx'
+import { RecordTable } from '../RecordTable.jsx'
+import { Avatar, EmptyState, PageHead, ROW_CONTROL, Segments } from '../kit.jsx'
 import { levelOf, roomCount, roomName, type Room } from '../Sidebar.jsx'
 import { SCHEDULED as WS } from '../../words/scheduled.js'
 import { useScheduled } from '../../data/scheduled.js'
@@ -91,107 +93,100 @@ export function Chats({
       setCleared(new Map()),
     )
   }
+  const all = rooms.length + left.length
   return (
-    <div className="flex h-full flex-col">
-      <div data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-5 pb-6" style={{ scrollbarGutter: 'stable' }}>
-        <div data-chats-page className="mx-auto flex w-full max-w-[800px] flex-col gap-8">
-          <PageTitle
-            action={
-              /* On a phone this row is the Chat tab's head: the title is in the bar. */
-              <div className="flex shrink-0 items-center gap-3">
-                {waiting.length > 0 && (
-                  <button
-                    type="button"
-                    data-testid="chats-read-all"
-                    onClick={readAll}
-                    className="shrink-0 text-base font-medium text-accent"
-                  >
-                    {W.markAllRead}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  data-testid="chats-unread-only"
-                  aria-pressed={only}
-                  onClick={() => setOnly(!only)}
-                  className="flex h-8 shrink-0 items-center rounded-full px-4 text-base font-medium"
-                  style={{ background: only ? 'var(--accent)' : 'var(--track)', color: only ? 'var(--on-accent)' : 'var(--ink-2)' }}
-                >
-                  {W.unread}
-                </button>
-                <CreateButton label={W.start} testId="chat-list-new" onClick={onNew} />
-              </div>
-            }
-          >
-            {W.head}
-          </PageTitle>
-          {/* What you scheduled, everywhere.
-              Only when there is one; where one that could not go waits. */}
-          {scheduled.length > 0 && (
-            <section data-scheduled-chats className="flex flex-col gap-2">
-              <GroupLabel>
-                {WS.heading} · {scheduled.length}
-              </GroupLabel>
-              <Panel>
-                {scheduled.map((s, i) => {
-                  const r = [...rooms, ...left].find((x) => x.id === s.conversation_id)
-                  return (
-                    <div key={s.id} className="contents">
-                      {i > 0 && <Hairline inset={12} />}
-                      <div className="py-1">
-                        <ScheduledRow
-                          s={s}
-                          projectId={r?.project_id ?? null}
-                          people={[]}
-                          where={r ? roomName(r) : WS.goneRoom}
-                          {...(r ? { onOpen: () => onOpen(r.id) } : {})}
-                        />
-                        {s.unsent && <p className="pb-2 pl-9 pr-4 text-sm text-ink-3">{unsentWhy(s)}</p>}
-                      </div>
-                    </div>
-                  )
-                })}
-              </Panel>
-            </section>
-          )}
-          {loaded && rooms.length === 0 && left.length === 0 && <Empty>{SAYS.noConversations}</Empty>}
-          {loaded && only && rooms.length > 0 && shown.length === 0 && <Empty>{W.noUnread}</Empty>}
-          {shown.length > 0 && (
-            <div
-              onPointerEnter={() => (hovering.current = true)}
-              onPointerLeave={() => {
-                hovering.current = false
-                setLeft((n) => n + 1)
-              }}
-            >
-              <Panel>
-                {shown.map((r, i) => (
-                  <div key={r.id} className="contents">
-                    {i > 0 && <Hairline inset={60} />}
-                    <ChatRow r={r} onOpen={onOpen} onNear={onNear} read={cleared.get(r.id) === countKey(r)} />
-                  </div>
-                ))}
-              </Panel>
-            </div>
-          )}
-          {!only && left.length > 0 && (
-            <section data-left-chats className="flex flex-col gap-2">
-              <GroupLabel>
-                {W.left} · {left.length}
-              </GroupLabel>
-              <p className="px-3 text-sm text-ink-3">{W.leftAbout}</p>
-              <Panel>
-                {left.map((r, i) => (
-                  <div key={r.id} className="contents">
-                    {i > 0 && <Hairline inset={60} />}
-                    <ChatRow r={r} onOpen={onOpen} onNear={onNear} gone />
-                  </div>
-                ))}
-              </Panel>
-            </section>
+    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)] sm:[scrollbar-gutter:stable]!">
+      <div data-chats-page className="mx-auto flex min-h-full w-full max-w-[1160px] flex-col gap-4">
+        <PageHead
+          title={W.head}
+          under={
+            <span className="truncate">
+              {loaded ? [W.nChats(all), ...(waiting.length > 0 ? [W.nUnread(waiting.length)] : [])].join(' · ') : '\u00a0'}
+            </span>
+          }
+          action={<CreateButton label={W.start} testId="chat-list-new" onClick={onNew} />}
+        />
+        <div className="flex min-h-8 items-center gap-2">
+          <Segments
+            items={[
+              { key: 'all', label: APP.allNotes, testId: 'chats-all' },
+              { key: 'unread', label: W.unread, testId: 'chats-unread-only', attrs: { 'aria-pressed': String(only) } },
+            ]}
+            value={only ? 'unread' : 'all'}
+            onPick={(k) => setOnly(k === 'unread')}
+          />
+          {waiting.length > 0 && (
+            <button type="button" data-testid="chats-read-all" onClick={readAll} className={`${ROW_CONTROL} ml-auto`}>
+              <Icon name="check" size={14} />
+              {W.markAllRead}
+            </button>
           )}
         </div>
+        {/* What you scheduled, everywhere.
+            Only when there is one; where one that could not go waits. */}
+        {scheduled.length > 0 && (
+          <section data-scheduled-chats className="flex shrink-0 flex-col gap-2">
+            <GroupHead said={WS.heading} count={scheduled.length} />
+            <RecordTable>
+              {scheduled.map((s) => {
+                const r = [...rooms, ...left].find((x) => x.id === s.conversation_id)
+                return (
+                  <div key={s.id} className="px-1 py-1">
+                    <ScheduledRow
+                      s={s}
+                      projectId={r?.project_id ?? null}
+                      people={[]}
+                      where={r ? roomName(r) : WS.goneRoom}
+                      {...(r ? { onOpen: () => onOpen(r.id) } : {})}
+                    />
+                    {s.unsent && <p className="pr-4 pb-2 pl-9 text-sm text-ink-3">{unsentWhy(s)}</p>}
+                  </div>
+                )
+              })}
+            </RecordTable>
+          </section>
+        )}
+        {loaded && all === 0 && <EmptyState art="talk" title={SAYS.noConversations} />}
+        {loaded && only && rooms.length > 0 && shown.length === 0 && <EmptyState art="talk" title={W.noUnread} />}
+        {shown.length > 0 && (
+          <div
+            onPointerEnter={() => (hovering.current = true)}
+            onPointerLeave={() => {
+              hovering.current = false
+              setLeft((n) => n + 1)
+            }}
+          >
+            <RecordTable>
+              {shown.map((r) => (
+                <ChatRow key={r.id} r={r} onOpen={onOpen} onNear={onNear} read={cleared.get(r.id) === countKey(r)} />
+              ))}
+            </RecordTable>
+          </div>
+        )}
+        {!only && left.length > 0 && (
+          <section data-left-chats className="mt-2 flex shrink-0 flex-col gap-2">
+            <GroupHead said={W.left} count={left.length} about={W.leftAbout} />
+            <RecordTable>
+              {left.map((r) => (
+                <ChatRow key={r.id} r={r} onOpen={onOpen} onNear={onNear} gone />
+              ))}
+            </RecordTable>
+          </section>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** A part of the list: its name, how many, and what it is where the name does not say. */
+function GroupHead({ said, count, about }: { said: string; count: number; about?: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+        {said}
+        <span className="font-medium tabular-nums text-ink-3">{count}</span>
+      </h2>
+      {about && <p className="text-sm text-ink-3">{about}</p>}
     </div>
   )
 }
@@ -219,12 +214,11 @@ function ChatRow({
       {...(gone ? { 'data-left-row': roomName(r) } : { 'data-chat-row': roomName(r) })}
       onClick={() => onOpen(r.id)}
       onPointerEnter={onNear ? () => onNear(r.id) : undefined}
-      className="flex w-full items-center gap-3 px-4 text-left"
-      style={{ minHeight: 56 }}
+      className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"
     >
       {channel ? (
-        <span className="flex size-8 shrink-0 items-center justify-center text-ink-2">
-          <Icon name="hash" size={18} />
+        <span className="flex size-[26px] shrink-0 items-center justify-center text-ink-3">
+          <Icon name="hash" size={16} />
         </span>
       ) : (
         /* Quieter for somebody who has gone, as an archived project's mark
@@ -233,7 +227,7 @@ function ChatRow({
         <span className={`flex shrink-0 ${gone ? 'opacity-60' : ''}`}>
           <Avatar
             name={r.others ?? W.direct}
-            size={32}
+            size={26}
             {...(r.other_id ? { id: r.other_id } : {})}
             url={r.other_avatar_url ?? null}
             {...(!gone && r.other_presence ? { presence: r.other_presence } : {})}
@@ -256,7 +250,7 @@ function ChatRow({
           className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-2 text-xs tabular-nums ${n.count > 0 ? 'font-semibold' : 'font-medium'}`}
           style={{
             background: n.urgent ? 'var(--danger)' : 'var(--track)',
-            color: n.urgent ? '#fff' : n.count > 0 ? 'var(--ink-2)' : 'var(--ink-3)',
+            color: n.urgent ? 'var(--on-danger)' : n.count > 0 ? 'var(--ink-2)' : 'var(--ink-3)',
           }}
         >
           {n.count || n.quiet}

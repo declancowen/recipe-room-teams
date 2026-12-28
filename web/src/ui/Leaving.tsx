@@ -92,14 +92,18 @@ function LeaveWorkspaceDialog({ name, onClose }: { name: string; onClose: () => 
           <p role="alert" className="mr-auto min-w-px truncate text-sm text-danger">
             {said}
           </p>
-          <button type="button" onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {S.cancel}
           </button>
           <Button
             data-testid="leave-workspace-go"
             disabled={busy}
             onClick={() => void go()}
-            style={{ background: 'var(--danger)', color: '#fff' }}
+            style={{ background: 'var(--danger)', color: 'var(--on-danger)' }}
           >
             {busy ? W.leavingWs : W.leaveGo}
           </Button>
@@ -152,14 +156,18 @@ export function LeaveChannelDialog({
           <p role="alert" className="mr-auto min-w-px truncate text-sm text-danger">
             {said}
           </p>
-          <button type="button" onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {S.cancel}
           </button>
           <Button
             data-testid="leave-channel-go"
             disabled={busy}
             onClick={() => void go()}
-            style={{ background: 'var(--danger)', color: '#fff' }}
+            style={{ background: 'var(--danger)', color: 'var(--on-danger)' }}
           >
             {busy ? S.leaving : S.leave}
           </Button>
@@ -200,7 +208,7 @@ export function SubscribePill({
         onChange(next)
         void api(`${path}/subscription`, { method: next ? 'POST' : 'DELETE' }).catch(() => onChange(!next))
       }}
-      className="inline-flex h-8 items-center rounded-full px-3 text-sm font-medium transition-colors"
+      className="inline-flex h-8 items-center rounded-[var(--r-row)] px-3 text-sm font-medium transition-colors"
       style={{
         background: on ? 'var(--track-on)' : 'var(--track)',
         boxShadow: on ? 'var(--control-shadow)' : undefined,

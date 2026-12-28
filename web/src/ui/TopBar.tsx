@@ -7,8 +7,7 @@ import { knownWorkspaces, refreshWorkspaces, useWorkspaces, waitingElsewhere, ty
 import { instanceReads, sectionReads, warm } from '../data/ahead.js'
 import { doorSection } from '../data/settings.js'
 import { SETTINGS } from '../words/settings.js'
-import { Avatar, COLUMN_MS, Fluid, Over, Popover, SHUT } from './kit.jsx'
-import { FoldToggle } from './project/foldToggle.jsx'
+import { Avatar, Fluid, Over, Popover } from './kit.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Glass } from './Glass.jsx'
 import { MarkWithDot, type WorkspaceLook } from './WorkspaceMark.jsx'
@@ -31,8 +30,7 @@ export function TopBar({
   me,
   title,
   waiting,
-  column,
-  moving = false,
+  tabs,
   view,
   wide,
   onView,
@@ -63,11 +61,8 @@ export function TopBar({
   title?: React.ReactNode
   /** How much is addressed to this person and unread. */
   waiting: number
-  /** The column's width, or 0 when there is no column — the left block of
-      the bar is as wide as the column it stands over. */
-  column: number
-  /** The column travelling between open and shut, so this block travels with it. */
-  moving?: boolean
+  /** The window's tabs, which a wide window's bar begins with — `WindowTabs`. */
+  tabs?: React.ReactNode
   view: string
   wide: boolean
   onView: (v: 'search' | 'notifications' | 'settings' | 'admin' | 'instance') => void
@@ -83,6 +78,8 @@ export function TopBar({
   /** The way back out of a screen the tabs step aside for — a room. */
   onBack?: (() => void) | undefined
 }) {
+  const desktop = 'tuffDesktop' in window
+  const strip = wide || desktop
   const security = securityDue(me.server) && Boolean(me.can?.includes('instance'))
   /* The workspace's own domain stopped, to whoever may put it right: the
      red dot on the gear. */
@@ -101,7 +98,10 @@ export function TopBar({
     <div
       data-top-bar
       data-panel
-      className={`relative z-30 flex shrink-0 items-center gap-2 ${wide ? 'h-12 pr-3 pl-2' : phone ? 'px-[var(--edge)] pt-[var(--edge)] pb-[var(--lift)]' : 'h-12 px-3'} bg-canvas`}
+      /* On a wide window it is the strip of tabs too, on the sidebar's ground:
+         one row of chrome, and the work is a sheet under it. */
+      data-tab-strip={strip ? '' : undefined}
+      className={`relative z-30 flex shrink-0 items-center bg-canvas ${strip ? 'h-11 gap-1' : phone ? 'gap-2 px-[var(--edge)] pt-[var(--edge)] pb-[var(--lift)]' : 'h-12 gap-2 px-3'}`}
       /*
         On a phone, in from the glass by what the work below is in from it
         — `--edge`, the shell's lift and the gutter inside it, one token so
@@ -110,20 +110,6 @@ export function TopBar({
         top of the window as in from its sides, with the lift under it: the
         sheet starts there, and its own inset is the rest of the step to
         the work.
-      */
-      /*
-        The window's own ground, and nothing under it.
-        
-        In the column's grey it read as the column grown a lid — a band of
-        chrome over the work, which is the one thing it is not: what is in
-        it is about the window. On the canvas everything else is drawn on,
-        it is the top of the window rather than the top of the sidebar.
-        
-        The rule under it went with the sheets. It was there to say where
-        the bar ended and the work began, and the sheets say that now by
-        starting a gap below it — a line as well is the same statement
-        twice, and the one that draws a seam across a window whose whole
-        arrangement is things floating free of each other.
       */
     >
       {phone && onBack && (
@@ -139,7 +125,7 @@ export function TopBar({
           <Icon name="chevL" size={16} />
         </button>
       )}
-      {!wide && !phone && (
+      {!strip && !phone && (
         <button
           data-testid="open-drawer"
           data-touch
@@ -154,87 +140,18 @@ export function TopBar({
       )}
 
       {/*
-        The left block is the column's width, so the workspace and the
-        button beside it stand over the column they are about, and the line
-        between them and search falls where the column's edge does.
-        
-        The mark inside the switcher is eighteen and ten pixels in, which is
-        the glyph column every row below it stands in: a mark above a list
-        of marks that is six pixels to the left of them is a column with two
-        left edges.
-      */}
-      {/*
         On a phone the bar is named by where you are — the project, or the
         screen — and the workspace, making a task and the theme are in the
         menu down the side. They were six controls and a search squeezed
         into 390 pixels above a strip that said the project's name again.
         One band now.
       */}
-      {wide ? (
-        <div
-          className="flex shrink-0 items-center gap-2"
-          /*
-           * As wide as the column it names, so search begins where the
-           * column's edge is.
-           *
-           * Measured, not reasoned about: the bar's own twelve is what sets
-           * the workspace in, and the rows below sit at twelve too — the
-           * column is inset by the shell's eight and its scroller adds four.
-           * A margin here would be that twelve said twice.
-           *
-           * It held the compose button at its right end too, and the width
-           * was cut by 34 to land that over the end of the rows. The button
-           * is with the glyphs on the right now, so nothing is reserved for
-           * something that is no longer there.
-           */
-          /*
-           * Except when the column is shut, where it keeps its own width.
-           *
-           * The block matches the column so the two line up — but a shut
-           * column is 56, and a workspace called "Lifts and Conveyors" in 56
-           * pixels is a letter and a chevron. The workspace is in the bar
-           * rather than in the column, and the bar is not what was narrowed:
-           * The top bar spec says the bar is about the window and the
-           * column is about where in it you are, and this is the one place
-           * that distinction has a visible consequence.
-           */
-          /*
-           * And it travels with the column when the column changes state:
-           * jumping from 248 to its own width while the column eased to 56
-           * was the bar and the column disagreeing about the same moment.
-           * `auto` is only interpolated where the browser allows sizes to
-           * be (`interpolate-size`); elsewhere this one block still jumps.
-           * `docs/specs/collapsed-sidebar.md`, "Shutting moves".
-           */
-          style={
-            {
-              width: column && column > SHUT ? column : 'auto',
-              interpolateSize: 'allow-keywords',
-              transition: moving ? `width ${COLUMN_MS}ms var(--ease-out)` : undefined,
-            } as React.CSSProperties
-          }
-        >
-          <WorkspaceMenu
-            id={me.workspace.id}
-            name={me.workspace.name}
-            look={me.workspace}
-            shut={column === SHUT}
-            mayMake={(me.can ?? []).includes('workspace.create')}
-          />
-          {/* The project's column folded into the sidebar and back. Its
-              press is on the open project's row in the sidebar; here only
-              while the sidebar is shut to its glyphs and that row has no
-              room for it. */}
-          {column === SHUT && (
-            <span className="ml-auto flex shrink-0 pr-1">
-              <FoldToggle />
-            </span>
-          )}
-        </div>
+      {strip ? (
+        tabs
       ) : (
         <div
           data-bar-title
-          className="flex min-w-px flex-1 items-center gap-2 text-lg font-medium text-ink"
+          className="flex min-w-px flex-1 items-center gap-2 text-lg font-semibold text-ink"
           style={{ letterSpacing: 'var(--track-title)' }}
         >
           {title}
@@ -242,62 +159,28 @@ export function TopBar({
       )}
 
       {/*
-        Search, in the middle, shaped like a field and behaving like a
-        button: pressing it opens the palette, which is the only search in
-        the product. Nothing is typed up here — a field in the bar and a
-        field in the palette are two places to type one question.
+        Search, a glyph like the ones after it: pressing it opens the
+        palette, which is the only search in the product.
       */}
-      <div className={wide ? 'flex min-w-px flex-1 justify-center' : phone ? 'hidden' : 'flex shrink-0'}>
+      {!phone && (
         <button
           data-control
           data-testid="nav-search"
+          data-touch
           aria-label={BAR.search}
           title={MORE.searchTip}
           onClick={() => onView('search')}
-          className={wide ? 'flex h-8 w-full max-w-[420px] items-center gap-2 px-3' : 'flex size-8 items-center justify-center'}
-          style={{
-            /* A glyph on a phone, like the bell beside it; a field-shaped
-               button only where it has the room to look like one. */
-            background: view === 'search' ? 'var(--hover)' : wide ? 'var(--track)' : undefined,
-            borderRadius: 'var(--r-row)',
-          }}
+          className="flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
+          style={{ borderRadius: 'var(--r-row)', background: view === 'search' ? 'var(--hover)' : undefined }}
         >
-          <Icon name="search" size={15} className="text-ink-3" />
-          {/* The word and the key only where there is room and a keyboard.
-              On a phone the field is a glyph's width: the word came out as
-              "S", and the hint spilled out of the field onto whatever stood
-              beside it. The button keeps its label for anyone not looking. */}
-          {wide && (
-            <>
-              <span className="min-w-px flex-1 truncate text-left text-base text-ink-2">{BAR.search}</span>
-              <span className="shrink-0 text-sm text-ink-3">⌘K</span>
-            </>
-          )}
+          <Icon name="search" size={14} />
         </button>
-      </div>
+      )}
 
       {/* Offline is said by the band across the top of the window —
           `OfflineBand`, `docs/specs/offline.md` — and only there. */}
-      {/*
-        Making a thing, first of the glyphs on the right.
-
-        It stood at the right end of the workspace block, over the column's
-        edge, where it was the only thing on that side of the bar that does
-        something rather than saying where you are — a maker filed with the
-        place names. The glyphs on the right are the ones you reach for, and
-        it belongs at the head of them: the most-pressed, nearest the work.
-
-        A glyph and its word, "New task", by decision of 6
-        December 2026: it was a glyph alone, on the argument that it is
-        pressed many times a day by somebody who knows where it is, and the
-        pencil read as editing to somebody who did not. The word fits now
-        that the button stands right of search rather than beside the
-        workspace's name. Round under the pointer, as the bell and the
-        theme beside it are, by decision the same day: the glyphs
-        on the right are round things — the face at their end is one. Flat, like its neighbours — raised, it was the
-        one lit thing in a row of quiet ones, which is a lot of weight for a
-        button standing beside a bell.
-      */}
+      {/* Making a task, from wherever you are. The word is on the page's own
+          button, `New task` at the head of a list of them. */}
       {/* Whatever the edition says at the head of the right-hand glyphs —
           on the service, the way up a plan for whoever pays. */}
       {wide && edition.BarUpgrade && <edition.BarUpgrade me={me} />}
@@ -306,13 +189,13 @@ export function TopBar({
           data-control
           data-testid="new-anything"
           data-touch
+          aria-label={MAKE.newTask}
           title={MORE.newTaskTip}
           onClick={onMake}
-          className="flex h-8 shrink-0 items-center gap-2 px-3 text-sm font-medium text-ink-2 transition-colors hover:text-ink"
-          style={{ borderRadius: 9999 }}
+          className="flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
+          style={{ borderRadius: 'var(--r-row)' }}
         >
           <Icon name="compose" size={16} />
-          <span className="whitespace-nowrap">{MAKE.newTask}</span>
         </button>
       )}
 
@@ -327,7 +210,7 @@ export function TopBar({
         onClick={() => onView('notifications')}
         className="relative flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
         style={{
-          borderRadius: 9999,
+          borderRadius: 'var(--r-row)',
           background: view === 'notifications' ? 'var(--hover)' : undefined,
         }}
       >
@@ -335,19 +218,20 @@ export function TopBar({
         {waiting > 0 && (
           /* The count rides the bell rather than standing beside it: a
              number in its own cell would move the two controls after it
-             every time something arrived. */
+             every time something arrived. Held by its left edge, so more
+             digits grow away from the bell and not over it. */
           <span
             data-testid="inbox-count"
             className="absolute flex items-center justify-center text-badge font-medium tabular-nums bg-accent"
             style={{
-              top: -1,
-              right: -1,
+              top: -4,
+              left: 17,
               minWidth: 16,
               height: 16,
               paddingInline: 4,
               borderRadius: 8,
-              color: '#fff',
-              boxShadow: '0 0 0 2px var(--chrome)',
+              color: 'var(--on-accent)',
+              boxShadow: '0 0 0 2px var(--canvas)',
             }}
           >
             {waiting > 99 ? '99+' : waiting}
@@ -378,7 +262,7 @@ export function TopBar({
           onClick={() => onView('settings')}
           className="relative flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
           style={{
-            borderRadius: 9999,
+            borderRadius: 'var(--r-row)',
             background: view === 'settings' ? 'var(--hover)' : undefined,
           }}
         >
@@ -462,7 +346,7 @@ export function TopBar({
               >
                 <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={16} presence={shows} />
                 <span className="min-w-px flex-1 truncate">{said}</span>
-                {(me.actor.chosen ?? null) === what && <Icon name="tasks" size={14} className="text-ink-2" />}
+                {(me.actor.chosen ?? null) === what && <Icon name="check" size={14} className="shrink-0 text-accent" />}
               </button>
             ))}
             <div className="my-1 h-px bg-line" />
@@ -565,8 +449,8 @@ export function WorkspaceMenu({
   mayMake?: boolean
   /** Its mark. */
   look?: Omit<WorkspaceLook, 'id' | 'name'> | undefined
-  /** Whether the column below is narrowed to its glyphs, which moves what
-      this has to line up with — `docs/specs/collapsed-sidebar.md`. */
+  /** Whether the column it heads is narrowed to its glyphs, and this to its
+      mark — `docs/specs/collapsed-sidebar.md`. */
   shut: boolean
   /** What the switcher stands on, for the ring round the dot on its mark. */
   ground?: string
@@ -675,24 +559,10 @@ export function WorkspaceMenu({
          */
         /* Capped rather than stretched: a workspace with a long name would
            otherwise push search out of the middle of the window. */
-        /* As wide as what is in it. Filling the block pushed the chevron
-           out to the far end, where it read as a control of the bar rather
-           than the one mark that says this name can be changed. */
-        /*
-         * Twelve beside a column of names, sixteen beside a column of
-         * glyphs.
-         *
-         * The mark has to sit over whatever the column's first thing is,
-         * and that thing moves: a 20px glyph inset twelve sits at 33, a
-         * 40px tile inset sixteen sits at 36. One number cannot be under
-         * both — set to sixteen it was four out in the wide column, which
-         * is the state somebody is in nearly all the time.
-         *
-         * The extra goes outside the button, not inside it: as padding the
-         * hover's ground had twenty on the left and eight on the right, a
-         * lopsided pill around the same mark. Eight either side, always.
-         */
-        className={`flex h-8 max-w-full items-center gap-3 px-2 text-left ${shut ? 'ml-3' : ''}`}
+        /* A row of the column it heads, its mark in the line of glyphs below;
+           shut to those glyphs, the mark alone, on the same square. */
+        title={shut ? name : undefined}
+        className={`flex h-8 items-center text-left ${shut ? 'w-8 justify-center' : 'w-full gap-2 px-2'}`}
         style={{ borderRadius: 'var(--r-row)' }}
       >
         {/*
@@ -707,13 +577,13 @@ export function WorkspaceMenu({
         {/* With a dot when another workspace has something for this
             person. Over the mark's corner, so
             the name beside it never moves for it. */}
-        <MarkWithDot look={{ id, name, ...look }} size={18} waiting={elsewhere} ground={ground} />
+        <MarkWithDot look={{ id, name, ...look }} size={shut ? 22 : 18} waiting={elsewhere} ground={ground} />
         {elsewhere && <span className="sr-only">{W.newElsewhere}</span>}
         {/* The chevron belongs to the name — four from it, where the mark
             keeps twelve. Twelve on both sides left it adrift between the
             name and nothing. */}
-        <span className="flex min-w-px items-center gap-1">
-          <span className="min-w-px truncate text-base font-medium text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
+        <span className={shut ? 'sr-only' : 'flex min-w-px items-center gap-1'}>
+          <span className="min-w-px truncate text-base font-semibold text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
             {name}
           </span>
           <svg className="shrink-0 text-ink-3" width="10" height="10" viewBox="0 0 10 10" aria-hidden>

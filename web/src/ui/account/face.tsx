@@ -5,7 +5,7 @@ import { ACCOUNT as W } from '../../words/account.jsx'
 import { stored, api, authHeaders, Refused } from '../../data/api.js'
 import { known, ahead } from '../../data/ahead.js'
 import { PASSWORD_MIN, PasswordField } from '../Access.jsx'
-import { SectionHead, Panel, Avatar, quietLook, Hairline, Dialog, Button } from '../kit.jsx'
+import { Panel, Avatar, quietLook, Hairline, Dialog, Button } from '../kit.jsx'
 import { type Address, field, fieldStyle, EMAIL } from '../Account.jsx'
 import { Line } from './line.jsx'
 
@@ -79,7 +79,6 @@ export function Face({
 
   return (
     <section className="mt-9 flex flex-col gap-3">
-      <SectionHead>{MORE.profile}</SectionHead>
       <Panel>
         <Line
           label={W.picture}
@@ -93,7 +92,7 @@ export function Face({
           <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={32} />
           <label
             data-control
-            className="inline-flex h-8 cursor-pointer items-center rounded-full px-4 text-sm font-medium"
+            className="inline-flex h-8 cursor-pointer items-center rounded-[var(--r-row)] px-4 text-sm font-medium"
             style={quietLook}
           >
             {has ? W.change : W.uploadPicture}
@@ -147,13 +146,13 @@ export function Face({
                 await api('/me/avatar', { method: 'DELETE' })
                 await onChanged()
               }}
-              className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium text-ink-2"
+              className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-2"
             >
               {MORE.backToTheLetter}
             </button>
           )}
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         <Line label={W.name} hint={W.nameHint} wrap>
           <input
             autoComplete="name"
@@ -177,7 +176,7 @@ export function Face({
             style={fieldStyle}
           />
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         <Line label={W.title} hint={W.titleHint} wrap>
           <input
             autoComplete="organization-title"
@@ -197,7 +196,7 @@ export function Face({
             style={fieldStyle}
           />
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         <Line
           label={W.email}
           hint={
@@ -246,13 +245,13 @@ export function Face({
             data-control
             disabled={!address}
             onClick={() => setChanging(true)}
-            className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
             style={quietLook}
           >
             {W.change}
           </button>
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         {/* Changed here with the one there is now; an account with none —
             made through Google or Apple — gets its first by the link a
             forgotten one sends, because a session alone is not proof enough
@@ -270,7 +269,7 @@ export function Face({
                 }).catch(() => null)
                 setPasswordSaid(r?.ok ? W.linkToSet(address.email) : W.couldntSendLink)
               }}
-              className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+              className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
               style={quietLook}
             >
               {W.setPassword}
@@ -281,7 +280,7 @@ export function Face({
               data-control
               disabled={!address}
               onClick={() => setChangingPassword(true)}
-              className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
               style={quietLook}
             >
               {W.change}
@@ -369,7 +368,10 @@ function ChangeEmail({ address, onClose, onSent }: { address: Address; onClose: 
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="primary" data-testid="email-send" disabled={!ready || busy} onClick={() => void go()}>
@@ -490,7 +492,10 @@ function ChangePassword({ asks, onClose, onDone }: { asks: Address['asks']; onCl
       onClose={onClose}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={onClose}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button tone="primary" data-testid="password-send" disabled={!ready || busy} onClick={() => void go()}>

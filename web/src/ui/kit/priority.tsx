@@ -157,7 +157,7 @@ export function PriorityPick({
           {/* Glass, like the calendar and for the same reason: `glass.md`
               names floating panels among the places it goes, and these
               menus are that object at a smaller size. */}
-          <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
+          <Glass data-fluid data-menu radius={10} className="overflow-hidden py-1">
             <Fluid />
             {[...PRIORITIES, null].map((p, i) => (
               <button
@@ -176,7 +176,7 @@ export function PriorityPick({
                   <PriorityMark value={p} />
                 </span>
                 <span className="min-w-px flex-1 truncate">{p ? PRIORITY_SAID[p] : W.noPriority}</span>
-                {value === p && <Icon name="tasks" size={14} className="text-ink-2" />}
+                {value === p && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 {/* The digit that picks it, where the eye already is. */}
                 <span className="shrink-0 text-sm text-ink-3">{p ? i + 1 : 0}</span>
               </button>

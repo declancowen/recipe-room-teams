@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { AUDIT_TYPES } from '@tracker/shared-schema'
-import { dayMonthLong, time } from '../data/words.js'
+import { dayMonthLong, HEADS, SAYS, time } from '../data/words.js'
 import { ADMIN as A } from '../words/admin.js'
 import { AUDIT as W } from '../words/audit.js'
 import { api } from '../data/api.js'
 import { edition } from '../edition.jsx'
 import { ahead, known } from '../data/ahead.js'
 import { NAME as IMPORT_NAME, type Source } from '../data/imports.js'
-import { Avatar, Empty, Hairline, Panel, Select, quietLook } from './kit.jsx'
+import { Avatar, Empty, Select, quietLook } from './kit.jsx'
+import { CELL, RECORD, RecordTable } from './RecordTable.jsx'
 import { SWITCHED } from './WorkspaceSettings.jsx'
 
 /**
@@ -341,13 +342,13 @@ export function AuditLog({
         {failed && !shown && <Empty>{W.couldNotLoad}</Empty>}
         {shown && rows.length === 0 && <Empty>{type || who ? W.nothingNarrowed : W.nothing}</Empty>}
         {rows.length > 0 && (
-          <Panel>
+          <RecordTable heads={[HEADS.activity, SAYS.time]} cols="minmax(0,1fr) 72px">
             {/* A sentence a line — who did what — under the day it happened,
-                with the time, the browser and the address beneath it. */}
+                with the browser and the address beneath it and the time beside. */}
             {rows.map((e, at) => {
               const heading = at === 0 || dayOf(rows[at - 1]!.at) !== dayOf(e.at) ? dayOf(e.at) : null
+              const when = time(new Date(e.at), { hour: '2-digit', page: true })
               const where = [
-                time(new Date(e.at), { hour: '2-digit', page: true }),
                 e.origin === 'mcp'
                   ? W.viaAgent
                   : e.origin === 'github'
@@ -361,24 +362,25 @@ export function AuditLog({
                 e.ip,
               ].filter(Boolean)
               return (
-                <div key={e.id} className="contents">
-                  {heading && (
-                    <>
-                      {at > 0 && <Hairline inset={16} />}
-                      <div className="px-4 pb-1 pt-3 text-xs font-medium text-ink-3">{heading}</div>
-                    </>
-                  )}
-                  <div data-audit data-audit-kind={e.kind} className="flex min-h-[48px] items-center gap-3 px-4 py-2">
-                    <Avatar name={e.actor_name || A.logSomebody} {...(e.actor_id ? { id: e.actor_id } : {})} size={24} />
-                    <div className="flex min-w-px flex-1 flex-col">
-                      <span className="text-base text-ink">{sentence(e)}</span>
-                      <span className="truncate text-xs tabular-nums text-ink-3">{where.join(' · ')}</span>
-                    </div>
+                <Fragment key={e.id}>
+                  {heading && <div className="flex h-8 items-center bg-sunken px-4 text-xs font-medium text-ink-2">{heading}</div>}
+                  <div data-audit data-audit-kind={e.kind} className={RECORD}>
+                    <span className="flex min-w-px items-center gap-3">
+                      <Avatar name={e.actor_name || A.logSomebody} {...(e.actor_id ? { id: e.actor_id } : {})} size={26} />
+                      <span className="flex min-w-px flex-1 flex-col">
+                        <span className="text-base text-ink">{sentence(e)}</span>
+                        <span className="truncate text-xs tabular-nums text-ink-3">
+                          <span className="sm:hidden">{when} · </span>
+                          {where.join(' · ')}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={`${CELL} tabular-nums`}>{when}</span>
                   </div>
-                </div>
+                </Fragment>
               )
             })}
-          </Panel>
+          </RecordTable>
         )}
         {next && rows.length > 0 && (
           <div className="mt-4 flex justify-center">
@@ -387,7 +389,7 @@ export function AuditLog({
               data-control
               disabled={busy}
               onClick={() => void showMore()}
-              className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+              className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
               style={quietLook}
             >
               {W.more}

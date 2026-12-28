@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { add, drawnWhole, login, make, openProject, viewAnswers } from './helpers.js'
+import { add, drawnWhole, login, make, openProject, pickView, viewAnswers } from './helpers.js'
 
 /*
  * A parent's sub-tasks fold in the list.
@@ -115,7 +115,7 @@ test('a task’s sub-tasks fold by its arrow and by the View menu, and stay fold
      the mark and Reset like any answer off the default. */
   await page.keyboard.press('j')
   await expect(lit(page)).toHaveText(`B1 ${stamp}`)
-  const panel = await drawnWhole(page, '[data-testid="view-panel"] [data-reads-down]', () => viewAnswers(page, true))
+  const panel = await drawnWhole(page, '[data-testid="view-panel"]', () => viewAnswers(page, true))
   expect(panel).toHaveLength(1)
   const choice = page.getByTestId('view-subtasks')
   await expect(choice).toBeVisible()
@@ -128,12 +128,15 @@ test('a task’s sub-tasks fold by its arrow and by the View menu, and stay fold
   await expect(lit(page)).toHaveText(bravo)
   await expect(page.locator('[data-view-changed]')).toHaveCount(1)
   await expect(page.getByTestId('view-reset')).toBeVisible()
+  await viewAnswers(page, false)
 
   // One parent opened by hand, then Collapse all again folds it too.
   await arrow(alpha).click()
   await expect(parts).toHaveCount(2)
+  await viewAnswers(page, true)
   await page.getByTestId('subtasks-folded').click()
   await expect(parts).toHaveCount(0)
+  await viewAnswers(page, false)
 
   /* Kept on this device, per project, and never in the address: a reload
      comes back folded, with one parent opened by hand still open. */
@@ -168,13 +171,14 @@ test('folding works in another grouping, and the board has nothing to fold', asy
   const parts = page.locator('[data-task][data-part]')
   await expect(parts).toHaveCount(1, { timeout: 20_000 })
 
-  await viewAnswers(page, true)
-  await page.getByTestId('view-group').selectOption('priority')
+  await pickView(page, 'view-group', 'priority')
   await expect(page).toHaveURL(/group=priority/)
   await page.locator('[data-parts-fold]').click()
   await expect(parts).toHaveCount(0)
+  await viewAnswers(page, true)
   await page.getByTestId('subtasks-shown').click()
   await expect(parts).toHaveCount(1)
+  await viewAnswers(page, false)
 
   // The board draws no sub-tasks, so its menu does not offer to fold them.
   await page.getByTestId('view-board').click()

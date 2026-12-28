@@ -17,6 +17,8 @@ export const MY_TASKS: Words<typeof en.MY_TASKS> = {
   dueToday: 'Այսօր',
   dueWeek: 'Այս շաբաթ',
   dueMonth: 'Այս ամիս',
+  nToday: (n: number) => `${n} այսօր`,
+  nUpcoming: (n: number) => `${n} առջևում`,
   noneToday: 'Այսօրվա ժամկետով առաջադրանքներ չկան',
   noneWeek: 'Այս շաբաթվա ժամկետով առաջադրանքներ չկան',
   noneMonth: 'Այս ամսվա ժամկետով առաջադրանքներ չկան',

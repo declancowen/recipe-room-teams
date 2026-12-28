@@ -14,6 +14,7 @@ import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type ListShape } from './useListShape.js'
+import { tabIn } from '../WindowTabs.jsx'
 
 /**
  * One row of the list, drawn from the screen's state.
@@ -76,6 +77,7 @@ export function rowRenderer({
         }}
         data-task
         data-task-row={t.id}
+        {...tabIn('tasks', t.id, t.title)}
         data-part={depth > 0 ? '' : undefined}
         data-selected={i === at || undefined}
         /* Marked, not painted: one highlight slides between the rows. */
@@ -141,12 +143,14 @@ export function rowRenderer({
           if (taken.size > 0) return setTaken(new Set())
           setOpen(t.id)
         }}
-        className="group relative flex items-center gap-3 py-3 pr-4"
+        className="group relative flex min-h-10 items-center gap-3 py-2 pr-[var(--gutter)]"
         style={{
-          // Indented by the width of the ring and its gap, so a part's title
-          // starts where its parent's title starts and the column of titles
-          // reads as two levels rather than as a ragged edge.
-          paddingLeft: depth > 0 ? 16 + 32 : 16,
+          /* The rows part by a line across the pane, a heading's own line
+             over the first of them. */
+          borderBottom: '1px solid var(--line)',
+          /* The gutter, then the fold's place; a part's ring stands under
+             its parent's title. */
+          paddingLeft: `calc(var(--gutter) + ${depth > 0 ? 24 + 30 : 24}px)`,
           /* Taken, which is not the same as lit: the highlight is where the
              hand is and moves with it, and a row that was chosen has to
              survive the cursor moving on. A ground of its own rather than a
@@ -155,18 +159,10 @@ export function rowRenderer({
         }}
       >
         {/*
-          Its sub-tasks fold, by the arrow in the row's left margin.
-
-          In the margin rather than in a column of its own: every row would
-          pay that width for the few that have sub-tasks, and the rings and
-          the titles would stop lining up with the band's heading above
-          them. The margin is the row's whole height, so the press is an
-          easy one to land even though the arrow is small, and the arrow
-          only turns — it is laid out of the flow, so folding moves nothing
-          on the row it is on.
-
-          Its own button, so a press on it folds and does not open the task
-          (the row leaves a press on a button to the button).
+          Its sub-tasks fold, by the arrow before the ring, in the column the
+          headings' own arrows stand in. Out of the flow, so a row without
+          one starts where the others do. Its own button: a press on it
+          folds and does not open the task.
         */}
         {folds && (
           <button
@@ -177,19 +173,11 @@ export function rowRenderer({
             aria-label={W.subTasksOf(t.title)}
             title={W.subTasksOf(t.title)}
             onClick={() => foldParts(t.id, !shutParts)}
-            className="group/fold absolute inset-y-0 left-0 flex w-4 items-center justify-center text-ink-3 mouse:hover:text-ink"
+            className="absolute top-1/2 left-[calc(var(--gutter)-4px)] flex size-6 -translate-y-1/2 items-center justify-center rounded-[var(--r-row)] text-ink-3 transition-colors mouse:hover:bg-[var(--track)] mouse:hover:text-ink"
           >
-            {/* The wash a control takes under the pointer, a pill the
-                height of the ring beside it rather than the whole margin:
-                lit, it reads as a thing to press, not a bar down the row. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-6 -translate-y-1/2 rounded-full opacity-0 transition-opacity on-fold-hover:opacity-100"
-              style={{ background: 'var(--hover)' }}
-            />
             <Icon
               name="chevR"
-              size={12}
+              size={14}
               style={{
                 transform: shutParts ? undefined : 'rotate(90deg)',
                 /* The band's turn, and none when a key did it. */

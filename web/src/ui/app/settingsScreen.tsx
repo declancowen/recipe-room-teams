@@ -214,7 +214,7 @@ export function SettingsScreen({
     if (pushToo(s)) void warmPush()
   }
 
-  const chrome = wide ? { background: 'var(--chrome)', borderRadius: 'var(--r-lift)' } : undefined
+  const chrome = wide ? { background: 'var(--chrome)', borderLeft: 'var(--sheet-line)' } : undefined
 
   return (
     <div className="flex h-full min-h-0" style={wide ? { gap: 'var(--lift)' } : undefined}>
@@ -222,30 +222,31 @@ export function SettingsScreen({
         data-settings-column
         aria-label={S.title}
         className={`relative flex w-[256px] shrink-0 flex-col max-sm:w-full ${section ? 'max-sm:hidden' : ''}`}
-        style={chrome}
       >
-        <div className="flex shrink-0 items-center gap-2 px-4 pt-5 pb-3 max-lg:pt-4 max-lg:pb-2">
+        <div className="flex shrink-0 items-center gap-2 px-4 pt-[22px] pb-3 max-lg:pt-4 max-lg:pb-2">
           <PageTitle>{S.title}</PageTitle>
         </div>
         {/* Found by what a section is called and what is on it. */}
         <div className="shrink-0 px-3 pb-2 max-sm:px-[var(--gutter)]">
-          <input
-            {...findField}
-            data-testid="find-settings"
-            aria-label={S.find}
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && find) {
-                e.stopPropagation()
-                setFind('')
-              }
-              if (e.key === 'Enter' && shown[0]) go(shown[0])
-            }}
-            placeholder={S.find}
-            className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
-            style={{ color: 'var(--ink)' }}
-          />
+          <label className="flex h-8 items-center gap-2 rounded-[var(--r-row)] bg-track px-2.5 text-ink-3">
+            <Icon name="search" size={14} />
+            <input
+              {...findField}
+              data-testid="find-settings"
+              aria-label={S.find}
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && find) {
+                  e.stopPropagation()
+                  setFind('')
+                }
+                if (e.key === 'Enter' && shown[0]) go(shown[0])
+              }}
+              placeholder={S.find}
+              className="h-full min-w-px flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-[var(--ink-3)]"
+            />
+          </label>
         </div>
         {phone ? (
           /* A phone's list, drawn as its own settings are: a panel a group,
@@ -253,7 +254,9 @@ export function SettingsScreen({
           <div data-foot className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[var(--gutter)] pt-2 pb-6">
             {groups.map(({ g, rows }) => (
               <div key={g} className="flex flex-col gap-2">
-                <div className="px-4 pt-2 text-sm text-ink-3">{g === 'account' ? S.account : S.workspace}</div>
+                <div className="px-4 pt-2 pb-1 text-badge font-semibold tracking-[0.06em] uppercase text-ink-3">
+                  {g === 'account' ? S.account : S.workspace}
+                </div>
                 <Panel>
                   {rows.map((s, i) => (
                     <div key={s} className="contents">
@@ -280,7 +283,7 @@ export function SettingsScreen({
             ))}
             {away && (
               <div className="flex flex-col gap-2">
-                <div className="px-4 pt-2 text-sm text-ink-3">{S.workspace}</div>
+                <div className="px-4 pt-2 pb-1 text-badge font-semibold tracking-[0.06em] uppercase text-ink-3">{S.workspace}</div>
                 <Panel>
                   <a
                     data-row
@@ -309,7 +312,9 @@ export function SettingsScreen({
             <Fluid />
             {groups.map(({ g, rows }, i) => (
               <div key={g} className="contents">
-                <div className={`px-2 pb-1 text-sm text-ink-3 ${i > 0 ? 'pt-4' : 'pt-1'}`}>{g === 'account' ? S.account : S.workspace}</div>
+                <div className={`px-2 pb-1 text-badge font-semibold tracking-[0.06em] uppercase text-ink-3 ${i > 0 ? 'pt-4' : 'pt-1'}`}>
+                  {g === 'account' ? S.account : S.workspace}
+                </div>
                 {rows.map((s) => (
                   <button
                     key={s}
@@ -320,17 +325,27 @@ export function SettingsScreen({
                     onClick={() => go(s)}
                     onPointerEnter={warmOf(s)}
                     onFocus={warmOf(s)}
-                    className="flex w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left"
+                    className={`relative flex w-full shrink-0 items-center gap-2 rounded-[var(--r-row)] px-2 text-left ${s === section ? 'font-medium' : 'font-[450]'}`}
                     style={{
                       height: 'var(--nav-h)',
                       letterSpacing: 'var(--track-body)',
-                      background: s === section ? 'var(--hover)' : undefined,
+                      ...(s === section ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
                     }}
                   >
-                    <span className="flex size-4 shrink-0 items-center justify-center text-ink-2">
+                    <span
+                      data-side-icon
+                      className="flex size-4 shrink-0 items-center justify-center"
+                      style={{ color: s === section ? 'var(--ink-2)' : 'var(--n-6)' }}
+                    >
                       <Icon name={ICON[s]} size={16} />
                     </span>
-                    <span className="min-w-px flex-1 truncate text-base text-ink">{sectionName(s)}</span>
+                    <span
+                      data-side-name={s === section ? undefined : ''}
+                      className="min-w-px flex-1 truncate text-base"
+                      style={{ color: s === section ? 'var(--ink)' : 'var(--side-ink)' }}
+                    >
+                      {sectionName(s)}
+                    </span>
                     {alarmOn(s) && dot}
                   </button>
                 ))}
@@ -346,13 +361,15 @@ export function SettingsScreen({
                   target="_blank"
                   rel="noreferrer"
                   title={TOP_BAR.opensAt(new URL(away).host)}
-                  className="flex w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left"
+                  className="relative flex w-full shrink-0 items-center gap-2 rounded-[var(--r-row)] px-2 text-left font-[450]"
                   style={{ height: 'var(--nav-h)', letterSpacing: 'var(--track-body)' }}
                 >
-                  <span className="flex size-4 shrink-0 items-center justify-center text-ink-2">
+                  <span data-side-icon className="flex size-4 shrink-0 items-center justify-center" style={{ color: 'var(--n-6)' }}>
                     <Icon name="gear" size={16} />
                   </span>
-                  <span className="min-w-px flex-1 truncate text-base text-ink">{W.workspaceSettings}</span>
+                  <span data-side-name="" className="min-w-px flex-1 truncate text-base" style={{ color: 'var(--side-ink)' }}>
+                    {W.workspaceSettings}
+                  </span>
                   <span className="sr-only">{TOP_BAR.opensAt(new URL(away).host)}</span>
                   <Icon name="away" size={12} className="text-ink-3" />
                 </a>
@@ -368,7 +385,7 @@ export function SettingsScreen({
       <div
         data-steady
         data-foot
-        className={`min-w-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-10 pb-16 max-lg:pt-5 ${section ? '' : 'max-sm:hidden'}`}
+        className={`min-w-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-[22px] pb-16 max-lg:pt-5 ${section ? '' : 'max-sm:hidden'}`}
         style={chrome}
       >
         <div className="mx-auto w-full max-w-[760px]">
@@ -376,9 +393,9 @@ export function SettingsScreen({
             <div key={showing} data-whole="settings" data-section={showing}>
               <PageTitle>{sectionName(showing)}</PageTitle>
               {/* On a workspace's own domain Security holds only the way to usetuff.com, which says itself what it is. */}
-              {!(showing === 'security' && host) && <p className="mt-1 px-1 text-base text-ink-3 lg:mt-2">{about(showing)}</p>}
+              {!(showing === 'security' && host) && <p className="text-base text-ink-2 lg:mt-1">{about(showing)}</p>}
               <SectionHeadsShown.Provider value={!(ONE_PART.has(showing) || (showing === 'security' && host))}>
-                <div className="[&>section:first-of-type]:mt-6">
+                <div className="[&>:first-child]:mt-6">
                   {sectionOpen(showing, can) ? (
                     <Body section={showing} me={me} setMe={setMe} load={load} at={at} navigate={navigate} replace={replace} />
                   ) : (

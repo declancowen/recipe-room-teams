@@ -209,16 +209,19 @@ test('the View panel closes as far under its last control in every Show state as
   await login(page)
   const s = await stage(page)
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
-  await viewAnswers(page, true)
   /* Events alone (the default), both, then tasks alone: Tasks on, Events off. */
   for (const [show, press] of [
     ['events', null],
     ['both', 'calendar-show-tasks'],
     ['tasks', 'calendar-show-events'],
   ] as const) {
-    if (press) await page.getByTestId(press).click()
+    if (press) {
+      await viewAnswers(page, false)
+      await page.getByTestId(press).click()
+    }
     await expect(page.getByTestId('calendar-show-tasks')).toHaveAttribute('aria-pressed', String(show !== 'events'))
     await expect(page.getByTestId('calendar-show-events')).toHaveAttribute('aria-pressed', String(show !== 'tasks'))
+    await viewAnswers(page, true)
     expect(await panelInsets(page), show).toBe(BOTTOM)
     if (SHOTS) {
       for (const t of ['light', 'dark'] as const) {
@@ -454,6 +457,7 @@ test('somebody else on the project sees its order and cannot carry it', async ({
   await them.getByTestId('join-password').fill('correct-horse-battery-staple')
   await them.getByTestId('join').click()
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
+  await them.evaluate(() => localStorage.setItem('tools-width-shut', '0'))
   await them.goto(`/${made.slug}/${made.project}/tasks`)
   await expect(them.locator('[data-tools-column] [data-tool="tasks"]')).toBeVisible()
   expect((await columnOrder(them)).slice(0, 5)).toEqual(['messages', 'tasks', 'calendar', 'files', 'posts'])

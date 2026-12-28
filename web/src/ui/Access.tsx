@@ -230,7 +230,7 @@ export function CheckEmail({
           href={inbox.url}
           target="_blank"
           rel="noreferrer"
-          className="flex h-11 w-full items-center justify-center rounded-full text-md font-medium transition-transform active:scale-[0.98]"
+          className="flex h-11 w-full items-center justify-center rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98]"
           style={primaryLook}
         >
           {W.openInbox(inbox.name)}
@@ -246,7 +246,7 @@ export function CheckEmail({
           setState(ok ? 'sent' : 'failed')
           if (ok) count()
         }}
-        className="flex h-11 w-full items-center justify-center rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+        className="flex h-11 w-full items-center justify-center rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
         style={inbox ? { background: 'var(--surface)', color: 'var(--ink)' } : primaryLook}
       >
         <span className="tabular-nums">
@@ -412,7 +412,7 @@ function ChangeOfAddress({ token }: { token: string }) {
     gone: W.saidGoneMoving,
     failed: W.saidFailed,
   }[state]
-  const button = 'flex h-11 w-full items-center justify-center rounded-full text-md font-medium'
+  const button = 'flex h-11 w-full items-center justify-center rounded-[var(--r-row)] text-md font-medium'
   /* After a weak account's change every session of it ended. */
   const signedIn = Boolean(stored()) && !(weak && state === 'changed')
   return (
@@ -516,7 +516,11 @@ function Confirmation({ token }: { token: string }) {
       <div data-testid="verify" data-state={state} className="flex flex-col items-center gap-4 text-center">
         {said && <p className="text-md leading-[1.5] text-ink-2">{said}</p>}
         {state !== 'checking' && (
-          <a href="/signin" className="flex h-11 w-full items-center justify-center rounded-full text-md font-medium" style={primaryLook}>
+          <a
+            href="/signin"
+            className="flex h-11 w-full items-center justify-center rounded-[var(--r-row)] text-md font-medium"
+            style={primaryLook}
+          >
             {W.signIn}
           </a>
         )}
@@ -660,7 +664,8 @@ export function ProviderButtons({
     if (!written()) void offered().then(setOn)
   }, [])
   if (!on.google && !on.apple && !on.github && !on.oidc) return null
-  const look = 'flex h-11 items-center justify-center gap-3 rounded-full text-md font-medium transition-transform active:scale-[0.98]'
+  const look =
+    'flex h-11 items-center justify-center gap-3 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98]'
   /* Following an invitation, it goes with them to the provider and back,
      and they arrive in the workspace that asked. */
   const carried = invite ? `?invite=${encodeURIComponent(invite)}` : ''
@@ -805,7 +810,7 @@ export function Forgot() {
           <button
             type="submit"
             disabled={busy || !/\S+@\S+\.\S+/.test(email)}
-            className="mt-2 h-11 rounded-full text-md font-medium disabled:opacity-40"
+            className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium disabled:opacity-40"
             style={primaryLook}
           >
             {W.sendLink}
@@ -904,7 +909,7 @@ export function Reset({ token, choosing: told = false }: { token: string; choosi
           <button
             type="submit"
             disabled={busy || password.length < PASSWORD_MIN}
-            className="mt-2 h-11 rounded-full text-md font-medium disabled:opacity-40"
+            className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium disabled:opacity-40"
             style={primaryLook}
           >
             {W.setPassword}

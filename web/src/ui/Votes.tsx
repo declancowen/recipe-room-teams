@@ -137,7 +137,7 @@ export function VotePill({
           away()
           onVote(!mine)
         }}
-        className={`flex h-6 min-w-12 items-center justify-center gap-1 rounded-full px-2 text-sm tabular-nums transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.96] disabled:active:scale-100 ${
+        className={`flex h-6 min-w-12 items-center justify-center gap-1 rounded-[var(--r-row)] px-2 text-sm tabular-nums transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.96] disabled:active:scale-100 ${
           quiet && n === 0 && !mine ? 'opacity-0 on-group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100' : ''
         } ${mine ? '' : 'mouse:hover:bg-[var(--hover)]'}`}
         style={{

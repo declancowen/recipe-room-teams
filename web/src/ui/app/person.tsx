@@ -6,7 +6,7 @@ import { ProjectMark, markOf } from '../icons.jsx'
 import { ON_JOINING, RIGHTS } from '../../data/rights.js'
 import { type Theirs, type Week, readPerson, Stats, Hours } from '../Stats.jsx'
 import { TheirWork } from '../TheirWork.jsx'
-import { Avatar, writtenDay, Popover, Dialog, Button, GroupLabel, Panel, Hairline } from '../kit.jsx'
+import { Avatar, writtenDay, Popover, Dialog, Button, SectionHead, Panel, Hairline } from '../kit.jsx'
 import { recall } from '../../data/memory.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
@@ -56,7 +56,7 @@ export function Person({
   onChanged: () => Promise<void>
   /** Asks the roster again and stays on this person. */
   onReload: () => Promise<void>
-  /** Back to the roster, on a phone where the two are not side by side. */
+  /** Back to the roster. */
   onBack: () => void
   onMessage: (actorId: string) => void
   onOpen: (projectId: string, taskId: string) => void
@@ -108,22 +108,18 @@ export function Person({
     }
   }, [actorId])
 
-  if (!who) {
-    return <div className="min-w-px flex-1 text-sm max-sm:hidden text-ink-3">{SAYS.pickSomebody}</div>
-  }
+  if (!who) return null
   /* Drawn whole: until their numbers are in, nothing — rather than the
      name, then the numbers pushing everything under them down. */
   if (!work) return <div className="min-w-px flex-1" />
   const self = who.actor_id === meId
+  const rights = can.includes('people.role') && !self && who.role !== 'owner' && !who.agent
   return (
-    /* Capped, not stretched to the window. The rows here are the same rows
-       the task lists draw, and a line of text three times the width of the
-       same line on another screen reads as a different product. */
-    <div data-person-open className="min-w-px max-w-[640px] flex-1">
+    <div data-person-open className="@container min-w-px">
       <button
         data-testid="person-back"
         onClick={onBack}
-        className="mb-3 flex items-center gap-1 text-base font-medium sm:hidden text-accent"
+        className="mb-4 -ml-1 flex h-7 items-center gap-1 rounded-[var(--r-row)] pr-2 text-sm font-medium text-ink-2 transition-colors mouse:hover:text-ink"
       >
         <Icon name="chevL" size={16} />
         {PLACES.members}
@@ -133,19 +129,21 @@ export function Person({
           name={who.name}
           id={who.actor_id}
           url={who.avatar_url}
-          size={40}
+          size={48}
           on="var(--surface)"
           {...(who.presence ? { presence: who.presence } : {})}
         />
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-lg font-medium text-ink">{who.name}</span>
-          <span className="text-sm text-ink-3">
+          <h1 className="truncate text-title font-semibold text-ink" style={{ letterSpacing: 'var(--track-display)', lineHeight: 1.25 }}>
+            {who.name}
+          </h1>
+          <span className="text-sm text-ink-2">
             {[who.role !== 'member' ? W.role(who.role) : null, who.joined_at ? W.joined(writtenDay(who.joined_at.slice(0, 10))) : null]
               .filter(Boolean)
               .join(' · ')}
           </span>
           {/* How to reach them, where the reader may know it. */}
-          {work?.email && (
+          {work.email && (
             <a data-person-email href={`mailto:${work.email}`} className="text-sm text-accent">
               {work.email}
             </a>
@@ -157,9 +155,9 @@ export function Person({
             <button
               data-testid="message-person"
               onClick={() => onMessage(who.actor_id)}
-              className="rounded-full px-4 text-sm font-medium bg-hover text-ink"
-              style={{ height: 'var(--control-h)' }}
+              className="flex h-8 items-center gap-1.5 rounded-[var(--r-row)] px-3 text-sm font-medium bg-track text-ink"
             >
+              <Icon name="bubble" size={14} />
               {MAKE.message}
             </button>
           )}
@@ -178,7 +176,7 @@ export function Person({
               said={W.more}
               sheet={false}
               label={
-                <span data-control className="flex size-9 items-center justify-center rounded-full bg-hover text-ink-2">
+                <span data-control className="flex size-8 items-center justify-center rounded-[var(--r-row)] bg-track text-ink-2">
                   <Icon name="ellipsis" size={16} />
                 </span>
               }
@@ -216,7 +214,10 @@ export function Person({
           onClose={() => setRemoving(false)}
           footer={
             <div className="flex flex-1 items-center justify-end gap-2">
-              <button onClick={() => setRemoving(false)} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={() => setRemoving(false)}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {MORE.cancel}
               </button>
               <Button
@@ -263,13 +264,15 @@ export function Person({
         </Dialog>
       )}
 
-      {/* How their weeks have gone. */}
-      {work && <Stats open={work.open} weeks={work.weeks} days={work.days ?? []} />}
-      {work && <Hours hours={work.hours ?? []} onOpen={onOpen} />}
+      {/* What is on them, and beside it what they may start: under it where
+          there is no room for the two. */}
+      <div className={`mt-6 grid gap-6 ${rights ? '@4xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : ''}`}>
+        <div className="flex min-w-px flex-col [&>*:first-child]:mt-0">
+          {/* How their weeks have gone. */}
+          <Stats open={work.open} weeks={work.weeks} days={work.days ?? []} />
+          <Hours hours={work.hours ?? []} onOpen={onOpen} />
 
-      {can.includes('people.role') && !self && who.role !== 'owner' && !who.agent && <MayStart who={who} onChanged={onReload} />}
-
-      {/*
+          {/*
         Where they are working and what is on them.
 
         Both are a slice: what is shown is what is in the projects the person
@@ -277,69 +280,71 @@ export function Person({
         security. So it says "here" — a screen that shows part of somebody's
         work and reads as all of it is worse than one that shows none.
       */}
-      {work &&
-        (work.projects.length > 0 ||
-          ((can.includes('project.member.add') || staffAway) &&
-            who.role !== 'client' &&
-            who.actor_id !== meId &&
-            allProjects.length > 0)) && (
-          <div className="mt-5">
-            <GroupLabel>{HEADS.projects}</GroupLabel>
-            {/* A card each, the way the numbers above are drawn: the
+          {(work.projects.length > 0 ||
+            ((can.includes('project.member.add') || staffAway) &&
+              who.role !== 'client' &&
+              who.actor_id !== meId &&
+              allProjects.length > 0)) && (
+            <div className="mt-6">
+              <SectionHead>{HEADS.projects}</SectionHead>
+              {/* A card each, the way the numbers above are drawn: the
               project's mark, its name, and what of it is on this person.
               It was a row of bare chips that read as a footnote. */}
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-person-projects>
-              {work.projects.map((pr) => {
-                const theirs = work.open.filter((t) => t.project_id === pr.id)
-                const late = theirs.filter((t) => t.overdue).length
-                const full = allProjects.find((p) => p.id === pr.id)
-                return (
-                  <button
-                    key={pr.id}
-                    data-person-project={pr.id}
-                    onClick={() => onProject(pr.id)}
-                    className="flex min-w-px items-center gap-3 px-4 py-3 text-left transition-colors mouse:hover:bg-[var(--hover)]"
-                    style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
-                  >
-                    <ProjectMark {...(full ? markOf(full) : { id: pr.id, name: pr.name })} size={32} />
-                    <span className="flex min-w-px flex-1 flex-col gap-1">
-                      <span className="truncate text-base font-medium text-ink">{pr.name}</span>
-                      <span className="truncate text-sm text-ink-3">
-                        {theirs.length ? W.nOpen(theirs.length) : W.nothingOpen}
-                        {late > 0 && <span className="text-due">{W.nOverdue(late)}</span>}
+              <div className="mt-2 grid gap-2 @lg:grid-cols-2" data-person-projects>
+                {work.projects.map((pr) => {
+                  const theirs = work.open.filter((t) => t.project_id === pr.id)
+                  const late = theirs.filter((t) => t.overdue).length
+                  const full = allProjects.find((p) => p.id === pr.id)
+                  return (
+                    <button
+                      key={pr.id}
+                      data-person-project={pr.id}
+                      onClick={() => onProject(pr.id)}
+                      className="flex min-w-px items-center gap-3 px-4 py-3 text-left transition-colors mouse:hover:bg-[var(--hover)]"
+                      style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
+                    >
+                      <ProjectMark {...(full ? markOf(full) : { id: pr.id, name: pr.name })} size={32} />
+                      <span className="flex min-w-px flex-1 flex-col gap-1">
+                        <span className="truncate text-base font-medium text-ink">{pr.name}</span>
+                        <span className="truncate text-sm text-ink-3">
+                          {theirs.length ? W.nOpen(theirs.length) : W.nothingOpen}
+                          {late > 0 && <span className="text-due">{W.nOverdue(late)}</span>}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            {/* Put on another project from here, with what they may do there.
+                    </button>
+                  )
+                })}
+              </div>
+              {/* Put on another project from here, with what they may do there.
               The projects offered are the ones the
               reader is on and this person is not; what they may do past
               the ordinary two is offered only where the reader runs the
               project, as the project's own settings do. */}
-            {can.includes('project.member.add') && who.actor_id !== meId && (
-              <AddToProject
-                who={who}
-                offered={allProjects.filter((p) => !work.projects.some((x) => x.id === p.id))}
-                owner={can.includes('workspace.billing')}
-                onAdded={async () => {
-                  const r = await readPerson(who.actor_id, true).catch(() => null)
-                  if (r) setWork(r)
-                }}
-              />
-            )}
-            {staffAway && who.actor_id !== meId && allProjects.some((p) => !work.projects.some((x) => x.id === p.id)) && (
-              <div className="mt-2 px-2">
-                <AddAway href={staffAway} testId="person-add-away">
-                  {W.addToAProject}
-                </AddAway>
-              </div>
-            )}
-          </div>
-        )}
+              {can.includes('project.member.add') && who.actor_id !== meId && (
+                <AddToProject
+                  who={who}
+                  offered={allProjects.filter((p) => !work.projects.some((x) => x.id === p.id))}
+                  owner={can.includes('workspace.billing')}
+                  onAdded={async () => {
+                    const r = await readPerson(who.actor_id, true).catch(() => null)
+                    if (r) setWork(r)
+                  }}
+                />
+              )}
+              {staffAway && who.actor_id !== meId && allProjects.some((p) => !work.projects.some((x) => x.id === p.id)) && (
+                <div className="mt-2 px-2">
+                  <AddAway href={staffAway} testId="person-add-away">
+                    {W.addToAProject}
+                  </AddAway>
+                </div>
+              )}
+            </div>
+          )}
 
-      {work && <TheirWork open={work.open} onOpen={onOpen} />}
+          <TheirWork open={work.open} onOpen={onOpen} />
+        </div>
+        {rights && <MayStart who={who} onChanged={onReload} />}
+      </div>
     </div>
   )
 }
@@ -428,7 +433,7 @@ function AddToProject({ who, offered, owner, onAdded }: { who: Person; offered: 
             return (
               <label
                 key={right}
-                className="relative flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium"
+                className="relative flex h-8 cursor-pointer items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium"
                 style={{
                   background: on ? 'var(--accent-soft)' : 'var(--sunken)',
                   color: on ? 'var(--accent)' : 'var(--ink-2)',
@@ -462,7 +467,7 @@ function AddToProject({ who, offered, owner, onAdded }: { who: Person; offered: 
           data-testid="person-add-confirm"
           disabled={busy}
           onClick={() => void add()}
-          className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40 bg-accent text-on-accent"
+          className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40 bg-accent text-on-accent"
         >
           {busy ? W.adding : W.addTo(project?.name)}
         </button>
@@ -520,8 +525,8 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
       .finally(() => void onChanged())
   }
   return (
-    <div className="mt-5" data-may-start>
-      <GroupLabel>{W.canCreate}</GroupLabel>
+    <div data-may-start>
+      <SectionHead>{W.canCreate}</SectionHead>
       <div className="mt-2">
         <Panel>
           <Allowed
@@ -531,7 +536,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
             on={projects}
             onChange={(on) => set('may_create_projects', on)}
           />
-          <Hairline inset={16} />
+          <Hairline inset={0} />
           <Allowed
             testId="may-create-channels"
             label={W.channels}
@@ -546,7 +551,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
           screen only: they still pick anybody for a task or a project.
           `docs/specs/member-rights.md`. */}
       <div className="mt-5" data-may-people>
-        <GroupLabel>{SAYS.people}</GroupLabel>
+        <SectionHead>{SAYS.people}</SectionHead>
         <div className="mt-2">
           <Panel>
             <Allowed
@@ -556,7 +561,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               on={members}
               onChange={(on) => set('may_see_members', on)}
             />
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             {/* Reports, everybody's open and late work across the projects
                 they are on — its own word since 14 December 2026, with
                 the Members screen's switch as its default. */}
@@ -567,7 +572,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               on={reports}
               onChange={(on) => set('may_see_reports', on)}
             />
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <Allowed
               testId="may-invite-people"
               label={W.invitePeople}
@@ -575,7 +580,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               on={invites}
               onChange={(on) => set('may_invite_people', on)}
             />
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             {/* Connecting an agent puts it where they are, with their
                 rights. */}
             <Allowed
@@ -585,7 +590,7 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               on={agents}
               onChange={(on) => set('may_connect_agents', on)}
             />
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             {/* Somebody the team works for: left out of Reports, and a
                 member in every other way. */}
             <Allowed

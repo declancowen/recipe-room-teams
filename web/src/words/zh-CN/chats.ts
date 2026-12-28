@@ -4,6 +4,8 @@ import type { Words } from '../../data/words.js'
 export const CHATS: Words<typeof en.CHATS> = {
   head: '聊天',
   start: '发起聊天',
+  nChats: (n: number) => `${n} 个聊天`,
+  nUnread: (n: number) => `${n} 个未读`,
   left: '已离开的人',
   leftAbout: '他们已被移出工作区或已删除账号。你仍可以查看这些聊天。',
   direct: '私信',

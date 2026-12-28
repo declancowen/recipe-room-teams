@@ -131,7 +131,7 @@ export function Notifications() {
         <Line label={W.chat} hint={SAYS.tellMeAboutChat}>
           <Switch on={it.notify_chat} testId="notify-chat" said={SAYS.tellMeAboutChat} onChange={(on) => void patch({ notify_chat: on })} />
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         {/* The one switch the email adds: a product that mails you has to
             let you stop it. `docs/specs/notifications.md`. */}
         <Line label={W.emailDigest} hint={W.digestHint}>
@@ -142,7 +142,7 @@ export function Notifications() {
             onChange={(on) => void patch({ email_digest: on })}
           />
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         {/* A sound for a new message — on this device, like the theme.
             `docs/specs/chime.md`. */}
         <Line label={W.sound} hint={W.soundHint}>
@@ -156,7 +156,7 @@ export function Notifications() {
             }}
           />
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         <Line label={W.quietHours} hint={W.quietHint} wrap>
           <input
             type="time"
@@ -183,7 +183,7 @@ export function Notifications() {
           <select
             data-testid="timezone"
             aria-label={W.timeZone}
-            className={`${field} w-full cursor-pointer sm:w-[200px]`}
+            className={`${field} w-full cursor-pointer sm:w-[240px]`}
             style={fieldStyle}
             value={it.timezone ?? 'UTC'}
             onChange={(e) => {
@@ -198,7 +198,7 @@ export function Notifications() {
             ))}
           </select>
         </Line>
-        <Hairline inset={16} />
+        <Hairline inset={0} />
         <OnThisDevice />
         {/* In a browser on a Mac: whether Tuff's links open in the app.
             The edition's;

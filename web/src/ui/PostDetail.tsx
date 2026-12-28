@@ -367,7 +367,7 @@ export function PostDetail({
                   ;(document.activeElement as HTMLElement | null)?.blur?.()
                   setEditing(false)
                 }}
-                className="inline-flex h-8 items-center rounded-full px-3 text-sm font-medium"
+                className="inline-flex h-8 items-center rounded-[var(--r-row)] px-3 text-sm font-medium"
                 style={{ background: 'var(--track-on)', boxShadow: 'var(--control-shadow)', color: 'var(--ink)' }}
               >
                 {W.doneEditing}
@@ -468,7 +468,7 @@ export function PostDetail({
                             setAsking(false)
                             takeAway()
                           }}
-                          className="h-8 rounded-[var(--r-row)] bg-danger px-3 text-base font-medium text-white"
+                          className="h-8 rounded-[var(--r-row)] bg-danger px-3 text-sm font-medium text-[var(--on-danger)]"
                         >
                           {W.deleteIt}
                         </button>
@@ -509,8 +509,8 @@ export function PostDetail({
             <div className="flex items-center gap-3">
               <Avatar name={post.author_name} id={post.author_id} url={post.author_avatar_url} size={28} />
               <div className="flex flex-col">
-                <span className="text-base font-medium text-ink">{post.author_name}</span>
-                <span className="text-base text-ink-2">
+                <span className="text-base font-semibold text-ink">{post.author_name}</span>
+                <span className="text-sm text-ink-3">
                   {/* A draft has not been said, so it has no hour yet. */}
                   {draft ? <span data-post-draft-mark>{W.draft}</span> : dayAndClock(post.created_at)}
                   {post.schedule && <span data-schedule>{W.asked(post.schedule)}</span>}
@@ -524,7 +524,7 @@ export function PostDetail({
               ref={title}
               rows={1}
               data-testid="post-title"
-              className="mt-4 block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-medium outline-none text-ink"
+              className="mt-4 block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-semibold outline-none text-ink"
               value={draftTitle ?? post.title}
               /* Enter or down at the end goes into the words, as in a
                  document; a title is one line of thought however it wraps. */

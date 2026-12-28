@@ -18,7 +18,6 @@ import { Icon } from '../glyphs.jsx'
 import { asDoc } from '../../data/doc.js'
 import { type Person } from './model.js'
 
-/** A fact about the task: its name on the left, the value it holds on the right. */
 /**
  * Making a sub-task, with what a task is made of.
  *
@@ -37,9 +36,6 @@ export function NewSubtask({
   allLabels,
   onMakeLabel,
   onMake,
-  open: opened,
-  onOpen: onOpened,
-  bare = false,
 }: {
   lists: Placed[]
   people: Person[]
@@ -56,18 +52,8 @@ export function NewSubtask({
     priority?: Priority | null
     labels?: string[]
   }) => Promise<void>
-  /** Opened from outside — the plus beside the heading — when there is one. */
-  open?: boolean | undefined
-  onOpen?: (open: boolean) => void
-  /** No button of its own while shut: something else opens it. */
-  bare?: boolean
 }) {
-  const [own, setOwn] = useState(false)
-  const open = opened ?? own
-  const setOpen = (to: boolean) => {
-    setOwn(to)
-    onOpened?.(to)
-  }
+  const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [said, setSaid] = useState('')
   const [list, setList] = useState<string | null>(null)
@@ -105,21 +91,20 @@ export function NewSubtask({
     }
   }
 
-  if (!open) {
-    if (bare) return null
+  if (!open)
     return (
       <button
+        type="button"
         data-testid="add-subtask"
         onClick={() => setOpen(true)}
-        /* On a ground, as the other things here a person presses are: bare
-           grey words under an empty description read as a caption. */
-        className="flex h-8 items-center gap-2 self-start rounded-[var(--r-row)] bg-[var(--track)] pr-3 pl-2 text-base transition-colors mouse:hover:bg-[var(--badge)] text-ink-2"
+        className="flex h-9 items-center gap-3 text-left text-base text-ink-3 transition-colors mouse:hover:text-ink"
       >
-        <Icon name="plusThin" size={16} />
+        <span className="flex w-[18px] justify-center">
+          <Icon name="plusThin" size={16} />
+        </span>
         {MORE.addSubTask}
       </button>
     )
-  }
 
   return (
     <div

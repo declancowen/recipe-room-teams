@@ -23,6 +23,15 @@ async function openChat(page: Page) {
   await openProject(page, 'Acme rebrand')
   await page.getByTestId('tool-messages').click()
   await expect(page.getByLabel('Message').first()).toBeVisible({ timeout: 30_000 })
+  // Geometry starts after the page's arrival, rather than partway through it.
+  await page.locator('[data-tool-body]').evaluate(async (body) => {
+    await Promise.all(
+      body
+        .getAnimations({ subtree: true })
+        .filter((animation) => 'animationName' in animation && animation.animationName === 'page-in')
+        .map((animation) => animation.finished),
+    )
+  })
 }
 
 async function say(page: Page, words: string) {
@@ -105,7 +114,11 @@ test('↑ in an empty line edits your last message, and E edits the one under th
   await line.fill('half a thought')
   await line.press('ArrowUp')
   await expect(page.locator('[data-history] [data-editing]')).toHaveCount(0)
-  await line.fill('')
+  // Clear through the editor's keymap. Replacing contenteditable DOM with
+  // fill('') can race ProseMirror's reconciliation and restore the old text.
+  await line.press('ControlOrMeta+a')
+  await line.press('Backspace')
+  await expect(line).toHaveText('')
 
   /* Empty: the last one you wrote opens, the caret in it. */
   await line.press('ArrowUp')
@@ -129,10 +142,13 @@ test('↑ in an empty line edits your last message, and E edits the one under th
   /* E while typing is a letter. */
   await line.pressSequentially('e')
   await expect(page.locator('[data-history] [data-editing]')).toHaveCount(0)
-  await line.fill('')
+  await line.press('ControlOrMeta+a')
+  await line.press('Backspace')
+  await expect(line).toHaveText('')
 
   /* Out of the line, E over a message opens that one. */
   await page.keyboard.press('Escape')
+  await expect(line).not.toBeFocused()
   await first.hover()
   await page.keyboard.press('e')
   await expect(first.locator('[data-message-editor] [data-message-field]')).toBeFocused()

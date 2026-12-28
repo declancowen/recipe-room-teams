@@ -678,7 +678,7 @@ export function Fluid({
         height: at?.h ?? 0,
         borderRadius: at?.r,
         transform: `translate(${at?.x ?? 0}px, ${at?.y ?? 0}px)`,
-        background: tone === 'chip' ? 'var(--track-on)' : at?.danger ? 'var(--danger-wash)' : 'var(--hover)',
+        background: tone === 'chip' ? 'var(--surface)' : at?.danger ? 'var(--danger-wash)' : 'var(--hover)',
         boxShadow: tone === 'chip' ? 'var(--segment-shadow)' : undefined,
         zIndex: tone === 'over' ? 1 : undefined,
         opacity: at ? 1 : 0,

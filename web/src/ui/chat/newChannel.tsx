@@ -3,9 +3,10 @@ import { MORE, MAKE, PLACES } from '../../data/words.js'
 import { CHAT as W } from '../../words/chat.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { api, unlessOffline } from '../../data/api.js'
-import { Icon } from '../glyphs.jsx'
 import { Dialog, Button, Avatar, notALogin, findField } from '../kit.jsx'
+import { CHATS } from '../../words/chats.js'
 import { asChannelName } from '../Channels.jsx'
+import { CreateButton } from '../Create.jsx'
 
 /**
  * A channel, and who is in it, decided together.
@@ -20,19 +21,12 @@ export function NewChannel({
   projectId,
   meId,
   onMade,
-  round = false,
-  wide = true,
 }: {
   projectId: string
   /** Whoever is making it, who is in it whatever else is chosen. */
   meId?: string | undefined
   /** Given the new channel's id, to open it. */
   onMade: (id: string) => Promise<void>
-  /** The disc beside the name, as the tasks' plus is — TRA-98. */
-  round?: boolean
-  /** Beside the name it opens rightwards; at the end of a phone's row,
-      leftwards, or it opens off the screen. */
-  wide?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -76,30 +70,7 @@ export function NewChannel({
 
   return (
     <span className="relative shrink-0">
-      {round ? (
-        <button
-          data-control
-          data-testid="create-new-channel"
-          aria-label={MORE.newChannel}
-          title={MORE.newChannel}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full"
-          style={{ background: open ? 'var(--track-on)' : 'var(--track)', color: open ? 'var(--ink)' : 'var(--ink-2)' }}
-        >
-          <Icon name="plusThin" size={15} />
-        </button>
-      ) : (
-        <button
-          data-testid="create-new-channel"
-          onClick={() => setOpen((v) => !v)}
-          className="flex h-8 shrink-0 items-center gap-2 pr-4 pl-3 text-base font-medium bg-hover text-ink"
-          style={{ borderRadius: 'var(--r-pill)' }}
-        >
-          <Icon name="plus" size={16} />
-          {MORE.newChannel}
-        </button>
-      )}
+      <CreateButton label={CHATS.start} testId="create-new-channel" onClick={() => setOpen(true)} />
       {/*
         Its own window, as making a task or a project is — dimmed and soft
         behind, the name on top, who is in it, Create at the foot. It was a
@@ -108,7 +79,7 @@ export function NewChannel({
       */}
       {open && (
         <Dialog
-          title={MORE.newChannel}
+          title={CHATS.start}
           testId="new-channel"
           onClose={() => setOpen(false)}
           footer={
@@ -125,7 +96,7 @@ export function NewChannel({
               {...notALogin}
               autoFocus
               data-testid="draft-new-channel"
-              className="w-full bg-transparent text-xl font-medium outline-none placeholder:text-[var(--ink-3)]"
+              className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-[var(--ink-3)]"
               style={{ color: 'var(--ink)', letterSpacing: 'var(--track-title)' }}
               placeholder={MAKE.whatIsItFor}
               value={name}
@@ -145,7 +116,7 @@ export function NewChannel({
               type="button"
               data-testid="pick-all-members"
               onClick={() => setPicked(all ? new Set() : new Set(people.map((p) => p.actor_id)))}
-              className="h-7 rounded-full px-2 font-medium transition-colors mouse:hover:bg-[var(--hover)] text-accent"
+              className="h-7 rounded-[var(--r-row)] px-2 font-medium transition-colors mouse:hover:bg-[var(--hover)] text-accent"
             >
               {all ? W.clear : W.selectAll}
             </button>
@@ -158,7 +129,7 @@ export function NewChannel({
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder={PLACES.findSomebody}
-                className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
+                className="h-8 w-full rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
                 style={{ color: 'var(--ink)' }}
               />
             </div>

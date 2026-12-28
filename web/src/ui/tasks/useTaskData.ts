@@ -12,7 +12,7 @@ import { turnedVote } from '../Votes.jsx'
 import { severalIn } from '../../data/several.js'
 import { isoOf } from './timeline/scale.js'
 import { spanOf } from './calendar/month.js'
-import { readPanel, PANEL_KEY, readShows, type Shows, showsKey, readFolds, readShut, OPEN_KEY, SHUT_KEY } from './view.jsx'
+import { readShows, type Shows, showsKey, readFolds, readShut, OPEN_KEY, SHUT_KEY } from './view.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { firstWeeks } from './calendarBar.jsx'
 import { eventsAhead } from '../../data/events.js'
@@ -129,22 +129,6 @@ export function useTaskData({
      people view draws the board's cards, so it shares the board's answers. */
   const drawing = view === 'list' ? 'list' : view === 'timeline' ? 'timeline' : view === 'calendar' ? 'calendar' : 'board'
   /* What a row carries beside its title. On this machine — see `View`. */
-  /*
-   * Whether the answers stand beside the work or wait behind the button.
-   *
-   * On this machine, not in the address: how wide somebody likes their
-   * screen is not a thing a team has an answer to, and a link should not
-   * open somebody else's panel. The same rule the row's columns follow.
-   */
-  const [panel, setPanelState] = useState<boolean>(readPanel)
-  const setPanel = useCallback((next: boolean) => {
-    setPanelState(next)
-    try {
-      localStorage.setItem(PANEL_KEY, next ? '1' : '')
-    } catch {
-      // Nothing to do and nothing to say: the panel still moved.
-    }
-  }, [])
   const [shows, setShowsState] = useState<Shows>(() => readShows(drawing))
   /* Re-read when the switcher moves: the two views keep their own answers,
      so arriving at one is arriving at what was left there. */
@@ -1157,8 +1141,6 @@ export function useTaskData({
     setTasks,
     view,
     wide,
-    panel,
-    setPanel,
     shows,
     setShows,
     phone,

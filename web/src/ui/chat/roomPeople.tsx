@@ -6,6 +6,9 @@ import { Icon, type IconName } from '../glyphs.jsx'
 import { Avatar, Popover, findField } from '../kit.jsx'
 import { PersonDoorsContext, personOf } from '../PersonCard.jsx'
 
+/** How many faces a head draws; the words after them say how many there are. */
+export const FACES = 5
+
 /**
  * Who is in the room, and opened, who each of them is — `docs/specs/room-people.md`.
  *
@@ -19,32 +22,33 @@ export function RoomPeople({
   members,
   meId,
   said,
-  face,
+  line,
 }: {
   members: PersonInWorkspace[]
   meId?: string | undefined
+  /** What it is called: who they are. */
   said: string
-  /** What the line shows in place of `said`, which stays its name. */
-  face?: React.ReactNode
+  /** The words after the faces, which say who they are already. */
+  line: string
 }) {
   const doors = useContext(PersonDoorsContext)
   const [q, setQ] = useState('')
   const faces = (
-    <span className="flex min-w-px items-center gap-2">
-      <span className="flex items-center -space-x-2">
-        {members.slice(0, 6).map((m) => (
+    <span className="flex h-7 min-w-px items-center gap-2 rounded-[var(--r-row)] px-2 transition-colors mouse:hover:bg-[var(--hover)] in-aria-expanded:bg-track">
+      <span className="flex shrink-0 items-center -space-x-0.5">
+        {members.slice(0, FACES).map((m) => (
           /* A box of the face's own size: inline, it took the line's height,
              and a picture sat on the baseline in a ring stretched into an oval. */
           <span
             key={m.actor_id}
-            className="af-stack flex size-6 shrink-0 items-center justify-center"
+            className="af-stack flex size-[22px] shrink-0 items-center justify-center"
             style={{ boxShadow: '0 0 0 2px var(--canvas)', borderRadius: 9999, ['--af-ground' as string]: 'var(--canvas)' }}
           >
-            <Avatar name={m.name} id={m.actor_id} url={m.avatar_url} size={24} />
+            <Avatar name={m.name} id={m.actor_id} url={m.avatar_url} size={22} />
           </span>
         ))}
       </span>
-      <span className={`${face ? 'flex min-w-px' : 'truncate'} text-base text-ink-2`}>{face ?? said}</span>
+      <span className="truncate text-sm text-ink-3 max-sm:in-data-room-head:hidden">{line}</span>
     </span>
   )
   if (members.length === 0) return faces
@@ -113,7 +117,7 @@ export function RoomPeople({
                         close()
                         doors.message(m.actor_id)
                       }}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity on-group-hover:opacity-100 focus-visible:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-2"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] opacity-0 transition-opacity on-group-hover:opacity-100 focus-visible:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-2"
                     >
                       <Icon name="bubble" size={16} />
                     </button>
@@ -129,27 +133,27 @@ export function RoomPeople({
   )
 }
 
-/* The first name and how many more — "Emily Brooks +1" — for a line of
-   names a phone has no width for. The name gives way and the count never
-   does, so a long first name ends in an ellipsis and the "+1" still shows.
-   `after` is what follows the names (" · everyone on the project"), the
-   first thing to go. */
-export function FirstAndMore({ names, after = '' }: { names: string[]; after?: string }) {
+/* The first name and how many more — "Emily Brooks +1" — for a group's
+   name, which a phone has no width for. The name gives way and the count
+   never does. */
+export function FirstAndMore({ names }: { names: string[] }) {
   const more = names.length - 1
   return (
     <span data-first-and-more className="flex min-w-px items-baseline">
       <span className="truncate">{names[0]}</span>
       {more > 0 && <span className="shrink-0 whitespace-pre">{` ${W.moreNames(more)}`}</span>}
-      {after && <span className="min-w-px truncate">{after}</span>}
     </span>
   )
 }
 
-/* A round grey face for an icon — the bar's buttons, as an open task's
-   are (`RoundFace` in `TaskDetail.tsx`). */
+/** A mark on a room's head: bare, a ground under the pointer and while what
+    it opens is open, and a thumb's size on a phone. */
+export const GHOST =
+  'flex size-7 shrink-0 items-center justify-center rounded-[var(--r-row)] text-ink-3 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink in-aria-expanded:bg-track in-aria-expanded:text-ink aria-pressed:bg-track aria-pressed:text-ink max-sm:size-9'
+
 export function Round({ icon }: { icon: IconName }) {
   return (
-    <span data-control className="flex size-9 items-center justify-center rounded-full bg-track text-ink-2">
+    <span data-control className={GHOST}>
       <Icon name={icon} size={16} />
     </span>
   )

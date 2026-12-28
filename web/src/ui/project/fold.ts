@@ -15,7 +15,8 @@ import { COLUMN_MS } from '../kit.jsx'
 const KEY = 'tools-width-shut'
 
 type State = {
-  /** The person's choice, kept on this machine like the columns' widths. */
+  /** Folded until somebody opens the column; their choice is kept on this
+      machine like the columns' widths. */
   folded: boolean
   /** Travelling between the two, so the widths ease rather than jump. */
   moving: boolean
@@ -28,19 +29,26 @@ type State = {
    * they had.
    */
   resting: boolean
+  /** The open project's tools shut up under its own row, until it is pressed
+      again or another is opened. */
+  tucked: boolean
+  /** The sidebar is shut to its glyphs, so a row's name is its tooltip. */
+  rail: boolean
 }
 
 let state: State = {
   folded: (() => {
     try {
-      return localStorage.getItem(KEY) === '1'
+      return localStorage.getItem(KEY) !== '0'
     } catch {
-      return false
+      return true
     }
   })(),
   moving: false,
   slot: null,
   resting: false,
+  tucked: false,
+  rail: false,
 }
 
 const heard = new Set<() => void>()
@@ -50,18 +58,29 @@ const tell = (next: Partial<State>) => {
 }
 let settle: ReturnType<typeof setTimeout> | null = null
 
+function go(next: Partial<State>, key: boolean) {
+  if (settle) clearTimeout(settle)
+  tell({ ...next, moving: !key })
+  if (!key) settle = setTimeout(() => tell({ moving: false }), COLUMN_MS + 40)
+}
+
+export const isFolded = () => state.folded
+
+/** The open project's row pressed again: its tools shut, or open, under it. */
+export function tuck() {
+  if (state.folded && !state.resting) go({ tucked: !state.tucked }, lastKey)
+}
+
 /**
  * Fold or unfold. `key` when a keyboard said it — a key's answer is not
  * animated.
  */
 export function fold(yes: boolean, key = false) {
-  if (settle) clearTimeout(settle)
-  tell({ folded: yes, moving: !key })
-  if (!key) settle = setTimeout(() => tell({ moving: false }), COLUMN_MS + 40)
+  go({ folded: yes, tucked: false }, key)
   try {
     localStorage.setItem(KEY, yes ? '1' : '0')
   } catch {
-    // A private window: folded now, open again tomorrow.
+    // A private window: folded again tomorrow, whatever was chosen.
   }
 }
 
@@ -72,14 +91,55 @@ export function fold(yes: boolean, key = false) {
  */
 export function foldSlot(el: HTMLElement | null) {
   if (!el) return
-  if (state.slot !== el) tell({ slot: el })
+  if (state.slot !== el) tell({ slot: el, tucked: false })
+  /* A project opened from here opens under its row; the first one is the
+     page arriving, which moves nothing. */
+  if (seen && travels()) requestAnimationFrame(() => unroll(el, true))
+  seen = true
   return () => {
+    leave(el)
     if (state.slot === el) tell({ slot: null })
   }
 }
 
+let seen = false
+const travels = () => !lastKey && !matchMedia('(prefers-reduced-motion: reduce)').matches
+const TRAVEL = { duration: COLUMN_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+
+/* The tools of a project being left are drawn by its screen and go with it,
+   so what folds shut under its row is a picture of them. */
+function leave(el: HTMLElement) {
+  if (!el.offsetHeight || !travels()) return
+  const picture = el.cloneNode(true) as HTMLElement
+  picture.inert = true
+  for (const it of [picture, ...picture.querySelectorAll('*')])
+    for (const { name } of [...it.attributes]) if (name.startsWith('data-') && name !== 'data-lift-list') it.removeAttribute(name)
+  picture.setAttribute('data-fold-tools', '')
+  el.after(picture)
+  unroll(picture, false)?.finished.then(() => picture.remove())
+}
+
+/** Its height from nothing, or back to it, whatever is in it cut to that. */
+function unroll(el: HTMLElement, open: boolean) {
+  const height = el.offsetHeight
+  if (!height) return
+  const frames = [
+    { height: 0, opacity: 0 },
+    { height: `${height}px`, opacity: 1 },
+  ]
+  el.style.overflow = 'clip'
+  const it = el.animate(open ? frames : frames.reverse(), TRAVEL)
+  if (open) it.onfinish = () => el.style.removeProperty('overflow')
+  return it
+}
+
 /** Whether a press came from a key: a click a key made has no pointer. */
 export const byKey = (e: React.MouseEvent) => e.detail === 0
+
+/** Said by the sidebar as it shuts to its glyphs and opens. */
+export function rail(yes: boolean) {
+  if (state.rail !== yes) tell({ rail: yes })
+}
 
 /** Said by the project screen while its home is the open tab. */
 export function rest(yes: boolean) {

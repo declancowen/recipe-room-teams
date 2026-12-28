@@ -151,7 +151,7 @@ export function ReactionPills({
               aria-pressed={mine}
               aria-label={W.reactedWith(who, r.emoji, mine, r.actors.length > 1)}
               onClick={() => onReact(r.emoji, !mine)}
-              className="flex h-6 items-center gap-1 rounded-full pr-2 pl-2 text-sm tabular-nums"
+              className="flex h-6 items-center gap-1 rounded-[var(--r-row)] pr-2 pl-2 text-sm tabular-nums"
               style={{
                 background: mine ? 'var(--accent-soft)' : 'var(--line)',
                 color: mine ? 'var(--accent)' : 'var(--ink-2)',

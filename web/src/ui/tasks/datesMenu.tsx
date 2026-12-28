@@ -3,6 +3,7 @@ import { TIMELINE } from '../../words/timeline.js'
 import { Over, inWindow } from '../kit.jsx'
 import { Glass } from '../Glass.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
+import { OpenInTab, placeIn } from '../WindowTabs.jsx'
 
 /**
  * A task's right-click on the timeline and the calendar: its dates taken
@@ -18,7 +19,7 @@ export function DatesMenu({
   testId = 'timeline-clear-dates',
   icon = 'close',
 }: {
-  at: { x: number; y: number } | null
+  at: { x: number; y: number; task: { id: string; title: string; event?: unknown } } | null
   onClear: () => void
   onClose: () => void
   /** Its one answer in other words — an event's Delete. */
@@ -28,7 +29,11 @@ export function DatesMenu({
 }) {
   useEffect(() => {
     if (!at) return
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      onClose()
+    }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [at, onClose])
@@ -36,8 +41,19 @@ export function DatesMenu({
   return (
     <>
       <Over onClose={onClose} />
-      <div data-over data-timeline-menu role="menu" className="fixed z-40" style={{ left: inWindow(at.x, 200), top: at.y, width: 200 }}>
-        <Glass data-menu radius={16} className="overflow-hidden py-1">
+      <div
+        data-over
+        data-timeline-menu
+        role="menu"
+        ref={(el) => {
+          if (!el) return
+          el.style.top = `${Math.max(8, Math.min(at.y, window.innerHeight - el.offsetHeight - 8))}px`
+        }}
+        className="fixed z-40"
+        style={{ left: inWindow(at.x, 200), top: at.y, width: 200 }}
+      >
+        <Glass data-menu radius={10} className="overflow-hidden py-1">
+          {!at.task.event && <OpenInTab to={placeIn('tasks', at.task.id)} name={at.task.title} onDone={onClose} />}
           <button
             type="button"
             role="menuitem"

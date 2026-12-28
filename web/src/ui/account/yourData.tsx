@@ -95,7 +95,7 @@ export function YourData({ deleteOnly = false }: { deleteOnly?: boolean } = {}) 
             </Button>
           </div>
         )}
-        {!deleteOnly && <Hairline inset={16} />}
+        {!deleteOnly && <Hairline inset={0} />}
         <div className="flex flex-col gap-3 px-4 py-3">
           <div className="flex items-center gap-4">
             <div className="flex min-w-px flex-1 flex-col gap-1">
@@ -156,7 +156,7 @@ export function YourData({ deleteOnly = false }: { deleteOnly?: boolean } = {}) 
                       data-testid="data-delete-yes"
                       disabled={busy !== null || (asking.asks === 'email' ? code.trim().length < 6 : !password)}
                       onClick={() => void erase()}
-                      style={{ background: 'var(--danger)', color: '#fff' }}
+                      style={{ background: 'var(--danger)', color: 'var(--on-danger)' }}
                     >
                       {busy === 'delete' ? W.deleting : W.deleteMyAccount}
                     </Button>

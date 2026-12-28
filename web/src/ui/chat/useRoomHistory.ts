@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { api, Refused } from '../../data/api.js'
-import { useWide, usePhone } from '../kit.jsx'
+import { usePhone } from '../kit.jsx'
 import { type ChatComposerHandle } from '../ChatComposer.jsx'
 import { type Room as Conversation } from '../Sidebar.jsx'
 import { remember, recall, recallKept, unremember } from '../../data/memory.js'
@@ -83,7 +83,6 @@ export function useRoomHistory({
   const [listedSelf, setListed] = useState(false)
   const [thread, setThread] = useState<string | null>(null)
   const field = useRef<ChatComposerHandle>(null)
-  const broad = useWide()
   /* On a phone the head has room for the name and nothing else, so who is
      in the room keeps its own line under it. */
   const phone = usePhone()
@@ -823,7 +822,6 @@ export function useRoomHistory({
     thread,
     setThread,
     field,
-    broad,
     phone,
     members,
     few,

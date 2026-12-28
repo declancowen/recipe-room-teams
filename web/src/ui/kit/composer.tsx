@@ -78,7 +78,7 @@ export function useNaming(value: string, onChange: (v: string) => void, people: 
       data-mention-list
       data-menu
       className="absolute bottom-full left-0 z-40 mb-2 max-h-[300px] w-[260px] max-w-full overflow-y-auto py-1 bg-surface"
-      style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+      style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
     >
       {callable.map((p, i) => (
         <button
@@ -246,7 +246,7 @@ export function Composer({
           data-name-list
           data-menu
           className="absolute bottom-full left-0 z-40 mb-2 max-h-[300px] w-[360px] max-w-full overflow-y-auto py-1 bg-surface"
-          style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
+          style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {found.map((t, i) => (
             <button
@@ -276,8 +276,8 @@ export function Composer({
         </div>
       )}
       <div
-        className="flex h-10 w-full items-center gap-2 pr-2 pl-2 bg-track"
-        style={{ borderRadius: 20 }}
+        className="flex h-10 w-full items-center gap-2 pr-2 pl-2 bg-surface"
+        style={{ borderRadius: 'var(--r-field)', boxShadow: 'inset 0 0 0 1px var(--line-strong)' }}
         onPaste={(e) => {
           if (attach.take(e.clipboardData, putBack)) e.preventDefault()
         }}

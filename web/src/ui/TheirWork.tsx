@@ -1,5 +1,5 @@
 import { HEADS, SAYS } from '../data/words.js'
-import { Dot, GroupLabel, Hairline, Panel, ProjectChip } from './kit.jsx'
+import { Dot, Hairline, Panel, ProjectChip, SectionHead } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 import { short } from './MyTasks.jsx'
 import type { Theirs } from './Stats.jsx'
@@ -11,17 +11,16 @@ import type { Theirs } from './Stats.jsx'
  */
 export function TheirWork({ open, onOpen }: { open: Theirs[]; onOpen: (projectId: string, taskId: string) => void }) {
   return (
-    <div className="mt-5">
-      <GroupLabel>{HEADS.onThem}</GroupLabel>
+    <div className="mt-6">
+      <SectionHead>{HEADS.onThem}</SectionHead>
       {open.length === 0 ? (
-        /* Under the label's own inset, not twelve pixels left of it. */
-        <p className="mt-2 px-3 text-sm text-ink-3">{SAYS.nothingOpenHere}</p>
+        <p className="mt-2 px-1 text-sm text-ink-3">{SAYS.nothingOpenHere}</p>
       ) : (
         <div className="mt-2">
           <Panel>
             {open.map((t, i) => (
               <div key={t.id} className="contents">
-                {i > 0 && <Hairline inset={14} />}
+                {i > 0 && <Hairline inset={0} />}
                 {/* The same row the other lists of tasks draw, because it
                     is the same list of tasks asked about somebody else. */}
                 <div

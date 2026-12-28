@@ -470,7 +470,7 @@ export function useEventMaking({ what, title, onTitle, tabs, onClose, onMade }: 
             <span
               key={id}
               data-event-person={id}
-              className="flex h-8 max-w-full items-center gap-2 rounded-full pr-1 pl-1 text-base text-ink bg-track"
+              className="flex h-8 max-w-full items-center gap-2 rounded-[var(--r-row)] pr-1 pl-1 text-base text-ink bg-track"
             >
               <Avatar id={p.actor_id} name={p.name} url={p.avatar_url} size={24} />
               <span className="min-w-0 max-w-[160px] truncate">{p.name}</span>
@@ -548,7 +548,7 @@ export function useEventMaking({ what, title, onTitle, tabs, onClose, onMade }: 
               href={savedLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1 flex h-6 shrink-0 items-center rounded-full px-3 text-sm font-medium bg-accent text-on-accent transition-transform duration-150 active:scale-[0.97]"
+              className="ml-1 flex h-6 shrink-0 items-center rounded-[var(--r-row)] px-3 text-sm font-medium bg-accent text-on-accent transition-transform duration-150 active:scale-[0.97]"
             >
               {EVENTS.join}
             </a>

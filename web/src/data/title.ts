@@ -13,8 +13,18 @@ let detail: string | null = null
    branded workspace while it is open. */
 let own = 'Tuff'
 
+const heard = new Set<() => void>()
+
 function write() {
-  document.title = detail ?? (place || own)
+  document.title = titleNow()
+  for (const say of heard) say()
+}
+
+/** What the window is called now, for its own tabs — `data/tabs.ts`. */
+export const titleNow = (): string => detail ?? (place || own)
+export function onTitle(say: () => void): () => void {
+  heard.add(say)
+  return () => void heard.delete(say)
 }
 
 export function setPlace(p: string): void {

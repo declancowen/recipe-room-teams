@@ -13,11 +13,14 @@ export const MY_TASKS = say('myTasks', 'MY_TASKS', {
   noneSubscribedBody: 'You’re subscribed to tasks you create or comment on, and they appear here.',
   noActivity: 'No activity yet',
   noActivityBody: 'Tasks you create, change, finish or comment on appear here, newest first.',
-  /* The due-date filter over Assigned and Subscribed. */
+  /* The due-date filter over Assigned and Subscribed; Today is a group of the list too. */
   dueAll: 'All',
   dueToday: 'Today',
   dueWeek: 'This week',
   dueMonth: 'This month',
+  /* The line under the page's name: how many by when. */
+  nToday: (n: number) => `${n} due today`,
+  nUpcoming: (n: number) => `${n} upcoming`,
   noneToday: 'Nothing due today',
   noneWeek: 'Nothing due this week',
   noneMonth: 'Nothing due this month',

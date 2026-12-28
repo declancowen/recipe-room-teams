@@ -207,7 +207,7 @@ export function CalendarMenu({
               The lens is the one in the tokens; a panel with its own
               refraction is a panel that has not decided whether it is
               chrome. */}
-        <Glass radius={16} className="overflow-hidden p-2">
+        <Glass radius={10} className="overflow-hidden p-2">
           <Fluid />
           {/* The month, and the way out of it either side. */}
           <div className="flex items-center justify-between px-1 pb-2">

@@ -1,19 +1,11 @@
 /**
- * The icons, taken from the design file rather than drawn again by hand.
+ * The icons: Lucide's (ISC, lucide.dev), at a stroke of 1.8 on its 24 box.
+ * Lucide and Feather license notices are shipped in /lucide-LICENSE.txt.
  *
- * Every one of them arrived from Figma as a one-colour SVG with the colour
- * baked in — and baked in twice, because the light and dark frames export
- * different files for the same glyph. Shipping them as assets would mean two
- * copies of every icon and a swap on the theme, so the shapes are kept and
- * the colour is handed back to the page: `currentColor` everywhere, and the
- * callsite decides by setting `color`.
- *
- * That is the one place this file departs from what the design exports, and
- * it is the difference between an icon that follows the theme and one that
- * is the wrong grey in half the product.
- *
- * Not a dependency: seventeen paths weigh less than the smallest icon package
- * and cannot go stale against a design they came from.
+ * The shapes are kept here and not a package's: `currentColor` everywhere,
+ * so an icon follows the theme, and the callsite decides by setting `color`.
+ * What Lucide has no drawing of stays as it was: the statuses, the send
+ * button, the product's own mark, and GitHub's and Slack's.
  *
  * The attributes inside these strings are SVG's, not React's:
  * `stroke-width`, not `strokeWidth`. Nothing here is JSX — the body goes in
@@ -57,49 +49,49 @@ const TONE = {
  */
 const SHAPES = {
   tasks: {
-    vb: '0 0 18 18',
-    body: `<path d="M9.0002 1.8C12.9766 1.80011 16.2004 5.02381 16.2004 9.0002C16.2003 12.9765 12.9765 16.2003 9.0002 16.2004C5.02381 16.2004 1.80011 12.9766 1.8 9.0002C1.8 5.02375 5.02375 1.8 9.0002 1.8ZM12.9279 6.22871C12.5906 5.89878 12.0493 5.90436 11.7189 6.24141L7.91328 10.1242L6.36445 8.57539C6.03063 8.24193 5.48928 8.24191 5.15547 8.57539C4.82189 8.90925 4.82183 9.45055 5.15547 9.78437L7.31562 11.9445C7.47701 12.1058 7.69683 12.1967 7.925 12.1955C8.15291 12.1942 8.37088 12.1014 8.53047 11.9387L12.9406 7.43867C13.2711 7.10142 13.2652 6.55922 12.9279 6.22871Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g>`,
   },
   bell: {
-    vb: '0 0 18 18',
-    body: `<path d="M10.9802 14.4004C10.9801 14.9254 10.7713 15.4286 10.4001 15.7998C10.0289 16.171 9.52564 16.3798 9.00067 16.3799C8.47554 16.3799 7.9716 16.1711 7.60027 15.7998C7.22909 15.4286 7.0203 14.9253 7.0202 14.4004H10.9802ZM9.00067 2.25C11.7003 2.25024 13.5005 4.31998 13.5007 6.92969V10.1699L14.8503 12.1504C15.2099 12.6903 14.8502 13.3202 14.2204 13.3203H3.77996C3.15024 13.3202 2.79049 12.6902 3.15008 12.1504L4.50067 10.1699V6.92969C4.50081 4.31983 6.30077 2.25 9.00067 2.25Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g>`,
   },
   /* One person, for the place that asks who: a head over shoulders, on
      the same 18-grid and the same weight as `people`. */
   person: {
-    vb: '0 0 18 18',
-    body: `<path d="M9 9.9C12.312 9.9 14.9 12.073 14.9 15.3c0 .518-.31.828-.828.828H3.928C3.41 16.128 3.1 15.818 3.1 15.3 3.1 12.073 5.688 9.9 9 9.9ZM9 2.7a3.15 3.15 0 1 1 0 6.3 3.15 3.15 0 0 1 0-6.3Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g>`,
   },
   people: {
-    vb: '0 0 18 18',
-    body: `<path d="M6.74988 10.0804C9.62984 10.0804 11.8797 11.9699 11.8798 14.8499C11.8798 15.2999 11.61 15.5696 11.16 15.5696H2.33973C1.88989 15.5695 1.62 15.2998 1.62 14.8499C1.62006 11.97 3.86998 10.0804 6.74988 10.0804ZM12.7802 9.89969C15.0301 9.89976 16.5604 11.5204 16.5604 14.0403C16.5603 14.4901 16.2896 14.76 15.8397 14.76H13.6796C13.6796 12.78 13.1401 11.1595 12.2401 9.98953C12.4201 9.98949 12.6002 9.89969 12.7802 9.89969ZM6.74988 2.97C8.34042 2.97 9.6297 4.25936 9.62977 5.84988C9.62977 7.44046 8.34046 8.72977 6.74988 8.72977C5.15936 8.7297 3.87 7.44042 3.87 5.84988C3.87006 4.2594 5.1594 2.97006 6.74988 2.97ZM12.87 3.23953C14.1623 3.23953 15.2098 4.28801 15.2098 5.58035C15.2097 6.87254 14.1622 7.9202 12.87 7.9202C11.5778 7.9202 10.5303 6.87254 10.5302 5.58035C10.5302 4.28801 11.5777 3.23953 12.87 3.23953Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>`,
   },
   gear: {
-    vb: '0 0 18 18',
-    body: `<path d="M10.5573 3.17746L12.0154 3.78L13.446 2.87961L15.1198 4.55441L14.2204 5.98508L14.823 7.44309L16.4704 7.82102V10.1794L14.823 10.5573L14.2204 12.0154L15.1198 13.446L13.446 15.1198L12.0154 14.2204L10.5573 14.823L10.1794 16.4704H7.82102L7.44309 14.823L5.98508 14.2204L4.55441 15.1198L2.87961 13.446L3.78 12.0154L3.17746 10.5573L1.53 10.1794V7.82102L3.17746 7.44309L3.78 5.98508L2.87961 4.55441L4.55441 2.87961L5.98508 3.78L7.44309 3.17746L7.82102 1.53H10.1794L10.5573 3.17746ZM8.99973 6.38938C7.55862 6.38962 6.38962 7.55862 6.38938 8.99973C6.38947 10.441 7.55853 11.6098 8.99973 11.6101C10.4411 11.61 11.61 10.4411 11.6101 8.99973C11.6098 7.55853 10.441 6.38947 8.99973 6.38938Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>`,
   },
   bubble: {
-    vb: '0 0 18 18',
-    body: `<path d="M9 3.15C5.31 3.15 2.25 5.58 2.25 8.73C2.25 10.44 3.15 11.97 4.59 13.05L3.87 15.3C3.69 15.75 4.14 16.11 4.59 15.93L7.47 14.58C7.92 14.67 8.46 14.76 9 14.76C12.69 14.76 15.75 12.24 15.75 9.18C15.75 6.12 12.69 3.15 9 3.15Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></g>`,
   },
   megaphone: {
-    vb: '0 0 16 16',
-    body: `<path d="M7.6002 13.1197C7.7602 13.5997 7.43957 13.9996 6.95957 13.9996H6.4C6.08005 13.9996 5.84039 13.84 5.76035 13.5201L4.80039 11.0396H6.88047L7.6002 13.1197ZM11.1998 2.80036C11.6798 2.56036 12.1598 2.88001 12.1598 3.44001V12.5601C12.1597 13.12 11.6798 13.4398 11.1998 13.1998L6.88047 10.4H4.15977C3.69307 10.3999 3.24563 10.2144 2.91563 9.88434C2.58562 9.55433 2.40005 9.1069 2.4 8.6402V7.35993C2.40002 6.89321 2.58563 6.44583 2.91563 6.11579C3.24563 5.78578 3.69307 5.60022 4.15977 5.60016H6.88047L11.1998 2.80036ZM13.7604 6.56012C14.1578 6.56031 14.48 6.88239 14.4801 7.27985V8.72028C14.4799 9.11768 14.1577 9.43982 13.7604 9.44001C13.3628 9.44001 13.0398 9.1178 13.0396 8.72028V7.27985C13.0397 6.88227 13.3628 6.56012 13.7604 6.56012Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></g>`,
   },
   doc: {
-    vb: '0 0 16 16',
-    body: `<path d="M8.95977 2C9.27977 2 9.59965 2.16039 9.83965 2.40039L12.7996 5.36035C13.0396 5.60035 13.2 5.92023 13.2 6.24023V12.96C13.2 13.76 12.5596 14.4004 11.7596 14.4004H4.64043C3.84043 14.4004 3.2 13.76 3.2 12.96V3.44043C3.2 2.64043 3.84043 2 4.64043 2H8.95977ZM5.75957 10.2402C5.45055 10.2405 5.20011 10.4908 5.2 10.7998C5.2 11.1089 5.45049 11.3601 5.75957 11.3604H8.79961C9.10889 11.3604 9.36016 11.1091 9.36016 10.7998C9.36005 10.4906 9.10882 10.2402 8.79961 10.2402H5.75957ZM5.75957 7.83984C5.45049 7.84008 5.2 8.09125 5.2 8.40039C5.20021 8.70935 5.45062 8.95973 5.75957 8.95996H10.24C10.549 8.95977 10.7994 8.70937 10.7996 8.40039C10.7996 8.09123 10.5492 7.84003 10.24 7.83984H5.75957Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></g>`,
   },
   list: {
-    vb: '0 0 16 16',
-    body: `<path d="M3.20012 10.4802C3.81862 10.4803 4.32023 10.9818 4.32023 11.6003C4.32007 12.2187 3.81852 12.7204 3.20012 12.7204C2.58166 12.7204 2.08017 12.2187 2.08 11.6003C2.08 10.9818 2.58156 10.4802 3.20012 10.4802ZM13.2001 10.7995C13.6419 10.7996 13.9999 11.1585 13.9999 11.6003C13.9998 12.042 13.6418 12.4001 13.2001 12.4001H6.79973C6.35813 12.4 6.00009 12.0419 5.99992 11.6003C5.99992 11.1586 6.35802 10.7997 6.79973 10.7995H13.2001ZM3.20012 6.87961C3.81853 6.87967 4.32009 7.38133 4.32023 7.99973C4.32023 8.61825 3.81862 9.11978 3.20012 9.11984C2.58156 9.11984 2.08 8.61829 2.08 7.99973C2.08015 7.38129 2.58165 6.87961 3.20012 6.87961ZM13.2001 7.19992C13.6418 7.19998 13.9998 7.55806 13.9999 7.99973C13.9999 8.44152 13.6419 8.79947 13.2001 8.79953H6.79973C6.35802 8.79938 5.99992 8.44146 5.99992 7.99973C6.00007 7.55812 6.35812 7.20007 6.79973 7.19992H13.2001ZM3.20012 3.28C3.81862 3.28006 4.32023 3.7816 4.32023 4.40012C4.32017 5.01858 3.81858 5.52017 3.20012 5.52023C2.5816 5.52023 2.08006 5.01862 2.08 4.40012C2.08 3.78156 2.58156 3.28 3.20012 3.28ZM13.2001 3.60031C13.6419 3.60038 13.9999 3.95833 13.9999 4.40012C13.9999 4.84185 13.6419 5.19986 13.2001 5.19992H6.79973C6.35806 5.19977 5.99999 4.8418 5.99992 4.40012C5.99992 3.95838 6.35802 3.60046 6.79973 3.60031H13.2001Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></g>`,
   },
   /* The tasks' List segment: lines 2.4 thick beside the Board's columns and
      the Timeline's bars, so the three read as one family. The editor's
      bulleted list keeps the thin `list`, among its own thin tools. */
   listView: {
-    vb: '0 0 16 16',
-    body: `<circle cx="3.2" cy="4.4" r="1.44" fill="currentColor"/><rect x="6" y="3.2" width="8" height="2.4" rx="1.2" fill="currentColor"/><circle cx="3.2" cy="8.0" r="1.44" fill="currentColor"/><rect x="6" y="6.8" width="8" height="2.4" rx="1.2" fill="currentColor"/><circle cx="3.2" cy="11.6" r="1.44" fill="currentColor"/><rect x="6" y="10.4" width="8" height="2.4" rx="1.2" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></g>`,
   },
   /*
    * A clock running backwards: what happened, not what is due.
@@ -110,8 +102,8 @@ const SHAPES = {
    * something is due, so this is a clock with the arrow going the other way.
    */
   history: {
-    vb: '0 0 18 18',
-    body: `<path d="M2.4 9A6.6 6.6 0 1 0 9 2.4 6.75 6.75 0 0 0 4.2 4.35L2.4 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 2.55V6.15H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 5.4V9.3L12 10.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></g>`,
   },
   /*
    * The product's own mark, and a placeholder until there is a real one.
@@ -126,54 +118,54 @@ const SHAPES = {
     body: `<rect x="1" y="1" width="18" height="18" rx="5.5" fill="currentColor"/><rect x="5" y="6" width="10" height="2" rx="1" fill="var(--canvas)"/><rect x="5" y="9.5" width="7" height="2" rx="1" fill="var(--canvas)"/><rect x="5" y="13" width="4" height="2" rx="1" fill="var(--canvas)"/>`,
   },
   board: {
-    vb: '0 0 16 16',
-    body: `<path d="M4.32031 2.8C4.93873 2.80017 5.44043 3.30166 5.44043 3.92012V12.0803C5.44028 12.6986 4.93864 13.2002 4.32031 13.2004H3.12012C2.50165 13.2004 2.00015 12.6987 2 12.0803V3.92012C2 3.30156 2.50156 2.8 3.12012 2.8H4.32031ZM8.63965 2.8C9.25821 2.8 9.75977 3.30156 9.75977 3.92012V8.88008C9.75972 9.4986 9.25818 10.0002 8.63965 10.0002H7.44043C6.8219 10.0002 6.32035 9.4986 6.32031 8.88008V3.92012C6.32031 3.30156 6.82187 2.8 7.44043 2.8H8.63965ZM12.8799 2.8C13.4984 2.8 14 3.30156 14 3.92012V6.47969C14 7.09825 13.4984 7.5998 12.8799 7.5998H11.7598C11.1413 7.59968 10.6396 7.09817 10.6396 6.47969V3.92012C10.6396 3.30164 11.1413 2.80013 11.7598 2.8H12.8799Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></g>`,
   },
   /* The timeline's segment: three bars along a scale of days, each
      starting where the one above it ends. */
   timeline: {
-    vb: '0 0 16 16',
-    body: `<rect x="2" y="2.8" width="6.4" height="2.8" rx="1.12" fill="currentColor"/><rect x="5.6" y="6.6" width="6.4" height="2.8" rx="1.12" fill="currentColor"/><rect x="9.2" y="10.4" width="4.8" height="2.8" rx="1.12" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h8"/><path d="M12 16h6"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 11h7"/></g>`,
   },
   /* The Calendar tab, and My Tasks' Calendar: a page of a calendar — two
      rings at its head, a band, and the days as holes — filled, on the
      16-grid of the Files page and the Announcements megaphone. It was a
      head over a grid of six squares, which read as a grid of apps. */
   calendar: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 3.8H11.6A2.2 2.2 0 0 1 13.8 6V12A2.2 2.2 0 0 1 11.6 14.2H4.4A2.2 2.2 0 0 1 2.2 12V6A2.2 2.2 0 0 1 4.4 3.8ZM2.2 6.6H13.8V7.4H2.2ZM4.7 8.8H5.3A0.5 0.5 0 0 1 5.8 9.3V9.9A0.5 0.5 0 0 1 5.3 10.4H4.7A0.5 0.5 0 0 1 4.2 9.9V9.3A0.5 0.5 0 0 1 4.7 8.8ZM7.7 8.8H8.3A0.5 0.5 0 0 1 8.8 9.3V9.9A0.5 0.5 0 0 1 8.3 10.4H7.7A0.5 0.5 0 0 1 7.2 9.9V9.3A0.5 0.5 0 0 1 7.7 8.8ZM10.7 8.8H11.3A0.5 0.5 0 0 1 11.8 9.3V9.9A0.5 0.5 0 0 1 11.3 10.4H10.7A0.5 0.5 0 0 1 10.2 9.9V9.3A0.5 0.5 0 0 1 10.7 8.8ZM4.7 11.2H5.3A0.5 0.5 0 0 1 5.8 11.7V12.3A0.5 0.5 0 0 1 5.3 12.8H4.7A0.5 0.5 0 0 1 4.2 12.3V11.7A0.5 0.5 0 0 1 4.7 11.2ZM7.7 11.2H8.3A0.5 0.5 0 0 1 8.8 11.7V12.3A0.5 0.5 0 0 1 8.3 12.8H7.7A0.5 0.5 0 0 1 7.2 12.3V11.7A0.5 0.5 0 0 1 7.7 11.2ZM10.7 11.2H11.3A0.5 0.5 0 0 1 11.8 11.7V12.3A0.5 0.5 0 0 1 11.3 12.8H10.7A0.5 0.5 0 0 1 10.2 12.3V11.7A0.5 0.5 0 0 1 10.7 11.2Z" fill="currentColor"/><path d="M5.3 1.6H5.3A0.7 0.7 0 0 1 6 2.3V3.5A0.7 0.7 0 0 1 5.3 4.2H5.3A0.7 0.7 0 0 1 4.6 3.5V2.3A0.7 0.7 0 0 1 5.3 1.6ZM10.7 1.6H10.7A0.7 0.7 0 0 1 11.4 2.3V3.5A0.7 0.7 0 0 1 10.7 4.2H10.7A0.7 0.7 0 0 1 10 3.5V2.3A0.7 0.7 0 0 1 10.7 1.6Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>`,
   },
   cal: {
-    vb: '0 0 14 14',
-    body: `<path d="M12.0401 9.94027C12.0399 11.0998 11.1 12.0396 9.94047 12.0399H4.05961C2.90008 12.0397 1.96015 11.0998 1.96 9.94027V6.05551H12.0401V9.94027ZM4.62016 9.34555C4.29159 9.34555 4.0255 9.61173 4.02543 9.94027C4.02565 10.2687 4.29168 10.535 4.62016 10.535H5.04008C5.36839 10.5348 5.63458 10.2686 5.6348 9.94027C5.63473 9.61184 5.36848 9.34574 5.04008 9.34555H4.62016ZM6.79008 9.34555C6.46164 9.34569 6.19543 9.61182 6.19535 9.94027C6.19557 10.2686 6.46173 10.5349 6.79008 10.535H7.21C7.53841 10.5349 7.8045 10.2686 7.80473 9.94027C7.80465 9.61177 7.5385 9.34562 7.21 9.34555H6.79008ZM4.62016 7.38559C4.29155 7.38559 4.02543 7.6517 4.02543 7.98031C4.0256 8.30878 4.29165 8.57504 4.62016 8.57504H5.04008C5.36842 8.57485 5.63464 8.30866 5.6348 7.98031C5.6348 7.65182 5.36853 7.38578 5.04008 7.38559H4.62016ZM6.79008 7.38559C6.46159 7.38573 6.19535 7.65179 6.19535 7.98031C6.19552 8.30869 6.4617 8.57489 6.79008 8.57504H7.21C7.53844 8.57497 7.80456 8.30873 7.80473 7.98031C7.80473 7.65175 7.53855 7.38566 7.21 7.38559H6.79008ZM8.96 7.38559C8.63145 7.38566 8.3643 7.65175 8.3643 7.98031C8.36447 8.30873 8.63156 8.57497 8.96 8.57504H9.37992C9.7084 8.57501 9.97546 8.30876 9.97562 7.98031C9.97562 7.65172 9.7085 7.38562 9.37992 7.38559H8.96ZM9.94047 2.66C11.0999 2.66025 12.0399 3.60015 12.0401 4.75961V5.14437H1.96V4.75961C1.96021 3.60012 2.90012 2.66021 4.05961 2.66H9.94047Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></g>`,
   },
   plus: {
-    vb: '0 0 11.34 11.34',
-    body: `<path d="M5.67 0.72V10.62M0.72 5.67H10.62" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '3 3 18 18',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></g>`,
   },
   ellipsis: {
-    vb: '0 0 11.34 2.34',
-    body: `<path d="M1.17 2.34C1.81617 2.34 2.34 1.81617 2.34 1.17C2.34 0.523827 1.81617 9.53674e-08 1.17 9.53674e-08C0.523827 9.53674e-08 0 0.523827 0 1.17C0 1.81617 0.523827 2.34 1.17 2.34Z" fill="currentColor"/> <path d="M5.67 2.34C6.31617 2.34 6.84 1.81617 6.84 1.17C6.84 0.523827 6.31617 0 5.67 0C5.02383 0 4.5 0.523827 4.5 1.17C4.5 1.81617 5.02383 2.34 5.67 2.34Z" fill="currentColor"/> <path d="M10.17 2.34C10.8162 2.34 11.34 1.81617 11.34 1.17C11.34 0.523827 10.8162 0 10.17 0C9.52383 0 9 0.523827 9 1.17C9 1.81617 9.52383 2.34 10.17 2.34Z" fill="currentColor"/>`,
+    vb: '3 10 18 4',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g>`,
   },
   search: {
-    vb: '0 0 12.24 12.24',
-    body: `<path d="M5.12 9.52C7.55005 9.52 9.52 7.55005 9.52 5.12C9.52 2.68995 7.55005 0.72 5.12 0.72C2.68995 0.72 0.72 2.68995 0.72 5.12C0.72 7.55005 2.68995 9.52 5.12 9.52Z" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/> <path d="M8.48 8.48L11.52 11.52" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>`,
   },
   chevron: {
-    vb: '0 0 6.08 9.28',
-    body: `<path d="M0.64 3.04L3.04 0.64L5.44 3.04M0.64 6.24L3.04 8.64L5.44 6.24" stroke="currentColor" stroke-width="1.28" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '5 3 14 18',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></g>`,
   },
   flag: {
-    vb: '0 0 13 13',
-    body: `<path d="M3.38 1.82C3.64 1.82 3.9 2.08 3.9 2.34V2.665C4.68 2.275 5.59 2.21 6.565 2.535C7.475 2.795 8.255 2.86 9.165 2.47C9.555 2.275 10.01 2.6 10.01 2.99V7.41C10.01 7.67 9.88 7.865 9.685 7.995C8.515 8.58 7.41 8.515 6.305 8.19C5.46 7.93 4.68 7.93 3.9 8.32V11.31C3.9 11.57 3.64 11.83 3.38 11.83C3.12 11.83 2.86 11.57 2.86 11.31V2.34C2.86 2.08 3.12 1.82 3.38 1.82Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></g>`,
   },
   globe: {
-    vb: '0 0 13 13',
-    body: `<path d="M4.07123 6.9226C4.11267 8.16279 4.33304 9.29379 4.68354 10.1531C4.87113 10.6129 5.10479 11.013 5.38178 11.3113C3.32533 10.8352 1.76157 9.07655 1.57904 6.9226H4.07123ZM11.4208 6.9226C11.2383 9.07659 9.67461 10.8353 7.61811 11.3113C7.89501 11.013 8.12779 10.6128 8.31537 10.1531C8.66587 9.29379 8.88721 8.16279 8.92865 6.9226H11.4208ZM8.08295 6.9226C8.04177 8.07318 7.83683 9.09158 7.53412 9.83373C7.36406 10.2506 7.17182 10.56 6.98041 10.7585C6.79023 10.9557 6.62762 11.0173 6.49994 11.0173C6.37227 11.0172 6.20963 10.9557 6.01947 10.7585C5.82812 10.5601 5.63676 10.2505 5.46674 9.83373C5.16402 9.09158 4.95811 8.0732 4.91693 6.9226H8.08295ZM5.3808 1.68822C5.10386 1.98655 4.8711 2.38757 4.68354 2.8474C4.33312 3.70659 4.1127 4.83696 4.07123 6.07689H1.57904C1.76175 3.92345 3.32491 2.16451 5.3808 1.68822ZM6.49994 1.98314C6.62762 1.98321 6.79023 2.04472 6.98041 2.24193C7.17175 2.44046 7.36412 2.74997 7.53412 3.16674C7.83673 3.9088 8.04175 4.92665 8.08295 6.07689H4.91693C4.95813 4.92651 5.16407 3.90883 5.46674 3.16674C5.63672 2.75002 5.82816 2.44046 6.01947 2.24193C6.20963 2.04475 6.37227 1.98323 6.49994 1.98314ZM7.61908 1.68822C9.67502 2.16447 11.2381 3.92342 11.4208 6.07689H8.92865C8.88719 4.83686 8.66584 3.70662 8.31537 2.8474C8.12781 2.38761 7.89598 1.98653 7.61908 1.68822Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></g>`,
   },
   spark: {
-    vb: '0 0 9.62 9.62',
-    body: `<path d="M4.81 0.585L5.915 3.705L9.035 4.81L5.915 5.915L4.81 9.035L3.705 5.915L0.585 4.81L3.705 3.705L4.81 0.585Z" fill="currentColor" stroke="currentColor" stroke-width="1.17" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></g>`,
   },
   statusDoing: {
     vb: '0 0 18 18',
@@ -210,17 +202,17 @@ const SHAPES = {
      uses. */
   copy: {
     vb: '0 0 24 24',
-    body: `<rect x="9" y="9" width="12" height="12" rx="2.5" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g>`,
   },
   /* A bin, and the lid said separately so the two lines do not join into a
      shape that reads as a jar. */
   trash: {
     vb: '0 0 24 24',
-    body: `<path d="M3.5 6h17M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6m3 0v13.5A1.5 1.5 0 0 1 16.5 21h-9A1.5 1.5 0 0 1 6 19.5V6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 10.5v6M14 10.5v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></g>`,
   },
   clip: {
     vb: '0 0 24 24',
-    body: `<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></g>`,
   },
   statusOpen: {
     vb: '0 0 18 18',
@@ -240,26 +232,26 @@ const SHAPES = {
     body: `<path d="M9 15.3C12.4794 15.3 15.3 12.4794 15.3 9C15.3 5.52061 12.4794 2.7 9 2.7C5.52061 2.7 2.7 5.52061 2.7 9C2.7 12.4794 5.52061 15.3 9 15.3Z" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-dasharray="2 2.4"/>`,
   },
   updown: {
-    vb: '0 0 14 14',
-    body: `<path d="M4.9 5.6L7 3.5L9.1 5.6M4.9 8.4L7 10.5L9.1 8.4" stroke="currentColor" stroke-width="1.19" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></g>`,
   },
   chevR: {
-    vb: '0 0 14 14',
-    body: `<path d="M5.6 3.5L9.1 7L5.6 10.5" stroke="currentColor" stroke-width="1.26" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></g>`,
   },
   plusThin: {
-    vb: '0 0 16 16',
-    body: `<path d="M8 3.6V12.4M3.6 8H12.4" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></g>`,
   },
   /* The thin plus without its upright: zooming out, beside it. */
   minus: {
-    vb: '0 0 16 16',
-    body: `<path d="M3.6 8H12.4" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g>`,
   },
   /* Four corners round nothing: the whole thing, fitted to its room. */
   fit: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.5 5.5V3.5a1 1 0 0 1 1-1h2M10.5 2.5h2a1 1 0 0 1 1 1v2M13.5 10.5v2a1 1 0 0 1-1 1h-2M5.5 13.5h-2a1 1 0 0 1-1-1v-2" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></g>`,
   },
   /*
    * The plus turned forty-five degrees, and drawn to the same numbers.
@@ -274,12 +266,21 @@ const SHAPES = {
    * rather than the larger one a rotation would sweep.
    */
   close: {
-    vb: '0 0 16 16',
-    body: `<path d="M4.4 4.4L11.6 11.6M11.6 4.4L4.4 11.6" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>`,
+  },
+  arrowL: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g>`,
+  },
+  /* A window with tabs along its top. */
+  newTab: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></g>`,
   },
   chevL: {
-    vb: '0 0 16 16',
-    body: `<path d="M9.6 4L5.6 8L9.6 12" stroke="currentColor" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></g>`,
   },
   /*
    * Narrow and open, as two arrows meeting or parting on a diagonal.
@@ -291,36 +292,44 @@ const SHAPES = {
    * gesture.
    */
   shrink: {
-    vb: '0 0 16 16',
-    body:
-      `<path d="M13.5 2.5L9.5 6.5M9.5 6.5V3.5M9.5 6.5H12.5" stroke="currentColor" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M2.5 13.5L6.5 9.5M6.5 9.5V12.5M6.5 9.5H3.5" stroke="currentColor" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></g>`,
   },
   grow: {
-    vb: '0 0 16 16',
-    body:
-      `<path d="M9.5 6.5L13.5 2.5M13.5 2.5H10.5M13.5 2.5V5.5" stroke="currentColor" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M6.5 9.5L2.5 13.5M2.5 13.5H5.5M2.5 13.5V10.5" stroke="currentColor" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></g>`,
   },
   /* A window with a column down its left: the mark every desktop app puts
      on the control that folds a side column away and brings it back. */
   panel: {
-    vb: '0 0 16 16',
-    body:
-      `<rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2.25" stroke="currentColor" stroke-width="1.52"/>` +
-      `<path d="M6.25 3V13" stroke="currentColor" stroke-width="1.52"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></g>`,
+  },
+  /* A task beside the work, and in the middle over it. */
+  peekSide: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M14 3v18"/></g>`,
+  },
+  peekCentre: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></g>`,
+  },
+  /* Two chevrons: a column pulled out of the list it is folded into. */
+  pullOut: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></g>`,
   },
   send: {
     vb: '0 0 28 28',
     body: `<path d="M14.0004 2.1C20.5724 2.10021 25.8998 7.42833 25.8998 14.0004C25.8996 20.5723 20.5723 25.8996 14.0004 25.8998C7.42833 25.8998 2.10021 20.5724 2.1 14.0004C2.1 7.4282 7.4282 2.1 14.0004 2.1ZM14.9398 7.45937C14.4532 6.97311 13.6838 6.9424 13.1615 7.36758L13.06 7.45937L8.29922 12.2201C7.78041 12.7394 7.78038 13.5807 8.29922 14.1C8.81862 14.6194 9.66166 14.6194 10.1811 14.1L12.6703 11.6098V20.0199C12.6704 20.7543 13.266 21.3499 14.0004 21.35C14.7346 21.3497 15.3294 20.7542 15.3295 20.0199V11.6098L17.8187 14.1C18.3381 14.6194 19.1812 14.6194 19.7006 14.1C20.2196 13.5807 20.2195 12.7394 19.7006 12.2201L14.9398 7.45937Z" fill="currentColor"/>`,
   },
   reply: {
-    vb: '0 0 14 14',
-    body: `<path d="M5.74 3.01L2.1 6.3L5.74 9.59C6.09 9.87 6.58 9.66 6.58 9.24V7.7C9.1 7.7 10.78 8.4 11.9 10.29C12.04 10.5 12.32 10.43 12.32 10.15C12.04 7.14 10.22 5.25 6.58 4.97V3.36C6.58 2.94 6.09 2.73 5.74 3.01Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></g>`,
   },
   folder: {
-    vb: '0 0 16 16',
-    body: `<path d="M1.6 4.2a1.8 1.8 0 0 1 1.8-1.8h2.2c.5 0 .97.2 1.3.56l.74.8h4.96a1.8 1.8 0 0 1 1.8 1.8v6.24a1.8 1.8 0 0 1-1.8 1.8H3.4a1.8 1.8 0 0 1-1.8-1.8V4.2Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g>`,
   },
   /*
    * Three drawn by hand, because the design file has no theme switch in it.
@@ -328,39 +337,39 @@ const SHAPES = {
    * they do not read as borrowed from somewhere else.
    */
   sun: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="8" r="3.1" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v1.5M8 12.9v1.5M14.4 8h-1.5M3.1 8H1.6M12.53 3.47l-1.06 1.06M4.53 11.47l-1.06 1.06M12.53 12.53l-1.06-1.06M4.53 4.53 3.47 3.47" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></g>`,
   },
   /* A label: the tag it is named after, with its hole. Line, at the
      weight of the sun and the moon. */
   tag: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.6 3.4v3.9c0 .4.16.78.44 1.06l5.4 5.4a1.5 1.5 0 0 0 2.12 0l3.2-3.2a1.5 1.5 0 0 0 0-2.12l-5.4-5.4A1.5 1.5 0 0 0 7.3 2.6H3.4a.8.8 0 0 0-.8.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.6" cy="5.6" r="1.1" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></g>`,
   },
   /* A sprint: a stretch of time with part of it gone — a ring with its
      first wedge filled, as Linear draws a cycle. It was two arrows round,
      which beside Repeat's loop on the task's screen read as the same
      thing twice. Not the clock — that is the feed's. */
   cycle: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M8 8V4.4a3.6 3.6 0 0 1 2.55 6.15Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></g>`,
   },
   /* A task that repeats: a loop with an arrow at each end, the mark every
      calendar and to-do app draws for it — not the sprint's ring, which is a
      stretch of dates. */
   repeat: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.8 7.4V6.6a2.2 2.2 0 0 1 2.2-2.2h7.6M10.6 2.4l2 2-2 2M13.2 8.6v.8a2.2 2.2 0 0 1-2.2 2.2H3.4M5.4 13.6l-2-2 2-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></g>`,
   },
   /* No connection: the cloud the data is in, struck through. Drawn in
      line at the weight of the sun and the moon, its neighbours in the bar. */
   offline: {
-    vb: '0 0 16 16',
-    body: `<path d="M4.7 12.5h6.5a2.8 2.8 0 0 0 .6-5.53A3.9 3.9 0 0 0 4.4 5.7a3.4 3.4 0 0 0 .3 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m2.4 2.4 11.2 11.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></g>`,
   },
   moon: {
-    vb: '0 0 16 16',
-    body: `<path d="M13.2 9.6A5.8 5.8 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`,
   },
   /*
    * A page with a pencil on it: make something, anywhere in the product.
@@ -368,8 +377,8 @@ const SHAPES = {
    * there was nothing global to draw.
    */
   compose: {
-    vb: '0 0 16 16',
-    body: `<path d="M13.4 9.4v3a1.8 1.8 0 0 1-1.8 1.8H3.6a1.8 1.8 0 0 1-1.8-1.8V4.4a1.8 1.8 0 0 1 1.8-1.8h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11.2 2.1 13.9 4.8 8.2 10.5H5.5V7.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></g>`,
   },
   /*
    * Two faders with a knob on each: how this is being looked at.
@@ -380,45 +389,55 @@ const SHAPES = {
    * "settings for what is in front of you" and say nothing about the shape
    * it is drawn in.
    */
+  /* Two arrows, one each way: what order something is in. */
+  sort: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></g>`,
+  },
+  /* Rows in a frame: what something is grouped by. */
+  group: {
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></g>`,
+  },
   sliders: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.2 5.4h5.2M12.2 5.4h1.6M2.2 10.6h1.6M8.6 10.6h5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="9.8" cy="5.4" r="1.8" stroke="currentColor" stroke-width="1.4"/><circle cx="6.2" cy="10.6" r="1.8" stroke="currentColor" stroke-width="1.4"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></g>`,
   },
   /* Half filled: the machine decides, and it may decide either way. */
   /* A stopwatch, for time logged against a task — beside the history's
      clock-with-an-arrow, and not to be confused with it. */
   clock: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="9" r="5.3" stroke="currentColor" stroke-width="1.44"/><path d="M8 6.4V9l1.8 1.2M6.4 1.8h3.2" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></g>`,
   },
   /* An hourglass: a task waiting on another.
      Filled, by decision, so the mark reads at card size. */
   wait: {
-    vb: '0 0 16 16',
-    body: `<rect x="3.6" y="1.6" width="8.8" height="1.6" rx="0.8" fill="currentColor"/><rect x="3.6" y="12.8" width="8.8" height="1.6" rx="0.8" fill="currentColor"/><path d="M4.8 3.2h6.4v.8c0 1.6-1.2 2.8-2.4 4 1.2 1.2 2.4 2.4 2.4 4v.8H4.8V12c0-1.6 1.2-2.8 2.4-4-1.2-1.2-2.4-2.4-2.4-4v-.8Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></g>`,
   },
   /* The chat composer's own: the type toggle, a face for emoji, an at. */
   type: {
-    vb: '0 0 16 16',
-    body: `<path d="M2 12.5l3.2-9 3.2 9M3.2 9.5h4" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12.5h4.5" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/><path d="M13.8 10.6a1.7 1.7 0 1 1-3.4 0v-1a1.7 1.7 0 1 1 3.4 0v2.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></g>`,
   },
   smile: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.44"/><path d="M5.6 9.6a3 3 0 0 0 4.8 0" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/><circle cx="6" cy="6.6" r=".9" fill="currentColor"/><circle cx="10" cy="6.6" r=".9" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></g>`,
   },
   /* A task's votes, the 👍 drawn as the facts' marks are. */
   thumb: {
-    vb: '0 0 16 16',
-    body: `<path d="M5 7.2 7.4 2.6c.9 0 1.6.8 1.4 1.7L8.4 6.4h3.5c.9 0 1.5.8 1.3 1.6l-1 4.4c-.1.6-.7 1-1.3 1H5V7.2Z" stroke="currentColor" stroke-width="1.44" stroke-linejoin="round"/><path d="M2.6 7.2H5v6.2H2.6z" stroke="currentColor" stroke-width="1.44" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></g>`,
   },
   at: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="8" r="2.6" stroke="currentColor" stroke-width="1.44"/><path d="M10.6 8v1.2a1.9 1.9 0 0 0 3.8 0V8A6.4 6.4 0 1 0 11 13.6" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></g>`,
   },
   /* Lines going into a pointer: a task handed to an agent. */
   prompt: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.5 4h8M2.5 7.5h5M2.5 11h3.5" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/><path d="M9.5 8.5l4.5 1.7-2 .8-.8 2-1.7-4.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></g>`,
   },
   /* The editor's own marks — drawn on the 16 box at the close glyph's
      weight, so they sit beside it without looking borrowed. */
@@ -456,91 +475,91 @@ const SHAPES = {
     body: `<path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/><path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/><path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/><path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.25m14.336-.001v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.25a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>`,
   },
   link: {
-    vb: '0 0 16 16',
-    body: `<path d="M6.9 9.1a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.8.8" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.1 6.9a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7l.8-.8" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g>`,
   },
   /* Leaving for another address: an arrow up and out of the corner — a
      door the host keeps shut, opened at usetuff.com (`custom-domain.md`). */
   away: {
-    vb: '0 0 16 16',
-    body: `<path d="M5.5 10.5 11 5M6.25 4.75H11.25V9.75" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g>`,
   },
   /* A table: a frame, its header line and one column rule. */
   table: {
-    vb: '0 0 16 16',
-    body: `<rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2" stroke="currentColor" stroke-width="1.44" fill="none"/><path d="M2.25 6.5h11.5M6.25 6.5v6.75" stroke="currentColor" stroke-width="1.44"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></g>`,
   },
   /* A picture: its frame, the sun and a hill — the Images kind in Files,
      drawn to the table's numbers, the frame it stands beside. */
   image: {
-    vb: '0 0 16 16',
-    body: `<rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2" stroke="currentColor" stroke-width="1.44" fill="none"/><circle cx="10.4" cy="6.1" r="1.3" fill="currentColor"/><path d="M2.6 12.4 6 8.9a.8.8 0 0 1 1.15 0l2.35 2.4 1.05-1.05a.8.8 0 0 1 1.13 0l1.92 1.92" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></g>`,
   },
   rule: {
-    vb: '0 0 16 16',
-    body: `<path d="M2.5 8h11" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g>`,
   },
   quote: {
-    vb: '0 0 16 16',
-    body: `<path d="M3.5 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 5h6M7 8h6M7 11h4" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6H3"/><path d="M21 12H8"/><path d="M21 18H8"/><path d="M3 12v6"/></g>`,
   },
   /* A toggle: the turned arrow, its line, and the body under it — drawn
      to the quote's numbers, which it sits beside in the block list. */
   toggle: {
-    vb: '0 0 16 16',
-    body: `<path d="M3 3.75L6 6L3 8.25Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.5 6h4.5M8.5 10.5h3" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2.5-2.5L3 5"/><path d="m3 19 2.5-2.5L3 14"/><path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/></g>`,
   },
   code: {
-    vb: '0 0 16 16',
-    body: `<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></g>`,
   },
   upload: {
-    vb: '0 0 16 16',
-    body: `<path d="M8 10V3m0 0 3 3M8 3 5 6M3.5 12.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></g>`,
   },
   download: {
-    vb: '0 0 16 16',
-    body: `<path d="M8 2.5v7m0 0 3-3m-3 3-3-3M3.5 12.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></g>`,
   },
   contrast: {
-    vb: '0 0 16 16',
-    body: `<circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.2a5.8 5.8 0 0 1 0 11.6Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></g>`,
   },
   /* A pushpin: kept at the head of a list — `docs/specs/docs.md`. */
   pin: {
-    vb: '0 0 16 16',
-    body: `<path d="M9.8 2.2 13.8 6.2M10.9 3.3 6.6 6.2 4.2 6.4 9.6 11.8 9.8 9.4 12.7 5.1M6.9 9.1 2.6 13.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g>`,
   },
   /* A tick, for the one chosen in a short list. */
   check: {
-    vb: '0 0 16 16',
-    body: `<path d="M3.4 8.4 6.6 11.6 12.8 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    vb: '2 2 20 20',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g>`,
   },
   /* The bell with a line through it: a room told to say nothing. */
   bellOff: {
-    vb: '0 0 18 18',
-    body: `<path d="M9 2.25c2.7 0 4.5 2.07 4.5 4.68v3.24l1.35 1.98c.36.54 0 1.17-.63 1.17H3.78c-.63 0-.99-.63-.63-1.17L4.5 10.17V6.93C4.5 4.32 6.3 2.25 9 2.25Z" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M7.02 14.4h3.96a1.98 1.98 0 0 1-3.96 0Z" fill="currentColor"/><path d="M2.6 2.6l12.8 12.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></g>`,
   },
   /* Seen, and put away: a room shown in the list or hidden under More chats
      — `docs/specs/sidebar-hide.md`. */
   eye: {
-    vb: '0 0 16 16',
-    body: `<path d="M1.6 8s2.4-4.6 6.4-4.6S14.4 8 14.4 8s-2.4 4.6-6.4 4.6S1.6 8 1.6 8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4" fill="none"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></g>`,
   },
   eyeOff: {
-    vb: '0 0 16 16',
-    body: `<path d="M6.3 3.6c.5-.1 1.1-.2 1.7-.2 4 0 6.4 4.6 6.4 4.6s-.7 1.3-1.9 2.5M10 12.1c-.6.3-1.3.5-2 .5-4 0-6.4-4.6-6.4-4.6s.9-1.7 2.5-3.1M6.6 6.6a2 2 0 0 0 2.8 2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M2.4 2.4l11.2 11.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></g>`,
   },
   /* Kept to some people — a document of chosen people or a draft,
      Filled, as the person is. */
   lock: {
-    vb: '0 0 16 16',
-    body: `<path d="M5 7V5.2a3 3 0 0 1 6 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/><rect x="3" y="7" width="10" height="7.2" rx="1.6" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g>`,
   },
   /* A channel, as Slack draws one. */
   hash: {
-    vb: '0 0 16 16',
-    body: `<path d="M6.4 2.4 5 13.6M11 2.4 9.6 13.6M2.8 5.8h11M2.2 10.2h11" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></g>`,
   },
   /*
    * What a project can be about. Drawn by
@@ -549,61 +568,61 @@ const SHAPES = {
    * list, a paper clip — and none of them said what a project was for.
    */
   rocket: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M8 1.4c2.3 1.3 3.7 3.8 3.7 6.6v1.7l1.5 1.4c.2.2.3.4.3.7v1.8c0 .4-.4.7-.8.5l-2.1-.9H5.4l-2.1.9c-.4.2-.8-.1-.8-.5v-1.8c0-.3.1-.5.3-.7l1.5-1.4V8c0-2.8 1.4-5.3 3.7-6.6ZM8 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="currentColor"/><path d="M6.7 13.4h2.6l-.9 1.5a.45.45 0 0 1-.8 0Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></g>`,
   },
   briefcase: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M5.4 3.6A1.6 1.6 0 0 1 7 2h2a1.6 1.6 0 0 1 1.6 1.6V4h1.9A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-6A1.5 1.5 0 0 1 3.5 4h1.9v-.4Zm1.3.4h2.6v-.4a.3.3 0 0 0-.3-.3H7a.3.3 0 0 0-.3.3V4Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></g>`,
   },
 
   palette: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M8 1.8a6.2 6.2 0 0 0 0 12.4c.9 0 1.5-.6 1.5-1.4 0-.4-.2-.7-.4-1-.2-.3-.4-.6-.4-1 0-.7.6-1.3 1.3-1.3h1.5a2.8 2.8 0 0 0 2.7-2.8C14.2 4 11.4 1.8 8 1.8ZM4.9 7a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Zm1.7-2.9a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Zm3.1 0a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g>`,
   },
   camera: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M5.6 3.1c.2-.4.6-.6 1-.6h2.8c.4 0 .8.2 1 .6l.5.9h1.6A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-6A1.5 1.5 0 0 1 3.5 4h1.6l.5-.9ZM8 5.9a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>`,
   },
   book: {
-    vb: '0 0 16 16',
-    body: `<path d="M1.8 3.5c0-.4.3-.7.7-.7 2 0 3.7.5 4.8 1.4v9.1c-1.2-.8-2.9-1.2-4.8-1.2a.7.7 0 0 1-.7-.7V3.5Zm12.4 0c0-.4-.3-.7-.7-.7-2 0-3.7.5-4.8 1.4v9.1c1.2-.8 2.9-1.2 4.8-1.2.4 0 .7-.3.7-.7V3.5Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></g>`,
   },
   chart: {
-    vb: '0 0 16 16',
-    body: `<rect x="2.2" y="8.2" width="2.8" height="5.6" rx="0.9" fill="currentColor"/><rect x="6.6" y="4.8" width="2.8" height="9" rx="0.9" fill="currentColor"/><rect x="11" y="2.2" width="2.8" height="11.6" rx="0.9" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></g>`,
   },
   target: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8Zm0 1.6a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2ZM8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0 1.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>`,
   },
   bolt: {
-    vb: '0 0 16 16',
-    body: `<path d="M9.3 1.8 3.6 9.1h4.1l-.9 5.1 5.6-7.3H8.4l.9-5.1Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></g>`,
   },
   star: {
-    vb: '0 0 16 16',
-    body: `<path d="M8 2l1.8 3.75 4.1.55-3 2.85.75 4.05L8 11.2l-3.65 2 .75-4.05-3-2.85 4.1-.55L8 2Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></g>`,
   },
   heart: {
-    vb: '0 0 16 16',
-    body: `<path d="M8 13.6C5.2 11.9 2.2 9.5 2.2 6.3A3.1 3.1 0 0 1 8 4.8a3.1 3.1 0 0 1 5.8 1.5c0 3.2-3 5.6-5.8 7.3Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></g>`,
   },
   home: {
-    vb: '0 0 16 16',
-    body: `<path d="M7.3 2.2a1 1 0 0 1 1.4 0l5 4.5c.2.2.3.5.3.8v5.5a1 1 0 0 1-1 1H10.2V10.6a2.2 2.2 0 0 0-4.4 0V14H3a1 1 0 0 1-1-1V7.5c0-.3.1-.6.3-.8l5-4.5Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>`,
   },
   bag: {
-    vb: '0 0 16 16',
-    body: `<path fill-rule="evenodd" d="M5 5.1v-.6a3 3 0 0 1 6 0v.6h1.3c.5 0 .9.4 1 .9l.6 6.5A1.4 1.4 0 0 1 12.5 14h-9a1.4 1.4 0 0 1-1.4-1.5L2.7 6c.1-.5.5-.9 1-.9H5Zm1.4 0h3.2v-.6a1.6 1.6 0 0 0-3.2 0v.6Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></g>`,
   },
   leaf: {
-    vb: '0 0 16 16',
-    body: `<path d="M13.8 2.2C7.2 2.2 3.1 5.3 3.1 9.8c0 1 .2 1.8.6 2.5l-1.4 1.4.9.9 1.4-1.4c.7.4 1.6.6 2.5.6 4.5 0 6.7-4.4 6.7-11.6Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></g>`,
   },
   music: {
-    vb: '0 0 16 16',
-    body: `<path d="M13.2 2.3v8.4a2.2 2.2 0 1 1-1.4-2.05V5.2L6.6 6.4v5.8a2.2 2.2 0 1 1-1.4-2.05V4.5c0-.35.25-.65.55-.7l6.8-1.6c.35-.1.65.15.65.5Z" fill="currentColor"/>`,
+    vb: '0 0 24 24',
+    body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></g>`,
   },
 } satisfies Record<string, { vb: string; body: string }>
 

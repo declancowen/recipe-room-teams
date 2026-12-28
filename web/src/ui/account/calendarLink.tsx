@@ -89,7 +89,7 @@ export function CalendarLink() {
                 data-testid="calendar-link-off"
                 disabled={busy}
                 onClick={() => void turnOff()}
-                className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium text-ink-3"
+                className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-3"
               >
                 {W.turnOff}
               </button>
@@ -102,7 +102,7 @@ export function CalendarLink() {
         </Line>
         {fresh && feed && (
           <>
-            <Hairline inset={16} />
+            <Hairline inset={0} />
             <div className="flex flex-col gap-3 px-4 py-3">
               {/* Something shown once. */}
               <div data-testid="calendar-link-fresh" className="flex flex-col gap-2 rounded-[var(--r-row)] p-3 text-sm bg-sunken">
@@ -119,7 +119,7 @@ export function CalendarLink() {
                 <a
                   data-testid="calendar-link-open"
                   href={fresh.webcal}
-                  className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium"
+                  className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium"
                   style={quietLook}
                 >
                   {W.openInApp}
@@ -136,7 +136,7 @@ export function CalendarLink() {
         )}
       </Panel>
       {failed && (
-        <p data-testid="calendar-link-failed" className="px-1 text-sm text-danger">
+        <p data-testid="calendar-link-failed" className="text-sm text-danger">
           {W.failed}
         </p>
       )}
@@ -208,13 +208,13 @@ export function CalendarLinkInSecurity({ onOpen }: { onOpen: () => void }) {
             data-testid="calendar-link-security-off"
             disabled={busy}
             onClick={() => void turnOff()}
-            className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium text-ink-3"
+            className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-3"
           >
             {W.turnOff}
           </button>
         </Line>
       </Panel>
-      {failed && <p className="px-1 text-sm text-danger">{W.failed}</p>}
+      {failed && <p className="text-sm text-danger">{W.failed}</p>}
     </section>
   )
 }

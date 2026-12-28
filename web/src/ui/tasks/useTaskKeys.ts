@@ -79,6 +79,8 @@ export function useTaskKeys({
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      /* Nor under a window: the list behind one is not what the keys are for. */
+      if (document.querySelector('[data-scrim]')) return
       if (e.key === 'Escape') {
         /* A menu open over the selection is what Escape is for first: it
            shuts, and the selection stays. One key took both away. */
@@ -110,6 +112,8 @@ export function useTaskKeys({
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      /* Nor under a window: the list behind one is not what the keys are for. */
+      if (document.querySelector('[data-scrim]')) return
       if (e.key !== 'x' && e.key !== 'X') return
       const row = walkable[at]
       if (!row) return
@@ -151,6 +155,8 @@ export function useTaskKeys({
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      /* Nor under a window: the list behind one is not what the keys are for. */
+      if (document.querySelector('[data-scrim]')) return
       /* A modifier means something else entirely — and cmd+p is the browser's. */
       if (e.metaKey || e.ctrlKey || e.altKey) return
       /* While a menu is open its own digits are picking; a second menu over

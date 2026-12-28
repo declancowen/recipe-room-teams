@@ -215,7 +215,7 @@ export function PersonWindow({
             <Avatar id={card.removed.actor_id} name={card.removed.name} url={card.removed.avatar_url ?? null} size={48} />
           </span>
           <div className="flex min-w-px flex-1 flex-col gap-1">
-            <span className="truncate text-lg font-medium text-ink">{card.removed.name}</span>
+            <span className="truncate text-lg font-semibold text-ink">{card.removed.name}</span>
             <span className="text-base text-ink-2">{W.removed}</span>
             <span className="text-sm text-ink-3">{W.removedSays}</span>
           </div>
@@ -316,7 +316,7 @@ function PersonCardBody({
               if (doors.beside?.is(p.actor_id)) doors.beside.open(p.actor_id)
               else doors.message(p.actor_id)
             }}
-            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-base font-medium max-sm:w-full bg-accent text-on-accent"
+            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium max-sm:w-full bg-accent text-on-accent"
           >
             <Icon name="bubble" size={16} />
             {W.message}

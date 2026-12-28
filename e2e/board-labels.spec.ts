@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
-import { login, drawnWhole, make, viewAnswers } from './helpers.js'
+import { login, drawnWhole, make, openPick, pickView, viewAnswers, viewSays } from './helpers.js'
 
 /**
  * The board by labels. The board's Columns
@@ -91,23 +91,20 @@ test('on a desk, the board’s Columns choice draws a column per label, and its 
 
   /* The third answer under Columns. */
   await viewAnswers(page, true)
-  await expect(page.getByTestId('view-columns').locator('option[value="label"]')).toHaveText('Labels')
   await expect(page.getByTestId('shows-labels')).toBeVisible()
+  await expect((await openPick(page, 'view-columns')).locator('[data-pick="label"]')).toHaveText('Labels')
+  await page.keyboard.press('Escape')
 
   /* Drawn whole: a card appears at its height and keeps it. */
   const column = (key: string) => page.locator(`[data-label-column="${key}"]`)
   const cards = (key: string) => column(key).locator('[data-card]')
   const titles = (key: string) => column(key).locator('[data-card] [data-open-task]').allTextContents()
-  const heights = await drawnWhole(page, `[data-label-column="${bug}"] [data-card]`, () =>
-    page
-      .getByTestId('view-columns')
-      .selectOption('label')
-      .then(() => {}),
-  )
+  const heights = await drawnWhole(page, `[data-label-column="${bug}"] [data-card]`, () => pickView(page, 'view-columns', 'label'))
   expect(heights.length, `a card's heights: ${heights.join(', ')}`).toBe(1)
   await expect(page).toHaveURL(/[?&]group=label/)
-  await expect(page.getByTestId('view-columns')).toHaveValue('label')
+  await expect(viewSays(page, 'view-columns')).toHaveAttribute('data-value', 'label')
   /* The column is the label the Labels switch would hide: not offered here. The face is. */
+  await viewAnswers(page, true)
   await expect(page.getByTestId('shows-labels')).toHaveCount(0)
   await expect(page.getByTestId('shows-who')).toBeVisible()
   await viewAnswers(page, false)

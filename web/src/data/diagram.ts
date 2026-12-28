@@ -67,10 +67,10 @@ function colour(token: string, fallback: string): string {
 
 function settings(dark: boolean): MermaidConfig {
   const c = (token: string, light: string, night: string) => colour(token, dark ? night : light)
-  const ink = c('--ink', '#1d1d1f', '#f5f5f7')
+  const ink = c('--ink', '#1d1c1a', '#eceae5')
   const muted = c('--ink-3', '#86868b', '#8e8e93')
   const ground = c('--sunken', '#ececee', '#0d0d0d')
-  const card = c('--surface', '#ffffff', '#242424')
+  const card = c('--surface', '#ffffff', '#1d1d1c')
   const edge = c('--line-strong', '#d2d2d7', '#48484a')
   const accent = c('--accent', '#007aff', '#0a84ff')
   const font = getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || 'system-ui, sans-serif'

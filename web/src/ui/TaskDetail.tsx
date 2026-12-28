@@ -3,8 +3,11 @@ import { PersonDoorsContext } from './PersonCard.jsx'
 import { CHAT } from '../words/chat.js'
 import { FEEDBACK } from '../words/feedback.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
-import { FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime } from '../data/words.js'
+import { BAR, FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime } from '../data/words.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
+import { SETTINGS } from '../words/settings.js'
+import { PROJECT_SETTINGS } from '../words/projectSettings.js'
+import type { TaskIn } from '../data/taskPeek.js'
 import type { Changed, TaskData } from './tasks/useTaskData.js'
 import { takenBy, type Task as Row } from './tasks/model.jsx'
 import { turnedVote, type Voted } from './Votes.jsx'
@@ -26,10 +29,11 @@ import { onABoard } from '../data/boardApi.js'
 import {
   Avatar,
   Dot,
-  Hairline,
-  Panel,
   Popover,
-  SectionHead,
+  ProjectMarksContext,
+  Scrim,
+  Segments,
+  SLIDING,
   Status,
   PRIORITY_SAID,
   PriorityPick,
@@ -45,12 +49,12 @@ import {
   LabelChip,
   Toolbar,
   usePhone,
-  useWide,
   type Label,
   type Placed,
   AgentDoing,
 } from './kit.jsx'
-import { Icon } from './glyphs.jsx'
+import { Icon, type IconName } from './glyphs.jsx'
+import { ProjectMark, markOf } from './icons.jsx'
 import { plain } from '../data/doc.js'
 import { printAsPdf } from '../data/print.js'
 import { primeUrls } from '../data/files.js'
@@ -58,7 +62,7 @@ import { recall, remember } from '../data/memory.js'
 import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
-import { Discussion, type Comment } from './Comments.jsx'
+import { Comments, type Comment } from './Comments.jsx'
 import { setDetail } from '../data/title.js'
 import { format, goTo, numbered } from '../data/route.js'
 import { CopyTaskDialog } from './CopyTask.jsx'
@@ -74,16 +78,15 @@ import {
   newerThanEdit,
   editedAt,
   wholeRead,
-  readHistory,
   readingTask,
   waitedFor,
 } from './taskDetail/model.js'
-import { readAside, keepAside, QUICK, branchName, Triage } from './taskDetail/triage.jsx'
-import { Round, RoundFace, Fact, Aside } from './taskDetail/aside.jsx'
+import { branchName, Triage } from './taskDetail/triage.jsx'
+import { Round, RoundFace, Fact, Part, PART_ROW } from './taskDetail/aside.jsx'
 import { HistoryPanel } from './taskDetail/history.jsx'
 import { Time } from './taskDetail/time.jsx'
 import { NewSubtask } from './taskDetail/newSubtask.jsx'
-import { Blockers } from './taskDetail/blockers.jsx'
+import { BlockerPick, Blockers } from './taskDetail/blockers.jsx'
 import { RunBlock } from './taskDetail/runs.jsx'
 import { ScheduleBlock, SchedulePick, myZone } from './taskDetail/schedule.jsx'
 import { SCHEDULE } from '../words/schedule.js'
@@ -129,6 +132,28 @@ function openHandles(blockers: { completed_at?: string | null; project_key?: str
   return blockers.filter((b) => !b.completed_at && b.project_key).map((b) => `${b.project_key}-${b.number}`)
 }
 
+/** The three ways an open task is drawn. */
+export const TASK_INS: { key: TaskIn; label: string; icon: IconName }[] = [
+  { key: 'side', label: SETTINGS.sidePeek, icon: 'peekSide' },
+  { key: 'centre', label: SETTINGS.centrePeek, icon: 'peekCentre' },
+  { key: 'full', label: SETTINGS.fullPage, icon: 'grow' },
+]
+
+/* The box each stands in, and the room round what is in it. The two that
+   stand over the work come in whole and leave no transform behind them,
+   which would hold the menus inside to the box — `theme.css`. */
+const FRAME: Record<TaskIn, string> = {
+  side: 'task-side absolute inset-y-0 right-0 z-30 flex w-[min(620px,100%)] flex-col border-l border-line bg-chrome outline-none',
+  centre:
+    'task-centre fixed inset-x-0 inset-y-6 z-30 mx-auto flex w-[min(980px,calc(100vw-48px))] flex-col overflow-hidden rounded-[var(--r-panel)] bg-chrome outline-none',
+  full: 'relative flex min-h-0 flex-1 flex-col',
+}
+const ROOM: Record<TaskIn, string> = {
+  side: 'px-6 pt-5',
+  centre: 'px-12 pt-7',
+  full: 'pt-4 -mx-[var(--gutter)] px-[var(--gutter)]',
+}
+
 /**
  * The task itself.
  *
@@ -164,6 +189,8 @@ export function TaskDetail({
   onClose,
   onDelete,
   behind,
+  how = 'full',
+  onPeekSize,
 }: {
   taskId: string
   /** Where a picture or a file inserted into the body becomes a row. */
@@ -227,6 +254,10 @@ export function TaskDetail({
    * again.
    */
   behind: Behind
+  /** Beside the work, in the middle over it, or the page. */
+  how?: TaskIn
+  /** Expand a side peek into the centre, or return that expansion to its side. */
+  onPeekSize?: (() => void) | undefined
 }) {
   /*
    * Opened on what is already known about it.
@@ -296,6 +327,54 @@ export function TaskDetail({
       .catch(() => {})
   }, [projectId])
 
+  /* Keep this side peek mounted until it has left the work. The browser's
+     animation is cancelled when its task changes or the screen leaves, so
+     an old close can never navigate away from a task opened meanwhile. */
+  const box = useRef<HTMLDivElement | null>(null)
+  const closing = useRef<{ animation: Animation; node: HTMLDivElement } | null>(null)
+  const closeNow = useRef({ taskId, how, onClose })
+  closeNow.current = { taskId, how, onClose }
+  const closePeek = useCallback(() => {
+    if (closing.current) return
+    const current = closeNow.current
+    const node = box.current
+    if (current.how !== 'side' || !node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      current.onClose()
+      return
+    }
+    const look = getComputedStyle(node)
+    const animation = node.animate(
+      [
+        { transform: look.transform, opacity: look.opacity },
+        { transform: 'translateX(100%)', opacity: 0 },
+      ],
+      { duration: SLIDING, easing: look.getPropertyValue('--ease-drawer').trim(), fill: 'forwards' },
+    )
+    animation.id = 'task-side-close'
+    closing.current = { animation, node }
+    node.setAttribute('data-task-closing', '')
+    void animation.finished.then(
+      () => {
+        if (closing.current?.animation !== animation || closeNow.current.taskId !== current.taskId || closeNow.current.how !== 'side')
+          return
+        closing.current = null
+        node.removeAttribute('data-task-closing')
+        closeNow.current.onClose()
+      },
+      () => {},
+    )
+  }, [])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: task identity and presentation deliberately cancel the previous exit
+  useLayoutEffect(
+    () => () => {
+      const leaving = closing.current
+      closing.current = null
+      leaving?.animation.cancel()
+      leaving?.node.removeAttribute('data-task-closing')
+    },
+    [taskId, how],
+  )
+
   /*
    * Escape shuts the task, which is what the button at the top does.
    *
@@ -305,7 +384,7 @@ export function TaskDetail({
    * anyway shut a menu and left the screen on one press. A screen that
    * knows it is open has no such problem.
    *
-   * Three things are nearer than this one and each answers first:
+   * Four things are nearer than this one and each answers first:
    *
    * — anything laid over the page, which says so with `[data-over]`
    *   (the sheet behind a menu) or `[data-scrim]` (the one behind a
@@ -316,10 +395,12 @@ export function TaskDetail({
    *   earlier attempts missed — `[data-over]` was the test and the
    *   palette was invisible to it, so Escape over a task shut the
    *   palette *and* left the task;
+   * — tasks taken in the list beside it, which the key puts down;
    * — a field, because Escape in one gives up what is being typed. A
    *   comment being edited focuses an `INPUT`, which this catches.
    */
   useEffect(() => {
+    let frame = 0
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       const it = document.activeElement
@@ -339,13 +420,21 @@ export function TaskDetail({
        * open. The answer is then deferred a frame, so that whatever was
        * open gets its own press and this one does nothing.
        */
-      const covered = !!document.querySelector('[data-over],[data-scrim],[data-testid="palette-input"]')
+      const covered = !!document.querySelector(
+        '[data-over],[data-scrim]:not([data-peek-scrim] *),[data-testid="palette-input"],:not([inert] *)[data-taken-bar]',
+      )
       if (covered) return
-      requestAnimationFrame(() => onClose())
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (closeNow.current.taskId === taskId && closeNow.current.how === how) closePeek()
+      })
     }
     window.addEventListener('keydown', key, true)
-    return () => window.removeEventListener('keydown', key, true)
-  }, [onClose])
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', key, true)
+    }
+  }, [closePeek, taskId, how])
 
   /*
    * ← and → page through the list the task was opened from —
@@ -369,7 +458,9 @@ export function TaskDetail({
       if (it instanceof HTMLElement && (it.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(it.tagName))) {
         return
       }
-      const covered = document.querySelector('[data-over],[data-lightbox],[role="menu"],[role="dialog"],[data-testid="palette-input"]')
+      const covered = document.querySelector(
+        '[data-over],[data-lightbox],[role="menu"],[role="dialog"]:not([data-task-in]),[data-testid="palette-input"]',
+      )
       if (covered) return
       const go = e.key === 'ArrowLeft' ? paging.current.onPrev : paging.current.onNext
       if (!go) return
@@ -401,18 +492,6 @@ export function TaskDetail({
   /* The task on the screen now, for a read that answers after a step. */
   const showing = useRef(taskId)
   showing.current = taskId
-  /*
-   * The history or the hours, beside the task, behind a round button each.
-   *
-   * They were a column of facts down the right with the history under it —
-   * a second column on every task, holding what is read once a week beside
-   * what is read every time. The facts somebody acts on went under the
-   * title; these two are opened when they are wanted, the way the list's
-   * view is. One at a time: they are two answers to "what happened to it",
-   * and two panels side by side would be a column again.
-   */
-  /* Remembered on this device, like the column widths: whether one person
-     likes the history open is not a question a team has an answer to. */
   const [copied, setCopied] = useState<string | null>(null)
   /*
    * The task as a prompt, in a window to read and copy it from.
@@ -439,11 +518,6 @@ export function TaskDetail({
     return () => window.removeEventListener('keydown', key)
   }, [viewPrompt])
 
-  /* The form for a new part, when the plus beside the heading opened it. */
-  const [adding, setAdding] = useState(false)
-  /* The search for what it waits on, when the button beside Add a sub-task
-     opened it. */
-  const [blocking, setBlocking] = useState(false)
   /*
    * Its reactions. The 👍 is its vote, so
    * it goes the vote's way: through the list's own write, so the row behind
@@ -479,91 +553,16 @@ export function TaskDetail({
       .then(() => api(`/tasks/${id}/reactions/${encodeURIComponent(emoji)}`, { method: on ? 'PUT' : 'DELETE' }))
       .catch(() => setTask((t) => (t && t.id === id ? { ...t, reactions: had } : t)))
   }
-  let [aside, setAsideState] = useState<'history' | 'time' | null>(readAside)
-  const setAside = (to: 'history' | 'time' | null) => {
-    /* The press is what the column's slide answers — not the task arriving
-       with a panel already open, nor the window being resized. */
-    pressed.current = true
-    setAsideState(to)
-    keepAside(to)
-  }
-  /* The history is only there for somebody who may read it, whatever this
-     device remembers. */
-  if (aside === 'history' && !canReadActivity) aside = null
-  /* Which one was open, so the panel keeps its contents while it closes. */
-  const lastAside = useRef<'history' | 'time'>('time')
-  if (aside) lastAside.current = aside
-  const wide = useWide()
+  /* What was said, what was done, and how long it took: one at a time under
+     the task. The history only for somebody who may read it. */
+  const [tab, setTab] = useState<'comments' | 'history' | 'time'>('comments')
+  const shownTab = tab === 'history' && !canReadActivity ? 'comments' : tab
   /* The facts as one row of chips on a phone — TRA-99. */
   const chips = usePhone()
   /* The conversation with an agent it is given to, beside the task. */
   const doors = useContext(PersonDoorsContext)
-  /*
-   * Whether the panel fits beside the task without moving it.
-   *
-   * Opening the history slid the whole task sideways to make room, on a
-   * screen that had room to spare either side of the task's column. Where
-   * the margin takes the panel, the panel stands in the margin and the task
-   * stays where it is being read; only where it does not does the task make
-   * way.
-   */
+  const project = useContext(ProjectMarksContext).get(projectId)
   const shell = useRef<HTMLDivElement | null>(null)
-  const [roomy, setRoomy] = useState(false)
-  /*
-   * Where there is no margin, the task makes way — and slides there.
-   *
-   * The panel takes its room in one step and the column is moved from where
-   * it was to where it now is, by its transform: the room was a widening
-   * box, which uncovered the panel through a mask as it grew.
-   */
-  const [taken, setTaken] = useState(false)
-  const column = useRef<HTMLDivElement | null>(null)
-  const was = useRef<number | null>(null)
-  const pressed = useRef(false)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the column slides when somebody takes or lets go of the task, which is what taken says
-  useLayoutEffect(() => {
-    const el = column.current
-    if (!el) return
-    const now = el.getBoundingClientRect().left
-    const before = was.current
-    was.current = now
-    /* Only after a press on one of the round buttons. Opening a task with a
-       panel remembered open settled its layout over the first frames — the
-       panel measured, the margin found — and each settling slid part of the
-       task across the screen as it arrived. */
-    if (!pressed.current) return
-    if (before === null || Math.abs(before - now) < 1) return
-    el.animate([{ transform: `translateX(${before - now}px)` }, { transform: 'none' }], {
-      duration: QUICK,
-      easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-    })
-  }, [taken])
-  /* Where it stands before anything has moved it, once it is drawn. */
-  useLayoutEffect(() => {
-    if (was.current === null && column.current) was.current = column.current.getBoundingClientRect().left
-  })
-  /* Before the first paint, so a task opened with a panel open is drawn
-     with the panel where it belongs rather than moved there a frame later. */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller exists once the task does
-  useLayoutEffect(() => {
-    const el = shell.current
-    if (!el) return
-    const measure = () => {
-      const css = getComputedStyle(el)
-      const inner = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
-      /* The column's width is the reading measure, read from the one token
-         that says it rather than written here a second time. */
-      const words = parseFloat(css.getPropertyValue('--measure')) || 660
-      setRoomy((inner - words) / 2 >= 292 + 16)
-      /* A resize moves the column too; it is not a movement to animate. */
-      if (column.current) was.current = column.current.getBoundingClientRect().left
-    }
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(el)
-    return () => watch.disconnect()
-    // The scroller exists once the task does.
-  }, [task !== null])
 
   /* Whether what is in the field is the person's and not the server's. The
      same guard as the document editor, for the same reason: a read landing a
@@ -717,17 +716,14 @@ export function TaskDetail({
    * comments arrived with the read a round trip later and pushed everything
    * under the title down. Invisible on a laptop, where the round trip is a
    * few milliseconds, and a block popping in on the deployment, where it is
-   * two hundred. So a task that is only a seed waits for its read — and its
-   * history, when that panel is the one kept open — up to four hundred
-   * milliseconds, and then draws whatever it has.
+   * two hundred. So a task that is only a seed waits for its read, up to
+   * four hundred milliseconds, and then draws whatever it has.
    */
   const landed = useRef<{ id: string; done: () => void } | null>(null)
-  const historyOpen = aside === 'history'
   /* Or the press that opened it has already waited — `taskReady`. */
-  const wholeNow = (id: string) =>
-    (wholeRead(recall<Read>(`task:${id}`)) && (!historyOpen || recall(`history:${id}`) !== null)) || waitedFor(id)
+  const wholeNow = (id: string) => wholeRead(recall<Read>(`task:${id}`)) || waitedFor(id)
   const [whole, setWhole] = useState(() => wholeNow(taskId))
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different wait; the panel is read as it is when the task opens
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different wait
   useLayoutEffect(() => {
     if (wholeNow(taskId)) {
       setWhole(true)
@@ -746,10 +742,7 @@ export function TaskDetail({
       },
       () => new Promise<void>(() => {}),
     )
-    const history = historyOpen && recall(`history:${taskId}`) === null ? readHistory(taskId).catch(() => {}) : null
-    void Promise.race([Promise.all([early ? Promise.race([read, early]) : read, history]), new Promise((r) => setTimeout(r, 400))]).then(
-      () => live && setWhole(true),
-    )
+    void Promise.race([read, ...(early ? [early] : []), new Promise((r) => setTimeout(r, 400))]).then(() => live && setWhole(true))
     return () => {
       live = false
     }
@@ -983,19 +976,94 @@ export function TaskDetail({
     }
   }
 
-  if (gone) {
-    return (
-      <div className="flex h-full flex-col">
-        <Toolbar>
-          <Round icon="chevL" label={W.backToTasks} testId="close-task" on={false} onPress={onClose} />
-        </Toolbar>
-        <p className="mt-6 text-sm text-ink-2">{W.notFound}</p>
+  /*
+   * Over the work, the keyboard goes with the task: into its box as it
+   * opens or goes on to another, unless something in it has the keyboard
+   * already, and back to its row as it shuts, unless somebody has gone on
+   * to something else.
+   */
+  const drawn = gone || (task !== null && whole)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another task is asked for too
+  useEffect(() => {
+    if (how !== 'full' && drawn && !box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true })
+  }, [how, drawn, taskId])
+  const howNow = useRef(how)
+  howNow.current = how
+  useLayoutEffect(
+    () => () => {
+      const it = document.activeElement
+      if (howNow.current === 'full' || !(it === document.body || it?.closest('[data-task-in]'))) return
+      const row = `[data-task-row="${showing.current}"]`
+      requestAnimationFrame(() => {
+        // Another task opened meanwhile has the keyboard.
+        if (document.querySelector('[data-task-in]')) return
+        document.querySelector<HTMLElement>(`${row} [data-open-task], ${row}[data-open-task]`)?.focus({ preventScroll: true })
+      })
+    },
+    [],
+  )
+  /* The box is kept from one task to the next, empty for as long as the
+     next is read: taken away and put back, it came in all over again. */
+  const stood = useRef(false)
+  if (drawn) stood.current = true
+
+  const frame = (head: React.ReactNode, body: React.ReactNode) => (
+    <>
+      {how === 'centre' && (
+        <div data-peek-scrim className="task-scrim fixed inset-0 z-30">
+          <Scrim onPress={onClose} />
+        </div>
+      )}
+      <div
+        ref={box}
+        data-task-in={how}
+        {...(how === 'full'
+          ? {}
+          : {
+              tabIndex: -1,
+              role: how === 'centre' ? 'dialog' : 'region',
+              'aria-modal': how === 'centre' || undefined,
+              'aria-label': tabSays ?? '',
+            })}
+        className={FRAME[how]}
+        style={
+          how === 'centre'
+            ? { boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)' }
+            : how === 'side'
+              ? { boxShadow: '-18px 0 40px -24px rgb(0 0 0 / 0.25)' }
+              : undefined
+        }
+        {...drop.handlers}
+      >
+        {/* The page's head is the project's own bar; the other two have theirs. */}
+        {how === 'full' ? (
+          <Toolbar>{head}</Toolbar>
+        ) : (
+          <div data-task-head className="flex h-12 shrink-0 items-center border-b border-line pr-2.5 pl-6">
+            {head}
+          </div>
+        )}
+        {body}
       </div>
+    </>
+  )
+  /* The page goes back, the other two shut. */
+  const wayOut =
+    how === 'full' ? (
+      <Round icon="chevL" label={W.backToTasks} testId="close-task" on={false} onPress={closePeek} />
+    ) : (
+      <Round icon="close" label={BAR.close} testId="close-task" on={false} onPress={closePeek} />
     )
-  }
-  if (!task || !whole) return null
+
+  if (gone)
+    return frame(
+      <div className={`flex w-full ${how === 'full' ? '' : 'justify-end'}`}>{wayOut}</div>,
+      <p className={`text-sm text-ink-2 ${how === 'full' ? 'mt-6' : 'p-6'}`}>{W.notFound}</p>,
+    )
+  if (!task || !whole) return stood.current && how !== 'full' ? frame(null, null) : null
 
   const assigned = whoOf(task)
+  const inList = lists.find((l) => l.id === task.list_id)
   /*
    * Its reactions, the 👍 among them being its votes, drawn by the pills a
    * comment's are, then the face that adds one — small at the end of them
@@ -1028,7 +1096,7 @@ export function TaskDetail({
   const onIt = assigned.map((id) => people.find((p) => p.actor_id === id)).filter((p) => p && p.actor_id !== meId)
   const talkTo = doors?.beside ? (onIt.find((p) => p?.agent) ?? onIt[0]) : undefined
   /* An agent at it now. */
-  const working = workingAgent(task, underWay(lists.find((l) => l.id === task.list_id)?.icon), people)
+  const working = workingAgent(task, underWay(inList?.icon), people)
   /* The first agent on it that waits for it to be quiet. */
   const starting = (() => {
     const w = waking.find((x) => assigned.includes(x.agent_id))
@@ -1048,9 +1116,9 @@ export function TaskDetail({
     !(task.ancestors ?? []).length &&
     (Boolean(task.repeat_at) || assigned.some((id) => people.find((p) => p.actor_id === id)?.agent))
 
-  const historyBody = (roomy = false) => (
+  const historyBody = (
     <HistoryPanel
-      roomy={roomy}
+      roomy={chips}
       taskId={taskId}
       revision={beat}
       onAll={onAllActivity}
@@ -1067,7 +1135,7 @@ export function TaskDetail({
     />
   )
   /* How long it took. */
-  const timeBody = (roomy = false) => (
+  const timeBody = (
     <Time
       entries={spent}
       projectId={projectId}
@@ -1077,415 +1145,349 @@ export function TaskDetail({
       canWrite={canWrite}
       onSpent={setSpent}
       onChanged={load}
-      roomy={roomy}
+      roomy={chips}
       ai={ai}
       onAi={setAi}
     />
   )
-  const asideBody = (aside ?? lastAside.current) === 'history' ? historyBody() : <div className="flex flex-col py-1">{timeBody()}</div>
   /* The card's own mark beside Status, while what it waits on is open —
      worked out from the Blocked by panel's list, so adding a blocker or
      finishing the last one moves it at once. */
   const waitingHere = waitingSaid({ waiting_on: openHandles(task.blocked_by ?? []), completed_at: task.completed_at ?? null })
 
-  return (
-    /*
-     * The words at the reading measure, a panel beside them when one is
-     * open, and the two stood in the middle together.
-     *
-     * A task is a column of words, and across a wide screen it became a
-     * line forty words long. It was held to 1200, then to 800 with the
-     * words alone held to seventy characters inside it — which left the
-     * pictures, callouts, the GitHub card and the comments a hundred pixels
-     * further out than the text. The column is the measure now (`--measure`,
-     * 660) and everything in it takes its whole width, so the page has one
-     * right edge; the panel's 292 beside it is the rest of the width.
-     *
-     * Here and not on the pane. The pane holds every tool that is a column
-     * of words to this measure, and lets the tasks screen take the width —
-     * the board needs it, and the list cannot be narrower than the board
-     * without the two views of one screen moving sideways past each other.
-     * An open task is a screen within that one, so it holds itself.
-     *
-     * The scrolling stays on the outside, so the bar is at the edge of the
-     * window where every other one is, not at the edge of the text.
-     */
-    /* Out to the pane's edges, padded back in: the scrollbar belongs at the
-       edge of the window, and inside the tool's gutter it stood a gutter
-       away from it, in the middle of nothing. */
-    <div className="relative flex min-h-0 flex-1 flex-col" {...drop.handlers}>
-      {drop.held && <DropHere bleed said={EDITOR.dropIntoDescription} />}
-      <div
-        ref={shell}
-        /*
-        A block, with the task centred in it by its margins, so it ends with
-        the `[data-foot]` every other screen's scroller ends with.
+  /* Into a list, which is the whole of its status. */
+  const moveInto = (into: string | null) => {
+    const l = lists.find((x) => x.id === into)
+    void patch(
+      {
+        /* Given to the list's agent, by the rule of a pipeline of lists. */
+        ...takenBy(l, task, { lists, several: severalIn(projectId) }),
+        list_id: into,
+        completed_at: l?.finishes ? (task.completed_at ?? new Date().toISOString()) : null,
+      },
+      { list_id: into },
+    )
+  }
+  /* Mark complete is that same move, into the list the server would choose
+     for a task finished or opened again (`tasks.ts`, `completed`). */
+  const undone = lists.filter((l) => !l.finishes && !l.intake)
+  const turnInto = task.completed_at
+    ? (undone.find((l) => l.icon === 'open') ?? undone[0])
+    : (lists.find((l) => l.finishes && l.icon === 'done') ?? lists.find((l) => l.finishes))
 
-        It was a row, ended by padding as tall as a phone's tabs. A row
-        stretches the task to the scroller's own height, the task's words
-        overflow that, and a scroller's end padding is added after its
-        children's boxes rather than after what spills out of them — so on
-        a phone the padding was never reached, and the last comment and the
-        line to write one stayed under the tabs.
-      */
-        data-foot
-        className="min-h-0 flex-1 overflow-y-auto pt-4 -mx-[var(--gutter)] px-[var(--gutter)]"
+  const copyLink = () => {
+    numbered([{ id: taskId, number: task.number, project_id: projectId }], projectId, 'task')
+    const link = `${location.origin}${format({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}`
+    void navigator.clipboard
+      .writeText(link)
+      .then(() => setCopied(W.linkCopied))
+      .catch(() => setCopied(W.couldNotCopy))
+      .finally(() => setTimeout(() => setCopied(null), 1800))
+  }
+  const keyOf = (id: string) =>
+    id === projectId
+      ? projectKey
+      : (recall<{ projects?: { id: string; key?: string | null }[] }>('shell')?.projects?.find((p) => p.id === id)?.key ?? null)
+  const onBlockers = (next: NonNullable<Full['blocked_by']>) => {
+    editedAt.set(taskId, Date.now())
+    setTask((t) => (t && t.id === taskId ? { ...t, blocked_by: next } : t))
+    /* The row's mark, worked out from the same list the server keeps it
+       from: the open ones, by handle, oldest first. */
+    behind.settle(taskId, null, { waiting_on: openHandles(next) })
+  }
+  const stepsDone = steps.filter((s) => s.done_at).length
+
+  const head = (
+    <div className="flex w-full min-w-px items-center gap-0.5">
+      {how === 'full' && wayOut}
+      <span className="flex min-w-px flex-1 items-center gap-2 text-sm">
+        {/* On a phone the bar above says the project. */}
+        {project && !chips && (
+          <>
+            <span data-task-project className="flex min-w-px items-center gap-2 text-ink">
+              <ProjectMark {...markOf(project)} size={16} />
+              <span className="truncate font-medium">{project.name}</span>
+            </span>
+            <span aria-hidden className="text-ink-3">
+              /
+            </span>
+          </>
+        )}
+        {/* Where this one sits: the task it is a part of, a link to it, then
+            its own handle, where somebody reading it would reach to copy it. */}
+        {(task.ancestors ?? []).map((a) => (
+          <span key={a.id} className="flex min-w-px items-center gap-2">
+            <button
+              data-testid="task-ancestor"
+              onClick={() => onOpen(a.id)}
+              title={a.title}
+              className="flex min-w-px items-center gap-2 rounded-[var(--r-row)] px-1 transition-colors mouse:hover:bg-[var(--hover)]"
+            >
+              <span className="shrink-0 font-mono text-ink-3">
+                {projectKey}-{a.number}
+              </span>
+              <span className="max-w-[240px] truncate text-ink-2">{a.title}</span>
+            </button>
+            <Icon name="chevR" size={12} className="text-ink-3" />
+          </span>
+        ))}
+        <span data-id className="shrink-0 font-mono select-all text-ink-3">
+          {projectKey}-{task.number}
+        </span>
+      </span>
+      {copied && (
+        <span data-copied className="shrink-0 px-1 text-sm text-ink-3" role="status">
+          {copied}
+        </span>
+      )}
+      {canWrite && turnInto && (
+        <button
+          type="button"
+          data-testid="mark-complete"
+          data-control
+          aria-label={task.completed_at ? EDITOR.reopenTask : EDITOR.completeTask}
+          title={task.completed_at ? EDITOR.reopenTask : EDITOR.completeTask}
+          onClick={() => moveInto(turnInto.id)}
+          className="relative flex h-7 max-w-[180px] min-w-7 shrink-0 items-center justify-center gap-2 rounded-[var(--r-row)] px-2 text-sm font-medium text-ink-2 max-sm:size-9 max-sm:px-0"
+        >
+          {task.completed_at ? <Dot icon={inList?.icon ?? 'done'} color={inList?.color} /> : <Icon name="statusOpen" size={16} />}
+          <span className="truncate max-sm:hidden">{task.completed_at ? (inList?.name ?? W.done) : EDITOR.completeTask}</span>
+        </button>
+      )}
+      {/* Yours alone, so on the head with what is about the task for you
+          rather than in its facts, which everybody shares. */}
+      {canRemind && (
+        <RemindMe round value={ahead(task.my_reminder) ? task.my_reminder.at : null} said={task.title} onPick={(at) => void remindAt(at)} />
+      )}
+      {!chips && <Round icon="link" label={W.copyLink} testId="copy-task-link" on={false} onPress={copyLink} />}
+      {!chips && onPeekSize && how !== 'full' && (
+        <Round
+          icon={how === 'side' ? 'grow' : 'shrink'}
+          label={how === 'side' ? SETTINGS.centrePeek : SETTINGS.sidePeek}
+          testId={how === 'side' ? 'task-in-centre' : 'task-in-side'}
+          on={false}
+          onPress={onPeekSize}
+        />
+      )}
+      <Popover
+        shape="bare"
+        width={232}
+        align="right"
+        testId="task-menu"
+        said={W.more}
+        sheet={false}
+        label={<RoundFace icon="ellipsis" on={false} />}
       >
-        <div data-task-body className="relative mx-auto flex w-full max-w-[calc(var(--measure)+292px)] justify-center">
-          {/* The task on the left and its facts on the right. They were one
-          column, with the properties as a row of chips under the title —
-          which put the least-read thing on the screen directly in the path of
-          the most-read one. */}
-          <div ref={column} data-task-column className="flex max-w-[var(--measure)] min-w-px flex-1 flex-col gap-6">
-            {/*
-          The way back and the task's handle, on the project's own bar.
-
-          They were a row of their own under that bar, which was empty while
-          a task was open — so the title stood a bar and a row lower than the
-          list's own name did, and opening a task pushed everything down. On
-          the bar they are where "Tasks" was, and the title starts where the
-          list did. Across the whole width, with a light line under it:
-          this is the task's head, not the first line of its column.
-        */}
-            <Toolbar>
-              <div className="flex w-full items-center">
-                <div className="flex min-w-px flex-1 items-center gap-3">
-                  {/* Round, as the controls at the other end of this bar are: the
-                  word "Tasks" beside it said what the tab already says. */}
-                  <Round icon="chevL" label={W.backToTasks} testId="close-task" on={false} onPress={onClose} />
-                  {/*
-                Where this one sits: the task it is a part of, then its own
-                handle. A part opened from its parent showed only its own
-                number, so the way back up was the browser's back button or
-                the list. The parent is a link to it.
-              */}
-                  <span className="flex min-w-px items-center gap-2 text-sm">
-                    {(task.ancestors ?? []).map((a) => (
-                      <span key={a.id} className="flex min-w-px items-center gap-2">
-                        <button
-                          data-testid="task-ancestor"
-                          onClick={() => onOpen(a.id)}
-                          title={a.title}
-                          className="flex min-w-px items-center gap-2 rounded-[var(--r-row)] px-1 transition-colors mouse:hover:bg-[var(--hover)]"
-                        >
-                          <span className="shrink-0 font-mono text-ink-3">
-                            {projectKey}-{a.number}
-                          </span>
-                          <span className="max-w-[240px] truncate text-ink-2">{a.title}</span>
-                        </button>
-                        <Icon name="chevR" size={12} className="text-ink-3" />
-                      </span>
-                    ))}
-                    {/* The handle for this one, where somebody reading it would
-                    reach to copy it. */}
-                    <span data-id className="shrink-0 font-mono select-all text-ink-3">
-                      {projectKey}-{task.number}
-                    </span>
-                  </span>
-                  {/*
-                The way out of a task made by mistake.
-          
-                `DELETE /api/tasks/:id` has always been there, soft with a restore
-                window like everything else, and nothing in the product called
-                it. A task could be finished or left open for ever, and a typo
-                made on the board was a row somebody looked at every day.
-          
-                No confirmation: it is reversible on the server and asking twice
-                about a reversible thing is how people learn to click through the
-                asking. The list it goes back to offers it back, in the toast
-                and on ⌘Z.
-          
-                Behind a menu, though, and not standing on the bar in red. It was
-                the only coloured word on the screen and it sat at the top of the
-                one surface somebody reads most often — the rarest action in the
-                loudest place. A menu is where a thing goes when it must be
-                reachable and must not be in the way.
-              */}
-                  <span className="ml-auto flex items-center gap-2">
-                    {copied && (
-                      <span data-copied className="text-sm text-ink-3" role="status">
-                        {copied}
-                      </span>
-                    )}
-                    {/* Yours alone, so on the bar with what is about the task for
-                    you rather than in its facts, which everybody shares. */}
-                    {canRemind && (
-                      <RemindMe
-                        round
-                        value={ahead(task.my_reminder) ? task.my_reminder.at : null}
-                        said={task.title}
-                        onPick={(at) => void remindAt(at)}
-                      />
-                    )}
-                    {wide ? (
-                      <>
-                        <Round
-                          icon="clock"
-                          label={SAYS.time}
-                          testId="open-time"
-                          on={aside === 'time'}
-                          onPress={() => setAside(aside === 'time' ? null : 'time')}
-                        />
-                        {canReadActivity && (
-                          <Round
-                            icon="history"
-                            label={MORE.history}
-                            testId="open-history"
-                            on={aside === 'history'}
-                            onPress={() => setAside(aside === 'history' ? null : 'history')}
-                          />
-                        )}
-                      </>
-                    ) : (
-                      /* On a phone there is no room beside the task, so each opens
-                     as a sheet from the foot of the screen — the menus there
-                     do the same, and the sheet is where a thumb already is. */
-                      <>
-                        <Popover shape="bare" testId="open-time" said={SAYS.time} label={<RoundFace icon="clock" on={false} />}>
-                          {/* Below the sheet's own way out, which stands in its
-                          top corner over where the first row's end would be. */}
-                          {() => <div className="flex flex-col pt-8 pb-2">{timeBody(true)}</div>}
-                        </Popover>
-                        {canReadActivity && (
-                          <Popover shape="bare" testId="open-history" said={MORE.history} label={<RoundFace icon="history" on={false} />}>
-                            {() => <div className="pt-8">{historyBody(true)}</div>}
-                          </Popover>
-                        )}
-                      </>
-                    )}
-                  </span>
-                  {
-                    <span className="flex">
-                      {/* Round, as its neighbours on this bar are; and on a phone
-                      a menu under it rather than a sheet — two short rows
-                      under a button in the corner. */}
-                      <Popover
-                        shape="bare"
-                        width={232}
-                        align="right"
-                        testId="task-menu"
-                        said={W.more}
-                        sheet={false}
-                        label={<RoundFace icon="ellipsis" on={false} />}
-                      >
-                        {(close) => (
-                          <div data-menu className="py-1">
-                            {/* The same two the list's right-click offers, in the
+        {(close) => (
+          <div data-menu className="py-1">
+            {/* The same two the list's right-click offers, in the
                             same order and with the same glyphs. The copy is
                             opened: duplicating the task on the screen is
                             starting the next one, and the next thing done to
                             a copy is renaming it. */}
-                            {!onABoard() && (
-                              <button
-                                data-row
-                                data-testid="view-prompt"
-                                /* Read ahead while the pointer is on the
+            {!onABoard() && (
+              <button
+                data-row
+                data-testid="view-prompt"
+                /* Read ahead while the pointer is on the
                                    row, or the finger is on it, so the
                                    window opens with its words. */
-                                onPointerEnter={() => readPrompt(taskId)}
-                                onPointerDown={() => readPrompt(taskId)}
-                                onFocus={() => readPrompt(taskId)}
-                                onClick={() => {
-                                  close()
-                                  viewPrompt()
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="prompt" size={16} className="text-ink-2" />
-                                <span className="flex-1">{W.viewAsPrompt}</span>
-                                <span className="text-xs text-ink-3">⌘⌥P</span>
-                              </button>
-                            )}
-                            {/* The task's own address, whatever screen it is
-                            open over — in the Mac app there is no address bar
-                            to copy it from. */}
-                            <button
-                              data-row
-                              data-testid="copy-task-link"
-                              onClick={() => {
-                                close()
-                                numbered([{ id: taskId, number: task.number, project_id: projectId }], projectId, 'task')
-                                const link = `${location.origin}${format({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}`
-                                void navigator.clipboard
-                                  .writeText(link)
-                                  .then(() => setCopied(W.linkCopied))
-                                  .catch(() => setCopied(W.couldNotCopy))
-                                  .finally(() => setTimeout(() => setCopied(null), 1800))
-                              }}
-                              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                              style={{ height: 'var(--row-h)' }}
-                            >
-                              <Icon name="link" size={16} className="text-ink-2" />
-                              {W.copyLink}
-                            </button>
-                            {/* The branch it is worked on, named so GitHub finds
+                onPointerEnter={() => readPrompt(taskId)}
+                onPointerDown={() => readPrompt(taskId)}
+                onFocus={() => readPrompt(taskId)}
+                onClick={() => {
+                  close()
+                  viewPrompt()
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="prompt" size={16} className="text-ink-2" />
+                <span className="flex-1">{W.viewAsPrompt}</span>
+                <span className="text-xs text-ink-3">⌘⌥P</span>
+              </button>
+            )}
+            {/* On the head itself where there is room for it. */}
+            {chips && (
+              <button
+                data-row
+                data-testid="copy-task-link"
+                onClick={() => {
+                  close()
+                  copyLink()
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="link" size={16} className="text-ink-2" />
+                {W.copyLink}
+              </button>
+            )}
+            {/* The branch it is worked on, named so GitHub finds
                             the task by it. */}
-                            <button
-                              data-row
-                              data-testid="copy-branch"
-                              onClick={() => {
-                                close()
-                                const me = people.find((p) => p.actor_id === meId)?.name.split(' ')[0] ?? ''
-                                void navigator.clipboard?.writeText(branchName(me, projectKey, task.number, task.title))
-                              }}
-                              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                              style={{ height: 'var(--row-h)' }}
-                            >
-                              <Icon name="github" size={16} className="text-ink-2" />
-                              {GITHUB.copyBranch}
-                            </button>
-                            {/* The task as a PDF, through the browser's own
+            <button
+              data-row
+              data-testid="copy-branch"
+              onClick={() => {
+                close()
+                const me = people.find((p) => p.actor_id === meId)?.name.split(' ')[0] ?? ''
+                void navigator.clipboard?.writeText(branchName(me, projectKey, task.number, task.title))
+              }}
+              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+              style={{ height: 'var(--row-h)' }}
+            >
+              <Icon name="github" size={16} className="text-ink-2" />
+              {GITHUB.copyBranch}
+            </button>
+            {/* The task as a PDF, through the browser's own
                             printing — `docs/specs/export.md`. */}
-                            <button
-                              data-row
-                              data-testid="export-pdf"
-                              onClick={() => {
-                                close()
-                                const who = namesOf(people, whoOf(task))
-                                printAsPdf({
-                                  title: task.title,
-                                  facts: [
-                                    `${projectKey}-${task.number}`,
-                                    lists.find((l) => l.id === task.list_id)?.name ?? '',
-                                    task.completed_at ? W.done : '',
-                                    who ? W.assignedTo(who) : '',
-                                    task.due_on ? W.dueOn(dayMonthLong(new Date(`${task.due_on}T00:00:00`), true)) : '',
-                                    (task.labels ?? []).map((l) => l.name).join(', '),
-                                  ].filter(Boolean),
-                                  body:
-                                    document.querySelector('[data-testid="task-body"] .ProseMirror') ??
-                                    document.querySelector('[data-testid="task-body"]'),
-                                  after: [
-                                    { heading: MORE.subTasks, items: steps.map((x) => ({ text: x.title, done: Boolean(x.done_at) })) },
-                                    {
-                                      heading: HEADS.comments,
-                                      items: comments.map((c) => ({
-                                        head: `${c.author_name}, ${dayTime(new Date(c.created_at))}`,
-                                        text: plain(c.body),
-                                      })),
-                                    },
-                                  ],
-                                })
-                              }}
-                              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                              style={{ height: 'var(--row-h)' }}
-                            >
-                              <Icon name="download" size={16} className="text-ink-2" />
-                              {W.exportPdf}
-                            </button>
-                            {canWrite && !onABoard() && (
-                              <button
-                                data-row
-                                data-testid="duplicate-task"
-                                onClick={async () => {
-                                  close()
-                                  const made = await api<{ id: string; tasks?: Row[] }>(`/tasks/${taskId}/duplicate`, {
-                                    method: 'POST',
-                                  }).catch(() => null)
-                                  if (!made) return
-                                  /* The copy and its parts join the list behind
+            <button
+              data-row
+              data-testid="export-pdf"
+              onClick={() => {
+                close()
+                const who = namesOf(people, whoOf(task))
+                printAsPdf({
+                  title: task.title,
+                  facts: [
+                    `${projectKey}-${task.number}`,
+                    lists.find((l) => l.id === task.list_id)?.name ?? '',
+                    task.completed_at ? W.done : '',
+                    who ? W.assignedTo(who) : '',
+                    task.due_on ? W.dueOn(dayMonthLong(new Date(`${task.due_on}T00:00:00`), true)) : '',
+                    (task.labels ?? []).map((l) => l.name).join(', '),
+                  ].filter(Boolean),
+                  body:
+                    document.querySelector('[data-testid="task-body"] .ProseMirror') ?? document.querySelector('[data-testid="task-body"]'),
+                  after: [
+                    { heading: MORE.subTasks, items: steps.map((x) => ({ text: x.title, done: Boolean(x.done_at) })) },
+                    {
+                      heading: HEADS.comments,
+                      items: comments.map((c) => ({
+                        head: `${c.author_name}, ${dayTime(new Date(c.created_at))}`,
+                        text: plain(c.body),
+                      })),
+                    },
+                  ],
+                })
+              }}
+              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+              style={{ height: 'var(--row-h)' }}
+            >
+              <Icon name="download" size={16} className="text-ink-2" />
+              {W.exportPdf}
+            </button>
+            {canWrite && !onABoard() && (
+              <button
+                data-row
+                data-testid="duplicate-task"
+                onClick={async () => {
+                  close()
+                  const made = await api<{ id: string; tasks?: Row[] }>(`/tasks/${taskId}/duplicate`, {
+                    method: 'POST',
+                  }).catch(() => null)
+                  if (!made) return
+                  /* The copy and its parts join the list behind
                                  from the answer, and the screen goes to it. */
-                                  behind.lay(made.tasks ?? [])
-                                  onOpen(made.id)
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="copy" size={16} className="text-ink-2" />
-                                {MORE.duplicateTask}
-                              </button>
-                            )}
-                            {/* Into any project this person makes tasks in;
+                  behind.lay(made.tasks ?? [])
+                  onOpen(made.id)
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="copy" size={16} className="text-ink-2" />
+                {MORE.duplicateTask}
+              </button>
+            )}
+            {/* Into any project this person makes tasks in;
                             the window lists them. Not a part: it is copied
                             with its task. */}
-                            {!task.ancestors?.length && !onABoard() && (
-                              <button
-                                data-row
-                                data-testid="copy-task"
-                                onClick={() => {
-                                  close()
-                                  setCopying(true)
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="folder" size={16} className="text-ink-2" />
-                                {W.copyToProject}
-                              </button>
-                            )}
-                            {/* A copy kept as the project's template, offered
+            {!task.ancestors?.length && !onABoard() && (
+              <button
+                data-row
+                data-testid="copy-task"
+                onClick={() => {
+                  close()
+                  setCopying(true)
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="folder" size={16} className="text-ink-2" />
+                {W.copyToProject}
+              </button>
+            )}
+            {/* A copy kept as the project's template, offered
                             in the new-task window; this task stays as it is.
                             Not a part, which is saved with its task. */}
-                            {canMake && !task.ancestors?.length && !onABoard() && (
-                              <button
-                                data-row
-                                data-testid="save-as-template"
-                                onClick={() => {
-                                  close()
-                                  void saveAsTemplate(taskId)
-                                    .then(() => setCopied(DOC_TEMPLATE.savedAsTemplate))
-                                    .catch(() => setCopied(DOC_TEMPLATE.couldNotSave))
-                                    .finally(() => setTimeout(() => setCopied(null), 1800))
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="doc" size={16} className="text-ink-2" />
-                                {DOC_TEMPLATE.saveAsTemplate}
-                              </button>
-                            )}
-                            {(canDelete || task.author_id === meId) && (
-                              <button
-                                data-row
-                                data-testid="delete-task"
-                                onClick={async () => {
-                                  close()
-                                  /* The list behind deletes it, and offers it
+            {canMake && !task.ancestors?.length && !onABoard() && (
+              <button
+                data-row
+                data-testid="save-as-template"
+                onClick={() => {
+                  close()
+                  void saveAsTemplate(taskId)
+                    .then(() => setCopied(DOC_TEMPLATE.savedAsTemplate))
+                    .catch(() => setCopied(DOC_TEMPLATE.couldNotSave))
+                    .finally(() => setTimeout(() => setCopied(null), 1800))
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="doc" size={16} className="text-ink-2" />
+                {DOC_TEMPLATE.saveAsTemplate}
+              </button>
+            )}
+            {(canDelete || task.author_id === meId) && (
+              <button
+                data-row
+                data-testid="delete-task"
+                onClick={async () => {
+                  close()
+                  /* The list behind deletes it, and offers it
                                      back. */
-                                  if (onDelete) {
-                                    onClose()
-                                    onDelete(taskId, task.title)
-                                    return
-                                  }
-                                  /* Off the screen and out of the list behind at
+                  if (onDelete) {
+                    onClose()
+                    onDelete(taskId, task.title)
+                    return
+                  }
+                  /* Off the screen and out of the list behind at
                                once, its parts with it; put back if the server
                                refuses. One of a series skipped makes the next,
                                which the answer carries. */
-                                  const putBack = behind.takeOff(taskId)
-                                  onClose()
-                                  void api<Changed>(`/tasks/${taskId}`, { method: 'DELETE' }).then(
-                                    (said) => behind.settle(taskId, { next: said?.next ?? null, next_parts: said?.next_parts ?? [] }),
-                                    putBack,
-                                  )
-                                }}
-                                className="flex w-full items-center gap-3 px-3 text-left text-base text-danger"
-                                style={{ height: 'var(--row-h)' }}
-                              >
-                                <Icon name="trash" size={16} />
-                                {MORE.deleteTask}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </Popover>
-                    </span>
-                  }
-                </div>
-              </div>
-            </Toolbar>
+                  const putBack = behind.takeOff(taskId)
+                  onClose()
+                  void api<Changed>(`/tasks/${taskId}`, { method: 'DELETE' }).then(
+                    (said) => behind.settle(taskId, { next: said?.next ?? null, next_parts: said?.next_parts ?? [] }),
+                    putBack,
+                  )
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-danger"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="trash" size={16} />
+                {MORE.deleteTask}
+              </button>
+            )}
+          </div>
+        )}
+      </Popover>
+      {how !== 'full' && wayOut}
+    </div>
+  )
 
+  return frame(
+    head,
+    <>
+      {drop.held && <DropHere bleed={how === 'full'} said={EDITOR.dropIntoDescription} />}
+      {/* Out to the box's edges, padded back in: the scrollbar belongs at the
+          edge of what scrolls. A block, with the task centred in it by its
+          margins, so it ends with the `[data-foot]` every other screen's
+          scroller ends with. */}
+      <div ref={shell} data-foot className={`min-h-0 flex-1 overflow-y-auto ${ROOM[how]}`}>
+        <div data-task-body data-task-column className="mx-auto flex w-full max-w-[884px] flex-col gap-6">
+          <div className="flex shrink-0 flex-col gap-4">
             {/*
-          The title and what it is about, as one block.
-
-          They were two items of the column, 24 apart, with a ground that
-          came up under each on the pointer — and a ground needs room round
-          the words to stand in, so the body had twelve more above it. With
-          the grounds gone the room is too, and the description reads as the
-          paragraph after its heading rather than the next section.
-        */}
-            <div className="flex shrink-0 flex-col gap-2">
-              {/*
             As many lines as the title takes.
 
             It was an input, one line however long the title, so on a phone
@@ -1495,69 +1497,59 @@ export function TaskDetail({
             into the body rather than starting a second line, and a pasted
             line break becomes a space — a title is one sentence.
           */}
-              <textarea
-                ref={titleField}
-                rows={1}
-                data-testid="task-title"
-                /* Down from the title, or Enter at the end of it, is into the
+            <textarea
+              ref={titleField}
+              rows={1}
+              data-testid="task-title"
+              /* Down from the title, or Enter at the end of it, is into the
                body — the way every editor with a title over its text has it.
                Not while a word is still being composed: Enter there accepts
                the composition. */
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return
-                  if (e.key === 'Enter' || e.key === 'ArrowDown') {
-                    e.preventDefault()
-                    // Leaving the title saves it, as any blur does.
-                    into.current?.enter()
-                  }
-                }}
-                className="block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-medium outline-none text-ink"
-                style={{
-                  letterSpacing: 'var(--track-title)',
-                }}
-                value={task.title}
-                disabled={!canWrite}
-                onChange={(e) => {
-                  const next = e.target.value.replace(/\s*\n\s*/g, ' ')
-                  setTask({ ...task, title: next })
-                  keepTitle(next, 500)
-                }}
-                // From the field, not from state: the handler closes over the
-                // render it was made in, and leaving the field before React has
-                // caught up sends the title as it was before it was typed.
-                onBlur={(e) => keepTitle(e.target.value, 0)}
-              />
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  // Leaving the title saves it, as any blur does.
+                  into.current?.enter()
+                }
+              }}
+              className="block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-semibold outline-none text-ink"
+              style={{
+                letterSpacing: 'var(--track-title)',
+              }}
+              value={task.title}
+              disabled={!canWrite}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\s*\n\s*/g, ' ')
+                setTask({ ...task, title: next })
+                keepTitle(next, 500)
+              }}
+              // From the field, not from state: the handler closes over the
+              // render it was made in, and leaving the field before React has
+              // caught up sends the title as it was before it was typed.
+              onBlur={(e) => keepTitle(e.target.value, 0)}
+            />
 
-              {/* Waiting in Triage: yes, no, or "we have that already".
+            {/* Waiting in Triage: yes, no, or "we have that already".
               Each is a move through the same door
               a drag uses. */}
-              {/* Not on a part: it lives in its parent's list, and is accepted
+            {/* Not on a part: it lives in its parent's list, and is accepted
               with it. */}
-              {canWrite && !(task.ancestors ?? []).length && lists.find((l) => l.id === task.list_id)?.intake && (
-                <Triage
-                  lists={lists}
-                  projectId={projectId}
-                  projectKey={projectKey}
-                  taskId={taskId}
-                  number={task.number}
-                  start={triageStart ?? null}
-                  onMove={(into) => {
-                    const l = lists.find((x) => x.id === into)
-                    return patch({ list_id: into, completed_at: l?.finishes ? new Date().toISOString() : null }, { list_id: into })
-                  }}
-                />
-              )}
-              {/*
-            What somebody acts on, under the title it is about.
-
-            It was a column of facts down the right, with the history and the
-            hours under it — a second column on every task, and the eye went
-            across the screen and back for each answer. These five are the
-            ones a task is triaged by, so they stand where the reading starts,
-            two to a row; when it starts is gone from here, and the history
-            and the hours open beside the task when they are wanted.
-          */}
-              {/*
+            {canWrite && !(task.ancestors ?? []).length && inList?.intake && (
+              <Triage
+                lists={lists}
+                projectId={projectId}
+                projectKey={projectKey}
+                taskId={taskId}
+                number={task.number}
+                start={triageStart ?? null}
+                onMove={(into) => {
+                  const l = lists.find((x) => x.id === into)
+                  return patch({ list_id: into, completed_at: l?.finishes ? new Date().toISOString() : null }, { list_id: into })
+                }}
+              />
+            )}
+            {/*
             On a phone, a row of chips rather than a table.
 
             Five lines of label and value stood between the title and what
@@ -1566,454 +1558,404 @@ export function TaskDetail({
             its value, an empty one saying what it would hold. TRA-99,
             `docs/specs/task-screen.md`.
           */}
-              <div
-                data-task-facts
-                data-chips={chips || undefined}
-                className={chips ? 'flex flex-wrap gap-2 py-1' : 'grid grid-cols-1 gap-x-8 py-1 sm:grid-cols-2'}
-              >
-                <Fact
-                  chip={chips}
-                  icon="statusDoing"
-                  label={MORE.status}
-                  keep={Boolean(waitingHere)}
-                  /* The card's mark beside where it is. In half the screen's
+            <div
+              data-task-facts
+              data-chips={chips || undefined}
+              className={chips ? 'flex flex-wrap gap-2 py-1' : `grid ${how === 'side' ? 'grid-cols-1' : 'grid-cols-2 gap-x-8'}`}
+            >
+              <Fact
+                chip={chips}
+                icon="statusDoing"
+                label={MORE.status}
+                keep={Boolean(waitingHere)}
+                /* The card's mark beside where it is. In half the screen's
                      width the list's name gives way last (`keep`): it is
                      the answer to Status, and the mark's whole words are in
                      its title and in the panel below. */
-                  after={
-                    waitingHere && (
-                      <span data-testid="task-waiting" className="flex min-w-0 overflow-hidden">
-                        <Waiting said={waitingHere} />
-                      </span>
-                    )
-                  }
-                >
-                  {/* The same ring and the same menu the list row has. */}
-                  <Status
-                    lists={lists}
-                    value={task.list_id}
-                    said={task.title}
-                    disabled={!canWrite}
-                    onPick={(into) => {
-                      const l = lists.find((x) => x.id === into)
-                      void patch(
-                        {
-                          /* Given to the list's agent, by the rule of a
-                             pipeline of lists. */
-                          ...takenBy(l, task, { lists, several: severalIn(projectId) }),
-                          list_id: into,
-                          completed_at: l?.finishes ? (task.completed_at ?? new Date().toISOString()) : null,
-                        },
-                        { list_id: into },
-                      )
-                    }}
-                  />
-                  <span className="truncate">{lists.find((l) => l.id === task.list_id)?.name ?? W.noList}</span>
-                </Fact>
-                {/* Everybody it is given to: pressing a person puts them on or
+                after={
+                  waitingHere && (
+                    <span data-testid="task-waiting" className="flex min-w-0 overflow-hidden">
+                      <Waiting said={waitingHere} />
+                    </span>
+                  )
+                }
+              >
+                {/* The same ring and the same menu the list row has. */}
+                <Status lists={lists} value={task.list_id} said={task.title} disabled={!canWrite} onPick={moveInto} />
+                <span className="truncate">{inList?.name ?? W.noList}</span>
+              </Fact>
+              <Fact chip={chips} icon="flag" label={FACTS.priority}>
+                <PriorityPick
+                  value={task.priority}
+                  said={task.title}
+                  disabled={!canWrite}
+                  onPick={(to) => void patch({ priority: to }, { priority: to })}
+                />
+                <span style={{ color: task.priority ? 'var(--ink)' : 'var(--ink-3)' }}>
+                  {task.priority ? PRIORITY_SAID[task.priority] : chips ? FACTS.priority : W.noPriority}
+                </span>
+              </Fact>
+              {/* Everybody it is given to: pressing a person puts them on or
                 takes them off, and Nobody takes everybody off.
                 The menu every row has. */}
-                <Fact
-                  chip={chips}
-                  icon="person"
-                  label={MORE.assigned}
-                  testId="task-assignees"
-                  after={
-                    talkTo && (
-                      <button
-                        type="button"
-                        data-testid="talk-beside"
-                        aria-label={CHAT.messageWho(talkTo.name)}
-                        title={CHAT.messageWho(talkTo.name)}
-                        onClick={() => doors?.beside?.open(talkTo.actor_id)}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 transition-[color,background-color,transform] bg-track active:scale-[0.94] mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
-                      >
-                        <Icon name="bubble" size={16} />
-                      </button>
-                    )
-                  }
-                >
-                  <WhoPick
-                    people={people}
-                    value={assigned}
-                    said={task.title}
-                    size={20}
-                    disabled={!canWrite}
-                    task={task.id}
-                    project={projectId}
-                    working={working?.name ?? null}
-                    onPick={(to) => void patch({ assignee_ids: to }, { assignee_ids: to, assignee_id: to[0] ?? null })}
-                  />
-                  {/* What an agent says it is doing on it, in the same line,
+              <Fact
+                chip={chips}
+                icon="person"
+                label={MORE.assigned}
+                testId="task-assignees"
+                after={
+                  talkTo && (
+                    <button
+                      type="button"
+                      data-testid="talk-beside"
+                      aria-label={CHAT.messageWho(talkTo.name)}
+                      title={CHAT.messageWho(talkTo.name)}
+                      onClick={() => doors?.beside?.open(talkTo.actor_id)}
+                      className="flex h-8 shrink-0 items-center"
+                    >
+                      <RoundFace icon="bubble" on={false} />
+                    </button>
+                  )
+                }
+              >
+                <WhoPick
+                  people={people}
+                  value={assigned}
+                  said={task.title}
+                  size={20}
+                  disabled={!canWrite}
+                  task={task.id}
+                  project={projectId}
+                  working={working?.name ?? null}
+                  onPick={(to) => void patch({ assignee_ids: to }, { assignee_ids: to, assignee_id: to[0] ?? null })}
+                />
+                {/* What an agent says it is doing on it, in the same line,
                       while it lasts. */}
-                  <AgentDoing
-                    taskId={task.id}
-                    people={people}
-                    named
-                    stoppable={stoppable}
-                    onStop={(agentId) => {
-                      /* Gone at once; a refusal brings it back with the next read. */
-                      dropWorking(agentId)
-                      setStoppable((had) => had.filter((a) => a !== agentId))
-                      void api(`/agents/${agentId}/stop`, { method: 'POST', body: JSON.stringify({ task_id: task.id }) }).catch(
-                        () => void readWorking(),
-                      )
-                    }}
-                    otherwise={
-                      <span
-                        className="truncate"
-                        style={{ color: assigned.length ? 'var(--ink)' : 'var(--ink-3)' }}
-                        title={!working && starting ? W.agentStartsWhy(starting.name) : undefined}
-                      >
-                        {/* Said in words beside the turning ring, while it lasts —
+                <AgentDoing
+                  taskId={task.id}
+                  people={people}
+                  named
+                  stoppable={stoppable}
+                  onStop={(agentId) => {
+                    /* Gone at once; a refusal brings it back with the next read. */
+                    dropWorking(agentId)
+                    setStoppable((had) => had.filter((a) => a !== agentId))
+                    void api(`/agents/${agentId}/stop`, { method: 'POST', body: JSON.stringify({ task_id: task.id }) }).catch(
+                      () => void readWorking(),
+                    )
+                  }}
+                  otherwise={
+                    <span
+                      className="truncate"
+                      style={{ color: assigned.length ? 'var(--ink)' : 'var(--ink-3)' }}
+                      title={!working && starting ? W.agentStartsWhy(starting.name) : undefined}
+                    >
+                      {/* Said in words beside the turning ring, while it lasts —
                             and, given while it was being written, that it starts
                             soon, in the same place and the same way. */}
-                        {working ? (
-                          W.agentWorking(working.name)
-                        ) : starting ? (
-                          <span data-agent-starts>{W.agentStarts(starting.name)}</span>
-                        ) : (
-                          namesOf(people, assigned) || (chips ? MORE.assigned : W.noOne)
-                        )}
-                      </span>
-                    }
-                  />
-                </Fact>
-                <Fact chip={chips} grow snug={(task.labels ?? []).length === 1} icon="tag" label={FACTS.labels}>
-                  <LabelPick
-                    wrap={!chips}
-                    all={allLabels}
-                    value={task.labels ?? []}
-                    said={task.title}
-                    disabled={!canWrite}
-                    /* As a chip: one label is itself, more are a count, none is
-                   the word — a chip three labels wide is a row of its own. */
-                    {...(chips
-                      ? {
-                          face:
-                            (task.labels ?? []).length === 1 ? (
-                              <LabelChip label={task.labels![0]!} size={14} />
-                            ) : (
-                              <span
-                                className="flex items-center gap-2"
-                                style={{ color: (task.labels ?? []).length ? 'var(--ink)' : 'var(--ink-3)' }}
-                              >
-                                <Icon name="tag" size={14} />
-                                {(task.labels ?? []).length ? W.nLabels(task.labels!.length) : FACTS.labels}
-                              </span>
-                            ),
-                        }
-                      : {})}
-                    onMake={onMakeLabel}
-                    onPick={(next) => void patch({ labels: next }, { labels: next.map((l) => l.id) })}
-                  />
-                </Fact>
-                <Fact chip={chips} icon="flag" label={FACTS.priority}>
-                  <PriorityPick
-                    value={task.priority}
-                    said={task.title}
-                    disabled={!canWrite}
-                    onPick={(to) => void patch({ priority: to }, { priority: to })}
-                  />
-                  <span style={{ color: task.priority ? 'var(--ink)' : 'var(--ink-3)' }}>
-                    {task.priority ? PRIORITY_SAID[task.priority] : chips ? FACTS.priority : W.noPriority}
-                  </span>
-                </Fact>
-                {/* The day it starts, above the day it is due, and never after
-                    it: the other one moves to meet it, here as on the server. */}
-                <Fact chip={chips} lead icon="cal" label={FACTS.start}>
-                  <DateButton
-                    project={projectId}
-                    testId="task-start"
-                    said={W.startDateOf(task.title)}
-                    {...(chips ? { empty: FACTS.start } : {})}
-                    value={task.starts_on ?? null}
-                    disabled={!canWrite}
-                    onPick={(to) =>
-                      void patch(datesInOrder({ starts_on: task.starts_on ?? null, due_on: task.due_on ?? null }, { starts_on: to }), {
-                        starts_on: to,
-                      })
-                    }
-                  />
-                </Fact>
-                <Fact chip={chips} lead icon="cal" label={FACTS.due}>
-                  <DateButton
-                    project={projectId}
-                    /* Shrinks inside its fact, so a long repeat rule is cut
+                      {working ? (
+                        W.agentWorking(working.name)
+                      ) : starting ? (
+                        <span data-agent-starts>{W.agentStarts(starting.name)}</span>
+                      ) : (
+                        namesOf(people, assigned) || (chips ? MORE.assigned : W.noOne)
+                      )}
+                    </span>
+                  }
+                />
+              </Fact>
+              <Fact chip={chips} lead icon="cal" label={FACTS.due}>
+                <DateButton
+                  project={projectId}
+                  /* Shrinks inside its fact, so a long repeat rule is cut
                        inside the hover's ground rather than past it. */
-                    className="flex min-w-0 max-w-full items-center gap-2 text-base tabular-nums"
-                    testId="task-due"
-                    said={W.dueDateOf(task.title)}
-                    {...(chips ? { empty: FACTS.due } : {})}
-                    value={task.due_on ?? null}
-                    disabled={!canWrite}
-                    onPick={(to) =>
-                      void patch(datesInOrder({ starts_on: task.starts_on ?? null, due_on: task.due_on ?? null }, { due_on: to }), {
-                        due_on: to,
-                      })
-                    }
-                    {...(repeatFieldFor(task) ? { repeat: repeatFieldFor(task)! } : {})}
-                  >
-                    {/* How it repeats, beside the date it repeats from, in one
+                  className="flex min-w-0 max-w-full items-center gap-2 text-base tabular-nums"
+                  testId="task-due"
+                  said={W.dueDateOf(task.title)}
+                  {...(chips ? { empty: FACTS.due } : {})}
+                  value={task.due_on ?? null}
+                  disabled={!canWrite}
+                  onPick={(to) =>
+                    void patch(datesInOrder({ starts_on: task.starts_on ?? null, due_on: task.due_on ?? null }, { due_on: to }), {
+                      due_on: to,
+                    })
+                  }
+                  {...(repeatFieldFor(task) ? { repeat: repeatFieldFor(task)! } : {})}
+                >
+                  {/* How it repeats, beside the date it repeats from, in one
                         row — a row of its own said the date's rule twice over,
                         under a loop that looked like the sprint's. */}
-                    {/* Whenever it repeats, with no date too — a rule left
+                  {/* Whenever it repeats, with no date too — a rule left
                         behind by taking a schedule's time off is in sight —
                         and with the time when it has one, in the Schedule
                         row's own words: one setting, read in two places. */}
-                    {task.repeat ? (
-                      <span data-testid="task-repeat" className="flex min-w-0 items-center gap-2">
-                        {/* The date never folds: "12 Dec" on two lines beside
+                  {task.repeat ? (
+                    <span data-testid="task-repeat" className="flex min-w-0 items-center gap-2">
+                      {/* The date never folds: "12 Dec" on two lines beside
                             a long rule read as a broken chip. The rule is the
                             part that gives way. */}
-                        <span className="shrink-0 whitespace-nowrap">
-                          {task.due_on ? writtenDay(task.due_on) : chips ? FACTS.due : HEADS.none}
-                        </span>
-                        <span className="flex min-w-0 truncate text-ink-3">
-                          <RepeatMark rule={task.repeat} at={task.repeat_at ?? null} />
-                        </span>
+                      <span className="shrink-0 whitespace-nowrap">
+                        {task.due_on ? writtenDay(task.due_on) : chips ? FACTS.due : HEADS.none}
                       </span>
-                    ) : undefined}
-                  </DateButton>
-                </Fact>
-                {/* When it runs its agent by itself — on a task, not a part, with
-                    an agent on it, or a time already set to take off. */}
-                {schedulable && (
-                  <Fact chip={chips} lead icon="repeat" label={SCHEDULE.fact} testId="task-schedule-fact">
-                    <SchedulePick
-                      rule={task.repeat ?? null}
-                      at={task.repeat_at ?? null}
-                      said={task.title}
-                      disabled={!canWrite}
-                      onPick={(change) => {
-                        const repeat = change.repeat !== undefined ? change.repeat : (task.repeat ?? null)
-                        /* In the zone of the person setting it, as their clock reads. */
-                        const at = change.repeat_at ? { ...change.repeat_at, zone: change.repeat_at.zone ?? myZone() } : null
-                        void patch(
-                          /* A time makes it one task, which opens nothing on its date: the server turns that off. */
-                          { repeat, repeat_at: at, ...(at ? { repeat_on_date: false } : { repeat_run_at: null }) },
-                          { ...(change.repeat !== undefined ? { repeat: change.repeat } : {}), repeat_at: at },
-                        )
-                      }}
-                    />
-                  </Fact>
-                )}
-                {/* Only where there are sprints to pick — a project that does not
-                use them should not grow a row of None. */}
-                {cycles.length > 0 && (
-                  <Fact chip={chips} lead icon="cycle" label={FACTS.cycle} testId="task-cycle">
-                    <CyclePick
-                      cycles={cycles}
-                      value={task.cycle_id ?? null}
-                      said={task.title}
-                      disabled={!canWrite}
-                      onPick={(to) => void patch({ cycle_id: to }, { cycle_id: to })}
-                      face={
-                        <span className="truncate" style={{ color: task.cycle_id ? 'var(--ink)' : 'var(--ink-3)' }}>
-                          {cycles.find((y) => y.id === task.cycle_id)?.name ?? (chips ? FACTS.cycle : HEADS.none)}
-                        </span>
+                      <span className="flex min-w-0 truncate text-ink-3">
+                        <RepeatMark rule={task.repeat} at={task.repeat_at ?? null} />
+                      </span>
+                    </span>
+                  ) : undefined}
+                </DateButton>
+              </Fact>
+              {/* The day it starts, never after the day it is due: the
+                    other one moves to meet it, here as on the server. */}
+              <Fact chip={chips} lead icon="cal" label={FACTS.start}>
+                <DateButton
+                  project={projectId}
+                  testId="task-start"
+                  said={W.startDateOf(task.title)}
+                  {...(chips ? { empty: FACTS.start } : {})}
+                  value={task.starts_on ?? null}
+                  disabled={!canWrite}
+                  onPick={(to) =>
+                    void patch(datesInOrder({ starts_on: task.starts_on ?? null, due_on: task.due_on ?? null }, { starts_on: to }), {
+                      starts_on: to,
+                    })
+                  }
+                />
+              </Fact>
+              <Fact chip={chips} grow snug={(task.labels ?? []).length === 1} icon="tag" label={FACTS.labels}>
+                <LabelPick
+                  wrap={!chips}
+                  all={allLabels}
+                  value={task.labels ?? []}
+                  said={task.title}
+                  disabled={!canWrite}
+                  /* As a chip: one label is itself, more are a count, none is
+                   the word — a chip three labels wide is a row of its own. */
+                  {...(chips
+                    ? {
+                        face:
+                          (task.labels ?? []).length === 1 ? (
+                            <LabelChip label={task.labels![0]!} size={14} />
+                          ) : (
+                            <span
+                              className="flex items-center gap-2"
+                              style={{ color: (task.labels ?? []).length ? 'var(--ink)' : 'var(--ink-3)' }}
+                            >
+                              <Icon name="tag" size={14} />
+                              {(task.labels ?? []).length ? W.nLabels(task.labels!.length) : FACTS.labels}
+                            </span>
+                          ),
                       }
-                    />
-                  </Fact>
-                )}
-              </div>
+                    : {})}
+                  onMake={onMakeLabel}
+                  onPick={(next) => void patch({ labels: next }, { labels: next.map((l) => l.id) })}
+                />
+              </Fact>
+              {/* When it runs its agent by itself — on a task, not a part, with
+                    an agent on it, or a time already set to take off. */}
+              {schedulable && (
+                <Fact chip={chips} lead icon="repeat" label={SCHEDULE.fact} testId="task-schedule-fact">
+                  <SchedulePick
+                    rule={task.repeat ?? null}
+                    at={task.repeat_at ?? null}
+                    said={task.title}
+                    disabled={!canWrite}
+                    onPick={(change) => {
+                      const repeat = change.repeat !== undefined ? change.repeat : (task.repeat ?? null)
+                      /* In the zone of the person setting it, as their clock reads. */
+                      const at = change.repeat_at ? { ...change.repeat_at, zone: change.repeat_at.zone ?? myZone() } : null
+                      void patch(
+                        /* A time makes it one task, which opens nothing on its date: the server turns that off. */
+                        { repeat, repeat_at: at, ...(at ? { repeat_on_date: false } : { repeat_run_at: null }) },
+                        { ...(change.repeat !== undefined ? { repeat: change.repeat } : {}), repeat_at: at },
+                      )
+                    }}
+                  />
+                </Fact>
+              )}
+              {/* Only where there are sprints to pick — a project that does not
+                use them should not grow a row of None. */}
+              {cycles.length > 0 && (
+                <Fact chip={chips} lead icon="cycle" label={FACTS.cycle} testId="task-cycle">
+                  <CyclePick
+                    cycles={cycles}
+                    value={task.cycle_id ?? null}
+                    said={task.title}
+                    disabled={!canWrite}
+                    onPick={(to) => void patch({ cycle_id: to }, { cycle_id: to })}
+                    face={
+                      <span className="truncate" style={{ color: task.cycle_id ? 'var(--ink)' : 'var(--ink-3)' }}>
+                        {cycles.find((y) => y.id === task.cycle_id)?.name ?? (chips ? FACTS.cycle : HEADS.none)}
+                      </span>
+                    }
+                  />
+                </Fact>
+              )}
+              {/* What it waits on. */}
+              {!onABoard() && (
+                <Fact chip={chips} lead icon="wait" label={W.blockedBy}>
+                  <BlockerPick
+                    taskId={taskId}
+                    blockedBy={task.blocked_by ?? []}
+                    canWrite={canWrite}
+                    keyOf={keyOf}
+                    onChange={onBlockers}
+                    {...(chips ? { empty: W.blockedBy } : {})}
+                  />
+                </Fact>
+              )}
+            </div>
+          </div>
 
-              {/*
-            A document, written in as one.
-          
-            It was a textarea that wrote `asDoc(text)` — one paragraph, one text
-            node — into a column that has held a document since the first
-            migration. `docs/specs/rich-text.md`.
-          */}
-              <div className="shrink-0">
-                {/* At 15, a step up from the 14 of everything around it: on a
-                task's own screen the description is what is being read, and
-                it was set like a caption under its title. 17 was tried and
-                was too large beside the 14 of the properties next to it. */}
-                {/* And a shade under the title's ink, so the title leads and the
+          {/* A document, written in as one. `docs/specs/rich-text.md`. At
+                15, a step up from what is round it: the description is what
+                is being read. */}
+          <Part title={PROJECT_SETTINGS.colBody}>
+            <div className="shrink-0">
+              {/* And a shade under the title's ink, so the title leads and the
                 description reads as what follows it. */}
-                {/* One editor per task: what is typed, uploading or open in its
+              {/* One editor per task: what is typed, uploading or open in its
                 menus belongs to the task it was opened on, and none of it can
                 be carried to the next one and saved there. */}
-                <Editor
-                  key={taskId}
-                  testId="task-body"
-                  handle={into}
-                  onUp={() => {
-                    // Back to the title, the caret at the end of what it says.
-                    const f = titleField.current
-                    if (!f) return
-                    f.focus()
-                    f.setSelectionRange(f.value.length, f.value.length)
-                  }}
-                  size={15}
-                  tone="color-mix(in oklch, var(--ink) 72%, var(--ink-2))"
-                  value={body}
-                  projectId={projectId}
-                  people={people}
-                  editable={canWrite}
-                  placeholder={MAKE.whatIsThisAbout}
-                  onChange={(next) => {
-                    editedAt.set(taskId, Date.now())
-                    touched.current = true
-                    setBody(next)
-                  }}
-                  onSettle={(next) => {
-                    touched.current = false
-                    void patch({ body: next as Full['body'] }, { body: next })
-                  }}
-                />
-              </div>
+              <Editor
+                key={taskId}
+                testId="task-body"
+                handle={into}
+                onUp={() => {
+                  // Back to the title, the caret at the end of what it says.
+                  const f = titleField.current
+                  if (!f) return
+                  f.focus()
+                  f.setSelectionRange(f.value.length, f.value.length)
+                }}
+                size={15}
+                tone="color-mix(in oklch, var(--ink) 72%, var(--ink-2))"
+                value={body}
+                projectId={projectId}
+                people={people}
+                editable={canWrite}
+                placeholder={MAKE.whatIsThisAbout}
+                onChange={(next) => {
+                  editedAt.set(taskId, Date.now())
+                  touched.current = true
+                  setBody(next)
+                }}
+                onSettle={(next) => {
+                  touched.current = false
+                  void patch({ body: next as Full['body'] }, { body: next })
+                }}
+              />
             </div>
+          </Part>
 
-            {/* What an agent reached by runner is doing on it, and its runs.
+          {reactionRow && (
+            <div data-task-actions className="flex shrink-0 flex-wrap items-center gap-2">
+              {reactionRow}
+            </div>
+          )}
+
+          {/* What an agent reached by runner is doing on it, and its runs.
                 Only on a task that has had one. */}
-            {task.repeat && task.repeat_at && (
-              <ScheduleBlock
-                taskId={taskId}
-                title={task.title}
-                rule={task.repeat}
-                at={task.repeat_at}
-                nextAt={task.repeat_run_at ?? null}
-                setBy={task.repeat_by ? (people.find((p) => p.actor_id === task.repeat_by)?.name ?? null) : null}
-                canRun={canWrite && assigned.some((id) => people.find((p) => p.actor_id === id)?.agent)}
-                canTry={assigned.some((id) => people.find((p) => p.actor_id === id)?.can_try === true)}
-                unwoken={unwoken}
-              />
-            )}
-            {runs.length > 0 && (
-              <RunBlock
-                taskId={taskId}
-                runs={runs}
-                onRuns={setRuns}
-                meName={people.find((p) => p.actor_id === meId)?.name ?? null}
-                said={said}
-                saidFrom={commentsCut ? (said[0]?.at ?? null) : null}
-              />
-            )}
+          {task.repeat && task.repeat_at && (
+            <ScheduleBlock
+              taskId={taskId}
+              title={task.title}
+              rule={task.repeat}
+              at={task.repeat_at}
+              nextAt={task.repeat_run_at ?? null}
+              setBy={task.repeat_by ? (people.find((p) => p.actor_id === task.repeat_by)?.name ?? null) : null}
+              canRun={canWrite && assigned.some((id) => people.find((p) => p.actor_id === id)?.agent)}
+              canTry={assigned.some((id) => people.find((p) => p.actor_id === id)?.can_try === true)}
+              unwoken={unwoken}
+            />
+          )}
+          {runs.length > 0 && (
+            <RunBlock
+              taskId={taskId}
+              runs={runs}
+              onRuns={setRuns}
+              meName={people.find((p) => p.actor_id === meId)?.name ?? null}
+              said={said}
+              saidFrom={commentsCut ? (said[0]?.at ?? null) : null}
+            />
+          )}
 
-            {/*
-          Sub-tasks, and the word the spec has always used.
-          
-          The screen said "Parts" while the subtasks spec said subtasks
-          from its title down — the one place the product disagreed with
-          itself about what these are. They are tasks inside a task; that is
-          what they are called.
-        */}
-            {/* On a part, or on a board's link, there is no section of parts:
-                its reactions stand on their own in the same place. */}
-            {((task.ancestors?.length ?? 0) > 0 || onABoard()) && (reactionsHere.length > 0 || mayReact) && (
-              <div data-task-actions className="flex shrink-0 flex-wrap items-center gap-2">
-                {reactionRow}
-              </div>
-            )}
-            {/* Not on a part: a part cannot have parts — the database refuses
-            it — so offering to add one was a button that could only fail. */}
-            {(task.ancestors?.length ?? 0) === 0 && !onABoard() && (
-              <section className="flex shrink-0 flex-col gap-3">
-                {/* Under the description: the two things to add there side by
-                    side, then its reactions and the face that adds one — one
-                    row, wrapping as it needs. */}
-                <div data-task-actions className="flex flex-wrap items-center gap-2">
-                  {canWrite && steps.length === 0 && !adding && (
+          {/* Sub-tasks: tasks inside a task. Not on a part, which cannot have
+                parts — the database refuses it. */}
+          {(task.ancestors?.length ?? 0) === 0 && !onABoard() && (canWrite || steps.length > 0) && (
+            <Part
+              title={MORE.subTasks}
+              count={`${stepsDone}/${steps.length}`}
+              after={
+                steps.length > 0 && (
+                  <span
+                    role="progressbar"
+                    aria-label={MORE.subTasks}
+                    aria-valuenow={stepsDone}
+                    aria-valuemin={0}
+                    aria-valuemax={steps.length}
+                    className="ml-1 h-1 w-[90px] overflow-hidden rounded-full bg-track"
+                  >
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(stepsDone / steps.length) * 100}%` }} />
+                  </span>
+                )
+              }
+            >
+              <div className="flex flex-col">
+                {steps.map((s) => (
+                  <div key={s.id} data-step className={PART_ROW}>
                     <button
-                      type="button"
-                      data-testid="add-subtask"
-                      onClick={() => setAdding(true)}
-                      className="flex h-8 items-center gap-2 rounded-[var(--r-row)] bg-[var(--track)] pr-3 pl-2 text-base transition-colors mouse:hover:bg-[var(--badge)] text-ink-2"
-                    >
-                      <Icon name="plusThin" size={16} />
-                      {MORE.addSubTask}
-                    </button>
-                  )}
-                  {canWrite && steps.length === 0 && (task.blocked_by ?? []).length === 0 && !blocking && (
-                    <button
-                      type="button"
-                      data-testid="add-blocker"
-                      onClick={() => setBlocking(true)}
-                      className="flex h-8 items-center gap-2 rounded-[var(--r-row)] bg-[var(--track)] pr-3 pl-2 text-base transition-colors mouse:hover:bg-[var(--badge)] text-ink-2"
-                    >
-                      <Icon name="wait" size={16} />
-                      {W.addBlocker}
-                    </button>
-                  )}
-                  {reactionRow}
-                </div>
-                {/* With parts already, the way to add one more is beside the
-              heading that names them, not a second button under the list. */}
-                {steps.length > 0 && (
-                  <div className="flex items-center justify-between">
-                    <SectionHead>{MORE.subTasks}</SectionHead>
-                    {canWrite && (
-                      <Round icon="plusThin" label={MORE.addSubTask} testId="add-subtask" on={adding} onPress={() => setAdding(!adding)} />
-                    )}
-                  </div>
-                )}
-                {steps.length > 0 && (
-                  <Panel>
-                    {steps.map((s, i) => (
-                      <div key={s.id} className="contents">
-                        {i > 0 && <Hairline />}
-                        <div data-step className="group flex items-center gap-3 px-4 py-3">
-                          <button
-                            role="checkbox"
-                            aria-checked={Boolean(s.done_at)}
-                            aria-label={s.title}
-                            disabled={!canWrite}
-                            className="flex size-5 shrink-0 items-center justify-center"
-                            onClick={async () => {
-                              const at = s.done_at ? null : new Date().toISOString()
-                              const mark = (to: string | null) =>
-                                setSteps((prev) => prev.map((x) => (x.id === s.id ? { ...x, done_at: to } : x)))
-                              mark(at)
-                              /* It is a row in the list, and the count on its
+                      role="checkbox"
+                      aria-checked={Boolean(s.done_at)}
+                      aria-label={s.title}
+                      disabled={!canWrite}
+                      className="flex size-5 shrink-0 items-center justify-center"
+                      onClick={async () => {
+                        const at = s.done_at ? null : new Date().toISOString()
+                        const mark = (to: string | null) => setSteps((prev) => prev.map((x) => (x.id === s.id ? { ...x, done_at: to } : x)))
+                        mark(at)
+                        /* It is a row in the list, and the count on its
                              parent: moved there too, settled by the answer,
                              and both put back if the server refuses. */
-                              await behind
-                                .write(s.id, { completed_at: at }, () =>
-                                  api<Changed>(`/steps/${s.id}`, {
-                                    method: 'PATCH',
-                                    body: JSON.stringify({ done: Boolean(at) }),
-                                  }),
-                                )
-                                .catch(() => mark(s.done_at))
-                            }}
-                          >
-                            <Dot icon={s.icon} color={s.color} />
-                          </button>
-                          {/* It has an address of its own now, so it opens. A part
+                        await behind
+                          .write(s.id, { completed_at: at }, () =>
+                            api<Changed>(`/steps/${s.id}`, {
+                              method: 'PATCH',
+                              body: JSON.stringify({ done: Boolean(at) }),
+                            }),
+                          )
+                          .catch(() => mark(s.done_at))
+                      }}
+                    >
+                      <Dot icon={s.icon} color={s.color} />
+                    </button>
+                    {/* It has an address of its own now, so it opens. A part
                       that can be ticked and not read is a task hiding as a
                       checkbox. */}
-                          <button
-                            data-open-part
-                            onClick={() => onOpen(s.id)}
-                            /* Quieter, never struck out — the same as a task in the
+                    <button
+                      data-open-part
+                      onClick={() => onOpen(s.id)}
+                      /* Quieter, never struck out — the same as a task in the
                        list, because it is one. */
-                            className="min-w-px flex-1 truncate text-left text-base"
-                            style={{ color: s.done_at ? 'var(--ink-3)' : 'var(--ink)' }}
-                          >
-                            {s.title}
-                          </button>
-                          {s.due_on && <span className="shrink-0 text-base tabular-nums text-ink-3">{subDue(s.due_on)}</span>}
-                          {whoOf(s).map((id) => (
-                            <Avatar
-                              key={id}
-                              id={id}
-                              name={people.find((x) => x.actor_id === id)?.name ?? '?'}
-                              url={people.find((x) => x.actor_id === id)?.avatar_url}
-                              size={20}
-                            />
-                          ))}
-                        </div>
-                      </div>
+                      className="min-w-px flex-1 truncate text-left text-base"
+                      style={{ color: s.done_at ? 'var(--ink-3)' : 'var(--ink)' }}
+                    >
+                      {s.title}
+                    </button>
+                    {s.due_on && <span className="shrink-0 text-base tabular-nums text-ink-3">{subDue(s.due_on)}</span>}
+                    {whoOf(s).map((id) => (
+                      <Avatar
+                        key={id}
+                        id={id}
+                        name={people.find((x) => x.actor_id === id)?.name ?? '?'}
+                        url={people.find((x) => x.actor_id === id)?.avatar_url}
+                        size={20}
+                      />
                     ))}
-                  </Panel>
-                )}
+                  </div>
+                ))}
                 {canWrite && (
                   <NewSubtask
-                    open={adding}
-                    onOpen={setAdding}
-                    bare
+                    key={taskId}
                     lists={lists}
                     people={people}
                     projectId={projectId}
@@ -2034,70 +1976,72 @@ export function TaskDetail({
                     }}
                   />
                 )}
-              </section>
-            )}
-
-            {/* What it waits on and what waits on it. */}
-            {!onABoard() && (
-              <Blockers
-                taskId={taskId}
-                blockedBy={task.blocked_by ?? []}
-                blocks={task.blocks ?? []}
-                canWrite={canWrite}
-                {...(canWrite && steps.length === 0 && (task.ancestors?.length ?? 0) === 0
-                  ? { adding: blocking, onAdding: setBlocking, bare: true }
-                  : {})}
-                keyOf={(id) =>
-                  id === projectId
-                    ? projectKey
-                    : (recall<{ projects?: { id: string; key?: string | null }[] }>('shell')?.projects?.find((p) => p.id === id)?.key ??
-                      null)
-                }
-                onChange={(next) => {
-                  editedAt.set(taskId, Date.now())
-                  setTask((t) => (t && t.id === taskId ? { ...t, blocked_by: next } : t))
-                  /* The row's mark, worked out from the same list the server
-                     keeps it from: the open ones, by handle, oldest first. */
-                  behind.settle(taskId, null, {
-                    waiting_on: openHandles(next),
-                  })
-                }}
-              />
-            )}
-
-            {/* Who asked for it on the feedback page — the address only for
-            whoever may change the task. */}
-            {asked && (
-              <p data-testid="task-asked" className="px-1 text-sm text-ink-3" style={{ overflowWrap: 'anywhere' }}>
-                {asked.email ? FEEDBACK.askedBy(asked.email) : FEEDBACK.asked}
-              </p>
-            )}
-
-            {/* What GitHub says about it, above what people say about it. */}
-            <PullsOnTask pulls={pulls} issue={issue} taskId={taskId} canMerge={canMerge} onMerged={load} />
-            {/* And what GitLab or Gitea says. */}
-            <ChangesOnTask changes={changes} />
-
-            <Discussion
-              title={HEADS.comments}
-              comments={comments}
-              meId={meId}
-              canWrite={canWrite}
-              canEditAny={canEditAny}
-              canApprove={canApprove}
-              projectId={projectId}
-              post={`/tasks/${taskId}/comments`}
-              onChanged={load}
-              people={people}
-              agents={agentsHere}
-            />
-          </div>
-
-          {wide && (
-            <Aside open={aside !== null} floating={roomy} onRoom={setTaken}>
-              {asideBody}
-            </Aside>
+              </div>
+            </Part>
           )}
+
+          {/* What it waits on and what waits on it. */}
+          {!onABoard() && (
+            <Blockers
+              taskId={taskId}
+              blockedBy={task.blocked_by ?? []}
+              blocks={task.blocks ?? []}
+              canWrite={canWrite}
+              onChange={onBlockers}
+            />
+          )}
+
+          {/* Who asked for it on the feedback page — the address only for
+            whoever may change the task. */}
+          {asked && (
+            <p data-testid="task-asked" className="px-1 text-sm text-ink-3" style={{ overflowWrap: 'anywhere' }}>
+              {asked.email ? FEEDBACK.askedBy(asked.email) : FEEDBACK.asked}
+            </p>
+          )}
+
+          {/* What GitHub says about it, above what people say about it. */}
+          <PullsOnTask pulls={pulls} issue={issue} taskId={taskId} canMerge={canMerge} onMerged={load} />
+          {/* And what GitLab or Gitea says. */}
+          <ChangesOnTask changes={changes} />
+
+          <section data-discussion className="flex shrink-0 flex-col gap-3 pb-2">
+            <div style={{ boxShadow: 'inset 0 -1px 0 var(--line)' }}>
+              <Segments
+                line
+                items={[
+                  {
+                    key: 'comments' as const,
+                    label: HEADS.comments,
+                    testId: 'open-comments',
+                    /* None said while the read left earlier ones out. */
+                    count: commentsCut ? undefined : comments.length,
+                  },
+                  ...(canReadActivity ? [{ key: 'history' as const, label: MORE.history, testId: 'open-history' }] : []),
+                  { key: 'time' as const, label: SAYS.time, testId: 'open-time' },
+                ]}
+                value={shownTab}
+                onPick={setTab}
+              />
+            </div>
+            {/* Hidden rather than gone: a comment half written is still
+                  there after a look at the history. */}
+            <div hidden={shownTab !== 'comments'}>
+              <Comments
+                comments={comments}
+                meId={meId}
+                canWrite={canWrite}
+                canEditAny={canEditAny}
+                canApprove={canApprove}
+                projectId={projectId}
+                post={`/tasks/${taskId}/comments`}
+                onChanged={load}
+                people={people}
+                agents={agentsHere}
+              />
+            </div>
+            {shownTab === 'history' && historyBody}
+            {shownTab === 'time' && timeBody}
+          </section>
         </div>
       </div>
       {prompting === taskId && <PromptDialog taskId={taskId} handle={`${projectKey}-${task.number}`} onClose={() => setPrompting(null)} />}
@@ -2117,6 +2061,6 @@ export function TaskDetail({
           }}
         />
       )}
-    </div>
+    </>,
   )
 }

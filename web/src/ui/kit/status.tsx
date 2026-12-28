@@ -99,7 +99,7 @@ export function CyclePick({
             width: 240,
           }}
         >
-          <Glass radius={16} className="overflow-hidden py-1">
+          <Glass radius={10} className="overflow-hidden py-1">
             <input
               {...findField}
               data-testid="cycle-search"
@@ -137,7 +137,7 @@ export function CyclePick({
                 >
                   <span className="min-w-px flex-1 truncate">{y ? y.name : HEADS.noCycle}</span>
                   {y && when(y) && <span className="shrink-0 text-xs tabular-nums text-ink-3">{when(y)}</span>}
-                  {value !== undefined && (y?.id ?? null) === value && <Icon name="tasks" size={14} className="text-ink-2" />}
+                  {value !== undefined && (y?.id ?? null) === value && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 </button>
               ))}
               {rows.length === 0 && <p className="px-3 py-2 text-sm text-ink-3">{W.noMatchingSprints}</p>}
@@ -197,6 +197,15 @@ export function Status({
   const ring = useRef<HTMLButtonElement>(null)
   const here = lists.find((l) => l.id === value) ?? null
 
+  /* Finished while it is looked at: the ring gives a small jump. */
+  const done = here?.finishes ?? false
+  const was = useRef(done)
+  useEffect(() => {
+    if (done && !was.current && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      ring.current?.animate({ transform: ['scale(0.55)', 'scale(1.2)', 'none'] }, { duration: 200, easing: 'ease-out' })
+    was.current = done
+  }, [done])
+
   useEffect(() => {
     if (!at) return
     const key = (e: KeyboardEvent) => {
@@ -254,7 +263,7 @@ export function Status({
           {/* Glass, like the calendar and for the same reason: `glass.md`
               names floating panels among the places it goes, and these
               menus are that object at a smaller size. */}
-          <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
+          <Glass data-fluid data-menu radius={10} className="overflow-hidden py-1">
             {/* A menu is a list of rows, so it lights like one — `Fluid`. */}
             <Fluid />
             {lists.map((l, i) => (
@@ -272,7 +281,7 @@ export function Status({
               >
                 <Dot icon={l.icon} color={l.color} />
                 <span className="min-w-px flex-1 truncate">{l.name}</span>
-                {l.id === value && <Icon name="tasks" size={14} className="text-ink-2" />}
+                {l.id === value && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 <span className="shrink-0 text-sm text-ink-3">{i + 1}</span>
               </button>
             ))}

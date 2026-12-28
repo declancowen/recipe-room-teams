@@ -255,12 +255,12 @@ export function roomView({
                         </div>
                       )}
                       {newDay && (
-                        /* A pill in the middle, not a rule across the width. A
-                       line the full width of the room reads as a divider
-                       between two conversations; the day is a label on one. */
-                        <div className="flex items-start justify-center pb-2" data-day-break>
+                        /* The day, on a hairline across the column. */
+                        <div className="flex items-center gap-3 px-3 pt-3 pb-2 max-md:px-2" data-day-break>
+                          <span aria-hidden className="h-px flex-1 bg-line" />
                           {/* Pressed, another day. */}
                           <DayPill iso={m.created_at} onDay={(d) => void jumpToDay(d)} />
+                          <span aria-hidden className="h-px flex-1 bg-line" />
                         </div>
                       )}
                       <MessageRow
@@ -305,7 +305,7 @@ export function roomView({
                 type="button"
                 data-testid="to-recent"
                 onClick={toRecent}
-                className="pointer-events-auto flex h-8 items-center gap-2 rounded-full px-4 text-base font-medium text-ink"
+                className="pointer-events-auto flex h-8 items-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium text-ink"
                 style={{ background: 'var(--surface)', boxShadow: 'var(--control-shadow)' }}
               >
                 <Icon name="chevron" size={16} className="text-ink-2" />
@@ -359,7 +359,7 @@ export function roomView({
                   type="button"
                   data-control
                   onClick={() => void moreHits()}
-                  className="mx-auto my-2 flex h-8 shrink-0 items-center px-3 text-base font-medium text-accent"
+                  className="mx-auto my-2 flex h-8 shrink-0 items-center px-3 text-sm font-medium text-accent"
                   style={{ borderRadius: 'var(--r-pill)' }}
                 >
                   {W.showMore}

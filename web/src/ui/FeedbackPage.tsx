@@ -305,7 +305,7 @@ export function FeedbackPage({ slug }: { slug: string }) {
             type="button"
             data-feedback-again
             onClick={() => setDone(null)}
-            className="mt-1 h-10 w-fit rounded-full px-4 text-md font-medium bg-control text-ink"
+            className="mt-1 h-10 w-fit rounded-[var(--r-row)] px-4 text-md font-medium bg-control text-ink shadow-[var(--control-shadow)]"
           >
             {W.another}
           </button>
@@ -375,7 +375,7 @@ export function FeedbackPage({ slug }: { slug: string }) {
             type="submit"
             data-feedback-send
             disabled={!ready}
-            className="h-12 rounded-full text-md font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
+            className="h-12 rounded-[var(--r-row)] text-md font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
           >
             {busy ? W.sending : W.send}
           </button>
@@ -484,7 +484,7 @@ export function FeedbackConfirm({ slug, token }: { slug: string; token: string }
               setBusy(false)
             }
           }}
-          className="h-12 rounded-full text-md font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
+          className="h-12 rounded-[var(--r-row)] text-md font-medium transition-opacity disabled:opacity-40 bg-accent text-on-accent"
         >
           {busy ? W.confirming : W.confirm}
         </button>

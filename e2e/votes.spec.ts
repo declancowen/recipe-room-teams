@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { add, login, make, openProject, viewAnswers } from './helpers.js'
+import { add, login, make, openProject, pickView } from './helpers.js'
 
 /*
  * 👍 on a task. Ordered by votes, a vote
@@ -31,8 +31,7 @@ test('a vote from the list counts at once, holds its row under the pointer, and 
   // No votes yet: no column of thumbs.
   await expect(page.locator('[data-task] [data-vote]')).toHaveCount(0)
 
-  await viewAnswers(page, true)
-  await page.getByTestId('view-sort').selectOption('votes')
+  await pickView(page, 'view-sort', 'votes')
   await expect(page).toHaveURL(/sort=votes/)
   // Nobody voted: newest first, and a quiet thumb on every row.
   await expect.poll(rows).toEqual([t('Cherry'), t('Banana'), t('Apple')])

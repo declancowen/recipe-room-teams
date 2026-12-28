@@ -247,7 +247,7 @@ export function Connect() {
                   disabled={fixed && !chosen}
                   data-connect-access={o.key}
                   onClick={() => setReadOnly(o.on)}
-                  className="h-9 rounded-[var(--r-field)] text-base font-medium transition-colors disabled:opacity-40"
+                  className="h-9 rounded-[var(--r-field)] text-sm font-medium transition-colors disabled:opacity-40"
                   style={{ background: chosen ? 'var(--surface)' : 'transparent', color: chosen ? 'var(--ink)' : 'var(--ink-2)' }}
                 >
                   {o.label}

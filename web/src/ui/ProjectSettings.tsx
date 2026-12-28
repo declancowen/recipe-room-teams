@@ -31,20 +31,7 @@ import { asHours } from '../data/hours.js'
 import { asDollars, asTokens, sumOf } from '../data/spend.js'
 import { Icon, ProjectMark, hashedMark, markOf, type IconName } from './icons.jsx'
 import { Create } from './Create.jsx'
-import {
-  Avatar,
-  Button,
-  Empty,
-  Hairline,
-  MarkRails,
-  PageTitle,
-  Panel,
-  SectionHead,
-  Toolbar,
-  quietLook,
-  type Label,
-  notALogin,
-} from './kit.jsx'
+import { Avatar, Button, Empty, Hairline, MarkRails, Panel, SectionHead, ToolHead, quietLook, type Label, notALogin } from './kit.jsx'
 import { Switch, Said, TriageSwitch, SeveralSwitch, HomeSwitch } from './projectSettings/rights.jsx'
 import { useReorder, Grip, DropLine, LabelRow, ListRow } from './projectSettings/lists.jsx'
 import { ImportTasks } from './projectSettings/importTasks.jsx'
@@ -382,15 +369,7 @@ export function ProjectSettings({
 
   /* Drawn whole or not at all. Five sections each filling from its own
      request is five chances to move the four below it. */
-  /* The name on the tool's bar, where the tasks keep theirs — TRA-98 —
-     drawn before the five sections arrive so the bar does not fill late. */
-  const head = (
-    <Toolbar>
-      <span className="mr-auto flex min-w-px items-center gap-3">
-        <PageTitle>{HEADS.settings}</PageTitle>
-      </span>
-    </Toolbar>
-  )
+  const head = <ToolHead title={HEADS.settings} />
 
   /* All five, labels and sprints among them: the two left out of this used
      to arrive after the rest and push Hours down as it was read. */
@@ -418,9 +397,9 @@ export function ProjectSettings({
      * is new: it is the same five sections in the vocabulary the rest of the
      * screens already use.
      */
-    <div data-foot className="reads min-h-0 flex-1 overflow-y-auto">
+    <div data-foot className="reads min-h-0 flex-1 overflow-y-auto [--reads:680px]">
       {head}
-      <div data-whole="project-settings" className="flex max-w-[640px] flex-col gap-9 pb-10">
+      <div data-whole="project-settings" className="flex flex-col gap-8">
         <section className="flex flex-col gap-3">
           <SectionHead>{HEADS.theProject}</SectionHead>
           <Panel>
@@ -470,7 +449,7 @@ export function ProjectSettings({
                 <span className="flex shrink-0 items-center gap-2">
                   <label
                     data-control
-                    className="inline-flex h-7 cursor-pointer items-center rounded-full px-4 text-sm font-medium"
+                    className="inline-flex h-7 cursor-pointer items-center rounded-[var(--r-row)] px-4 text-sm font-medium"
                     style={quietLook}
                   >
                     {project.icon_url ? W.change : W.uploadPicture}
@@ -518,7 +497,7 @@ export function ProjectSettings({
                       }}
                       /* Bare, as the workspace's and the account's are: the
                          way back is the lesser of the two words beside it. */
-                      className="inline-flex h-7 shrink-0 items-center rounded-full px-4 text-sm font-medium text-ink-2"
+                      className="inline-flex h-7 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-2"
                     >
                       {MORE.backToTheMark}
                     </button>
@@ -575,12 +554,12 @@ export function ProjectSettings({
           {/* Pills, the same ones the view menu uses for what a row shows.
               A tool is on or off and there are four of them: a row of
               switches reads as one question, four checkboxes as four. */}
-          <div data-lift-list data-tool-chips className="flex flex-wrap gap-2 px-1">
+          <div data-lift-list data-tool-chips className="flex flex-wrap gap-2">
             {order.map((id) => (
               /* Carried into another order by a press that moves — a press
                  that does not is the switch's. A tool turned off keeps its
                  place among the five. */
-              <span key={id} className="inline-flex rounded-full" {...liftChip(id)}>
+              <span key={id} className="inline-flex rounded-[var(--r-row)]" {...liftChip(id)}>
                 <Switch
                   attr="data-tool-switch"
                   on={tools.includes(id)}
@@ -939,7 +918,7 @@ export function ProjectSettings({
                 onPointerEnter={() => warmTimeLog(project.id)}
                 onFocus={() => warmTimeLog(project.id)}
                 onClick={onTimeLog}
-                className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+                className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
                 style={quietLook}
               >
                 {TIME_LOG.open}

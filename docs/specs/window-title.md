@@ -1,6 +1,7 @@
 # The window's title
 
-The tab says where you are, the way Linear's does — `Loops › My loops`
+The tab — the browser's, and the window's own (`window-tabs.md`) — says
+where you are, the way Linear's does — `Loops › My loops`
 there, here:
 
 - a project and its tool: `Acme rebrand › Tasks`, `Acme rebrand › Chat`;

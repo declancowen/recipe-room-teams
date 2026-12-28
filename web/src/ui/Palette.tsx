@@ -172,7 +172,7 @@ function badgeOf(go: Destination): string {
 /** A key, drawn as one, for the line of keys under the list. */
 function Key({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-[var(--r-tile)] px-1 font-sans text-badge bg-sunken text-ink-2">
+    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-[var(--r-tile)] px-1 font-mono text-badge bg-surface text-ink-2 shadow-[inset_0_0_0_1px_var(--line-strong)]">
       {children}
     </kbd>
   )
@@ -713,7 +713,7 @@ export function Palette({
         set(!on)
         input.current?.focus()
       }}
-      className={`flex shrink-0 items-center rounded-full font-medium ${page ? 'h-8 px-4 text-base' : 'h-7 px-3 text-sm'}`}
+      className={`flex shrink-0 items-center rounded-[var(--r-row)] font-medium ${page ? 'h-8 px-4 text-base' : 'h-7 px-3 text-sm'}`}
       style={{ background: on ? 'var(--accent)' : 'var(--track)', color: on ? 'var(--on-accent)' : 'var(--ink-2)' }}
     >
       {label}
@@ -806,7 +806,7 @@ export function Palette({
               setKinds((was) => (on ? was.filter((x) => x !== k) : [...was, k]))
               input.current?.focus()
             }}
-            className={`flex shrink-0 items-center gap-1 rounded-full font-medium ${page ? 'h-8 px-4 text-base' : 'h-7 px-3 text-sm'}`}
+            className={`flex shrink-0 items-center gap-1 rounded-[var(--r-row)] font-medium ${page ? 'h-8 px-4 text-base' : 'h-7 px-3 text-sm'}`}
             style={{
               background: on ? 'var(--accent)' : 'var(--track)',
               color: on ? 'var(--on-accent)' : 'var(--ink-2)',
@@ -850,7 +850,7 @@ export function Palette({
     return (
       <div data-search-page className="flex h-full flex-col">
         <div className="shrink-0 px-[var(--gutter)] pt-3 pb-3">
-          <label className="flex h-10 items-center gap-2 rounded-full pr-1 pl-4 bg-track text-ink-3">
+          <label className="flex h-10 items-center gap-2 rounded-[var(--r-row)] pr-1 pl-4 bg-track text-ink-3">
             <Icon name="search" size={16} />
             <input
               {...notALogin}
@@ -881,7 +881,7 @@ export function Palette({
                   type('')
                   input.current?.focus()
                 }}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full"
+                className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)]"
               >
                 <Icon name="close" size={12} />
               </button>
@@ -911,7 +911,7 @@ export function Palette({
             ))}
           {groups.map((g) => (
             <div key={g.name} className="flex flex-col gap-2">
-              <div className="px-4 text-xs font-medium text-ink-3">{GROUP_SAID[g.name] ?? g.name}</div>
+              <div className="px-4 text-badge font-semibold tracking-[0.06em] uppercase text-ink-3">{GROUP_SAID[g.name] ?? g.name}</div>
               <Panel>
                 {g.rows.map(({ row, i }, n) => (
                   <div key={row.key} className="contents">
@@ -967,12 +967,12 @@ export function Palette({
         data-palette
         className="relative flex w-[min(640px,92vw)] flex-col overflow-hidden bg-surface"
         style={{
-          borderRadius: 16,
+          borderRadius: 'var(--r-panel)',
           boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
         }}
       >
-        <div className="flex h-12 shrink-0 items-center gap-3 px-4 text-ink-3">
-          <Icon name="search" size={16} />
+        <div className="flex h-[50px] shrink-0 items-center gap-3 px-4 text-ink-3">
+          <Icon name="search" size={14} />
           <input
             {...notALogin}
             ref={input}
@@ -1004,10 +1004,12 @@ export function Palette({
         <div id={listId} role="listbox" data-testid="palette-list" className="max-h-[min(420px,56vh)] overflow-y-auto p-2">
           {rows.length === 0 && nothing}
           {groups.map((g) => (
-            <div key={g.name} className="flex flex-col">
+            <div key={g.name} className="flex flex-col not-last:mb-1 not-last:border-b not-last:border-line not-last:pb-1">
               {/* A heading only where the kind changes: a label above every
                   row is a label nobody reads. */}
-              <div className="px-2 pt-2 pb-1 text-xs font-medium text-ink-3">{GROUP_SAID[g.name] ?? g.name}</div>
+              <div className="px-2 pt-2 pb-1 text-badge font-semibold tracking-[0.06em] uppercase text-ink-3">
+                {GROUP_SAID[g.name] ?? g.name}
+              </div>
               {g.rows.map(({ row, i }) => (
                 <button
                   key={row.key}
@@ -1032,7 +1034,7 @@ export function Palette({
                    */
                   onPointerMove={(e) => (e.movementX || e.movementY) && i !== at && setAt(i)}
                   onClick={() => run(row)}
-                  className="flex h-10 w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left text-base text-ink"
+                  className="flex h-[38px] w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left text-base text-ink"
                   style={{
                     background: i === at ? 'var(--hover)' : 'transparent',
                   }}

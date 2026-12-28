@@ -143,7 +143,10 @@ export function useDocDeletes({
       onClose={() => setAsking(null)}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={() => setAsking(null)} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            onClick={() => setAsking(null)}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {W.cancel}
           </button>
           <button
@@ -155,7 +158,7 @@ export function useDocDeletes({
               was.then?.()
               gone(was.f)
             }}
-            className="flex h-8 items-center rounded-full bg-danger px-4 text-base font-medium text-white"
+            className="flex h-8 items-center rounded-[var(--r-row)] bg-danger px-4 text-sm font-medium text-[var(--on-danger)]"
           >
             {W.delete}
           </button>

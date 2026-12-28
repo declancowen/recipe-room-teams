@@ -46,10 +46,9 @@ test('the project column folds into the sidebar, is navigated from there, is kep
   await openFirst(page)
   const open = (await sheet(page).boundingBox())!
 
-  /* One press, in the bar over the sidebar's edge, for both ways — and it
-     stays where it is, so the second press lands where the first did. */
+  /* Beside the project's name at the head of the column, and on the
+     project's own row in the sidebar once it is folded. */
   const toggle = page.getByTestId('tools-fold')
-  const before = (await toggle.boundingBox())!
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   /* The open project's row, lit while its tools have a column of their own. */
   const openId = (await page.locator('aside [data-project][data-selected]').getAttribute('data-order'))!
@@ -62,7 +61,6 @@ test('the project column folds into the sidebar, is navigated from there, is kep
   await expect(page.locator('[data-tools-column]')).toHaveAttribute('data-folded', '')
   await expect(page.getByTestId('tool-tasks')).not.toBeVisible()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-  expect(await toggle.boundingBox()).toEqual(before)
   // The work takes the width the column and its gap had.
   const shut = (await sheet(page).boundingBox())!
   expect(Math.round(open.x - shut.x)).toBeGreaterThan(160)
@@ -97,7 +95,7 @@ test('the project column folds into the sidebar, is navigated from there, is kep
   await expect(page.locator('aside [data-fold-tools] [data-selected]')).toHaveAttribute('data-side-tool', tool, { timeout: 30_000 })
   await expect(page.locator('[data-tools-column]')).toHaveAttribute('data-folded', '')
 
-  // Back by the same press, which has not moved; the column opens whole.
+  // Back by the press on the project's row; the column opens whole.
   const heights = await drawnWhole(page, '[data-tools-column] nav', () => page.getByTestId('tools-fold').click(), 600)
   expect(heights).toHaveLength(1)
   await expect(page.locator('[data-tools-column]')).not.toHaveAttribute('data-folded', '')
@@ -128,10 +126,10 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
 
   /*
    * The sidebar's own shut travels now: it used to jump from the threshold
-   * to 56 in one frame, because a drag is a held hand and a held hand had
+   * to 52 in one frame, because a drag is a held hand and a held hand had
    * the travel off.
    *
-   * Asked of the browser as a travel of the width towards 56, not counted
+   * Asked of the browser as a travel of the width towards 52, not counted
    * in frames: two frames inside two hundred milliseconds is what a laptop
    * draws, and a machine running the whole suite drew one or none — a
    * starved browser, not a jump. A width with the travel off
@@ -149,7 +147,7 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
   await page.mouse.move(h.x - 240, h.y + 200, { steps: 8 })
   await page.mouse.up()
   await expect(column).toHaveAttribute('data-shut', '')
-  await expect.poll(() => page.evaluate(() => (window as unknown as { travelled: string[] }).travelled)).toContain('56px')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { travelled: string[] }).travelled)).toContain('52px')
 
   // Glyphs under the project's tile, smaller than the places above them.
   const tile = page.locator('aside [data-fold-tools] [data-side-tool]').first()
@@ -329,4 +327,22 @@ test('folded by its edge and brought back, the column has the width it had, afte
   await expect(handle).toHaveAttribute('aria-valuenow', '280', { timeout: 30_000 })
   await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(280)
   expect(await page.evaluate(() => (window as unknown as { framed?: string }).framed)).toBe('280px')
+})
+
+test('a project starts folded into the sidebar, and a column somebody opened is still open after', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openFirst(page)
+  /* As a browser nobody has chosen in: the helper's own choice is written
+     only where there is none, so an empty one stands for it here. */
+  await page.evaluate(() => localStorage.setItem('tools-width-shut', ''))
+  await page.reload()
+  await expect(page.getByTestId('side-tool-tasks')).toBeVisible()
+  await expect(page.locator('[data-tools-column]')).toHaveAttribute('data-folded', '')
+
+  await page.locator('[data-fold-press]').hover()
+  await page.getByTestId('tools-fold').click()
+  await expect(page.getByTestId('tool-tasks')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('tool-tasks')).toBeVisible()
+  await expect(page.getByTestId('side-tool-tasks')).toBeHidden()
 })

@@ -17,6 +17,8 @@ export const MY_TASKS: Words<typeof en.MY_TASKS> = {
   dueToday: '今天',
   dueWeek: '本周',
   dueMonth: '本月',
+  nToday: (n: number) => `今天 ${n} 个`,
+  nUpcoming: (n: number) => `${n} 个即将到期`,
   noneToday: '今天没有到期的任务',
   noneWeek: '本周没有到期的任务',
   noneMonth: '本月没有到期的任务',

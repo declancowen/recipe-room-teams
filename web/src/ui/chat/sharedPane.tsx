@@ -10,6 +10,7 @@ import { SHARED_KINDS, type SharedKind } from '../../data/route.js'
 import { Icon } from '../glyphs.jsx'
 import { PictureMark, whenLost } from '../pictureMark.jsx'
 import { Segments } from '../kit.jsx'
+import { GHOST } from './roomPeople.jsx'
 import { Lightbox } from '../Doc.jsx'
 import { clock, dayLabel } from './lines.jsx'
 
@@ -152,25 +153,25 @@ export function SharedPane({
     <div
       data-shared
       data-shared-kind={kind}
-      className={`flex min-h-0 min-w-px flex-col ${beside ? 'shrink-0' : 'flex-1'}`}
+      className={`flex min-h-0 min-w-px flex-col ${beside ? 'shrink-0 border-l border-line' : 'flex-1'}`}
       style={beside ? { width: 'var(--thread-w, 360px)' } : undefined}
     >
       {/* The head a thread has: the title and the room, and × beside the
           room; over the room, the whole head is the way back. */}
-      <div data-shared-head className={`flex h-8 shrink-0 items-center gap-2 pt-4 pb-2 box-content ${beside ? 'pl-3' : ''}`}>
+      <div data-shared-head className={`flex h-12 shrink-0 items-center gap-2 border-b border-line ${beside ? 'pl-3' : ''}`}>
         {beside ? (
           <>
-            <span className="shrink-0 text-base font-medium text-ink">{W.shared}</span>
-            <span className="min-w-px truncate text-base text-ink-3">{roomName}</span>
+            <span className="shrink-0 text-base font-semibold text-ink">{W.shared}</span>
+            <span className="min-w-px truncate text-sm text-ink-3">{roomName}</span>
             <button
               type="button"
               data-testid="close-shared"
               aria-label={W.closeShared}
               title={W.closeShared}
               onClick={onClose}
-              className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+              className={`${GHOST} ml-auto`}
             >
-              <Icon name="close" size={16} />
+              <Icon name="close" size={14} />
             </button>
           </>
         ) : (
@@ -180,18 +181,19 @@ export function SharedPane({
             aria-label={MORE.backToTheChannel}
             title={MORE.backToTheChannel}
             onClick={onClose}
-            className="-ml-2 flex h-8 min-w-px items-center gap-2 rounded-full pr-3 pl-2 transition-colors mouse:hover:bg-[var(--hover)]"
+            className="-ml-2 flex h-8 min-w-px items-center gap-2 rounded-[var(--r-row)] pr-3 pl-2 transition-colors mouse:hover:bg-[var(--hover)]"
           >
             <span className="flex size-6 shrink-0 items-center justify-center text-ink-2">
               <Icon name="chevL" size={16} />
             </span>
-            <span className="shrink-0 text-base font-medium text-ink">{W.shared}</span>
-            <span className="min-w-px truncate text-base text-ink-3">{roomName}</span>
+            <span className="shrink-0 text-base font-semibold text-ink">{W.shared}</span>
+            <span className="min-w-px truncate text-sm text-ink-3">{roomName}</span>
           </button>
         )}
       </div>
-      <div className={`shrink-0 pb-2 ${beside ? 'pl-3' : ''}`}>
+      <div className={`shrink-0 py-2 ${beside ? 'pl-3' : ''}`}>
         <Segments
+          line
           fill
           items={SHARED_KINDS.map((k) => ({ key: k, label: TAB[k], testId: `shared-tab-${k}` }))}
           value={kind}
@@ -267,7 +269,7 @@ export function SharedPane({
                   rel="noopener noreferrer"
                   aria-label={W.openLink}
                   title={W.openLink}
-                  className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors mouse:hover:bg-[var(--hover)]"
+                  className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] text-ink-2 transition-colors mouse:hover:bg-[var(--hover)]"
                 >
                   <Icon name="link" size={16} />
                 </a>

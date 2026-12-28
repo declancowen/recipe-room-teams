@@ -13,24 +13,19 @@ nobody can use and a product that let you make one anyway.
 
 So the range below 200 is not a narrower sidebar, it is a different one —
 and the drag crosses it rather than stopping inside it. **Under 150 the
-column snaps to 56; over 100 from there it snaps back.** The two numbers
+column snaps to 52; over 100 from there it snaps back.** The two numbers
 differ on purpose: one threshold would make a column that is sitting exactly
 on it flicker between the two states while the hand is still.
 
-Fifty-six is a 32px glyph with twelve either side, which is the row's own
-padding.
+Fifty-two is a 32px tile with ten either side. The switch in the window's
+strip of tabs (`window-tabs.md`) does the same without a drag.
 
-**The glyphs grow when the names go.** Twenty beside a name and
-thirty-two without one: at twenty a project's mark in a narrow column is a dot with a
-lot of air round it, and the mark is the only thing left saying which
-project this is. A column of glyphs is not a column of names with the names
-removed — what is left has to carry the work the names were doing.
+**The glyphs grow when the names go**, a step: a mark is eighteen beside a
+name and twenty without one, in the middle of its tile.
 
-**And a room says it is one.** A channel draws its project's mark, so in a
-column of glyphs a project and its channel are the same picture. A small
-bubble in the corner tells them apart. That is a thing the wide column does
-not have, because there the name says it — so the shut column is not quite
-"the same rows without labels", and this is the one place it is not.
+**And a room says it is one.** A channel is its `#` and a person their face,
+so neither is taken for a project. What is unread hangs on the tile's own
+corner, clear of the glyph: on the glyph it covered the `#`.
 
 ## It remembers the width it had
 
@@ -47,8 +42,8 @@ same argument the width already made.
 ## What the glyphs are
 
 Everything, in the order it was already in: My tasks, Members, the projects,
-the rooms. A project keeps its own mark and a room keeps its project's, so
-the column is still recognisable rather than six copies of one shape.
+the rooms. A project keeps its own mark and a person their face, so the
+column is still recognisable rather than six copies of one shape.
 
 **Not a shorter list.** Collapsing to the four headings and hiding the
 projects would make the thing people actually navigate with two presses
@@ -60,42 +55,26 @@ is right for something that confirms a guess rather than something you are
 meant to read.
 
 **A room loses its second line.** In the wide column a chat room draws the
-project under its name; there is no room for it and the glyph is the
-project's mark, which answers the same question.
+project under its name; there is no room for it.
 
 **The way to make a project is not in it.** A bare plus in a column of
 glyphs is a button with nothing saying what it would make, and the heading
 it hangs off is gone. `c` makes a project from anywhere and so does the
 bar — this is the one place that was a third way in.
 
-## The highlight is a square around the tile
+## The highlight is the tile
 
-Forty around a thirty-two, which is four either side — and not the width of
-the column, which is what the wide sidebar's highlight does. In a column of
-names the lit ground is the row and the row is the column; here the row is
-the tile, and a highlight running the full 56 would be a band with a picture
-floating in it.
+Thirty-two square, and not the width of the column, which is what the wide
+sidebar's highlight does. In a column of names the lit ground is the row and
+the row is the column; here the row is the tile, and a highlight running the
+full 52 would be a band with a picture floating in it. It copies the row's
+own box, so the shut row says its size rather than shrinking to its glyph.
 
-It came out wrong first in a way worth recording, because the cause was not
-where it looked. The highlight copies the row's own box —
-`getComputedStyle(it).borderRadius` and its rectangle — and the shut row had
-no width of its own, so it shrank to its contents: 28 wide against a 32
-tile. The tile hung two pixels out either side and the highlight came out
-*narrower* than the thing it was lighting, which reads as a vertical pill.
-Giving the row a size fixed the shape without touching the highlight at all.
+## The workspace heads the column
 
-## The workspace sits over whatever the column's first thing is
-
-And that thing moves. Beside a column of names the first thing is a 20px
-glyph inset twelve, whose centre is 33; beside a column of glyphs it is a
-40px tile inset sixteen, at 36. One padding cannot be under both — set to
-sixteen for the shut column it was four pixels out in the wide one, which is
-the state somebody is in nearly all the time.
-
-So the bar's own inset follows the column: twelve beside names, sixteen
-beside glyphs. Wide it lines up exactly; shut it is one pixel out, which is
-where it stays — closing that pixel needs a 15, and every measurement in
-this product is a multiple of four for a reason the project's handbook gives at length.
+Its mark and name stand over the places, in the line of the glyphs under
+them; shut, the mark alone on a tile of its own, 22 in 32. The same menu
+opens from both.
 
 ## What does not change
 
@@ -119,12 +98,11 @@ column opened, or from the bar's own make button.
 It shut in one frame. The width eased only while no hand was on the
 handle — so a resize does not lag the pointer — and the drag across the
 threshold is always held, so the one change that is a state rather than a
-size jumped from 150 to 56. The bar's left block, which stands over the
-column, jumped with it.
+size jumped from 150 to 56.
 
 Now the travel is on for the length of a change of state and off
-otherwise: 200 ms on the strong ease-out, for the column, the bar's block
-over it (where the browser can interpolate to `auto`), and the project's
+otherwise: 200 ms on the strong ease-out, for the column, the tabs, which
+begin where the work does, and the project's
 column when it folds into this one — two
 columns moving at once read as one movement. The rows change shape in one
 frame whatever the width does, names to glyphs, so they arrive in the new

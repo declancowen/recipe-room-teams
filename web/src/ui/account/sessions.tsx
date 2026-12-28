@@ -206,7 +206,7 @@ export function Sessions() {
             data-testid="end-other-sessions"
             disabled={busy}
             onClick={() => (linkOn() ? setAsking(true) : void endOthers())}
-            className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-8 shrink-0 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
             style={quietLook}
           >
             {others === 1 ? W.signOutOther : W.signOutOthers(others)}
@@ -239,7 +239,7 @@ export function Sessions() {
         <Panel>
           {(rows ?? []).map((s, i) => (
             <div key={s.id} className="contents">
-              {i > 0 && <Hairline inset={16} />}
+              {i > 0 && <Hairline inset={0} />}
               <div
                 data-session={s.id}
                 data-current={s.current || undefined}
@@ -457,7 +457,7 @@ function OnThisBrowser() {
           <>
             {devices.map((d) => (
               <div key={d.id} className="contents">
-                <Hairline inset={16} />
+                <Hairline inset={0} />
                 <div data-device className="group flex items-center gap-3 px-4 py-3 text-base">
                   <span className="min-w-px flex-1 truncate text-ink">{d.said ?? W.unknownBrowser}</span>
                   <RowActions>

@@ -8,7 +8,8 @@ import { asHours, today } from '../data/hours.js'
 import { numbered, TIME_RANGES, type TimeSpan } from '../data/route.js'
 import { rangeOf, stretchOf, timeLogPath } from '../data/timeLog.js'
 import { useWeek, weekIn } from '../data/week.js'
-import { Avatar, DateButton, Empty, Hairline, PageTitle, Panel, Select, Toolbar, quietLook, useWide } from './kit.jsx'
+import { Avatar, DateButton, Empty, Hairline, Panel, ROW_CONTROL, Select, ToolHead, quietLook, useWide } from './kit.jsx'
+import { Icon } from './glyphs.jsx'
 
 /**
  * A project's time log.
@@ -104,29 +105,76 @@ export function TimeLog({
     }
   }, [path, project.id])
 
-  const title = (
-    <Toolbar>
-      <span className="mr-auto flex min-w-px items-center gap-3">
-        <PageTitle>
-          <button
-            type="button"
-            data-testid="time-log-back"
-            onClick={onBack}
-            className="transition-colors hover:text-[var(--ink)]"
-            style={{ color: 'var(--ink-3)' }}
-          >
-            {W.back}
-          </button>
+  const pick = (to: string) => {
+    if (to === 'custom') onSpan({ from: stretch.from, to: stretch.to, ...(who ? { who } : {}) })
+    else onSpan({ ...(to === 'this-month' ? {} : { range: to }), ...(who ? { who } : {}) })
+  }
+  const setDay = (end: 'from' | 'to', day: string | null) => {
+    if (!day) return
+    let from = end === 'from' ? day : stretch.from
+    let to = end === 'to' ? day : stretch.to
+    /* The ends stay the right way round: one moved past the other takes it along. */
+    if (from > to) {
+      if (end === 'from') to = from
+      else from = to
+    }
+    onSpan({ from, to, ...(who ? { who } : {}) })
+  }
+  const stretchPick = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        label={W.when}
+        testId="time-log-range"
+        value={range}
+        onPick={pick}
+        options={TIME_RANGES.map((r) => ({ id: r, label: RANGE_SAID[r] }))}
+      />
+      {range === 'custom' && (
+        <>
+          <DateButton
+            project={project.id}
+            value={stretch.from}
+            onPick={(d) => setDay('from', d)}
+            said={W.from}
+            testId="time-log-from"
+            clearable={false}
+            className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium tabular-nums"
+            style={quietLook}
+          />
           <span aria-hidden className="text-ink-3">
-            {' / '}
+            –
           </span>
-          {W.title}
-        </PageTitle>
-      </span>
-    </Toolbar>
+          <DateButton
+            project={project.id}
+            value={stretch.to}
+            onPick={(d) => setDay('to', d)}
+            said={W.to}
+            testId="time-log-to"
+            clearable={false}
+            className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium tabular-nums"
+            style={quietLook}
+          />
+        </>
+      )}
+    </div>
   )
-
-  if (!shown && !waited && !failed) return title
+  const head = (
+    <ToolHead title={W.title}>
+      <button type="button" data-testid="time-log-back" onClick={onBack} className={ROW_CONTROL}>
+        <Icon name="chevL" size={14} />
+        {W.back}
+      </button>
+      {wide && (
+        <>
+          <span aria-hidden className="text-base font-semibold text-ink">
+            {W.title}
+          </span>
+          <span className="ml-auto">{stretchPick}</span>
+        </>
+      )}
+    </ToolHead>
+  )
+  if (!shown && !waited && !failed) return head
 
   const mine = older && shown && older.path === shown.path ? older : null
   const rows = shown ? [...shown.page.entries, ...(mine?.entries ?? [])] : []
@@ -171,21 +219,6 @@ export function TimeLog({
     d.sum = next && i === days.length - 1 ? null : d.entries.reduce((n, e) => n + e.minutes, 0)
   })
 
-  const pick = (to: string) => {
-    if (to === 'custom') onSpan({ from: stretch.from, to: stretch.to, ...(who ? { who } : {}) })
-    else onSpan({ ...(to === 'this-month' ? {} : { range: to }), ...(who ? { who } : {}) })
-  }
-  const setDay = (end: 'from' | 'to', day: string | null) => {
-    if (!day) return
-    let from = end === 'from' ? day : stretch.from
-    let to = end === 'to' ? day : stretch.to
-    /* The ends stay the right way round: one moved past the other takes it along. */
-    if (from > to) {
-      if (end === 'from') to = from
-      else from = to
-    }
-    onSpan({ from, to, ...(who ? { who } : {}) })
-  }
   const narrow = (actor: string | undefined) => {
     const { who: _was, ...rest } = span
     onSpan(actor ? { ...rest, who: actor } : rest)
@@ -279,7 +312,7 @@ export function TimeLog({
             data-control
             disabled={busy}
             onClick={() => void showMore()}
-            className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+            className="inline-flex h-8 items-center rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
             style={quietLook}
           >
             {W.more}
@@ -291,44 +324,9 @@ export function TimeLog({
 
   return (
     <div data-foot className="reads min-h-0 flex-1 overflow-y-auto">
-      {title}
-      <div data-whole="time-log" className="flex flex-col gap-6 pb-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            label={W.when}
-            testId="time-log-range"
-            value={range}
-            onPick={pick}
-            options={TIME_RANGES.map((r) => ({ id: r, label: RANGE_SAID[r] }))}
-          />
-          {range === 'custom' && (
-            <>
-              <DateButton
-                project={project.id}
-                value={stretch.from}
-                onPick={(d) => setDay('from', d)}
-                said={W.from}
-                testId="time-log-from"
-                clearable={false}
-                className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium tabular-nums"
-                style={quietLook}
-              />
-              <span aria-hidden className="text-ink-3">
-                –
-              </span>
-              <DateButton
-                project={project.id}
-                value={stretch.to}
-                onPick={(d) => setDay('to', d)}
-                said={W.to}
-                testId="time-log-to"
-                clearable={false}
-                className="inline-flex h-8 items-center rounded-full px-4 text-sm font-medium tabular-nums"
-                style={quietLook}
-              />
-            </>
-          )}
-        </div>
+      {head}
+      <div data-whole="time-log" className="flex flex-col gap-6">
+        {!wide && stretchPick}
         {wide ? (
           <div className="flex items-start gap-6">
             {entriesPanel}

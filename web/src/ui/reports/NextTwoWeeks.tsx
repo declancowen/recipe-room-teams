@@ -84,7 +84,7 @@ export function NextTwoWeeks({
           data-report-upcoming
           onClick={onAll}
           onPointerEnter={onAllNear}
-          className="-mr-2 h-8 rounded-full px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
+          className="-mr-2 h-8 rounded-[var(--r-row)] px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
         >
           {W.allUpcoming}
         </button>

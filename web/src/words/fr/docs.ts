@@ -42,6 +42,9 @@ export const DOCS: Words<typeof en.DOCS> = {
   cannotBeUndone: 'Il sera supprimé maintenant, avec ses commentaires. Cette action est irréversible.',
   andItsPictures: (n: number) =>
     n === 1 ? 'Le fichier qu’il contient sera aussi supprimé.' : `Les ${n} fichiers qu’il contient seront aussi supprimés.`,
+  make: 'Nouveau',
+  addedBy: 'Ajouté par',
+  lastUpdated: 'Modifié',
   updated: (when: string) => `Modifié ${when}`,
   link: 'Lien',
   figmaFile: 'Fichier Figma',

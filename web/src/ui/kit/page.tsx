@@ -13,7 +13,7 @@ export function Header({ title, children }: { title: React.ReactNode; children?:
        name would be the same words twice. What sits beside it is kept. */
     <div className="flex shrink-0 items-center gap-3 px-[var(--gutter)] pt-7 max-sm:pt-3">
       <h1
-        className="min-w-0 flex-1 truncate text-title font-medium max-lg:hidden text-ink"
+        className="min-w-0 flex-1 truncate text-title font-semibold max-lg:hidden text-ink"
         style={{ letterSpacing: 'var(--track-display)' }}
       >
         {title}
@@ -44,9 +44,6 @@ export function Empty({ children }: { children: React.ReactNode }) {
  * group and not something to read.
  */
 export function GroupLabel({ children }: { children: React.ReactNode }) {
-  /* The same size as the rows under it, told apart by colour alone.
-     Shrinking and letter-spacing it, which is the reflex, makes the sidebar
-     read as a form with fieldsets rather than as a list of places. */
   return (
     <div
       /*
@@ -57,8 +54,8 @@ export function GroupLabel({ children }: { children: React.ReactNode }) {
        * rule keeps the division and costs no width — the word would not fit
        * in fifty-six pixels anyway. `docs/specs/collapsed-sidebar.md`.
        */
-      className="px-3 pt-5 pb-2 text-base group-data-[shut]/sidebar:mx-3 group-data-[shut]/sidebar:h-px group-data-[shut]/sidebar:overflow-hidden group-data-[shut]/sidebar:p-0 group-data-[shut]/sidebar:text-transparent"
-      style={{ color: 'var(--ink-3)', letterSpacing: 'var(--track-body)' }}
+      className="px-3 pt-4 pb-1 text-badge font-semibold uppercase group-data-[shut]/sidebar:mx-3 group-data-[shut]/sidebar:h-px group-data-[shut]/sidebar:overflow-hidden group-data-[shut]/sidebar:p-0 group-data-[shut]/sidebar:text-transparent"
+      style={{ color: 'var(--ink-3)', letterSpacing: '0.06em' }}
     >
       {children}
     </div>
@@ -133,7 +130,7 @@ export function SectionHead({ children }: { children: React.ReactNode }) {
      this shape, and a screen reader walking a task by its headings should
      find its comments. */
   return (
-    <h2 className="px-1 text-xl font-medium text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
+    <h2 className="text-base font-semibold text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
       {children}
     </h2>
   )
@@ -161,7 +158,7 @@ export function PageTitle({ children, action }: { children: React.ReactNode; act
   if (!wide) return action ? <div className="flex shrink-0 items-center gap-3">{action}</div> : null
   return (
     <div className="flex shrink-0 items-center gap-3">
-      <h1 className="min-w-0 flex-1 truncate text-title font-medium text-ink" style={{ letterSpacing: 'var(--track-display)' }}>
+      <h1 className="min-w-0 flex-1 truncate text-title font-semibold text-ink" style={{ letterSpacing: 'var(--track-display)' }}>
         {children}
       </h1>
       {action}
@@ -205,7 +202,7 @@ export function EmptyState({
   return (
     <div data-empty={art} className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
       <Art name={art} />
-      <p className="mt-2 text-xl font-medium text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
+      <p className="mt-2 text-lg font-semibold text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
         {title}
       </p>
       {children && <p className="max-w-[420px] text-base text-ink-2">{children}</p>}

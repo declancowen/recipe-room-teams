@@ -145,7 +145,7 @@ export function PhoneDock({
       onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
       onClick={run}
-      className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-lg transition-colors"
+      className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--r-row)] px-2 text-lg transition-colors"
       style={{ background: on ? 'var(--track-on)' : 'transparent', color: on ? 'var(--ink)' : 'var(--ink-2)' }}
     >
       {face}
@@ -155,7 +155,7 @@ export function PhoneDock({
   return createPortal(
     <div
       data-phone-dock
-      className="fixed inset-x-2 z-[70] flex h-12 items-center gap-1 overflow-x-auto rounded-full px-1 [scrollbar-width:none]"
+      className="fixed inset-x-2 z-[70] flex h-12 items-center gap-1 overflow-x-auto rounded-[var(--r-row)] px-1 [scrollbar-width:none]"
       style={{
         /* On the keys when the keyboard is up; above the tabs when it is not
            — a hardware keyboard, or a phone that has put its own away. */
@@ -163,7 +163,7 @@ export function PhoneDock({
         background: 'color-mix(in oklch, var(--surface) 82%, transparent)',
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        boxShadow: 'var(--card-shadow), inset 0 0 0 1px var(--line)',
+        boxShadow: 'var(--card-shadow)',
         transition: 'bottom 120ms ease-out',
       }}
     >

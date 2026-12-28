@@ -26,17 +26,17 @@ export function Projects({ projects, onProject }: { projects: readonly ReportPro
   /* The late column only when something is late: kept empty, it pushed
      "3 of 22 done" a column's width in from the card's edge. */
   const grid = anyLate
-    ? 'max-sm:grid-cols-[1fr_112px_64px] sm:grid-cols-[176px_1fr_120px_64px]'
-    : 'max-sm:grid-cols-[1fr_112px] sm:grid-cols-[176px_1fr_120px]'
+    ? '@max-xl:grid-cols-[1fr_auto_64px] @xl:grid-cols-[176px_1fr_120px_64px]'
+    : '@max-xl:grid-cols-[1fr_auto] @xl:grid-cols-[176px_1fr_120px]'
   return (
     <Card title={W.projects} testId="projects">
       <div className="relative -mx-2 flex flex-col">
         <Fluid what="[data-report-project]" />
         {/* What the figures are, once over them. */}
         <div aria-hidden data-projects-head className={`grid h-6 items-center gap-x-3 px-2 text-xs text-ink-3 ${grid}`}>
-          <span className="max-sm:hidden">{W.project}</span>
-          <span className="max-sm:hidden" />
-          <span className="text-right max-sm:col-start-2">{W.done}</span>
+          <span>{W.project}</span>
+          <span className="@max-xl:hidden" />
+          <span className="text-right">{W.done}</span>
           {anyLate && <span className="text-right">{W.lateHead}</span>}
         </div>
         {shown.map((p) => (
@@ -46,12 +46,12 @@ export function Projects({ projects, onProject }: { projects: readonly ReportPro
             data-report-project={p.id}
             aria-label={W.progressOf(p.name, p.done, p.total, p.late)}
             onClick={() => onProject(p.id)}
-            className={`grid items-center gap-x-3 rounded-[var(--r-row)] px-2 text-left max-sm:gap-y-2 max-sm:py-2 sm:h-8 ${grid}`}
+            className={`grid items-center gap-x-3 rounded-[var(--r-row)] px-2 text-left @max-xl:gap-y-2 @max-xl:py-2 @xl:h-8 ${grid}`}
           >
             <span className="truncate text-sm text-ink">{p.name}</span>
             <span
               aria-hidden
-              className="relative h-2 overflow-hidden rounded-full max-sm:order-last max-sm:col-span-3"
+              className="relative h-2 overflow-hidden rounded-full @max-xl:order-last @max-xl:col-span-full"
               style={{ background: 'var(--accent-soft)' }}
             >
               <span

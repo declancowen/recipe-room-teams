@@ -141,7 +141,11 @@ export function FinishAsk() {
       onClose={() => ask(null)}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
-          <button type="button" onClick={() => ask(null)} className="h-8 px-3 text-base font-medium text-ink-2">
+          <button
+            type="button"
+            onClick={() => ask(null)}
+            className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+          >
             {MORE.cancel}
           </button>
           <Button

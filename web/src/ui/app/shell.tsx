@@ -14,7 +14,12 @@ export function RoomBar({ children }: { children: React.ReactNode }) {
   const [bar, setBar] = useState<HTMLElement | null>(null)
   return (
     <div className="flex h-full flex-col">
-      <div ref={setBar} data-room-bar className="flex shrink-0 items-center gap-2 border-b p-2" style={{ borderColor: 'var(--line)' }} />
+      <div
+        ref={setBar}
+        data-room-bar
+        className="flex min-h-12 shrink-0 items-center gap-1 border-b pr-[var(--gutter)] pl-[calc(var(--gutter)-8px)] max-md:px-2"
+        style={{ borderColor: 'var(--line)' }}
+      />
       {/* Slack's margins on a narrow window: the room runs nearly to the
           edges, because a sentence is the thing being read and every pixel
           of frame comes out of its line. Little under the line to write on:

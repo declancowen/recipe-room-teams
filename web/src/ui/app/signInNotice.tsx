@@ -64,7 +64,7 @@ export function SignInNotice({
       className="fixed right-4 z-40 flex w-[min(400px,calc(100%-32px))] flex-col gap-3 rounded-[16px] bg-surface p-4 transition-[opacity,transform] duration-200 ease-[var(--ease-out)] starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
       style={{
         bottom: 'calc(24px + var(--foot, 0px))',
-        boxShadow: 'var(--card-shadow), inset 0 0 0 1px var(--line)',
+        boxShadow: 'var(--card-shadow)',
         ...(leaving ? { opacity: 0, transform: 'translateY(8px)', pointerEvents: 'none' } : {}),
       }}
     >
@@ -85,7 +85,7 @@ export function SignInNotice({
           data-testid="sign-in-was-me"
           tabIndex={leaving ? -1 : undefined}
           onClick={() => answer(false)}
-          className="h-8 shrink-0 rounded-full px-4 text-sm font-medium text-ink-2"
+          className="h-8 shrink-0 rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-2"
         >
           {W.wasMe}
         </button>
@@ -94,8 +94,8 @@ export function SignInNotice({
           data-testid="sign-in-not-me"
           tabIndex={leaving ? -1 : undefined}
           onClick={() => answer(true)}
-          className="h-8 shrink-0 rounded-full bg-accent px-4 text-sm font-medium transition-transform active:scale-[0.97]"
-          style={{ color: '#fff' }}
+          className="h-8 shrink-0 rounded-[var(--r-row)] bg-accent px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+          style={{ color: 'var(--on-accent)' }}
         >
           {W.notMe}
         </button>

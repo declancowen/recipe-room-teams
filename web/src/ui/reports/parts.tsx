@@ -24,11 +24,8 @@ import { Icon } from '../glyphs.jsx'
  * than the screen, and the window scrolled past the panel's foot.
  */
 /**
- * A group of cards on the list's ground, as My Tasks' Stats is: the ground
- * (`--lane`) four pixels round them, the cards on it, their corners four
- * tighter so the two curves run side by side, and the group's name at its
- * head — the switch that folds it (the author's, 15 December 2026). Three
- * of them: the numbers, the people, the charts.
+ * A part of the page: its name, which is the switch that folds it, over its
+ * cards. Three of them: the numbers, the people, the charts.
  *
  * Folded or not is kept on this device, a group at a time: somebody who
  * folds the charts has said they come here to hand work out. Folded, a
@@ -37,8 +34,6 @@ import { Icon } from '../glyphs.jsx'
  * what is in it fades, 200 ms on the strong ease-out — and is kept drawn
  * while shut, unreachable, so the close has something to close.
  */
-export const LANE: React.CSSProperties = { background: 'var(--lane)', borderRadius: 'var(--r-card)' }
-
 const shutKey = (id: string) => `tuff:reports-shut-${id}`
 const wasShut = (id: string) => {
   try {
@@ -73,15 +68,14 @@ export function Lane({
     }
   }
   return (
-    <section data-report-lane={id} data-fold-block aria-label={title} className="flex flex-col p-1" style={LANE}>
+    <section data-report-lane={id} aria-label={title} className="flex flex-col gap-2">
       <button
         type="button"
-        data-fold-head
         data-testid={`lane-fold-${id}`}
         aria-expanded={!shut}
         onClick={fold}
-        className="flex h-10 min-w-0 items-center gap-2 px-3 text-left text-base font-medium text-[var(--ink-2)] transition-colors mouse:hover:text-[var(--ink)]"
-        style={{ letterSpacing: 'var(--track-body)' }}
+        className="flex h-8 min-w-0 items-center gap-2 text-left text-md font-semibold text-ink"
+        style={{ letterSpacing: 'var(--track-title)' }}
       >
         <span className="flex size-4 shrink-0 items-center justify-center">
           <Icon
@@ -93,7 +87,7 @@ export function Lane({
         </span>
         <span className="shrink-0">{title}</span>
         {shut && folded && (
-          <span className="min-w-0 truncate font-normal tabular-nums text-ink-3 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
+          <span className="min-w-0 truncate text-sm font-normal tabular-nums text-ink-3 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
             {folded}
           </span>
         )}
@@ -137,12 +131,12 @@ export function Card({
     <section
       data-report-card={testId}
       aria-label={title}
-      className={`relative flex flex-col gap-4 p-4 ${className ?? ''}`}
-      style={{ background: 'var(--card)', borderRadius: 'calc(var(--r-card) - 4px)' }}
+      className={`@container relative flex flex-col gap-4 p-4 ${className ?? ''}`}
+      style={{ background: 'var(--panel)', borderRadius: 'var(--r-card)' }}
     >
       <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
         <h2
-          className="flex min-w-0 flex-1 items-baseline gap-2 text-md font-medium text-ink"
+          className="flex min-w-0 flex-1 items-baseline gap-2 text-base font-semibold text-ink"
           style={{ letterSpacing: 'var(--track-body)' }}
         >
           <span className="truncate">{title}</span>
@@ -151,7 +145,7 @@ export function Card({
         {aside}
       </div>
       {say && (
-        <p data-report-say className="-mt-4 text-base text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
+        <p data-report-say className="-mt-3 text-sm text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
           {say}
         </p>
       )}
@@ -283,7 +277,7 @@ export function More({
         data-report-more
         aria-expanded={open}
         onClick={onToggle}
-        className="-ml-2 h-8 rounded-full px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
+        className="-ml-2 h-8 rounded-[var(--r-row)] px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
       >
         {open ? fewer : label}
       </button>

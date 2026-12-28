@@ -60,7 +60,7 @@ test('opening an announcement or a document puts your face on it for the others,
 
   /* Its author, on it: Rio is among those who have not seen it yet. */
   await openProject(page, 'Onboarding')
-  await page.getByTestId('tool-posts').click()
+  await page.getByTestId('tab-posts').click()
   const card = page.locator('[data-post]').filter({ hasText: title }).first()
   await expect(card).toBeVisible({ timeout: 15_000 })
   await card.locator('[data-open-post]').click()
@@ -76,7 +76,7 @@ test('opening an announcement or a document puts your face on it for the others,
 
   /* Rio opens it: the screen says so, once. */
   await openProject(them, 'Onboarding')
-  await them.getByTestId('tool-posts').click()
+  await them.getByTestId('tab-posts').click()
   const theirCard = them.locator('[data-post]').filter({ hasText: title }).first()
   await expect(theirCard).toBeVisible({ timeout: 15_000 })
   const marked = them.waitForResponse((r) => r.url().endsWith(`/api/posts/${post.id}/seen`) && r.request().method() === 'POST')

@@ -10,6 +10,7 @@ import { clockIn, presets } from '../data/zone.js'
 import { recall, remember } from '../data/memory.js'
 import { MORE, PLACES, SAYS } from '../data/words.js'
 import { CHANNELS as W } from '../words/channels.js'
+import { GHOST } from './chat/roomPeople.jsx'
 import { RoomHooksWindow, hooksAhead, warmHooks } from './chat/roomHooks.jsx'
 import { LeaveChannelDialog } from './Leaving.jsx'
 import { SIDEBAR } from '../words/sidebar.js'
@@ -20,7 +21,7 @@ import { goTo } from '../data/route.js'
  *
  * One outside every project, made from the sidebar; and any channel's name
  * and people changed after it was made, from the room itself. A project's
- * channels are still made inside the project, by the plus on its Chat bar.
+ * channels are still made inside the project, by New chat on its Chat tab.
  */
 
 /** Written the way the server stores it, so the field shows what will be kept. */
@@ -118,7 +119,7 @@ export function PeoplePicker({
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder={PLACES.findSomebody}
-            className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
+            className="h-8 w-full rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
             style={{ color: 'var(--ink)' }}
           />
         </div>
@@ -250,14 +251,17 @@ export function NewChat({
       footer={
         tab === 'channel' ? (
           <div className="flex flex-1 items-center justify-end gap-2">
-            <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+            <button
+              onClick={onClose}
+              className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+            >
               {MORE.cancel}
             </button>
             <button
               data-testid="make-workspace-channel"
               disabled={!asChannelName(name).replace(/-$/, '') || busy}
               onClick={() => void make()}
-              className="flex h-8 items-center px-4 text-base font-medium disabled:opacity-40"
+              className="flex h-8 items-center px-4 text-sm font-medium disabled:opacity-40"
               style={primary}
             >
               {MORE.create}
@@ -364,7 +368,6 @@ export function RoomSettings({
   onChanged,
   onDeleted,
   onLeft,
-  round = false,
 }: {
   room: Room
   /** Who is in it, as the row beside the gear already knows. */
@@ -377,8 +380,6 @@ export function RoomSettings({
   onDeleted: () => Promise<void> | void
   /** Left from here, with the window that says what leaving does. */
   onLeft?: (() => Promise<void> | void) | undefined
-  /** A round grey button, on a bar of them — a room's own bar. */
-  round?: boolean
 }) {
   const may = room.can ?? []
   /* Leaving is the room's own business, so it is in the room's settings
@@ -431,11 +432,7 @@ export function RoomSettings({
         testId="room-settings"
         said={W.settingsFor(roomName(room))}
         label={
-          <span
-            data-control
-            className={`flex items-center justify-center rounded-full ${round ? 'size-9' : 'size-8 mouse:hover:bg-[var(--hover)]'} text-ink-2`}
-            style={{ ...(round ? { background: 'var(--track)' } : {}) }}
-          >
+          <span data-control className={GHOST}>
             <Icon name="gear" size={16} />
           </span>
         }
@@ -604,7 +601,7 @@ function RoomSettingsBody({
                 await deleting
                 await onDeleted()
               }}
-              className="h-8 rounded-[var(--r-row)] bg-danger px-3 text-base font-medium text-white"
+              className="h-8 rounded-[var(--r-row)] bg-danger px-3 text-sm font-medium text-[var(--on-danger)]"
             >
               {W.deleteChannel}
             </button>
@@ -613,12 +610,12 @@ function RoomSettingsBody({
       )}
       <div className={`flex items-center gap-2 px-4 py-3 ${asking ? 'hidden' : ''}`}>
         {may.includes('leave') && (
-          <button data-testid="room-leave" className="h-8 text-base font-medium text-danger" onClick={onLeave}>
+          <button data-testid="room-leave" className="h-8 text-sm font-medium text-danger" onClick={onLeave}>
             {SIDEBAR.leaveChannel}
           </button>
         )}
         {may.includes('delete') && (
-          <button data-testid="delete-channel" className="h-8 text-base font-medium text-danger" onClick={() => setAsking(true)}>
+          <button data-testid="delete-channel" className="h-8 text-sm font-medium text-danger" onClick={() => setAsking(true)}>
             {W.deleteChannel}
           </button>
         )}
@@ -627,7 +624,7 @@ function RoomSettingsBody({
             data-testid="save-room"
             disabled={busy || picked?.size === 0}
             onClick={() => void save()}
-            className="ml-auto flex h-8 items-center px-4 text-base font-medium disabled:opacity-40"
+            className="ml-auto flex h-8 items-center px-4 text-sm font-medium disabled:opacity-40"
             style={primary}
           >
             {MORE.save}
@@ -652,16 +649,7 @@ const LEVELS: { id: 'all' | 'mentions'; label: string; said: string }[] = [
  * list is asked again after, which puts it back if the server refused.
  * Every row closes the menu, so it never changes height while it is open.
  */
-export function RoomNotify({
-  room,
-  onChanged,
-  round = false,
-}: {
-  room: Room
-  onChanged: () => Promise<void> | void
-  /** A round grey button, on a bar of them — a room's own bar. */
-  round?: boolean
-}) {
+export function RoomNotify({ room, onChanged }: { room: Room; onChanged: () => Promise<void> | void }) {
   const [said, setSaid] = useState<Pick<Room, 'notify' | 'muted_until'> | null>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was said is about one room's setting, and goes when either changes
   useEffect(() => setSaid(null), [room.id, room.notify, room.muted_until])
@@ -692,12 +680,7 @@ export function RoomNotify({
         testId="room-notify"
         said={until ? `${W.notificationsFor(roomName(room))} · ${mutedWords(until)}` : W.notificationsFor(roomName(room))}
         label={
-          <span
-            data-control
-            data-level={level}
-            className={`flex items-center justify-center rounded-full ${round ? 'size-9' : 'size-8 mouse:hover:bg-[var(--hover)]'}`}
-            style={{ color: level === 'all' ? 'var(--ink-2)' : 'var(--accent)', ...(round ? { background: 'var(--track)' } : {}) }}
-          >
+          <span data-control data-level={level} className={`${GHOST} ${level === 'all' ? '' : '!text-accent'}`}>
             <Icon name={level === 'none' ? 'bellOff' : 'bell'} size={16} />
           </span>
         }

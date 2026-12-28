@@ -73,7 +73,7 @@ export function Unconfirmed({ waiting, onDone }: { waiting: Waiting[]; onDone: (
                   data-testid="unconfirmed-leave"
                   disabled={busy !== null}
                   onClick={() => void answer(w.id, 'leave')}
-                  className="h-8 rounded-full px-4 text-base font-medium text-ink-2"
+                  className="h-8 rounded-[var(--r-row)] px-4 text-sm font-medium text-ink-2"
                 >
                   {W.leave}
                 </button>
@@ -83,7 +83,7 @@ export function Unconfirmed({ waiting, onDone }: { waiting: Waiting[]; onDone: (
                 data-testid="unconfirmed-join"
                 disabled={busy !== null}
                 onClick={() => void answer(w.id, 'join')}
-                className="h-8 rounded-full px-4 text-base font-medium"
+                className="h-8 rounded-[var(--r-row)] px-4 text-sm font-medium"
                 style={primaryLook}
               >
                 {W.join}

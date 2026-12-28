@@ -5,31 +5,6 @@ import { acceptInto, declineInto } from '../../data/triage.js'
 import { type Placed, Button, notALogin } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 
-/** How long a side panel takes to arrive. Shorter than the list's view
-    panel: this one is a fade of a few pixels, not a width travelling, and
-    at the view's 240 it read as waiting for the panel. */
-export const QUICK = 160
-
-const ASIDE_KEY = 'task-aside'
-
-export function readAside(): 'history' | 'time' | null {
-  try {
-    const v = localStorage.getItem(ASIDE_KEY)
-    return v === 'history' || v === 'time' ? v : null
-  } catch {
-    // Private window, blocked storage: shut is the default anyway.
-    return null
-  }
-}
-
-export function keepAside(to: 'history' | 'time' | null): void {
-  try {
-    localStorage.setItem(ASIDE_KEY, to ?? '')
-  } catch {
-    // Nothing to do and nothing to say: the panel still opened.
-  }
-}
-
 /* The branch a task is worked on, as Linear names it: the person, the
    handle, then the title in lower case. The
    server names it the same way (`github.ts`). */

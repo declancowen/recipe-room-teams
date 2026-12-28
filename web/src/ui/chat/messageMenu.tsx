@@ -79,15 +79,15 @@ export function MessageMenu({
         <span className="flex justify-end gap-2">
           <button
             onClick={() => setSure(false)}
-            className={`flex items-center rounded-full px-3 text-base font-medium transition-colors mouse:hover:bg-[var(--hover)] ${tall ? 'h-11' : 'h-8'} text-ink-2`}
+            className={`flex items-center rounded-[var(--r-row)] px-3 text-sm font-medium transition-colors mouse:hover:bg-[var(--hover)] ${tall ? 'h-11' : 'h-8'} text-ink-2`}
           >
             {MORE.cancel}
           </button>
           <button
             data-testid="confirm-delete-message"
             onClick={onDelete}
-            className={`flex items-center rounded-full px-4 text-base font-medium ${tall ? 'h-11' : 'h-8'} bg-danger`}
-            style={{ color: '#fff' }}
+            className={`flex items-center rounded-[var(--r-row)] px-4 text-sm font-medium ${tall ? 'h-11' : 'h-8'} bg-danger`}
+            style={{ color: 'var(--on-danger)' }}
           >
             {ACTS.delete}
           </button>
@@ -185,7 +185,7 @@ export function MessageEditor({
               setKept((all) => all.filter((_, at) => at !== i))
             }}
             className="absolute top-3 right-3 flex size-7 items-center justify-center bg-[rgb(0_0_0/0.55)] transition-colors mouse:hover:bg-[rgb(0_0_0/0.8)]"
-            style={{ borderRadius: 'var(--r-row)', color: '#fff' }}
+            style={{ borderRadius: 'var(--r-row)', color: 'var(--on-accent)' }}
           >
             <Icon name="trash" size={16} />
           </button>

@@ -84,8 +84,9 @@
  * glance.
  *
  * Little colour. Colour is a signal and an accent, not decoration: hierarchy is
- * built from size, weight and spacing. Almost no borders or shadows —
- * separation comes from background and space.
+ * built from size, weight and spacing. Warm greys, white sheets edge to edge
+ * with one-pixel lines between them, and shadows only under what floats.
+ * After Gr8r Studio (github.com/gr8rstudio/gr8r-studio, MIT).
  *
  * This is the web, not an imitation of macOS in a browser: our own typography,
  * because faking nativeness reads as cheap.
@@ -97,28 +98,19 @@
    * the product — a segmented control and the command palette are the same
    * material seen at two sizes.
    */
-  --glass-blur: 12px;
-  --glass-saturate: 180%;
-  --glass-tint: oklch(100% 0 0 / 0.62);
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-tint: var(--surface);
   /* Nearly solid on purpose: this one has to carry white text. See the note
      on the accent tone in Glass.tsx. */
-  --glass-accent-tint: oklch(55% 0.17 262 / 0.88);
-  --glass-accent-edge: oklch(100% 0 0 / 0.38);
-  --glass-edge: oklch(100% 0 0 / 0.55);
-  --glass-shadow: 0 8px 28px oklch(24% 0.01 260 / 0.1);
+  --glass-accent-tint: var(--accent);
+  --glass-accent-edge: transparent;
+  --glass-edge: transparent;
+  --glass-shadow: 0 12px 32px -8px rgb(28 25 20 / 0.16), 0 2px 6px -2px rgb(28 25 20 / 0.06), 0 0 0 1px var(--line);
 
-  /*
-   * The system face first, and Inter behind it.
-   *
-   * The design is drawn in Inter because that is what stands in for San
-   * Francisco in Figma — Apple does not license SF for it. Shipping Inter as
-   * a webfont would mean downloading a copy of the thing the machine already
-   * has, and getting it slightly wrong on the one platform this is aimed at.
-   * So: SF where it exists, Inter where it is installed, and the system face
-   * everywhere else.
-   */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui,
-    'Segoe UI', sans-serif;
+  /* Geist, served from here (`/fonts`, OFL) — the CSP lets a page load no
+     other host's — with the system's face behind it while it arrives. */
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', sans-serif;
   /*
    * For a handle, and for nothing else yet.
    *
@@ -127,12 +119,8 @@
    * cannot fix: it is the letters that differ, not only the digits. In the
    * mono face every handle is as wide as its characters and the column
    * reads as one thing.
-   *
-   * The platform's own, not a face to download: it is on every machine,
-   * it is what the system uses for an identifier, and a webfont for six
-   * characters a row is a request on every load for a column of grey.
    */
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   /*
    * The type scale: six sizes for the product, and a few named ones that are
    * there on purpose.
@@ -151,11 +139,11 @@
    */
   --text-*: initial;
   --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-md: 15px;
-  --text-lg: 17px;
-  --text-xl: 20px;
+  --text-sm: 12.5px;
+  --text-base: 13.5px;
+  --text-md: 14.5px;
+  --text-lg: 16px;
+  --text-xl: 19px;
   /* A count on a badge, a key, a tab's label under its glyph. */
   --text-badge: 11px;
   /* The `+3` on a stack of faces, and the smallest words on the landing. */
@@ -163,7 +151,7 @@
   /* The landing page's drawings of the product, at the size of a drawing. */
   --text-sketch: 8px;
   /* A page's own title, a big number, the first screen's greeting. */
-  --text-title: 24px;
+  --text-title: 23px;
   --text-display: 32px;
   --text-hero: 40px;
   /*
@@ -172,12 +160,12 @@
    * inside the frame without a `leading-` of its own takes its line from
    * it — a 24-pixel number gets 34, not the body's twenty.
    */
-  --leading-shell: calc(1.25 / 0.875);
+  --leading-shell: calc(20 / 13.5);
   /* Tracking is size-specific: large text reads too loose as it grows, small
      text too tight. One value for both is wrong somewhere. */
-  --track-body: -0.1px;
-  --track-title: -0.3px;
-  --track-display: -0.7px;
+  --track-body: 0px;
+  --track-title: -0.012em;
+  --track-display: -0.022em;
 
   /*
    * The built-in CSS easings are too weak to read as deliberate. These are the
@@ -202,6 +190,9 @@
    * distance evenly.
    */
   --ease-drawer: cubic-bezier(0.215, 0.61, 0.355, 1);
+  /* A little past and back, for what is small and was just pressed or
+     arrives by itself: a switch's knob, a tick, a toast. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /*
@@ -295,80 +286,37 @@
  * is unused.
  */
 :root {
-  /*
-   * The system greys, and everything else named from them.
-   *
-   * Not an evenly spaced ramp any more. These are the values the design uses,
-   * and they are not evenly spaced on purpose: the three surfaces at the top
-   * are a hair apart because a sidebar, a column and a card have to be
-   * tellable apart without a line between them, while the greys that carry
-   * text are far apart because that is what legibility needs.
-   */
+  /* The warm greys, and everything else named from them: Gr8r Studio's.
+     The three at the top are a hair apart, because a sidebar, a column and a
+     card have to be tellable apart, and the greys that carry text are far
+     apart, because that is what legibility needs. */
   --n-0: #ffffff;
-  --n-1: #f5f5f7;
-  --n-2: #f2f2f5;
-  --n-3: #e8e8ed;
-  --n-4: #d1d1d6;
-  --n-5: #aeaeb2;
-  --n-6: #8e8e93;
-  --n-7: #6c6c70;
-  --n-8: #5e5e63;
-  --n-9: #1d1d1f;
+  --n-1: #f6f5f2;
+  --n-2: #f7f6f3;
+  --n-3: #eeede9;
+  --n-4: #dad7d0;
+  --n-5: #b5b1a8;
+  --n-6: #8c8880;
+  --n-7: #6b6760;
+  --n-8: #57544e;
+  --n-9: #1d1c1a;
 
-  /*
-   * What the ramp is used for. Components name these and never the ramp.
-   *
-   * The page is grey and the work is white, not the other way round.
-   *
-   * It was the other way round: a white page with grey panels laid on it.
-   * That put the brightest surface on the screen under everything, and the
-   * thing a person is actually reading — a list of tasks, a document, a
-   * task's own screen — a step darker than the ground it sits on. The dark
-   * theme never did this; there the page is nearly black and every panel
-   * lifts out of it. One rule read the same way in both: what you put things
-   * on recedes, and what is laid on it comes forward.
-   *
-   * So the chrome — page, sidebar, the tools column — is one grey, the work
-   * is a white sheet in it, and `--sunken` is what is cut *into* a surface:
-   * a field, a board column, the well behind an empty state's mark.
-   */
-  --canvas: var(--n-1);
-  /*
-   * The sidebar a step below the page, as it is a step above it in dark.
-   *
-   * It lay flat on the page here, the same grey, so the workspace column and
-   * the project's tools column read as one strip with a gap in it, while in
-   * dark they were two things. Darker rather than lighter because lighter is
-   * white, and white is the work. Between `--n-2` and `--n-3` on purpose: a
-   * column that has to be told apart without a line, not a well cut into
-   * the page.
-   */
+  /* What the ramp is used for. Components name these and never the ramp.
+
+     The page and the sidebar are grey and the work is a white sheet beside
+     it, edge to edge with a line between; `--sunken` is what is cut into a
+     surface: a board's column, a well, a list's head. */
+  --canvas: #f4f3f0;
+  /* The work's own sheet, and every column that stands with it. */
   --chrome: #ffffff;
   --surface: var(--n-0);
-  --sunken: var(--n-3);
-  /* A board's column, by choice: lighter than the sunken well
-     the list's rows sit in, the grey Apple puts behind its own grouped
-     lists, so a column of white cards reads as a page and not a trench. */
-  --lane: #f5f5f7;
-  --panel: var(--n-1);
-  /* A task drawn under the message that names it. White on the white room
-     it was, held off the words only by a shadow the eye barely finds; a
-     step of grey says it is a thing inside the conversation, not more of
-     it. In the dark the surface already does. */
-  --said-card: var(--n-1);
-  /*
-   * A card on the board, which is not the same as the list's sheet.
-   *
-   * Both were `--panel` on the argument that the two drawings of one
-   * project should agree about what a task looks like, and in the dark
-   * theme they do: `--panel` is the lighter of the two grounds there, so a
-   * card reads as raised. In the light theme `--panel` is the grey the list
-   * is *printed on* and white is the paper — a card drawn in it is a hole
-   * in the column rather than a card on it.
-   *
-   * So the rule is the same in both and the value is not: the card takes
-   * whichever of the two reads as lifted off the column under it.
-   */
+  --sunken: #f7f6f3;
+  /* What holds cards: a board's column, a list's band, a calendar. */
+  --lane: #f7f6f3;
+  --panel: var(--surface);
+  /* A task drawn under the message that names it. */
+  --said-card: var(--surface);
+  /* A card on the board: white on the column's grey, edged by its shadow. */
   --card: var(--n-0);
 
   /*
@@ -384,7 +332,7 @@
    * enough to stripe the list, which is what a list of alternating grounds
    * becomes once it is longer than a screen.
    */
-  --band: rgb(0 0 0 / 0.025);
+  --band: rgb(62 54 36 / 0.03);
 
   /*
    * How much of a tint a mark's wash is made of.
@@ -409,45 +357,31 @@
   --ink-2: var(--n-8);
   --ink-3: var(--n-7);
   /* A place in the side column that is not where you are — `ui/Sidebar.tsx`. */
-  --side-ink: #6e6e76;
+  --side-ink: #57544e;
 
-  /*
-   * The interactive layers are alpha, and the solid ramp above is not.
-   *
-   * A row under the pointer, the track behind a segmented control and the
-   * count on a chat row all sit on something — the sidebar, a card, a
-   * column — and each of those is a different grey. Given as solid values
-   * they would be right on one surface and wrong on the next two; given as
-   * alpha they are the same darkening wherever they land, which is what the
-   * design does and the reason it holds together across three backgrounds.
-   *
-   * Alpha of the grounds' own hue, not of black. The greys here are cool —
-   * #f5f5f7, #f2f2f5, #e8e8ed — and six per cent of black over a white card
-   * is a neutral #f0f0f0, a grey from no palette, sitting on a lavender
-   * column. This is the darkening that lands on white as #f2f2f5 and on the
-   * column as a deeper step of the same grey: the hover in the tone of what
-   * it is over.
-   */
-  --hover: rgb(38 38 88 / 0.06);
+  /* The interactive layers are alpha, and the solid ramp above is not: a row
+     under the pointer, a segmented control's track and a count all sit on
+     different greys, and as alpha they are the same darkening on each. Of the
+     grounds' own warm hue, not black. */
+  --hover: rgb(62 54 36 / 0.055);
   /* A card's ground with the hover over it, as one colour: what a title
      drawn on a lit timeline row is outlined in (`timeline.md`). */
-  --card-lit: color-mix(in srgb, var(--card) 94%, rgb(38 38 88));
-  --track: rgb(0 0 0 / 0.05);
+  --card-lit: color-mix(in srgb, var(--card) 98%, rgb(62 54 36));
+  --track: rgb(62 54 36 / 0.085);
   --track-on: #ffffff;
   /* The ground of a quiet control — a button beside the one action, a
-     select on a settings line. The field's grey here; the dark theme says
-     why it is a token of its own. */
-  --control: var(--sunken);
-  --badge: rgb(0 0 0 / 0.07);
-  --line: rgb(0 0 0 / 0.08);
+     select on a settings line: white, edged with `--control-shadow`. */
+  --control: var(--surface);
+  --badge: rgb(62 54 36 / 0.1);
+  --line: #e9e7e2;
   --line-strong: var(--n-4);
   /* The empty states' drawings: one stroke in three greys, and the accent
      for the one bright mark — `ui/illustrations/strokes.ts`. The ground is
      read from the screen behind each drawing; this is what it falls back to. */
   --art-ground: var(--surface);
-  --art-edge: #aeaeb2;
-  --art-mid: #c7c7cc;
-  --art-lo: #dcdce0;
+  --art-edge: #b5b1a8;
+  --art-mid: #cbc7be;
+  --art-lo: #e0ddd6;
   /* Code, in the colours GitHub's light theme gives it — the highlighter's
      classes in a code block, and chat's own
      pass (`data/highlight.ts`). */
@@ -463,8 +397,8 @@
   --code-removed: #82071e;
   --code-removed-ground: #ffebe9;
 
-  --accent: #007aff;
-  --accent-soft: #e6f0ff;
+  --accent: #4b5bd6;
+  --accent-soft: #edeffb;
   /* Words a thread is on. The yellow
      every document editor marks a comment with, washed so the words stay
      in the ink they are read in; the same in both themes. */
@@ -472,20 +406,13 @@
   --comment-tint-on: color-mix(in oklch, #ffcc00 52%, transparent);
   --comment-line: color-mix(in oklch, #e0a800 80%, transparent);
   --on-accent: #ffffff;
-  /*
-   * A date that has arrived is not an error, and the two were one colour.
-   * Deleting something is red; a due date is the warm orange the system uses
-   * for "look at this", and they must not be the same or the second teaches
-   * people to ignore the first.
-   */
-  --due: #c93400;
-  --danger: #ff3b30;
-  /* Today on a calendar: Apple Calendar's mark, the system red filled
-     round the day's number. The same
-     red as danger, named apart: it says where you are, not that anything
-     is wrong, and the two may part. */
-  --today: #ff3b30;
-  --on-today: #ffffff;
+  /* A date that has arrived is not an error, and they must not be one colour:
+     the second would teach people to ignore the first. */
+  --due: #8f5e0e;
+  --danger: #b23c30;
+  /* Today on a calendar and a timeline: the accent. */
+  --today: var(--accent);
+  --on-today: var(--on-accent);
   /* The ground under a red row a pointer is on — a menu's Delete. The
      danger itself at a tenth, so the row reads as the same red thing lit
      rather than as a grey highlight on red words. */
@@ -507,10 +434,10 @@
    */
   --chart-overdue: var(--danger);
   --chart-week: var(--accent);
-  --chart-later: #73a6ef;
-  --chart-quiet: #aeaeb2;
+  --chart-later: #a5aeea;
+  --chart-quiet: #b5b1a8;
   --chart-done: var(--accent);
-  --chart-added: #e08002;
+  --chart-added: #c0612b;
   /*
    * A pull request's state, in GitHub's own colours.
    * Not the theme's: somebody who works in GitHub all day reads green as
@@ -531,57 +458,30 @@
    * the selected segment lifts off the track behind it by much less. One
    * value for both made the segment look like a card.
    */
-  --card-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.06);
-  /*
-   * What floats over the words being written — the bar over chosen text,
-   * the table's bar, the "/" list. They were the surface with a card's
-   * shadow, which in this theme is white on the white of a document with
-   * a shadow too faint to find: a bar of buttons with nothing round it. A
-   * step of grey, an edge and a menu's lift, so it is plainly over the
-   * page and not part of it.
-   */
-  --float: var(--n-1);
-  --float-shadow: 0 0 0 1px var(--line), var(--glass-shadow);
-  /*
-   * A ring and then a shadow.
-   *
-   * The shadow alone is offset downward, so a white control on a white
-   * panel had an edge along its bottom and none at all along its top —
-   * which is what "it blends in at the top" is. The ring is a spread with
-   * no blur and no offset, so it draws all four sides and takes no space:
-   * a real border would move the text inside the chosen one by a pixel
-   * while the unchosen ones stayed put.
-   */
-  --control-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 1.5px rgb(0 0 0 / 0.12);
-  /*
-   * The chosen tab in a row of them: the shadow without the ring.
-   *
-   * The chip sits on the track's grey, not on a white panel, so its top
-   * edge is drawn by the ground changing and the ring only outlined it a
-   * second time — a border round the one answer, which we asked
-   * to lose.
-   */
-  --segment-shadow: 0 1px 1.5px rgb(0 0 0 / 0.12);
+  --card-shadow: 0 1px 2px rgb(28 25 20 / 0.04), 0 0 0 1px var(--line);
+  /* What floats over the words being written — the bar over chosen text,
+     the table's bar, the "/" list: the surface with a menu's edge and lift. */
+  --float: var(--surface);
+  --float-shadow: var(--glass-shadow);
+  /* The edge of a quiet control, inside it so it takes no space and nothing
+     round it cuts it. */
+  --control-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px rgb(28 25 20 / 0.05);
+  /* The chosen tab in a row of them, lifted off the track. */
+  --segment-shadow: 0 1px 2px rgb(28 25 20 / 0.06), 0 0 0 1px var(--line);
 
-  /*
-   * The tints a project or a person is given.
-   *
-   * A fixed set, not a hue computed from a hash. Ten colours the eye can name
-   * are ten things somebody can learn; three hundred and sixty hues are one
-   * thing nobody can. They are the system colours, and they brighten in the
-   * dark theme rather than dimming — a saturated colour on near-black needs
-   * more light, not less, or it turns to mud.
-   */
-  --tint-0: #ff3b30;
-  --tint-1: #ff9500;
-  --tint-2: #ffcc00;
-  --tint-3: #34c759;
-  --tint-4: #30b0c7;
-  --tint-5: #0a7fff;
-  --tint-6: #5856d6;
-  --tint-7: #b35be0;
-  --tint-8: #ff2d55;
-  --tint-9: #8e8e93;
+  /* The tints a project or a person is given. A fixed set, not a hue computed
+     from a hash: ten colours the eye can name are ten things somebody can
+     learn. They brighten in the dark theme rather than dimming. */
+  --tint-0: #b23c30;
+  --tint-1: #c0612b;
+  --tint-2: #c88a14;
+  --tint-3: #2e8456;
+  --tint-4: #1e8580;
+  --tint-5: #3570c4;
+  --tint-6: #4b5bd6;
+  --tint-7: #7652c2;
+  --tint-8: #bc4270;
+  --tint-9: #8a867e;
 
   /*
    * Two readable companions for every tint — one measured, not chosen.
@@ -628,59 +528,37 @@
    * white needs and no further. Measured, not eyeballed: every one of these
    * is between 4.6 and 5.1 against white, and the hue is the tint's.
    */
-  --face-0: #db3329;
-  --face-1: #ab6400;
-  --face-2: #8c7000;
-  --face-3: #23853c;
-  --face-4: #237f8f;
-  --face-5: #0972e6;
-  --face-6: #5856d6;
-  --face-7: #9f51c7;
-  --face-8: #de274a;
-  --face-9: #747479;
+  --face-0: #b23c30;
+  --face-1: #ac5222;
+  --face-2: #8f5e0e;
+  --face-3: #2b7a50;
+  --face-4: #1c7772;
+  --face-5: #3570c4;
+  --face-6: #4b5bd6;
+  --face-7: #7652c2;
+  --face-8: #bc4270;
+  --face-9: #706c65;
 
-  --tint-0-ink: #9c241d;
-  --tint-1-ink: #784600;
-  --tint-2-ink: #635000;
-  --tint-3-ink: #19602b;
-  --tint-4-ink: #195c67;
-  --tint-5-ink: #0753a6;
-  --tint-6-ink: #4847af;
-  --tint-7-ink: #743b92;
-  --tint-8-ink: #9e1c35;
-  --tint-9-ink: #8e8e93;
+  --tint-0-ink: #a3352a;
+  --tint-1-ink: #94461a;
+  --tint-2-ink: #7d520c;
+  --tint-3-ink: #25754b;
+  --tint-4-ink: #186b66;
+  --tint-5-ink: #2b5ca3;
+  --tint-6-ink: #4351c4;
+  --tint-7-ink: #6a48b3;
+  --tint-8-ink: #a83862;
+  --tint-9-ink: #6b6760;
 
-  /*
-   * Six radii, and each one belongs to a size of thing: a 20px tile, a row,
-   * a field, a card, a pill, a panel. Picked once here so that no component
-   * has to decide, which is how a screen ends up with 8, 9 and 10 on three
-   * neighbouring boxes.
-   *
-   * All six are multiples of four, like every other measurement in the
-   * product. They were 6, 8, 10, 14, 16, 18 — a ramp of its own, which is
-   * one more thing to remember than a ramp shared with the spacing.
-   */
+  /* Radii, each for a size of thing: a tile, a row or a control, a field, a
+     card, a pill, a panel. A pill is a control's corner here; what is truly
+     round (a face, a dot, a switch) says so itself. */
   --r-tile: 4px;
-  --r-row: 8px;
-  --r-field: 12px;
-  --r-card: 16px;
-  /*
-   * A pill is round, whatever height it is.
-   *
-   * This was 16 like the card beside it, which is only a pill on
-   * something 32 tall or more — and almost nothing wearing it is. The
-   * segmented chip is 28 and the label chips are 20, so both came out
-   * with flat sides and read as cards that had been squashed rather
-   * than as pills.
-   *
-   * A large number rather than a measurement: the browser clamps a
-   * radius to half the shorter side, so this is "as round as it can
-   * be" at every size and the one value is right for all of them. It
-   * is the one radius in the ramp that is not on the four-grid,
-   * because it is not a length — it is an instruction.
-   */
-  --r-pill: 9999px;
-  --r-panel: 20px;
+  --r-row: 6px;
+  --r-field: 8px;
+  --r-card: 10px;
+  --r-pill: 6px;
+  --r-panel: 12px;
 
   /*
    * Two heights, and everything is one of them.
@@ -693,20 +571,10 @@
   --control-h: 32px;
   /* Navigation is touched less often than a list is read, and a bigger target
      costs nothing in a column that is not dense with data. */
-  --nav-h: 32px;
+  --nav-h: 30px;
 
-  /*
-   * The gutter down both sides of a screen.
-   *
-   * One token rather than a `wide ?` at every callsite: seven screens use it
-   * and the eighth would be the one that forgot. It is wrong on a phone,
-   * where it would be a tenth of the screen spent on nothing, and that is
-   * what the narrow override below is for. `docs/specs/narrow.md`.
-   *
-   * Twenty-four rather than thirty-two since the work sits on a sheet of
-   * its own: the sheet's edge is already the margin the gutter used to be,
-   * and the two together read as a screen indented twice.
-   */
+  /* The gutter down both sides of a screen: one token rather than a `wide ?`
+     at every callsite. Narrower below — `docs/specs/narrow.md`. */
   --gutter: 24px;
 
   /*
@@ -723,57 +591,23 @@
    */
   --measure: 660px;
 
-  /*
-   * The gap between the ground and what floats on it, and the corner they
-   * all share.
-   *
-   * One number each and at the root, not per theme: the shape of the shell
-   * is the same in both and only the colours under it change. They lived in
-   * the dark block first, so light drew three sheets with no gap and no
-   * corners — the columns ran edge to edge and the whole arrangement
-   * vanished.
-   */
-  --lift: 8px;
+  /* The sheets of the shell stand edge to edge, parted by `--sheet-line`,
+     on the one ground the bar and the sidebar share; the corner is where
+     those two meet. */
+  --lift: 0px;
   --r-lift: 12px;
+  /* The line between two columns that stand edge to edge. */
+  --sheet-line: 1px solid var(--line);
 
-  /*
-   * How far the work is in from the window's edge: the sheet's lift and
-   * the gutter inside it. Sixteen on a phone, where the bar at the top
-   * stands in by the same amount so its name lines up with the lines
-   * under it — it was twelve, written separately, and stood four to the
-   * left of them.
-   */
+  /* How far the work is in from the window's edge. */
   --edge: calc(var(--lift) + var(--gutter));
 
-  /*
-   * Wider on a phone, where it is the whole margin.
-   *
-   * On a laptop this is the gap between three columns as much as the
-   * inset around them, and eight is right for a seam. A phone draws one
-   * column, so the gap is never used and the number is only the distance
-   * from the work to the edge of the glass — where eight reads as the
-   * list having been cropped rather than placed.
-   */
-  @media (max-width: 639px) {
-    /* Eight, as on a laptop: twelve here and the gutter inside it put the
-       work twenty-eight in from the glass on a screen 390 wide, and we asked for the sides back. */
-    --lift: 8px;
-
-    /*
-     * And the ground goes white under it.
-     *
-     * On a laptop the grey ground is what the sheets lift off: three
-     * columns standing on something, which is the whole arrangement. A
-     * phone draws one column the width of the screen, so there is no
-     * arrangement to show — only a white card on a grey page with a seam
-     * twelve pixels wide running round it, which reads as the content
-     * having been inset by mistake rather than placed.
-     *
-     * Only the ground. `--panel` stays the grey it is on a laptop — that
-     * is the list's own card, and whitening it too left the whole screen
-     * one surface with nothing saying where the work began.
-     */
+  /* Where the sidebar is a drawer there is one column, the width of the
+     window: the ground is the work's own white, and there is nothing to its
+     left to be parted from. */
+  @media (max-width: 1023px) {
     --canvas: var(--n-0);
+    --sheet-line: 0 solid transparent;
   }
 
   /*
@@ -793,34 +627,14 @@
    * cool wash rather than the work gone quiet. The scrim's job is to take
    * light out, and taking light out has no hue.
    */
-  --scrim: oklch(24% 0 0 / 0.28);
-  /*
-   * Under a dialog, deeper: making a task or a project is the one thing on
-   * the screen while it is open, and at 0.28 the page behind still read as
-   * something to look at. The panel's shadow is wide and faint and its
-   * edge barely there — it is set apart by the dark around it, not by a
-   * line drawn round it.
-   */
-  --dialog-scrim: oklch(18% 0 0 / 0.44);
-  --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.04);
-  --dialog-edge: rgb(0 0 0 / 0.04);
+  --scrim: rgb(24 22 19 / 0.28);
+  /* Under a dialog. */
+  --dialog-scrim: rgb(24 22 19 / 0.28);
+  --dialog-shadow: 0 12px 32px -8px rgb(28 25 20 / 0.16), 0 2px 6px -2px rgb(28 25 20 / 0.06);
+  --dialog-edge: var(--line);
 
-  /*
-   * And the work behind it goes soft.
-   *
-   * The tint alone is enough on a laptop, where a modal is 600 wide on a
-   * 1400 screen and the gap around it is what says which is which. On a
-   * phone the panel is nearly the whole width, so the only thing between
-   * it and the list is 28% of grey — and a sharp row half a centimetre
-   * under a sharp panel reads as one surface, not as something over
-   * something.
-   *
-   * Four pixels, not the lens's twelve: this is behind a surface that is
-   * itself blurring what it covers, and blurring twice makes a fog rather
-   * than a depth. Enough to put the work out of focus and keep it
-   * recognisable, which is the whole of what a scrim is for.
-   */
-  --scrim-blur: 4px;
+  /* The work behind a modal is dimmed and not blurred. */
+  --scrim-blur: 0px;
 
   /*
    * What a column lays over itself while it is answering a drag.
@@ -831,6 +645,11 @@
    * Light here and dark in the dark theme, each against its own ground.
    */
   --veil: oklch(100% 0 0 / 0.78);
+  /* On `--danger`: white in light; the dark theme's red is pale and wants dark ink. */
+  --on-danger: #ffffff;
+  /* The open row of the sidebar: lifted off the grey, as a sheet of paper. */
+  --side-on: var(--surface);
+  --side-on-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 1px var(--line);
 }
 
 /*
@@ -845,15 +664,15 @@
  * negative letter-spacing that tightens Latin text crowds ideographs.
  */
 html:lang(zh-CN) {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'PingFang SC', 'Hiragino Sans GB',
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, 'Segoe UI', sans-serif;
 }
 html:lang(zh-TW) {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'PingFang TC', 'Microsoft JhengHei',
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Microsoft JhengHei',
     'Noto Sans CJK TC', 'Source Han Sans TC', system-ui, 'Segoe UI', sans-serif;
 }
 html:lang(ko) {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic',
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'Malgun Gothic',
     'Noto Sans CJK KR', 'Source Han Sans K', system-ui, 'Segoe UI', sans-serif;
 }
 /*
@@ -864,11 +683,11 @@ html:lang(ko) {
  * that joins a word's letters into one.
  */
 html:lang(hi) {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Kohinoor Devanagari',
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Kohinoor Devanagari',
     'Devanagari Sangam MN', 'Nirmala UI', 'Noto Sans Devanagari', system-ui, 'Segoe UI', sans-serif;
 }
 html:lang(ja) {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
     'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Source Han Sans JP', system-ui, 'Segoe UI', sans-serif;
 }
 html:lang(zh-CN),
@@ -906,23 +725,14 @@ html:lang(ja) :is(h1, h2, h3) {
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
-    /* 14px, which is the size this whole product is written at. A tool people
+    /* 13.5px, which is the size this whole product is written at. A tool people
        keep open all day is read at a distance they have already chosen. */
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 20px;
     letter-spacing: var(--track-body);
-    /*
-     * Medium everywhere, and not as an accent.
-     *
-     * Every text node in the design is Medium — the hierarchy is carried by
-     * size and colour, and weight is held constant so that it can be. Regular
-     * next to Medium reads as two typefaces at these sizes, which is what the
-     * product looked like: a title in one voice and the line under it in
-     * another.
-     */
-    font-weight: 500;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: 'cv05', 'ss01';
+    font-feature-settings: 'ss01', 'cv11';
   }
 
   /*
@@ -1406,7 +1216,7 @@ html:lang(ja) :is(h1, h2, h3) {
    from the glass, where every phone's own apps start theirs. */
 @media (max-width: 639px) {
   :root {
-    --gutter: 8px;
+    --gutter: 16px;
   }
 }
 
@@ -1614,20 +1424,20 @@ html:lang(ja) :is(h1, h2, h3) {
     /* The quiet greys step forward and the hairlines become real lines. The
        ramp is the thing being adjusted, so everything named from it follows
        without being listed again. */
-    --n-3: #dcdce2;
+    --n-3: #dedbd3;
     --lane: var(--n-3);
-    --n-5: #8a8a8f;
-    --n-6: #6b6b70;
-    --n-7: #4a4a4f;
-    --art-edge: #8a8a8f;
-    --art-mid: #aeaeb2;
-    --art-lo: #c7c7cc;
-    --hover: rgb(38 38 88 / 0.1);
-    --card-lit: color-mix(in srgb, var(--card) 90%, rgb(38 38 88));
+    --n-5: #8c8880;
+    --n-6: #6b6760;
+    --n-7: #4a4742;
+    --art-edge: #8c8880;
+    --art-mid: #b5b1a8;
+    --art-lo: #cbc7be;
+    --hover: rgb(62 54 36 / 0.12);
+    --card-lit: color-mix(in srgb, var(--card) 90%, rgb(62 54 36));
     --line: rgb(0 0 0 / 0.22);
     --ink-2: var(--n-8);
     --ink-3: var(--n-7);
-    --accent: #0040dd;
+    --accent: #3442ad;
   }
 }
 
@@ -1670,82 +1480,52 @@ html:lang(ja) :is(h1, h2, h3) {
    * them apart less well down there. The canvas sits above the sunken
    * surfaces rather than below them, so a panel still reads as nearer.
    */
-  --n-0: #26262a;
-  --n-1: #1d1d20;
-  --n-2: #1a1a1d;
-  --n-3: #2e2e33;
-  --n-4: #3a3a40;
-  --n-5: #48484e;
-  --n-6: #636368;
-  --n-7: #98989f;
-  --n-8: #c7c7cc;
-  --n-9: #f5f5f7;
+  --n-0: #252524;
+  --n-1: #1d1d1c;
+  --n-2: #181817;
+  --n-3: #2d2d2b;
+  --n-4: #3a3936;
+  --n-5: #4a4945;
+  --n-6: #6f6c66;
+  --n-7: #9a968f;
+  --n-8: #b5b2ab;
+  --n-9: #eceae5;
 
-  /*
-   * The page is the darkest thing here, and the panels lift out of it —
-   * which is now what the light theme does too, with the page a grey and the
-   * work white on it. The rule is the same in both: what you put things *on*
-   * recedes, and everything laid on it comes forward.
-   */
-  /*
-   * The ground goes darker, so the columns can lift off it.
-   *
-   * Sampled from a dark product we liked rather than picked: #090909 is
-   * what its window sits on and #111111 is every raised surface on it, with
-   * a #181818 edge around each. One step of depth for the whole app — chrome recedes to
-   * the ground, and everything laid on it is the same lighter grey with the
-   * same corners, so nothing has to invent a third level to look raised.
-   *
-   * Also written into `index.html`, which needs it before this sheet
-   * arrives — see the comment there. */
-  --canvas: #090909;
-  /* On a phone the ground is the sheet's own colour, as it goes white in
-     the light theme: one column the width of the glass, on a darker page
-     with a seam round it, read as the screen inset by mistake. */
-  @media (max-width: 639px) {
+  /* The ground is the darkest thing here and the sheets are a step lighter,
+     the same rule as in light. Also written into `index.html`, which needs it
+     before this sheet arrives — see the comment there. */
+  --canvas: #151514;
+  /* And the sheet's own colour where there is one column, as in light. */
+  @media (max-width: 1023px) {
     --canvas: var(--chrome);
   }
-  /* The sidebar lifts off the page here and sits a step below it in light:
-     the page is already the darkest thing in the room, so there is nothing
-     below it for the sidebar to be, and above the light page is white,
-     which is the work's. Either way it is a column of its own. */
-  --chrome: #111111;
-  --surface: #242424;
-  --sunken: #0d0d0d;
+  --chrome: #1d1d1c;
+  --surface: #1d1d1c;
+  --sunken: #181817;
   --lane: var(--sunken);
-  --panel: #191919;
+  --panel: #1d1d1c;
   --said-card: var(--surface);
-  /* Lifted off the column, which here is the panel grey — see the light
-     theme for why this is its own token and not `--panel` everywhere. */
-  --card: #191919;
+  --card: #1d1d1c;
   --band: rgb(255 255 255 / 0.025);
   --mark-space: srgb;
   --mark-wash-pct: 20%;
   --ink: var(--n-9);
-  --ink-2: var(--n-7);
-  --ink-3: var(--n-6);
-  --side-ink: #8f8f97;
+  --ink-2: var(--n-8);
+  --ink-3: var(--n-7);
+  --side-ink: #b5b2ab;
 
-  --hover: rgb(255 255 255 / 0.06);
-  --card-lit: color-mix(in srgb, var(--card) 94%, #ffffff);
-  --track: rgb(255 255 255 / 0.05);
-  --track-on: var(--n-5);
-  /*
-   * A quiet control is the sheet's grey, not the field's black.
-   *
-   * It was `--sunken`, and #0d0d0d on a #191919 panel made every quiet
-   * button and select on it the darkest thing there: a hole in a panel of
-   * words. This is the ground the panel itself sits on — our
-   * pick, over the chosen segment's lighter grey — so a quiet control
-   * reads as a step under the panel rather than a slot cut through it.
-   */
-  --control: #111111;
-  --badge: rgb(255 255 255 / 0.1);
-  --line: rgb(255 255 255 / 0.06);
-  --line-strong: var(--n-5);
-  --art-edge: #6e6e75;
-  --art-mid: #55555b;
-  --art-lo: #3c3c42;
+  --hover: rgb(255 250 235 / 0.04);
+  --card-lit: color-mix(in srgb, var(--card) 96%, #ffffff);
+  --track: rgb(255 250 235 / 0.08);
+  --track-on: var(--n-4);
+  /* A quiet control is a step lighter than the panel it is on. */
+  --control: #252524;
+  --badge: rgb(255 250 235 / 0.1);
+  --line: #2c2b29;
+  --line-strong: #3a3936;
+  --art-edge: #6f6c66;
+  --art-mid: #55534e;
+  --art-lo: #3a3936;
   --code-comment: #8b949e;
   --code-string: #a5d6ff;
   --code-number: #79c0ff;
@@ -1758,93 +1538,73 @@ html:lang(ja) :is(h1, h2, h3) {
   --code-removed: #ffdcd7;
   --code-removed-ground: #67060c;
 
-  --accent: #0a84ff;
-  --accent-soft: #10233d;
-  --on-accent: #ffffff;
-  --due: #ff9f0a;
-  --danger: #ff453a;
-  --today: #ff453a;
-  --on-today: #ffffff;
+  --accent: #8e9af3;
+  --accent-soft: #2a2c3b;
+  --on-accent: #12131c;
+  --due: #d8a443;
+  --danger: #e57d70;
+  --today: var(--accent);
+  --on-today: var(--on-accent);
   /* Reports' charts, stepped for the dark: the later blue darker rather
      than lighter, as an order reads away from the ground here. */
-  --chart-later: #256498;
-  --chart-quiet: #636368;
+  --chart-later: #565e9c;
+  --chart-quiet: #6f6c66;
   --gh-open: #3fb950;
   --gh-merged: #ab7df8;
   --gh-closed: #f85149;
   --gh-draft: #9198a1;
   --gh-running: #d29922;
 
-  /*
-   * A hairline of light, not a shadow.
-   *
-   * A card used to be `--surface` on a `--sunken` column and separated on
-   * that difference alone — 1.25, enough that nothing else was needed, and
-   * a shadow under it would have been invisible anyway. The cards take the
-   * list's own ground now so the two agree, which drops that to 1.10 and
-   * leaves the card with no edge in the one theme where a shadow cannot
-   * draw one.
-   *
-   * So the edge is drawn the way a dark interface can: a top rim catching
-   * light, which is what separates a raised thing here. It is an inset ring
-   * rather than a border, because a border would take a pixel from the
-   * card's own box and move everything inside it.
-   */
-  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  /* The ring is light here, not dark: a chosen control is lighter than the
-     panel behind it in this theme, so an edge made of shadow would be
-     invisible against the thing it is meant to separate from. */
-  --control-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 1.5px rgb(0 0 0 / 0.25);
-  --segment-shadow: 0 1px 1.5px rgb(0 0 0 / 0.25);
+  /* An edge, not a shadow: one could not be seen here. */
+  --card-shadow: 0 0 0 1px var(--line);
+  --control-shadow: inset 0 0 0 1px var(--line-strong);
+  --segment-shadow: 0 0 0 1px var(--line);
 
-  --tint-0: #ff453a;
-  --tint-1: #ff9f0a;
-  --tint-2: #ffd60a;
-  --tint-3: #30d158;
-  --tint-4: #40c8e0;
-  --tint-5: #0a84ff;
-  --tint-6: #5e5ce6;
-  --tint-7: #bf5af2;
-  --tint-8: #ff375f;
-  --tint-9: #98989f;
+  --tint-0: #e57d70;
+  --tint-1: #e3925f;
+  --tint-2: #d8a443;
+  --tint-3: #5cba86;
+  --tint-4: #58c0b6;
+  --tint-5: #72a5ea;
+  --tint-6: #8e9af3;
+  --tint-7: #a98deb;
+  --tint-8: #e68aab;
+  --tint-9: #8f8b84;
 
-  --face-0: #d63a31;
-  --face-1: #a66706;
-  --face-2: #877105;
-  --face-3: #1f8638;
-  --face-4: #287e8d;
-  --face-5: #0973de;
-  --face-6: #5e5ce6;
-  --face-7: #a44dd0;
-  --face-8: #db2f52;
-  --face-9: #747479;
+  --face-0: #b23c30;
+  --face-1: #ac5222;
+  --face-2: #8f5e0e;
+  --face-3: #2b7a50;
+  --face-4: #1c7772;
+  --face-5: #3570c4;
+  --face-6: #4b5bd6;
+  --face-7: #7652c2;
+  --face-8: #bc4270;
+  --face-9: #706c65;
 
-  --tint-0-ink: #ff453a;
-  --tint-1-ink: #ff9f0a;
-  --tint-2-ink: #ffd60a;
-  --tint-3-ink: #30d158;
-  --tint-4-ink: #40c8e0;
-  --tint-5-ink: #1e8eff;
-  --tint-6-ink: #8583ec;
-  --tint-7-ink: #c366f3;
-  --tint-8-ink: #ff375f;
-  --tint-9-ink: #98989f;
+  --tint-0-ink: #e57d70;
+  --tint-1-ink: #e3925f;
+  --tint-2-ink: #d8a443;
+  --tint-3-ink: #5cba86;
+  --tint-4-ink: #58c0b6;
+  --tint-5-ink: #72a5ea;
+  --tint-6-ink: #8e9af3;
+  --tint-7-ink: #a98deb;
+  --tint-8-ink: #e68aab;
+  --tint-9-ink: #9a968f;
 
-  /* Dark glass is a darker material, not the light one turned down: a
-     light translucent surface over a dark ground goes grey and the text on
-     it stops separating. */
-  /* The modal's own surface, picked rather than derived: a neutral at 27%
-     with no chroma, and 0.7 so what is behind it is present and not
-     readable. It carried a trace of blue at 0.62, which on a ground that
-     has none read as a panel borrowed from somewhere else. */
-  --glass-tint: oklch(27% 0 0 / 0.7);
-  --glass-accent-tint: oklch(48% 0.16 262 / 0.9);
-  --glass-accent-edge: oklch(100% 0 0 / 0.2);
-  --glass-edge: oklch(100% 0 0 / 0.14);
-  --glass-shadow: 0 8px 28px oklch(0% 0 0 / 0.4);
-  --dialog-scrim: rgb(0 0 0 / 0.6);
-  --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.36);
-  --dialog-edge: rgb(255 255 255 / 0.04);
+  --glass-tint: var(--surface);
+  --glass-accent-tint: var(--accent);
+  --glass-accent-edge: transparent;
+  --glass-edge: transparent;
+  --glass-shadow: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-strong);
+  --dialog-scrim: rgb(0 0 0 / 0.55);
+  --dialog-shadow: 0 16px 40px -10px rgb(0 0 0 / 0.6);
+  --dialog-edge: var(--line-strong);
+  --on-danger: #1f1110;
+  --side-on: var(--n-3);
+  --side-on-shadow: none;
+  --scrim: rgb(0 0 0 / 0.55);
 }
 
 /*
@@ -1897,7 +1657,7 @@ html:lang(ja) :is(h1, h2, h3) {
 .glass[data-tone='accent'] {
   background: var(--glass-accent-tint);
   border-top-color: var(--glass-accent-edge);
-  color: white;
+  color: var(--on-accent);
 }
 
 /*
@@ -3041,7 +2801,7 @@ html[data-follow] .prose-body .ProseMirror a {
  */
 #frame {
   position: fixed;
-  inset: 48px 0 0;
+  inset: 44px 0 0;
   z-index: -1;
   display: flex;
   gap: var(--lift);
@@ -3051,7 +2811,11 @@ html[data-follow] .prose-body .ProseMirror a {
 }
 #frame > div {
   background: var(--chrome);
-  border-radius: var(--r-lift);
+  border-left: var(--sheet-line);
+  border-top: var(--sheet-line);
+}
+#frame > div:first-child {
+  border-top-left-radius: var(--r-lift);
 }
 [data-arriving] [data-panel] > * {
   opacity: 0;
@@ -3182,6 +2946,18 @@ html[data-follow] .prose-body .ProseMirror a {
   margin-inline: calc(-1 * var(--gutter));
   padding-inline: max(var(--gutter), calc((100% - var(--reads, 800px)) / 2 + var(--gutter)));
 }
+/* In a project it is the pane itself that scrolls: up to the line over it
+   and down to the foot, with the body's own margins inside. */
+[data-tool-body] > .reads {
+  margin-block: -12px -24px;
+  padding-block: 24px;
+}
+@media (max-width: 639px) {
+  [data-tool-body] > .reads {
+    margin-bottom: calc(-1 * var(--gutter));
+    padding-block: 12px;
+  }
+}
 /* A document's or an announcement's column: the reading measure, the width
    an open task's column is held to, so the three things a project opens
    stand in one column with one right edge. */
@@ -3256,12 +3032,12 @@ html[data-follow] .prose-body .ProseMirror a {
 .undo-bar {
   transition:
     opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
+    transform 200ms var(--ease-spring);
 }
 @starting-style {
   .undo-bar {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px) scale(0.96);
   }
 }
 .undo-bar[data-leaving] {
@@ -3377,7 +3153,7 @@ img[draggable='false'] {
   }
   [data-dialog-panel] {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.97);
   }
 }
 [data-leaving] [data-scrim] {
@@ -3386,7 +3162,7 @@ img[draggable='false'] {
 }
 [data-leaving] [data-dialog-panel] {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(8px) scale(0.97);
   transition-duration: 160ms;
 }
 /*
@@ -3433,29 +3209,25 @@ img[draggable='false'] {
  * at the end, and the menu arrived in two jerks. On the surface itself,
  * the blur is there from the first frame.
  */
-[role='menu'][data-over] > * {
+[role='menu'][data-over] > *,
+.glass[data-over] {
   transform-origin: top left;
   transition:
     opacity 160ms var(--ease-out),
     transform 160ms var(--ease-out);
 }
-@starting-style {
-  [role='menu'][data-over] > * {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+/* One with no room under its button hangs over it, and comes from there. */
+[role='menu'][data-over][style*='bottom'] > * {
+  transform-origin: bottom left;
 }
-@media (min-width: 640px) {
-  [data-popover] {
-    transition:
-      opacity 160ms var(--ease-out),
-      transform 160ms var(--ease-out);
+@starting-style {
+  [role='menu'][data-over] > *,
+  .glass[data-over] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
   }
-  @starting-style {
-    [data-popover] {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
+  [role='menu'][data-over][style*='bottom'] > * {
+    transform: translateY(4px) scale(0.97);
   }
 }
 /*
@@ -3486,7 +3258,7 @@ aside[data-moving] > [data-fluid] {
   [data-dialog-panel],
   [data-dialog-panel][data-sheet],
   [role='menu'][data-over] > *,
-  [data-popover],
+  .glass[data-over],
   [data-find] {
     transition: none;
   }
@@ -3558,6 +3330,30 @@ aside[data-moving] > [data-fluid] {
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1B0, U+1CD-1CE, U+1E4-1E9, U+218-21B, U+1E80-1E85, U+1E9E, U+20B9, U+20BD;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-cyrillic-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+400-45F, U+490-491, U+4B0-4B1, U+2116;
 }
 @font-face {
   font-family: 'Geist Mono';
@@ -4612,6 +4408,17 @@ aside[data-moving] > [data-fluid] {
   .board-panel, .board-window, .board-scrim { animation: none; }
 }
 
+/* A task over the work — `ui/TaskDetail.tsx`: beside it, it slides in; in
+   the middle, it comes up. Played once and let go of, so neither box is left
+   with a transform its own menus would be placed by. */
+@media (prefers-reduced-motion: no-preference) {
+  .task-side { animation: task-in-right 200ms var(--ease-drawer); }
+  .task-centre { animation: task-in-middle 200ms var(--ease-drawer); }
+  .task-scrim { animation: board-fade 180ms var(--ease-out); }
+}
+@keyframes task-in-right { from { transform: translateX(48px); opacity: 0; } }
+@keyframes task-in-middle { from { transform: translateY(8px) scale(0.97); opacity: 0; } }
+
 /*
  * The note at the foot of the landing's boards — `Note` in
  * `ui/LandingDemo.tsx`: in while an agent has just done something, out
@@ -4824,26 +4631,11 @@ aside[data-moving] > [data-fluid] {
   }
 }
 
-/*
- * A list's block in the tasks list — `ui/tasks/listView.tsx`. Its heading
- * is the switch that folds it, and under the pointer the block's own
- * ground darkens: a lit strip laid inside it read as a second box on the
- * block rather than the block answering.
- */
-[data-band-block],
-[data-fold-block],
+/* A band's ground on the timeline, lit under the pointer. */
 [data-band-ground] {
   transition: background-color 120ms var(--ease-out);
 }
-@media (hover: hover) {
-  [data-band-block]:has(> [data-band]:hover),
-  [data-fold-block]:has(> [data-fold-head]:hover) {
-    background: color-mix(in oklch, var(--ink) 5%, var(--lane)) !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  [data-band-block],
-  [data-fold-block],
   [data-band-ground] {
     transition: none;
   }
@@ -4879,6 +4671,43 @@ aside[data-moving] > [data-fluid] {
   [data-tool]:hover [data-side-name],
   [data-side-tool]:hover [data-side-name] {
     color: var(--ink) !important;
+  }
+  [data-row]:hover [data-side-icon],
+  :is([data-tool], [data-side-tool]):hover > svg {
+    color: var(--ink-2) !important;
+  }
+}
+/* On a column of places a lit row is a step darker than one in the work. */
+[data-side-column],
+[data-tools-column],
+[data-settings-column] {
+  --hover: var(--n-3);
+}
+/* In the dark, short of the ground of the row you are on, or the two beside
+   each other read as one. */
+[data-theme='dark'] :is([data-side-column], [data-tools-column], [data-settings-column]) {
+  --hover: rgb(255 250 235 / 0.05);
+}
+/* The presses on an open project's own row — its tools out into a column, and
+   shut under it: small squares inside it, the name stopping short of them. */
+[data-fold-press] button {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-tile) !important;
+}
+[data-fold-press] button:hover {
+  background: var(--badge) !important;
+}
+.group\/fold:has([data-fold-press]) [data-name] {
+  padding-right: 28px;
+}
+.group\/fold:is(:hover, :focus-within):has([data-fold-press]) [data-name] {
+  padding-right: 52px;
+}
+/* The plus beside a heading waits for the pointer to come to the column. */
+@media (hover: hover) and (pointer: fine) {
+  [data-side-column]:not(:hover, :focus-within) [data-head-action] {
+    opacity: 0;
   }
 }
 @media (prefers-contrast: more) {
@@ -4922,6 +4751,24 @@ aside[data-moving] > [data-fluid] {
   --r-item: calc(var(--r-card) - 4px);
   padding-left: 4px;
   padding-right: 4px;
+}
+/* A menu's line is thirty tall with a pointer, its words eight in from its
+   pill and nine after its glyph, and what parts two groups runs the whole
+   width of the panel. Said of the menu, because the lines are written as
+   every other row is, in forty places. */
+@media (min-width: 640px) {
+  [data-menu] {
+    --row-h: 30px;
+  }
+}
+[data-menu] .px-3 {
+  padding-inline: 8px;
+}
+[data-menu] .gap-3 {
+  gap: 9px;
+}
+[data-menu] > .bg-line {
+  margin-inline: -4px;
 }
 [data-menu] :is([data-row], [role='option'], [role^='menuitem']),
 [data-menu] > button {
@@ -5397,5 +5244,267 @@ aside[data-moving] > [data-fluid] {
 @media (prefers-reduced-motion: reduce) {
   [data-block-flash] {
     animation: block-flash-still 1800ms step-end both;
+  }
+}
+
+/*
+ * Cards and fields.
+ *
+ * A card is a white sheet on a white sheet, so its edge is a line; drawn as
+ * an outline inside it, which takes no room, no scroller cuts, and no row in
+ * it covers. A field is the same with the stronger line,
+ * and lights in the accent while it is written in. Said once, by the ground
+ * each is painted with, because both grounds are used in forty places.
+ */
+@layer components {
+  .bg-panel,
+  [style*='background: var(--panel)'] {
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+  }
+  /* A quiet button, whatever grey it was written with: white, edged. */
+  :is(button, label, [data-control]):is(
+      .bg-track,
+      [class*='bg-[var(--track)]'],
+      [style*='background: var(--track);'],
+      [style*='background: var(--track-on);']
+    ) {
+    background: var(--control) !important;
+    box-shadow: var(--control-shadow);
+  }
+  /* A ground that holds cards: a list's band, a board's column, a calendar. */
+  [style*='background: var(--lane)'] {
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+  }
+  :is(input, textarea):is(.bg-sunken, .bg-track, [style*='background: var(--sunken)']) {
+    background: var(--surface) !important;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition: box-shadow 140ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    :is(input, textarea):is(.bg-sunken, .bg-track, [style*='background: var(--sunken)']):hover:not(:focus, :disabled) {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 60%, var(--ink-3));
+    }
+  }
+  :is(input, textarea):is(.bg-sunken, .bg-track, [style*='background: var(--sunken)']):focus {
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+
+/* The one action, and the red one: deeper under the pointer, by their own
+   colour rather than a grey laid over it. Unlayered, over the ground each is
+   written with. */
+@media (hover: hover) {
+  button:not([role='switch'], [role='checkbox'], :disabled):is(.bg-accent, [style*='background: var(--accent);']):hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--ink)) !important;
+  }
+  button:not(:disabled):is(.bg-danger, [style*='background: var(--danger);']):hover {
+    background: color-mix(in srgb, var(--danger) 88%, #000) !important;
+  }
+  button:is(.bg-accent, .bg-danger, [style*='background: var(--accent);'], [style*='background: var(--danger);'])::after {
+    opacity: 0 !important;
+  }
+}
+
+/* Folded away, a project's tools leave its sheet the first on the page, whose
+   own edge is drawn already. */
+[data-tools-column]:is([data-folded], [data-resting]) + [data-panel] {
+  border-left: 0 !important;
+}
+
+/* A project's tools under its row hang from a line, as branches of it. */
+[data-fold-tools] [data-lift-list]::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 4px;
+  left: 17px;
+  width: 1px;
+  background: var(--line-strong);
+}
+[data-shut] [data-fold-tools] [data-lift-list]::before {
+  display: none;
+}
+
+/* Travelling between open and shut, the column's rows keep their width and its
+   edge cuts them, so nothing in them is laid out again on the way. */
+[data-side-column][data-moving] {
+  overflow: clip;
+}
+[data-side-column][data-moving] > :not([data-resizer]) {
+  min-width: 200px;
+}
+
+/* Shut to its glyphs, the sidebar's tiles are square. */
+[data-side-column][data-shut] {
+  --nav-h: 32px;
+}
+
+/* The strip of tabs. In the desktop app it is the window's title bar: it
+   moves the window, and stands clear of the system's own buttons, which are
+   on the left on a Mac and on the right on Windows. */
+[data-tab-strip] {
+  --strip-l: max(10px, calc(env(titlebar-area-x, 0px) + 4px));
+  padding-left: var(--strip-l);
+  padding-right: max(12px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 4px));
+}
+[data-mac-app] [data-tab-strip] {
+  -webkit-app-region: drag;
+}
+[data-mac-app] [data-tab-strip] :is(button, [data-tab], [data-over], [data-menu]) {
+  -webkit-app-region: no-drag;
+}
+/* A page with no strip — signing in — still has a bar to move it by. */
+[data-mac-app] body:not(:has([data-tab-strip]))::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 44px;
+  -webkit-app-region: drag;
+}
+
+/*
+ * What moves, beside what is said where it is drawn: opacity, a few pixels
+ * and a colour, up to a fifth of a second, on what a person did and never on
+ * a list being read again. Asked for less motion, all of it is over in one
+ * frame — the rule for that is near the top of this file.
+ */
+
+/* Another screen, or another tool in a project: its work rises in. Drawn by
+   the page arriving in the document, so a screen that reads its data again
+   stays still. A project's column does not: only what is open in it. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+[data-top-bar] ~ * main > :not(:has([data-tool-body])),
+[data-tool-body] > * {
+  animation: page-in 160ms var(--ease-out);
+}
+
+/* A tab opens out of nothing among the ones already there, and its room
+   shuts after it — `docs/specs/window-tabs.md`. */
+[data-tabs-live] > [data-tab] {
+  transition:
+    width 160ms var(--ease-out),
+    min-width 160ms var(--ease-out),
+    opacity 160ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+@starting-style {
+  [data-tabs-live] > [data-tab] {
+    width: 0;
+    min-width: 0;
+    opacity: 0;
+  }
+}
+[data-tab-gone] {
+  animation: tab-gone 160ms var(--ease-out) forwards;
+}
+@keyframes tab-gone {
+  to {
+    width: 0;
+    margin-right: -4px;
+  }
+}
+
+/* A card's edge under the pointer is the stronger line. */
+[data-card] {
+  transition: box-shadow 140ms var(--ease-out);
+}
+@media (hover: hover) {
+  [data-card]:hover {
+    box-shadow:
+      0 2px 6px -2px rgb(0 0 0 / 0.08),
+      0 0 0 1px var(--line-strong) !important;
+  }
+}
+
+/* How far along something is: a bar grows from its start. One still being
+   sent or read in (`progressbar`) moves by itself. */
+:is(.h-1, .h-2).overflow-hidden.rounded-full:not([role='progressbar']) > * {
+  transform-origin: left;
+  animation: grow-x 200ms var(--ease-out);
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/*
+ * A native list of answers — `Select`, `Popup` and `Choice` — opens as our own
+ * menus look, where the browser lets a page draw it; anywhere else, and under
+ * a finger, it is the system's own. Its arrow is the one drawn above.
+ */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    /* One line, cut with an ellipsis: drawn by the page, a long answer
+       wraps in the box, which the system's own never did. */
+    select {
+      display: inline-block;
+      align-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    select::picker-icon {
+      display: none;
+    }
+    ::picker(select) {
+      box-sizing: border-box;
+      margin-block: 4px;
+      max-height: min(420px, 70vh);
+      padding: 4px;
+      border: 0;
+      border-radius: var(--r-card);
+      background: var(--surface);
+      box-shadow: var(--glass-shadow);
+      color: var(--ink);
+      font-size: var(--text-base);
+      font-weight: 400;
+      transition:
+        opacity 160ms var(--ease-out),
+        transform 160ms var(--ease-out);
+    }
+    @starting-style {
+      ::picker(select):popover-open {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+    select option {
+      min-height: 28px;
+      padding: 0 8px;
+      gap: 9px;
+      border-radius: var(--r-row);
+      outline: none;
+    }
+    select option:is(:hover, :focus-visible):not(:disabled) {
+      background: var(--hover);
+    }
+    select option:disabled {
+      color: var(--ink-3);
+    }
+    select option::checkmark {
+      content: '';
+      order: 1;
+      width: 14px;
+      height: 14px;
+      margin-left: auto;
+      background: var(--accent);
+      mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg>")
+        center / contain no-repeat;
+    }
   }
 }

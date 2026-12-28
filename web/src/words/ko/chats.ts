@@ -4,6 +4,8 @@ import type { Words } from '../../data/words.js'
 export const CHATS: Words<typeof en.CHATS> = {
   head: '채팅',
   start: '새 채팅',
+  nChats: (n: number) => `채팅 ${n}개`,
+  nUnread: (n: number) => `읽지 않음 ${n}개`,
   left: '나간 사람',
   leftAbout: '워크스페이스에서 제거되었거나 계정을 삭제한 사람이에요. 이 채팅은 계속 읽을 수 있어요.',
   direct: '다이렉트',

@@ -16,6 +16,7 @@ import {
   shownAs,
   statusOf,
   viewAnswers,
+  pickView,
   pickDate,
   drawnWhole,
   PASSWORD,
@@ -1842,11 +1843,7 @@ test('a task can say which cycle it is in, and the list can group by it', async 
      own, because grouping by it *is* what such a board shows. */
   await page.getByTestId('close-task').click()
   await expect(page.locator('[data-sheet]')).toBeVisible({ timeout: 20_000 })
-  await viewAnswers(page, true)
-  /* `Choice` is buttons where there is room and a `select` where there is
-     not, so the grouping is chosen by value rather than by pressing one of
-     them. */
-  await page.getByTestId('view-group').selectOption('cycle')
+  await pickView(page, 'view-group', 'cycle')
   await expect(page.locator('[data-band]').filter({ hasText: `Sprint ${stamp}` })).toHaveCount(1, {
     timeout: 20_000,
   })
@@ -2639,22 +2636,18 @@ test('the sidebar narrows to its glyphs, and comes back where it was', async ({ 
 
   // Narrowed past the threshold, it becomes a strip of glyphs.
   await grab(-240)
-  expect(await wide()).toBe(56)
+  expect(await wide()).toBe(52)
   await expect(column).toHaveAttribute('data-shut', '')
 
-  /*
-   * The glyphs grow, because the mark is the only thing left saying which
-   * project this is — `docs/specs/collapsed-sidebar.md`. A column of glyphs
-   * is not a column of names with the names removed.
-   */
+  /* The marks are a step larger than beside a name —
+     `docs/specs/collapsed-sidebar.md`. */
   const mark = await page
     .locator('aside [data-project]')
     .first()
     .evaluate((e) => Math.round(e.querySelector('span')?.getBoundingClientRect().width ?? 0))
-  expect(mark).toBe(32)
+  expect(mark).toBe(20)
 
-  /* And the workspace keeps its name: it is in the bar, which is about the
-     window, and the bar is not what was narrowed. */
+  /* And the workspace heads it as its mark alone, its name still said. */
   await expect(page.getByTestId('workspace-menu')).toContainText(/\w/)
 
   /*
@@ -2675,8 +2668,8 @@ test('the sidebar narrows to its glyphs, and comes back where it was', async ({ 
         const g = el.querySelector('span')!.getBoundingClientRect()
         return [Math.round(g.top - r.top), Math.round(r.bottom - g.bottom)]
       })
-  expect(await inset('[data-project]')).toEqual([4, 4])
-  expect(await inset('[data-room]')).toEqual([4, 4])
+  expect(await inset('[data-project]')).toEqual([6, 6])
+  expect(await inset('[data-room]')).toEqual([6, 6])
 
   /*
    * And the highlight is a square around the tile rather than a pill.
@@ -2696,15 +2689,10 @@ test('the sidebar narrows to its glyphs, and comes back where it was', async ({ 
           return `${Math.round(b.width)}×${Math.round(b.height)}`
         }),
     )
-    .toBe('40×40')
+    .toBe('32×32')
 
   /*
    * The workspace mark stands over the column's first glyph, in both states.
-   *
-   * One padding cannot do that: beside names the glyph's centre is 33 and
-   * beside tiles it is 36, so the bar's inset follows the column. Shut it
-   * is a pixel out, which is where it stays — closing that needs a 15, and
-   * every measurement here is a multiple of four.
    */
   const apart = () =>
     page.evaluate(() => {
@@ -2716,7 +2704,7 @@ test('the sidebar narrows to its glyphs, and comes back where it was', async ({ 
       const glyph = document.querySelector('aside [data-testid="nav-my"] span')!
       return Math.abs(Math.round(mid(glyph) - mid(ws)))
     })
-  expect(await apart()).toBeLessThanOrEqual(1)
+  expect(await apart()).toBe(0)
 
   /*
    * Shut and open again without letting go, which is what the two
@@ -2733,8 +2721,6 @@ test('the sidebar narrows to its glyphs, and comes back where it was', async ({ 
   expect(reopened).toBeGreaterThan(190)
   await expect(column).not.toHaveAttribute('data-shut', '')
 
-  /* Wide, the two line up exactly — this is the state somebody is in nearly
-     all the time, and it is the one a fix for the other state broke. */
   expect(await apart()).toBe(0)
 })
 
@@ -3441,19 +3427,6 @@ test('nothing already on screen moves when the next screen is drawn', async ({ p
     await settle(tool, async () => void (await page.getByTestId(tool).click()))
   }
   await settle('the board', async () => void (await shownAs(page, 'board')))
-  /*
-   * The way back is through the board's View menu — opened outside the
-   * measurement, because what is being measured is the screen being drawn,
-   * not a menu being opened.
-   *
-   * And *waited for*, which it was not: the panel takes its width over a
-   * quarter of a second and the work beside it moves the whole way, so the
-   * measurement began in the middle of a movement somebody had asked for and
-   * scored it. It caught about one run in three and read as flakiness — the
-   * budget names what moved now, and what it named was the panel.
-   */
-  await page.getByTestId('view-menu').click()
-  await page.waitForTimeout(500)
   await settle('the list', async () => void (await page.getByTestId('view-list-mode').click()))
   await settle('my tasks', async () => void (await page.getByTestId('nav-my').click()))
   await settle('members', async () => void (await page.getByTestId('nav-members').click()))
@@ -4086,7 +4059,7 @@ test('on a phone a room keeps its gear in its head, and a group is named by one 
     Boolean(a && b) && (a!.x + a!.width <= b!.x || b!.x + b!.width <= a!.x || a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y)
 
   // A channel of three: the gear is in the head, clear of the name and of
-  // the line of people, which reads "one +2".
+  // the line of people: their faces, and how many.
   await page.goto(`/${ws}/chat/${made.channel}`)
   const gear = page.getByTestId('room-settings')
   await expect(gear).toBeVisible({ timeout: 15_000 })
@@ -4095,8 +4068,8 @@ test('on a phone a room keeps its gear in its head, and a group is named by one 
   const [g, t, f] = [await gear.boundingBox(), await title.boundingBox(), await find.boundingBox()]
   expect(Math.abs(g!.y - f!.y)).toBeLessThan(4)
   expect(apart(g, t)).toBe(true)
-  const line = page.locator('[data-members] [data-first-and-more]')
-  await expect(line).toHaveText(/\+2$/)
+  const line = page.locator('[data-members]')
+  await expect(line).toContainText('3 people')
   expect(apart(g, await line.boundingBox())).toBe(true)
 
   // A group of three: its name is the first of the others and "+1".
@@ -4415,17 +4388,9 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
    *
    * By list is what the screen already does, so it is not a change anybody
    * can send. Grouping is asked here with the answer that moves the rows.
-   *
-   * Beside the list on a wide screen, so there is no menu to open first —
-   * the button beside them is a switch for the panel rather than a way to
-   * reach it. Shut until somebody opens it, and open from then on.
    */
-  await expect(page.getByTestId('view-panel')).toHaveCount(0)
-  await page.getByTestId('view-menu').click()
-  await expect(page.getByTestId('view-panel')).toBeVisible()
-  await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-pressed', 'true')
-  await page.getByTestId('view-sort').selectOption('title')
-  await page.getByTestId('view-group').selectOption('due')
+  await pickView(page, 'view-sort', 'title')
+  await pickView(page, 'view-group', 'due')
 
   await expect(page).toHaveURL(/sort=title/)
   await expect(page).toHaveURL(/group=due/)
@@ -4577,65 +4542,6 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
   await page.getByTestId('view-reset').click()
   await expect(page.getByTestId('view-which-list')).toHaveValue('all', { timeout: 15_000 })
   await expect(page.locator('[data-view-changed]')).toHaveCount(0)
-})
-
-test('the panel and the room it takes are one movement', async ({ page }) => {
-  await login(page)
-  const stamp = Date.now()
-  await add(page, 'new-project', `Moving ${stamp}`)
-  await openProject(page, `Moving ${stamp}`)
-  await page.getByTestId('tool-tasks').click()
-  await make(page, page.getByTestId('create-new-task'), `Only ${stamp}`)
-  await viewAnswers(page, true)
-  await expect(page.getByTestId('view-panel')).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('[data-band]')).toHaveCount(1, { timeout: 15_000 })
-
-  /*
-   * Read from inside the page, across the frames of the movement.
-   *
-   * What is guarded is not the easing or the length: it is that the panel's
-   * width and the work's are one number arrived at from two ends. They were
-   * two things once — the panel sliding its own width while the list took
-   * the room back in a single frame — and almost-but-not-quite together is
-   * exactly what a jerk is.
-   */
-  const during = await page.evaluate(
-    () =>
-      new Promise<{ panel: number; work: number }[]>((done) => {
-        const seen: { panel: number; work: number }[] = []
-        const panel = () => document.querySelector('[data-testid="view-panel"]')
-        const band = () => document.querySelector('[data-band]')
-        ;(document.querySelector('[data-testid="view-menu"]') as HTMLElement).click()
-        const tick = () => {
-          const p = panel()
-          const b = band()
-          if (p && b) {
-            seen.push({
-              panel: p.getBoundingClientRect().width,
-              work: b.getBoundingClientRect().width,
-            })
-          }
-          /* Until twelve frames are seen or the panel has gone. Twelve
-             alone hung the test on a busy runner: the movement is a fixed
-             length of time, not of frames, so a machine that drew fewer
-             frames finished it before twelve and waited for ever. */
-          if (seen.length < 12 && (p || !seen.length)) requestAnimationFrame(tick)
-          else done(seen)
-        }
-        requestAnimationFrame(tick)
-      }),
-  )
-
-  /* One width, from both ends: whatever the panel gives up, the work has.
-     Within a pixel, because the two boxes are laid out on a fractional grid
-     and each is rounded to the device's — not a tolerance for drift, which
-     would be tens of pixels. */
-  const whole = during[0]!.panel + during[0]!.work
-  for (const at of during) expect(Math.abs(at.panel + at.work - whole)).toBeLessThanOrEqual(1)
-  // And it went, rather than being one thing and then the other.
-  expect(during.at(-1)!.panel).toBeLessThan(during[0]!.panel)
-  expect(new Set(during.map((at) => at.panel)).size).toBeGreaterThan(2)
-  await expect(page.getByTestId('view-panel')).toHaveCount(0, { timeout: 5_000 })
 })
 
 test('a row under the pointer is lit, not boxed, and a press moves nothing', async ({ page }) => {
@@ -4911,7 +4817,6 @@ test('the board is looked at through the same menu, minus what it cannot answer'
      one is on. A second grouping is still swimlanes, which is a
      different screen. */
   await expect(page.getByTestId('view-sort')).toBeVisible()
-  await expect(page.getByTestId('view-dir')).toBeVisible()
   await expect(page.getByTestId('view-group')).toHaveCount(0)
 
   /* And the same rule the other way up: Dates draws on a card and has
@@ -7706,9 +7611,7 @@ test('a task is given a priority from the list, and the list can be ordered by i
 
   /* Ordered by it, urgent first — and the untriaged work after both of them
      rather than hidden by them. */
-  await viewAnswers(page, true)
-  await page.getByTestId('view-sort').selectOption('priority')
-  await viewAnswers(page, false)
+  await pickView(page, 'view-sort', 'priority')
   const titles = await page.locator('[data-task] [data-open-task]').allTextContents()
   const urgent = titles.findIndex((t) => t.includes(`Urgent ${stamp}`))
   const low = titles.findIndex((t) => t.includes(`Low ${stamp}`))
@@ -8140,35 +8043,6 @@ test('the tasks screen takes the width, and does not change it between its views
       edge: number
     }>
 
-  /*
-   * With the View panel shut. It may have been left open, and while it is open the
-   * room to the right of the work is the panel's, so the bar's right end and
-   * the work's right edge are hundreds of pixels apart by design and the
-   * measure below means nothing. Shut is also the state the edge was wrong
-   * in: the pane reserves twelve down its right for the scrollbar, and
-   * until the body paid that back the list stopped twelve short of the bar
-   * while its left margin sat where it should.
-   */
-  const panelShut = async () => {
-    const wide = await page.evaluate(
-      '(() => { const p = document.querySelector("[data-view-panel]");' +
-        ' return p ? Math.round(p.getBoundingClientRect().width) : 0 })()',
-    )
-    if ((wide as number) > 0) {
-      await page.getByTestId('view-menu').click()
-      await expect
-        .poll(
-          () =>
-            page.evaluate(
-              '(() => { const p = document.querySelector("[data-view-panel]");' +
-                ' return p ? Math.round(p.getBoundingClientRect().width) : 0 })()',
-            ),
-          { timeout: 5_000 },
-        )
-        .toBe(0)
-    }
-  }
-  await panelShut()
   /* And with the list actually drawn. `create-new-task` is on the bar, which
      is there before the work under it, so measuring on that alone read a
      screen with no sheet on it and compared the bar against nothing. */
@@ -8768,36 +8642,30 @@ test('one bar across the top holds what is about the window, and the column does
   await page.getByTestId('nav-my').waitFor({ timeout: 20_000 })
 
   /*
-   * The sidebar had all of this at its head and foot — the mark and the
-   * workspace, two buttons under them, and at the bottom the account, its
-   * role and the theme — competing for the width of a 248px column. None
-   * of it is a place in the workspace: it is about the window.
+   * The tabs, search, making a task, what is addressed to you, Settings and
+   * your own face are about the window; which workspace this is heads the
+   * column of its places. `docs/specs/window-tabs.md`.
    */
   const bar = page.locator('[data-top-bar]')
   await expect(bar).toBeVisible({ timeout: 15_000 })
-  for (const id of ['workspace-menu', 'new-anything', 'nav-search', 'nav-notifications', 'nav-settings', 'my-presence']) {
+  for (const id of ['new-tab', 'new-anything', 'nav-search', 'nav-notifications', 'nav-settings', 'my-presence']) {
     await expect(bar.getByTestId(id)).toHaveCount(1)
     // And in one place only: two doors to one screen is what this removes.
     await expect(page.locator('aside').getByTestId(id)).toHaveCount(0)
   }
+  await expect(bar.getByTestId('workspace-menu')).toHaveCount(0)
+  await expect(page.locator('aside').getByTestId('workspace-menu')).toHaveCount(1)
 
-  /*
-   * The glyphs on the right are in the order they are reached for, and
-   * making a thing is the first of them.
-   *
-   * It stood at the right end of the workspace block, over the column's
-   * edge, where it was the only control on that side that does something
-   * rather than saying where you are — a maker filed with the place names.
-   */
+  /* The glyphs on the right are in the order they are reached for, and
+     making a thing is the first of them after search. */
   const at = async (id: string) => (await page.getByTestId(id).boundingBox())!.x
   const [compose, bell, gear, me] = await Promise.all(['new-anything', 'nav-notifications', 'nav-settings', 'my-presence'].map(at))
   expect(compose).toBeLessThan(bell!)
   expect(bell).toBeLessThan(gear!)
   expect(gear).toBeLessThan(me!)
-  // On the right of search, not beside the workspace it used to sit under.
   expect(compose).toBeGreaterThan((await page.getByTestId('nav-search').boundingBox())!.x)
-  // With its word on a wide window, by decision: the pencil alone read as editing.
-  await expect(bar.getByTestId('new-anything')).toHaveText('New task')
+  // A glyph with its name said: the word is on the page's own button.
+  await expect(bar.getByTestId('new-anything')).toHaveAccessibleName('New task')
 
   // The bar is above the column as well as the work: one horizon.
   const seen = (await page.evaluate(
@@ -8841,8 +8709,7 @@ test('the workspace menu opens under its button and moves nothing', async ({ pag
   const now = (await trigger.boundingBox())!
   expect(Math.round(now.y)).toBe(Math.round(was.y))
 
-  /* Under the button and hanging off its left edge. It is a control on a
-     bar now rather than a row across a column, so the panel is wider than
+  /* Under the button and hanging off its left edge. The panel is wider than
      what opens it — what it must not do is start somewhere else. */
   const menu = (await page.getByTestId('workspace-option').first().boundingBox())!
   expect(menu.y).toBeGreaterThan(was.y + was.height - 1)
@@ -9612,31 +9479,30 @@ test('a tab says what is waiting behind it', async ({ page }) => {
   await expect(chat.locator('[data-badge]')).toBeVisible({ timeout: 15_000 })
 
   /*
-   * And the strip of rooms says which room, so the number on the tab has
-   * somewhere to point.
+   * And the open room's name says how much waits in the others, and its menu
+   * in which, so the number on the tab has somewhere to point.
    *
    * The tab counts every room of the project, so reading one of two leaves
    * a 1 on it with nothing under it saying where — which is indistinguishable
    * from a badge that failed to clear, and was reported as one.
    */
   await page.locator('nav [data-tool="messages"]').click()
-  const pill = page.locator('main [data-room="launch"]').first()
-  await expect(pill).toBeVisible({ timeout: 20_000 })
-  await expect(pill.locator('[data-badge]')).toBeVisible({ timeout: 20_000 })
+  const rooms = page.getByTestId('room-switch')
+  await expect(rooms.locator('[data-badge]')).toBeVisible({ timeout: 20_000 })
+  await rooms.click()
+  const row = page.locator('[data-menu] [data-room="launch"]')
+  await expect(row.locator('[data-badge]')).toBeVisible({ timeout: 20_000 })
 
   /* The room being read carries nothing, whatever the last fetch said. */
-  const open = page.locator('main [data-room][data-on]').first()
-  await expect(open.locator('[data-badge]')).toHaveCount(0)
+  await expect(page.locator('[data-menu] [data-room][aria-checked="true"] [data-badge]')).toHaveCount(0)
 
   /* And both go when the thing behind them is read, because the tab and the
-     strip are the same number rather than two counts of it. */
-  await pill.click()
+     name's are the same number rather than two counts of it. */
+  await row.click()
   await expect(page.locator('nav [data-tool="messages"] [data-badge]')).toHaveCount(0, {
     timeout: 20_000,
   })
-  await expect(page.locator('main [data-room="launch"] [data-badge]')).toHaveCount(0, {
-    timeout: 20_000,
-  })
+  await expect(rooms.locator('[data-badge]')).toHaveCount(0, { timeout: 20_000 })
 })
 
 /**
@@ -13575,9 +13441,7 @@ test('an empty room brings a channel across from a Slack export', async ({ page 
   /* The new room, which opens as it is made.
      Waited for, or the help below opens in the room left behind and goes
      with it. */
-  await expect(page.locator('main').locator(`[data-room="${name}"]`)).toHaveAttribute('data-on', 'true', {
-    timeout: 15_000,
-  })
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
   await expect(page.getByTestId('import-slack')).toBeVisible({ timeout: 15_000 })
 
   // Where the file comes from, step by step.
@@ -13614,16 +13478,15 @@ test('the Chat tab comes back on the room that was open, not the first', async (
   await login(page)
   await openProject(page, 'Acme rebrand')
   await page.getByTestId('tool-messages').click()
-  // The project's own rooms, on its bar — the sidebar's rows carry the
-  // same marker.
-  const bar = page.locator('main')
-  const second = bar.locator('[data-room]').nth(1)
+  // The project's own rooms, behind the open one's name.
+  await page.getByTestId('room-switch').click()
+  const second = page.locator('[data-menu] [data-room]').nth(1)
   await expect(second).toBeVisible({ timeout: 15_000 })
-  const name = await second.getAttribute('data-room')
+  const name = (await second.getAttribute('data-room'))!
   await second.click()
   await page.getByTestId('tool-tasks').click()
   await page.getByTestId('tool-messages').click()
-  await expect(bar.locator(`[data-room="${name}"]`)).toHaveAttribute('data-on', 'true', { timeout: 15_000 })
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
 })
 
 test('a room named in the feed opens the room', async ({ page }) => {
@@ -13634,9 +13497,11 @@ test('a room named in the feed opens the room', async ({ page }) => {
   await page.getByTestId('create-new-channel').click()
   await page.getByTestId('draft-new-channel').fill(name)
   await page.getByTestId('make-channel').click()
-  await expect(page.locator('main').locator(`[data-room="${name}"]`)).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
   // Somewhere else first, so opening it is the line's doing.
-  await page.locator('main').locator('[data-room]').first().click()
+  await page.getByTestId('room-switch').click()
+  await page.locator('[data-menu] [data-room]').first().click()
+  await expect(page.locator('main [data-room-title]')).not.toHaveText(name)
 
   await page.getByTestId('tool-activity').click()
   const line = page
@@ -13645,7 +13510,7 @@ test('a room named in the feed opens the room', async ({ page }) => {
     .first()
   await expect(line).toBeVisible({ timeout: 15_000 })
   await line.locator('[data-open-event]').click()
-  await expect(page.locator('main').locator(`[data-room="${name}"]`)).toHaveAttribute('data-on', 'true', { timeout: 15_000 })
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
 })
 
 test('the feed is narrowed by the tab things happened in', async ({ page }) => {
@@ -14988,7 +14853,8 @@ test('a room opened from its project is the room lit in the column, and only tha
 
   /* Another room pressed in the project: the address and the column follow,
      and back returns both. */
-  await page.locator(`[data-room="review-${stamp}"]`).first().click()
+  await page.getByTestId('room-switch').click()
+  await page.locator(`[data-menu] [data-room="review-${stamp}"]`).click()
   await expect(page).toHaveURL(new RegExp(`/messages/${made}$`))
   await expect(lit).toHaveCount(1)
   await expect(lit).toHaveAttribute('data-order', made)
@@ -15001,31 +14867,15 @@ test('a room opened from its project is the room lit in the column, and only tha
   await expect(lit).toHaveCount(0)
 })
 
-/*
- * The View panel starts shut. A new project's
- * tasks open on the work alone; the button opens the panel, and this machine
- * keeps it as it was left, open or shut, across a reload.
- */
-test('a new project’s tasks open without the View panel, and it stays as it was left', async ({ page }) => {
+/* The View menu: shut on arrival, whatever it was when the page was left. */
+test('a project’s tasks open without the View menu', async ({ page }) => {
   await login(page)
-  const stamp = Date.now()
-  await add(page, 'new-project', `Unpanelled ${stamp}`)
-  await openProject(page, `Unpanelled ${stamp}`)
+  await openProject(page, 'Website')
   await page.getByTestId('tool-tasks').click()
-  await make(page, page.getByTestId('create-new-task'), `First ${stamp}`)
-  await expect(page.locator('[data-task]')).toHaveCount(1, { timeout: 15_000 })
-  await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByTestId('view-panel')).toHaveCount(0)
-
-  await page.getByTestId('view-menu').click()
-  await expect(page.getByTestId('view-panel')).toBeVisible()
+  await viewAnswers(page, true)
   await page.reload()
-  await expect(page.getByTestId('view-panel')).toBeVisible({ timeout: 15_000 })
-
-  await page.getByTestId('view-menu').click()
-  await expect(page.getByTestId('view-panel')).toHaveCount(0, { timeout: 5_000 })
-  await page.reload()
-  await expect(page.locator('[data-task]')).toHaveCount(1, { timeout: 15_000 })
+  await expect(page.getByTestId('view-menu')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('view-panel')).toHaveCount(0)
 })
 

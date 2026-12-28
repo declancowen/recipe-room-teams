@@ -17,11 +17,7 @@ import { type Member } from '../ProjectSettings.jsx'
  * reads as a screen assembled from other screens.
  */
 export function Said({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="max-w-[560px] px-1 text-base text-ink-3" style={{ letterSpacing: 'var(--track-body)' }}>
-      {children}
-    </p>
-  )
+  return <p className="-mt-2 max-w-[560px] text-sm text-ink-3">{children}</p>
 }
 
 /**
@@ -152,7 +148,7 @@ export function Rights({ who, projectId, onDone }: { who: Member; projectId: str
             data-actor={who.actor_id}
             title={RIGHT_HINT[right]}
             onClick={() => flip(right)}
-            className="flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium transition-colors"
             style={{ background: on ? 'var(--accent-soft)' : 'var(--sunken)', color: on ? 'var(--accent)' : 'var(--ink-2)' }}
           >
             {on && <Icon name="check" size={12} />}

@@ -305,7 +305,7 @@ export function WhoPick({
                 {/* Glass, like the calendar and for the same reason: `glass.md`
               names floating panels among the places it goes, and these
               menus are that object at a smaller size. */}
-                <Glass radius={16} className="overflow-hidden py-1">
+                <Glass radius={10} className="overflow-hidden py-1">
                   {/* Only once there are enough to hunt through. Under that the
               list is read at a glance and a field above it is a thing to
               dismiss before pressing the name already on screen. */}
@@ -373,7 +373,9 @@ export function WhoPick({
                             {W.loadOf(load.get(p.actor_id)?.open ?? 0, load.get(p.actor_id)?.overdue ?? 0)}
                           </span>
                         )}
-                        {(p ? on.includes(p.actor_id) : !one && on.length === 0) && <Icon name="tasks" size={14} className="text-ink-2" />}
+                        {(p ? on.includes(p.actor_id) : !one && on.length === 0) && (
+                          <Icon name="check" size={14} className="shrink-0 text-accent" />
+                        )}
                         {/* The digits are the shortcut for the list as it stands, so
                   they go while it is being narrowed. */}
                         {!typed && i < 9 && <span className="shrink-0 text-sm text-ink-3">{i + 1}</span>}
@@ -472,7 +474,7 @@ export function ProjectPick({
           className="fixed z-40"
           style={{ left: inWindow(at.x, 264), top: at.y + 6, width: 264 }}
         >
-          <Glass radius={16} className="overflow-hidden py-1">
+          <Glass radius={10} className="overflow-hidden py-1">
             {projects.length > 7 && (
               <>
                 <input
@@ -511,7 +513,7 @@ export function ProjectPick({
                 >
                   <Icon name="folder" size={16} className="text-ink-2" style={{ width: 20, flexShrink: 0 }} />
                   <span className="min-w-px flex-1 truncate">{any}</span>
-                  {value === '' && <Icon name="tasks" size={14} className="text-ink-2" />}
+                  {value === '' && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 </button>
               )}
               {rows.map((p) => (
@@ -530,7 +532,7 @@ export function ProjectPick({
                 >
                   <Mark {...markOf(p)} size={20} />
                   <span className="min-w-px flex-1 truncate">{p.name}</span>
-                  {p.id === value && <Icon name="tasks" size={14} className="text-ink-2" />}
+                  {p.id === value && <Icon name="check" size={14} className="shrink-0 text-accent" />}
                 </button>
               ))}
               {rows.length === 0 && <div className="px-3 py-2 text-base text-ink-3">{W.noMatchingProjects}</div>}

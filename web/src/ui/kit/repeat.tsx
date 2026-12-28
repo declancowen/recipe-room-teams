@@ -98,7 +98,7 @@ export function RepeatPanel({
       style={{ left: at.left, top: at.top, width: PANEL_WIDTH }}
       onClick={(e) => e.stopPropagation()}
     >
-      <Glass radius={16} className="overflow-hidden p-2">
+      <Glass radius={10} className="overflow-hidden p-2">
         <Fluid />
         <div role="menu">
           {[null, ...suggested(anchor)].map((r, i) => {

@@ -1,25 +1,29 @@
 import { doorsAway, membersDoor, staffAway } from '../../data/doors.js'
 import { TOP_BAR } from '../../words/topBar.js'
-import { PLACES, HEADS, shortDay } from '../../data/words.js'
+import { FACTS, HEADS, PLACES, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
 import { useState } from 'react'
 import { linkOf } from '../InviteDialog.jsx'
 import { type Invitation, type Project } from './model.js'
-import { reachOf, NoAgents, AgentPage } from '../Agents.jsx'
+import { reachOf, since, NoAgents, AgentPage } from '../Agents.jsx'
 import { readAgentWork } from '../AgentWeek.jsx'
 import { AGENTS } from '../../words/agents.js'
 import { readPerson, warmPerson } from '../Stats.jsx'
-import { PageTitle, Fluid, Avatar, Empty, GroupLabel, findField } from '../kit.jsx'
+import { CreateButton } from '../Create.jsx'
+import { tabTo } from '../WindowTabs.jsx'
+import { CHAT } from '../../words/chat.js'
+import { CELL, RECORD, RecordTable } from '../RecordTable.jsx'
+import { Avatar, Empty, PageHead, Segments, findField, writtenDay } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { Person } from './person.jsx'
-import { MembersGroup } from './members.jsx'
 import { type AppState } from './useAppState.js'
 import { type AppLoad } from './useAppLoad.js'
 import { type ShellParts } from './shellParts.jsx'
 
 /**
- * Members: the people down the side, and the one picked open beside them.
+ * People & Agents: the people and the agents in a tab each, found by name,
+ * and the one picked on a page of their own.
  */
 export function membersScreen({
   me,
@@ -28,15 +32,12 @@ export function membersScreen({
   navigate,
   beneath,
   view,
-  wide,
   agents,
   loadAgents,
   membersWhole,
   findPeople,
   setFindPeople,
   setAdding,
-  shutGroups,
-  foldGroup,
   setInvites,
   loadInvites,
   load,
@@ -45,7 +46,6 @@ export function membersScreen({
   mayConnect,
   mayInvite,
   agentsHeld,
-  openedId,
   agentOpen,
   onAgents,
   open_,
@@ -56,304 +56,290 @@ export function membersScreen({
   | 'navigate'
   | 'beneath'
   | 'view'
-  | 'wide'
   | 'agents'
   | 'loadAgents'
   | 'membersWhole'
   | 'findPeople'
   | 'setFindPeople'
   | 'setAdding'
-  | 'shutGroups'
-  | 'foldGroup'
   | 'setInvites'
   | 'loadInvites'
 > & { me: NonNullable<AppState['me']> } & Pick<AppLoad, 'load'> &
   Pick<
     ShellParts,
-    'startDirect' | 'canMembers' | 'mayConnect' | 'mayInvite' | 'agentsHeld' | 'openedId' | 'agentOpen' | 'onAgents' | 'open_'
+    'startDirect' | 'canMembers' | 'mayConnect' | 'mayInvite' | 'agentsHeld' | 'agentOpen' | 'onAgents' | 'open_'
   >): React.ReactNode {
-  return (
-    view === 'members' &&
-    membersDoor(me.can) && (
-      /*
-       * Two sheets, as a project is: the people down the side, found by
-       * name, and the one picked open beside them with what they may
-       * do, how to reach them, what is on them and how their weeks have
-       * gone. It was one sheet with the invite controls over a roster
-       * and the person squeezed beside it.
-       */
-      <div className="flex h-full min-h-0" style={wide ? { gap: 'var(--lift)' } : undefined}>
-        <nav
-          data-members-column
-          className={`relative flex w-[300px] shrink-0 flex-col max-sm:w-full ${beneath.view === 'members' && beneath.actorId ? 'max-sm:hidden' : ''}`}
-          style={wide ? { background: 'var(--chrome)', borderRadius: 'var(--r-lift)' } : undefined}
-        >
-          <div className="flex shrink-0 items-center gap-2 px-4 pt-5 pb-3">
-            <PageTitle>{PLACES.members}</PageTitle>
-            <span className="flex-1" />
-            {/* Bringing anybody in: one window, with a tab for each
-                    way the reader may — a person invited, an agent
-                    connected. */}
-            {(mayInvite || mayConnect) && (
-              <button
-                data-control
-                data-testid="members-add"
-                aria-label={mayInvite && (mayConnect || agentsHeld) ? W.inviteOrConnect : mayInvite ? W.invitePeople : AGENTS.connect}
-                title={mayInvite && (mayConnect || agentsHeld) ? W.inviteOrConnect : mayInvite ? W.invitePeople : AGENTS.connect}
-                onClick={() => setAdding(mayInvite ? 'people' : 'agents')}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-track text-ink-2"
-              >
-                <Icon name="plusThin" size={15} />
-              </button>
-            )}
-            {/* On a workspace's own domain, which keeps inviting shut: the
-                same "+" as a link to this screen at usetuff.com, with the
-                arrow that says it leaves. */}
-            {!mayInvite &&
-              !mayConnect &&
-              (() => {
-                const at = doorsAway(me).invite
-                if (!at) return null
-                const said = `${W.invitePeople} — ${TOP_BAR.opensAt(new URL(at).host)}`
-                return (
-                  <a
-                    data-control
-                    data-testid="members-add-away"
-                    href={at}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={said}
-                    title={said}
-                    className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-full bg-track px-3 text-ink-2"
-                  >
-                    <Icon name="plusThin" size={15} />
-                    <Icon name="away" size={12} />
-                  </a>
-                )
-              })()}
-          </div>
-          {/* Found by name — a workspace is not a short list. */}
-          <div className="shrink-0 px-3 pb-2">
-            <input
-              {...findField}
-              data-testid="find-members"
-              value={findPeople}
-              onChange={(e) => setFindPeople(e.target.value)}
-              placeholder={PLACES.findSomebody}
-              className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
-              style={{ color: 'var(--ink)' }}
+  if (view !== 'members' || !membersDoor(me.can)) return null
+  /* One person or one agent, on a page of their own with the way back to the
+     list they are in. */
+  if (beneath.view === 'members' && beneath.actorId)
+    return (
+      <section data-foot className="h-full overflow-y-auto px-[var(--gutter)] pt-5 pb-8">
+        {onAgents ? (
+          agentOpen && (
+            <AgentPage
+              key={agentOpen.actor_id}
+              agent={agentOpen}
+              projects={projects}
+              canStaff={me.can.includes('project.member.add')}
+              onBack={() => navigate({ view: 'members', agents: true })}
+              onGone={() => {
+                navigate({ view: 'members', agents: true })
+                void loadAgents()
+                void load()
+              }}
+              /* Its face is in every list of people, and its places
+                 in the project's own members: both asked again. */
+              onChanged={async () => {
+                await Promise.all([loadAgents(), load()])
+              }}
+              onAgain={loadAgents}
+              onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
+              onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
+              onOpenIn={(projectId, tool, objectId) => navigate({ view: 'projects', projectId, tool, objectId })}
+              onMessage={(actorId) => void startDirect(actorId, true)}
+              /* Its tab is in the address: a press is a new entry,
+                 so back returns to the tab before. */
+              tab={beneath.tab}
+              onTab={(tab) => navigate({ view: 'members', actorId: agentOpen.actor_id, ...(tab === 'overview' ? {} : { tab }) })}
+            />
+          )
+        ) : (
+          <div className="mx-auto w-full max-w-[1160px]">
+            <Person
+              who={people.find((p) => p.actor_id === beneath.actorId) ?? null}
+              meId={me.actor.id}
+              can={me.can}
+              openLinks={open_.filter((i) => i.email === null).length}
+              onChanged={async () => {
+                await Promise.all([load(), loadInvites()])
+                navigate({ view: 'members' })
+              }}
+              onReload={load}
+              onBack={() => navigate({ view: 'members' })}
+              onMessage={(actorId) => void startDirect(actorId)}
+              onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
+              onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
+              allProjects={projects}
+              staffAway={staffAway(me, `/${me.workspace.slug}/members/${beneath.actorId}`)}
             />
           </div>
-          {/* The left column's spacing, row for row: 32 tall, four
-                  between, fourteen-point names — the two columns are lists
-                  of places side by side and read as one. */}
-          <div data-fluid data-foot className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
-            <Fluid />
-            {(() => {
-              /* Drawn whole: the people, the invitations and the agents
-                 together, not the people and then two groups growing in
-                 under them a round trip later — `useWhole`. */
-              if (!membersWhole) return null
-              const q = findPeople.trim().toLowerCase()
-              const row = (p: Person) => (
-                <button
-                  key={p.actor_id}
-                  data-person
-                  data-row
-                  data-actor={p.actor_id}
-                  /* A person has an address of their own, so linking to one
-                     is linking to them rather than to the list they are in. */
-                  data-selected={(beneath.view === 'members' && beneath.actorId === p.actor_id) || undefined}
-                  onClick={() => navigate({ view: 'members', actorId: p.actor_id })}
-                  /* Read ahead under the pointer, so the page opens whole —
-                     and the first few before anybody points (`warmPerson`). */
-                  ref={(el) => {
-                    if (el) warmPerson(p.actor_id)
-                  }}
-                  onPointerEnter={() => void readPerson(p.actor_id).catch(() => {})}
-                  className="flex w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left"
-                  style={{
-                    height: 'var(--nav-h)',
-                    letterSpacing: 'var(--track-body)',
-                    background: beneath.view === 'members' && beneath.actorId === p.actor_id ? 'var(--hover)' : undefined,
-                  }}
+        )}
+      </section>
+    )
+
+  const q = findPeople.trim().toLowerCase()
+  /* Invited and not in yet: nearly a member, so with the people. */
+  const out = canMembers ? open_.filter((i) => !q || (i.email ?? W.anyoneWithTheLinkFound).toLowerCase().includes(q)) : []
+  const everybody = canMembers ? people.filter((p) => !p.agent) : []
+  const humans = everybody.filter((p) => !q || p.name.toLowerCase().includes(q))
+  /* Agents in a tab beside the people, not among them: in that list an agent
+     would have empty fields and the wrong buttons. */
+  const bots = (agents ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))
+  const mayAdd = { people: mayInvite, agents: Boolean(mayConnect || agentsHeld) }
+  const both = canMembers && (mayAdd.agents || (agents?.length ?? 0) > 0)
+  const asked = canMembers && !(both && beneath.view === 'members' && beneath.agents) ? 'people' : 'agents'
+  /* What a search found is shown whichever tab it is in. */
+  const found = { people: humans.length + out.length, agents: bots.length }
+  const other = asked === 'people' ? 'agents' : 'people'
+  const tab = q && both && !found[asked] && found[other] ? other : asked
+  const add = mayAdd[tab] ? tab : mayAdd.people ? 'people' : mayAdd.agents ? 'agents' : null
+  const away = !add && doorsAway(me).invite
+  return (
+    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)] sm:[scrollbar-gutter:stable]!">
+      <div data-members-column className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+        <PageHead
+          title={PLACES.members}
+          under={
+            <span className="truncate">
+              {membersWhole
+                ? [...(canMembers ? [CHAT.people(everybody.length)] : []), ...(agents?.length ? [W.nAgents(agents.length)] : [])].join(
+                    ' · ',
+                  ) || '\u00a0'
+                : '\u00a0'}
+            </span>
+          }
+          action={
+            add ? (
+              /* One window for both, opened at the tab this one asks for. */
+              <CreateButton
+                testId="members-add"
+                label={add === 'people' ? W.invitePeople : AGENTS.connect}
+                onClick={() => setAdding(add)}
+              />
+            ) : (
+              /* On a workspace's own domain, which keeps inviting shut: a link
+               to this screen at usetuff.com, with the arrow that says it
+               leaves. */
+              away && (
+                <a
+                  data-control
+                  data-testid="members-add-away"
+                  href={away}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={TOP_BAR.opensAt(new URL(away).host)}
+                  aria-label={`${W.invitePeople} — ${TOP_BAR.opensAt(new URL(away).host)}`}
+                  className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] bg-track px-3 text-sm font-medium text-ink"
                 >
-                  <Avatar
-                    name={p.name}
-                    id={p.actor_id}
-                    url={p.avatar_url}
-                    size={20}
-                    on="var(--panel)"
-                    {...(p.presence ? { presence: p.presence } : {})}
-                  />
-                  <span className="truncate text-base text-ink">{p.name}</span>
-                  <span className="ml-auto shrink-0 text-badge text-ink-3">
-                    {/* Only what sets somebody apart — with one owner and
-                        everybody else a member, "member" said nothing. */}
-                    {/* And a client, whom the owner marked as somebody the
-                        team works for. */}
-                    {p.agent ? W.agent : p.role !== 'member' ? W.role(p.role) : p.client && W.client}
-                  </span>
-                </button>
+                  {W.invitePeople}
+                  <Icon name="away" size={14} className="text-ink-2" />
+                </a>
               )
-              const agentRow = (a: NonNullable<typeof agents>[number]) => (
+            )
+          }
+        >
+          {both && (
+            <Segments
+              line
+              iconSize={16}
+              className="grow [&>button:first-child]:-ml-2"
+              items={[
+                { key: 'people' as const, label: W.groupPeople, icon: 'people', testId: 'members-tab-people' },
+                { key: 'agents' as const, label: W.groupAgents, icon: 'spark', testId: 'members-tab-agents' },
+              ]}
+              value={tab}
+              onPick={(t) => {
+                setFindPeople('')
+                navigate({ view: 'members', ...(t === 'agents' ? { agents: true as const } : {}) })
+              }}
+            />
+          )}
+        </PageHead>
+        {/* Found by name — a workspace is not a short list. */}
+        <label className="flex h-8 w-60 max-sm:w-full items-center gap-2 rounded-[var(--r-row)] bg-track px-2.5 text-ink-3">
+          <Icon name="search" size={14} />
+          <input
+            {...findField}
+            data-testid="find-members"
+            value={findPeople}
+            onChange={(e) => setFindPeople(e.target.value)}
+            placeholder={PLACES.findSomebody}
+            className="h-full min-w-px flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-[var(--ink-3)]"
+          />
+        </label>
+        {/* Drawn whole: the people, the invitations and the agents together —
+          `useWhole`. */}
+        {!membersWhole ? null : q && !found[tab] ? (
+          <Empty>{W.noOneByThatName}</Empty>
+        ) : tab === 'agents' ? (
+          bots.length ? (
+            <RecordTable heads={[AGENTS.name, AGENTS.reachedHead, W.colConnectedBy, W.colActive]}>
+              {bots.map((a) => (
                 <button
                   key={a.actor_id}
                   data-agent={a.actor_id}
                   data-row
-                  data-selected={openedId === a.actor_id || undefined}
                   onClick={() => navigate({ view: 'members', actorId: a.actor_id })}
-                  /* Read ahead under the pointer, as a person's row
-                       does, so its page opens whole. */
+                  {...tabTo({ view: 'members', actorId: a.actor_id }, a.name)}
+                  /* Read ahead under the pointer, so its page opens whole. */
                   onPointerEnter={() => {
                     void readPerson(a.actor_id).catch(() => {})
-                    /* And its week. */
                     void readAgentWork(a.actor_id, 'week').catch(() => {})
                   }}
-                  className="flex w-full shrink-0 items-center gap-3 rounded-[var(--r-row)] px-2 text-left"
-                  style={{
-                    height: 'var(--nav-h)',
-                    letterSpacing: 'var(--track-body)',
-                    background: openedId === a.actor_id ? 'var(--hover)' : undefined,
-                  }}
+                  className={RECORD}
                 >
-                  <Avatar name={a.name} id={a.actor_id} url={a.avatar_url ?? null} size={20} on="var(--panel)" />
-                  <span className="truncate text-base text-ink">{a.name}</span>
-                  <span className="ml-auto shrink-0 text-badge text-ink-3">{reachOf(a)}</span>
+                  <Named name={a.name} under={a.description} phone={reachOf(a)}>
+                    <Avatar name={a.name} id={a.actor_id} url={a.avatar_url ?? null} size={26} on="var(--panel)" />
+                  </Named>
+                  <span className={CELL}>{reachOf(a)}</span>
+                  <span className={CELL}>{a.created_by_name}</span>
+                  <span className={CELL}>{a.active_at ? since(a.active_at) : AGENTS.neverActive}</span>
                 </button>
-              )
-              /* Invited and not in yet: nearly a member, so with the
-                   people rather than under whoever happens to be open. */
-              const out = canMembers ? open_.filter((i) => !q || (i.email ?? W.anyoneWithTheLinkFound).toLowerCase().includes(q)) : []
-              const humans = canMembers ? people.filter((p) => !p.agent && (!q || p.name.toLowerCase().includes(q))) : []
-              /* Agents beside the people, not among them: in that list
-                   an agent would have empty fields and the wrong buttons. */
-              const bots = (agents ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))
-              /* A group with nothing in it is not drawn; a search that
-                   finds nothing anywhere says so once. */
-              if (!humans.length && !out.length && !bots.length) {
-                if (q)
-                  return (
-                    <div className="px-2 pt-2">
-                      <Empty>{W.noOneByThatName}</Empty>
-                    </div>
-                  )
-                /* Somebody here only to connect agents, before there is one. */
-                if (!canMembers && agents)
-                  return (
-                    <div className="px-2 pt-2">
-                      <NoAgents canConnect={mayConnect} onConnect={() => setAdding('agents')} />
-                    </div>
-                  )
-                return null
-              }
-              /* Folded is folded until a search: what was asked for is
-                   shown whichever group it is in. */
-              const shut = (g: string) => !q && shutGroups.includes(g)
-              const head = (g: 'people' | 'agents', said: string, n: number) => (
-                <MembersGroup key={`head-${g}`} group={g} said={said} count={n} shut={shut(g)} onFold={() => foldGroup(g)} />
-              )
-              return (
-                <>
-                  {(humans.length > 0 || out.length > 0) && (
-                    <>
-                      {head('people', W.groupPeople, humans.length + out.length)}
-                      {!shut('people') && humans.map(row)}
-                      {!shut('people') && out.length > 0 && (
-                        <>
-                          <GroupLabel>{HEADS.invitationsOut}</GroupLabel>
-                          {out.map((i) => (
-                            <OutInvite
-                              key={i.id}
-                              invite={i}
-                              projects={projects}
-                              onRevoke={async () => {
-                                setInvites((had) => (had ?? open_).filter((x) => x.id !== i.id))
-                                await api(`/invites/${i.id}/revoke`, { method: 'POST' }).catch(() => null)
-                                await loadInvites()
-                              }}
-                              onAgain={loadInvites}
-                            />
-                          ))}
-                        </>
-                      )}
-                    </>
-                  )}
-                  {bots.length > 0 && (
-                    <>
-                      {head('agents', W.groupAgents, bots.length)}
-                      {!shut('agents') && bots.map(agentRow)}
-                    </>
-                  )}
-                </>
-              )
-            })()}
-          </div>
-        </nav>
-
-        {/* Forty above the person on a wide screen, as we asked:
-                at twenty their name sat against the top of the sheet. A phone
-                keeps twenty, under its way back to the list. */}
-        <section
-          data-foot
-          className={`min-w-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-10 pb-8 max-sm:pt-5 ${beneath.view === 'members' && beneath.actorId ? '' : 'max-sm:hidden'}`}
-          style={wide ? { background: 'var(--chrome)', borderRadius: 'var(--r-lift)' } : undefined}
-        >
-          <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4">
-            {onAgents ? (
-              agentOpen && (
-                <AgentPage
-                  key={agentOpen.actor_id}
-                  agent={agentOpen}
-                  projects={projects}
-                  canStaff={me.can.includes('project.member.add')}
-                  onBack={() => navigate({ view: 'members' })}
-                  onGone={() => {
-                    navigate({ view: 'members' })
-                    void loadAgents()
-                    void load()
-                  }}
-                  /* Its face is in every list of people, and its places
-                       in the project's own members: both asked again. */
-                  onChanged={async () => {
-                    await Promise.all([loadAgents(), load()])
-                  }}
-                  onAgain={loadAgents}
-                  onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
-                  onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
-                  onOpenIn={(projectId, tool, objectId) => navigate({ view: 'projects', projectId, tool, objectId })}
-                  onMessage={(actorId) => void startDirect(actorId, true)}
-                  /* Its tab is in the address: a press is a new entry,
-                     so back returns to the tab before. */
-                  tab={beneath.view === 'members' ? beneath.tab : undefined}
-                  onTab={(tab) => navigate({ view: 'members', actorId: agentOpen.actor_id, ...(tab === 'overview' ? {} : { tab }) })}
-                />
-              )
-            ) : (
-              <Person
-                who={people.find((p) => p.actor_id === (beneath.view === 'members' ? beneath.actorId : null)) ?? null}
-                meId={me.actor.id}
-                can={me.can}
-                openLinks={open_.filter((i) => i.email === null).length}
-                onChanged={async () => {
-                  await Promise.all([load(), loadInvites()])
-                  navigate({ view: 'members' })
-                }}
-                onReload={load}
-                onBack={() => navigate({ view: 'members' })}
-                onMessage={(actorId) => void startDirect(actorId)}
-                onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
-                onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
-                allProjects={projects}
-                staffAway={
-                  beneath.view === 'members' && beneath.actorId ? staffAway(me, `/${me.workspace.slug}/members/${beneath.actorId}`) : null
-                }
-              />
+              ))}
+            </RecordTable>
+          ) : (
+            agents && <NoAgents canConnect={mayAdd.agents} onConnect={() => setAdding('agents')} />
+          )
+        ) : (
+          <>
+            <RecordTable heads={[AGENTS.name, FACTS.role, W.colJoined]}>
+              {humans.map((p) => {
+                const said = p.role === 'owner' ? W.owner : p.role !== 'member' ? W.role(p.role) : p.client ? W.client : W.member
+                const joined = p.joined_at ? writtenDay(p.joined_at.slice(0, 10)) : ''
+                return (
+                  <button
+                    key={p.actor_id}
+                    data-person
+                    data-row
+                    data-actor={p.actor_id}
+                    onClick={() => navigate({ view: 'members', actorId: p.actor_id })}
+                    {...tabTo({ view: 'members', actorId: p.actor_id }, p.name)}
+                    /* Read ahead under the pointer, so the page opens whole —
+                       and the first few before anybody points (`warmPerson`). */
+                    ref={(el) => {
+                      if (el) warmPerson(p.actor_id)
+                    }}
+                    onPointerEnter={() => void readPerson(p.actor_id).catch(() => {})}
+                    className={RECORD}
+                  >
+                    <Named name={p.name} under={p.title} phone={[said, joined].filter(Boolean).join(' · ')}>
+                      <Avatar
+                        name={p.name}
+                        id={p.actor_id}
+                        url={p.avatar_url}
+                        size={26}
+                        on="var(--panel)"
+                        {...(p.presence ? { presence: p.presence } : {})}
+                      />
+                    </Named>
+                    <span className={CELL}>{said}</span>
+                    <span className={CELL}>{joined}</span>
+                  </button>
+                )
+              })}
+            </RecordTable>
+            {out.length > 0 && (
+              <section className="mt-2 flex flex-col gap-2">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+                  {HEADS.invitationsOut}
+                  <span className="font-medium tabular-nums text-ink-3">{out.length}</span>
+                </h2>
+                <RecordTable>
+                  {out.map((i) => (
+                    <OutInvite
+                      key={i.id}
+                      invite={i}
+                      projects={projects}
+                      onRevoke={async () => {
+                        setInvites((had) => (had ?? open_).filter((x) => x.id !== i.id))
+                        await api(`/invites/${i.id}/revoke`, { method: 'POST' }).catch(() => null)
+                        await loadInvites()
+                      }}
+                      onAgain={loadInvites}
+                    />
+                  ))}
+                </RecordTable>
+              </section>
             )}
-          </div>
-        </section>
+          </>
+        )}
       </div>
-    )
+    </div>
+  )
+}
+
+/** Who a row is about: the face, the name, and a quiet line under it — on a phone, the facts of the columns it has no room for. */
+function Named({
+  name,
+  under,
+  phone,
+  children,
+}: {
+  name: string
+  under: string | null | undefined
+  phone: string
+  children: React.ReactNode
+}) {
+  return (
+    <span className="flex min-w-px items-center gap-3">
+      {children}
+      <span className="flex min-w-px flex-1 flex-col">
+        <span className="truncate text-base font-medium text-ink">{name}</span>
+        {under && <span className="truncate text-xs text-ink-3 max-sm:hidden">{under}</span>}
+        <span className="truncate text-xs text-ink-3 sm:hidden">{phone}</span>
+      </span>
+    </span>
   )
 }
 
@@ -401,9 +387,9 @@ function OutInvite({
   const quiet =
     'shrink-0 text-xs transition-opacity group-focus-within:opacity-100 mouse:opacity-0 mouse:on-group-hover:opacity-100 text-ink-3'
   return (
-    <div data-invite className="group flex w-full shrink-0 items-start gap-3 rounded-[var(--r-row)] px-2 py-2">
-      <span className="mt-px size-5 shrink-0 rounded-full" style={{ boxShadow: 'inset 0 0 0 1px var(--ink-3)', opacity: 0.6 }} />
-      <span className="flex min-w-px flex-1 flex-col gap-1">
+    <div data-invite className="group flex min-h-[52px] w-full items-center gap-3 px-4 py-2">
+      <span className="size-[26px] shrink-0 rounded-full border border-dashed border-[var(--ink-3)] opacity-60" />
+      <span className="flex min-w-px flex-1 flex-col gap-0.5">
         {/* What can be done on the name's line, so what the invitation
             holds has the whole width under it. */}
         <span className="flex items-center gap-2">

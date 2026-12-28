@@ -12,7 +12,7 @@ import { anyAgent, wakesOf } from '../data/wakes.js'
 import { WakeLine, wakeSaid } from './WakeLine.jsx'
 import { Doc } from './Doc.jsx'
 import { Origin } from './Origin.jsx'
-import { Avatar, Composer, GroupLabel, Hairline, Panel, Popover, useNaming, notALogin } from './kit.jsx'
+import { Avatar, Composer, Hairline, Panel, Popover, SectionHead, useNaming, notALogin } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 import { Choices } from './Choices.jsx'
 import type { Callable } from './Editor.jsx'
@@ -90,11 +90,9 @@ export type OnWordsThreads = {
 export function Discussion({ title, ...rest }: Parameters<typeof Comments>[0] & { title: string }) {
   return (
     <section data-discussion className="flex shrink-0 flex-col gap-2 pb-2">
-      {/* The document's label, quiet and grey, rather than a heading the
-          size of the task's own sections: what was said under a thing is
-          read after it, not announced. No "Nothing said yet." under it —
-          the line to write on is right there and says it better. */}
-      <GroupLabel>{title}</GroupLabel>
+      {/* No "Nothing said yet." under it — the line to write on is right
+          there and says it better. */}
+      <SectionHead>{title}</SectionHead>
       <Comments {...rest} />
     </section>
   )
@@ -679,7 +677,7 @@ function Said({
                   testId="comment-menu"
                   said={W.more}
                   label={
-                    <span data-control className="flex size-7 items-center justify-center rounded-full text-ink-2">
+                    <span data-control className="flex size-7 items-center justify-center rounded-[var(--r-row)] text-ink-2">
                       <Icon name="ellipsis" size={14} />
                     </span>
                   }
@@ -830,7 +828,7 @@ function Said({
                     setExtras((all) => all.filter((_, at) => at !== i))
                   }}
                   className="absolute top-3 right-3 flex size-7 items-center justify-center bg-[rgb(0_0_0/0.55)] transition-colors mouse:hover:bg-[rgb(0_0_0/0.8)]"
-                  style={{ borderRadius: 'var(--r-row)', color: '#fff' }}
+                  style={{ borderRadius: 'var(--r-row)', color: 'var(--on-accent)' }}
                 >
                   <Icon name="trash" size={16} />
                 </button>

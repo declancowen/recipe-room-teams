@@ -41,6 +41,10 @@ export const APP = say('app', 'APP', {
   /* The column's two groups. */
   groupPeople: 'People',
   groupAgents: 'AI Agents',
+  nAgents: (n: number) => (one(n) ? `${n} AI agent` : `${n} AI agents`),
+  colJoined: 'Joined',
+  colConnectedBy: 'Connected by',
+  colActive: 'Last active',
   noOneByThatName: 'No one by that name.',
   /* Lower case: what a search for an invitation without an address is matched against. */
   anyoneWithTheLinkFound: 'anyone with the link',

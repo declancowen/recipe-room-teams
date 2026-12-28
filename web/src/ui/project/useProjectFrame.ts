@@ -9,6 +9,7 @@ import { roomCount } from '../Sidebar.jsx'
 import { recall } from '../../data/memory.js'
 import { fold, lastByKey, rest, useFold } from './fold.js'
 import { settledTab } from '../../data/home.js'
+import { readTaskIn, type TaskIn } from '../../data/taskPeek.js'
 import { type Post, type ProjectProps } from '../Project.jsx'
 
 /**
@@ -230,49 +231,23 @@ export function useProjectFrame({
    * the same 1200 from inside `TaskDetail` because it is a screen within
    * this one.
    */
-  /*
-   * How wide each tool's column of work is, and its bar with it.
-   *
-   * Tasks runs the window's width. The rest read at the chat's measure —
-   * eight hundred and the gutter either side — with the bar the same width
-   * as the work under it, so the name and the controls sit over the column
-   * they are about. (The bar ran the window's width for a while; we
-   * asked for it back over the content.) A room keeps room for a thread
-   * beside it in the column of work, and its bar stays at the room's
-   * measure. `docs/specs/tool-bar.md`.
-   */
-  const measure = 'max-w-[calc(800px+2*var(--gutter))]'
   /* The column of work runs the full width so its scrollbar is at the
      window's edge rather than in the middle of the screen; what scrolls in
      it is held to the measure by `.reads`, padding rather than a width. A
      room centres itself. */
-  /* The home's cards run three across, held to 1200 as the reading tools
-     are — the cards and the bar over them alike, so the name sits over the
-     cards. The bar alone was held once, and on a wide window the cards ran
-     the whole width under a name standing in from their edge. */
+  /* The home's cards run three across, held to 1200. */
   const homeHeld = 'max-w-[calc(1200px+2*var(--gutter))]'
   const held = shown === 'messages' ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : shown === 'home' ? homeHeld : ''
-  /* A thread open beside the room widens the room's column, and the bar
-     over it with it, over the same fast ease — `docs/specs/chat-threads.md`. */
-  const [threadWide, setThreadWide] = useState(false)
+  /* The device's default. A phone has room for the page alone; temporary
+     side-peek expansion stays inside Tasks. */
+  const taskIn: TaskIn = phone ? 'full' : (readTaskIn() ?? (wide ? 'side' : 'full'))
   /* A task or a document open: its head runs the width, padded the same
      on every side, with a line under it — one head for the two things a
      project opens. `docs/specs/docs.md`. */
   const objectHead =
-    (shown === 'tasks' || shown === 'calendar' || shown === 'files' || shown === 'posts') && Boolean(objectId) && tool !== 'events'
-  /* The Chat tab on anything wider than a phone: its head is the room's
-     bar, as the room has from the sidebar — across the sheet, padded eight
-     on every side, with the line under it. `docs/specs/room-people.md`. */
-  const roomBar = shown === 'messages' && !phone
-  const barHeld =
-    shown === 'tasks' || shown === 'calendar' || objectHead || roomBar
-      ? ''
-      : shown === 'home'
-        ? homeHeld
-        : shown === 'messages'
-          ? `thread-ease ${threadWide ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : measure}`
-          : measure
-
+    Boolean(objectId) &&
+    tool !== 'events' &&
+    (shown === 'files' || shown === 'posts' || ((shown === 'tasks' || shown === 'calendar') && taskIn === 'full'))
   /*
    * What is waiting behind each tab.
    *
@@ -362,10 +337,8 @@ export function useProjectFrame({
     resting,
     restMoving,
     held,
-    setThreadWide,
     objectHead,
-    roomBar,
-    barHeld,
+    taskIn,
     waiting,
     warmRooms,
     asked,

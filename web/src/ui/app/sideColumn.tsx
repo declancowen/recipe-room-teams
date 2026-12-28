@@ -2,6 +2,7 @@ import { api } from '../../data/api.js'
 import { type Route } from '../../data/route.js'
 import { Sidebar } from '../Sidebar.jsx'
 import { NewChat } from '../Channels.jsx'
+import { isFolded, tuck } from '../project/fold.js'
 import { rearranged } from './model.js'
 import { TabMark, WindowTitle } from './shell.jsx'
 import { type AppState } from './useAppState.js'
@@ -91,7 +92,10 @@ export function sideColumn({
         wide={wide}
         width={column.width}
         setWidth={column.drag}
-        shut={column.shut}
+        /* Its rows are drawn whole while it travels, and cut by its edge:
+           names that went at the press left the glyphs crossing an empty
+           column. */
+        shut={column.shut && !column.moving}
         onReset={column.reset}
         onDone={column.done}
         onGrab={column.grab}
@@ -186,13 +190,17 @@ export function sideColumn({
           two round trips through empty.
         */
         onProjectNear={projectNear}
-        onProject={(id) =>
+        onProject={(id) => {
+          const open = id === current ? onProject : null
+          const home = projects.find((p) => p.id === id)?.home === true
+          /* Already there: the row shuts its tools, and opens them. */
+          if (open && !home && !open.objectId && isFolded()) return tuck()
           navigate(
             /* A project with its home on opens on it, the one open
                included: the row is the way home. */
-            projects.find((p) => p.id === id)?.home === true
+            home
               ? { view: 'projects', projectId: id, tool: 'home' }
-              : id === current && onProject
+              : open
                 ? /* The tab you are reading, but not the thing open on top of
                    it: pressing the project takes you to the project. Keeping
                    the object as well meant the row you pressed left the task
@@ -200,12 +208,12 @@ export function sideColumn({
                   {
                     view: 'projects',
                     projectId: id,
-                    ...(onProject.tool ? { tool: onProject.tool } : {}),
-                    ...(onProject.mode ? { mode: onProject.mode } : {}),
+                    ...(open.tool ? { tool: open.tool } : {}),
+                    ...(open.mode ? { mode: open.mode } : {}),
                   }
                 : { view: 'projects', projectId: id },
           )
-        }
+        }}
         onRoom={pressRoom}
         onRoomNear={roomNear}
         onRoomBeside={wide ? roomBeside : undefined}

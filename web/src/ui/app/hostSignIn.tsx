@@ -165,7 +165,7 @@ export function HostSignIn({ host, onDone }: { host: OnHost; onDone: () => void 
             type="submit"
             disabled={busy}
             data-testid="host-submit"
-            className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98]"
+            className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98]"
             style={primaryLook}
           >
             {step === 'email' && !handoff ? W.sendCode : W.signIn}

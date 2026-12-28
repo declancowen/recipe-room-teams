@@ -41,6 +41,9 @@ export const DOCS: Words<typeof en.DOCS> = {
   cannotBeUndone: 'Ele é excluído agora, com os comentários, e isso não pode ser desfeito.',
   andItsPictures: (n: number) =>
     n === 1 ? 'O arquivo que está nele também é excluído.' : `Os ${n} arquivos que estão nele também são excluídos.`,
+  make: 'Novo',
+  addedBy: 'Adicionado por',
+  lastUpdated: 'Atualizado',
   updated: (when: string) => `Atualizado ${when}`,
   link: 'Link',
   figmaFile: 'Arquivo do Figma',

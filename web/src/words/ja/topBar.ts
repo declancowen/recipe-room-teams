@@ -12,6 +12,14 @@ const ROLES: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: '戻る',
+  forward: '進む',
+  sidebar: 'サイドバー',
+  tabs: 'タブ',
+  newTab: '新しいタブ',
+  closeTab: 'タブを閉じる',
+  previousTab: '前のタブ',
+  nextTab: '次のタブ',
+  openInNewTab: '新しいタブで開く',
   notifications: '通知',
   unread: (n: number) => `通知、未読${n}件`,
   newElsewhere: '別のワークスペースに新しい通知があります',

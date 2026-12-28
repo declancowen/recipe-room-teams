@@ -168,7 +168,7 @@ export function SignUp() {
           type="submit"
           data-testid="signup-go"
           disabled={!ready || busy}
-          className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+          className="mt-2 h-11 rounded-[var(--r-row)] text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
           style={primaryLook}
         >
           {busy ? W.creating : W.create}

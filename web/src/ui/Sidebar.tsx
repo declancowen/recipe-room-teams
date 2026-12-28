@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { warm, membersReads, reportsReads } from '../data/ahead.js'
 import { readPutAway } from './Projects.jsx'
@@ -10,13 +10,15 @@ import { SIDEBAR as W } from '../words/sidebar.js'
 import { CHAT } from '../words/chat.js'
 import { Glass } from './Glass.jsx'
 import { NewButton } from './New.jsx'
-import { Avatar, Badge, COLUMN_MS, Fluid, GroupLabel, Over, Resizer, Row } from './kit.jsx'
-import { foldSlot, useFold } from './project/fold.js'
+import { Avatar, Badge, COLUMN_MS, Fluid, Over, Resizer, Row } from './kit.jsx'
+import { foldSlot, rail, tuck, useFold } from './project/fold.js'
 import { FoldToggle } from './project/foldToggle.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
 import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
-import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
+import { Icon, ProjectMark, markOf } from './icons.jsx'
+import { OpenInTab, tabTo } from './WindowTabs.jsx'
+import type { Route } from '../data/route.js'
 import { StarCard } from './StarCard.jsx'
 
 export type View =
@@ -299,7 +301,9 @@ export function Sidebar({
   /** A channel left: the list is read again. */
 }) {
   /* Whether the open project's tools are folded under its row. */
-  const { folded: toolsHere, resting: toolsAway } = useFold()
+  const { folded, resting: toolsAway, tucked } = useFold()
+  const toolsHere = folded && !tucked
+  useEffect(() => rail(wide && shut), [wide, shut])
   /*
    * How many rows the column has room for, so a list is cut only when it
    * would not fit. It stopped at eight whatever the screen, and a tall
@@ -356,26 +360,7 @@ export function Sidebar({
    * built in this component, so a prop through `Capped` and `Item` would be
    * a value travelling two levels to arrive where it started.
    */
-  const glyphSize = shut ? 32 : 20
-
-  /*
-   * The two plain glyphs, given the box the marks have.
-   *
-   * A project's mark is a 32px tile with its glyph inset; My tasks and
-   * Members were bare glyphs beside them, and a bare glyph at 32 reads as
-   * larger than a tile at 32 because the tile spends some of itself on the
-   * field around its own glyph. Same box, same optical size.
-   *
-   * The ground is the sunken grey rather than a colour: a project's tile is
-   * coloured because the colour is how that project is told from the next
-   * one, and these two are not one of a set. It also leaves the lit row's
-   * own ground still readable behind it.
-   */
-  const Tile = ({ children }: { children: React.ReactNode }) => (
-    <span className="flex shrink-0 items-center justify-center bg-sunken" style={{ width: 32, height: 32, borderRadius: markRadius(32) }}>
-      {children}
-    </span>
-  )
+  const glyphSize = shut ? 20 : 18
 
   const caps = share(space, projects.length, rooms.filter((r) => !r.hidden).length)
   return (
@@ -429,7 +414,7 @@ export function Sidebar({
          * because it is a drawer over the whole window, so it keeps a
          * surface of its own to be read against what it covers.
          */
-        ...(wide ? {} : { background: 'var(--chrome)' }),
+        ...(wide ? {} : { background: 'var(--n-1)' }),
       }}
     >
       {wide && (
@@ -443,6 +428,13 @@ export function Sidebar({
           min={200}
           max={380}
         />
+      )}
+      {/* Which workspace all of this is in, at the head of it — and its mark
+          alone over a column shut to its glyphs. */}
+      {wide && workspace && (
+        <div className={`relative z-10 flex shrink-0 pt-0.5 pb-1.5 ${shut ? 'justify-center' : 'pr-3 pl-2 [&>*]:flex-1'}`}>
+          <WorkspaceMenu id={workspace.id} name={workspace.name} look={workspace} shut={shut} mayMake={can.includes('workspace.create')} />
+        </div>
       )}
       {/* One highlight for the whole column, travelling between the rows —
           `Fluid`, and the view spec. It is measured against this box,
@@ -472,7 +464,7 @@ export function Sidebar({
            under the workspace mark in the bar above — measured, not guessed:
            the mark's centre is 33 and the rows were on 30.
            `docs/specs/collapsed-sidebar.md`. */
-        className={`relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pt-2 pb-4 group-data-[shut]/sidebar:px-2 [scrollbar-gutter:stable] ${wide ? '' : 'px-1'}`}
+        className={`relative flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-4 [scrollbar-gutter:stable] group-data-[shut]/sidebar:px-2 group-data-[shut]/sidebar:[scrollbar-gutter:auto] group-data-[shut]/sidebar:[scrollbar-width:none] ${wide ? 'pl-2' : 'px-1'}`}
       >
         <Fluid />
         {/* The column begins with the work. What used to stand above it —
@@ -519,17 +511,10 @@ export function Sidebar({
         <Group first>
           <Item
             testId="nav-my"
-            glyph={
-              shut ? (
-                <Tile>
-                  <Icon name="tasks" size={18} />
-                </Tile>
-              ) : (
-                <Icon name="tasks" />
-              )
-            }
+            glyph={<Icon name="tasks" size={shut ? 18 : 16} />}
             label={PLACES.myTasks}
             on={view === 'my'}
+            to={{ view: 'my' }}
             onClick={() => leaving(onView)('my')}
           />
           {/* What is on everybody, right under what is on you — the same
@@ -539,17 +524,10 @@ export function Sidebar({
           {reportsDoor(can) && (
             <Item
               testId="nav-reports"
-              glyph={
-                shut ? (
-                  <Tile>
-                    <Icon name="chart" size={18} />
-                  </Tile>
-                ) : (
-                  <Icon name="chart" />
-                )
-              }
+              glyph={<Icon name="chart" size={shut ? 18 : 16} />}
               label={PLACES.reports}
               on={view === 'reports'}
+              to={{ view: 'reports' }}
               onNear={() => warm(reportsReads())}
               onClick={() => leaving(onView)('reports')}
             />
@@ -561,17 +539,10 @@ export function Sidebar({
           {membersDoor(can) && (
             <Item
               testId="nav-members"
-              glyph={
-                shut ? (
-                  <Tile>
-                    <Icon name="people" size={18} />
-                  </Tile>
-                ) : (
-                  <Icon name="people" />
-                )
-              }
+              glyph={<Icon name="people" size={shut ? 18 : 16} />}
               label={PLACES.members}
               on={view === 'members'}
+              to={{ view: 'members' }}
               /* What the screen waits for, asked while the pointer is on
                  the way to it — `data/ahead.ts`. */
               onNear={() => warm(membersReads(can))}
@@ -623,7 +594,9 @@ export function Sidebar({
                 column in and out, drawn while the pointer is on the row or
                 the press has the keyboard — the project it belongs to,
                 rather than the bar. */}
-              <div className="group/fold relative">
+              <div
+                className={`group/fold relative flex flex-col ${wide && !shut && folded && view === 'projects' && project === p.id && !toolsAway ? '[&_[data-name]]:pr-12' : ''}`}
+              >
                 <Item
                   id={p.id}
                   kind="project"
@@ -635,21 +608,41 @@ export function Sidebar({
                      and a second lit row above it said it twice. On its
                      home no tool is lit, and the row is where you are. */
                   on={view === 'projects' && project === p.id && (!(wide && toolsHere) || onHome)}
+                  to={{ view: 'projects', projectId: p.id }}
                   onClick={() => leaving(onProject)(p.id)}
                   onNear={() => onProjectNear(p.id)}
                 />
-                {/* Flush with the row's end, as it is with its top and foot:
-                    the press is the row's height, and four to its right
-                    alone read as a gap — the author's catch. */}
+                {/* Inside the row, three clear of its top, foot and end: at
+                    the row's own height its ground stood past the row's
+                    corners. */}
                 {/* Not on its home, where the tools are put away and there
                     is no column to fold. */}
                 {wide && !shut && view === 'projects' && project === p.id && !toolsAway && (
-                  <span
-                    data-fold-press
-                    className="absolute top-1/2 right-0 flex -translate-y-1/2 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/fold:opacity-100"
-                    style={{ background: 'var(--hover)', borderRadius: 'var(--r-row)' }}
-                  >
-                    <FoldToggle />
+                  <span data-fold-press className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
+                    {folded && (
+                      <span className="flex opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/fold:opacity-100">
+                        <FoldToggle />
+                      </span>
+                    )}
+                    {/* Shut under its row, or open: the arrow says which and
+                        turns, and the row itself is the same press. */}
+                    {folded && (
+                      <button
+                        type="button"
+                        data-row
+                        data-testid="tools-tuck"
+                        aria-label={p.name}
+                        aria-expanded={!tucked}
+                        onClick={tuck}
+                        className="flex items-center justify-center text-ink-3 mouse:hover:text-ink-2"
+                      >
+                        <Icon
+                          name="chevR"
+                          size={14}
+                          style={{ transform: tucked ? 'none' : 'rotate(90deg)', transition: `transform ${COLUMN_MS}ms var(--ease-out)` }}
+                        />
+                      </button>
+                    )}
                   </span>
                 )}
               </div>
@@ -663,7 +656,13 @@ export function Sidebar({
                 have somewhere to fold into.
               */}
               {wide && view === 'projects' && project === p.id && (
-                <div ref={foldSlot} data-fold-slot className="relative -mt-1 flex shrink-0 flex-col" />
+                <div ref={foldSlot} data-fold-slot className="relative -mt-0.5 shrink-0" />
+              )}
+              {/* Shut, the row has no room for the press: it ends the tools. */}
+              {wide && shut && folded && view === 'projects' && project === p.id && !toolsAway && (
+                <span className="flex shrink-0 justify-center">
+                  <FoldToggle />
+                </span>
               )}
             </Fragment>
           )}
@@ -758,7 +757,7 @@ export function Sidebar({
                     /* A channel is a hash, as in Slack, whichever project it is
                    in: its name already says which. */
                     <span className="flex shrink-0 items-center justify-center text-ink-2" style={{ width: glyphSize, height: glyphSize }}>
-                      <Icon name="hash" size={16} />
+                      <Icon name="hash" size={14} />
                     </span>
                   ) : (
                     <Avatar
@@ -799,11 +798,16 @@ export function Sidebar({
             className="fixed z-40"
             style={{ left: Math.min(menu.x, window.innerWidth - 196), top: menu.y, width: 180 }}
           >
-            <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
+            <Glass data-fluid data-menu radius={10} className="overflow-hidden py-1">
               {/* Its own light: the menu is drawn inside the column, whose
                   rows travel one light of their own and leave a row of this
                   menu unlit under the hand. */}
               <Fluid />
+              <OpenInTab
+                to={{ view: 'chat', roomId: menu.id }}
+                name={rooms.filter((r) => r.id === menu.id).map(roomName)[0] ?? ''}
+                onDone={() => setMenu(null)}
+              />
               {menu.beside && onRoomBeside && (
                 <button
                   role="menuitem"
@@ -869,7 +873,7 @@ const Group = ({ children, first }: { children: React.ReactNode; first?: boolean
   // `:first-of-type` picks out the first group. Both were tried, and both
   // matched nothing — which looks exactly like the rule working and the
   // number being wrong.
-  <div className={`flex shrink-0 flex-col gap-1 ${first ? '' : 'pt-2'}`}>{children}</div>
+  <div className={`flex shrink-0 flex-col gap-0.5 ${first ? '' : 'pt-2'}`}>{children}</div>
 )
 
 /** How many of a growing list the sidebar shows at the least, whatever room. */
@@ -1015,7 +1019,7 @@ function Capped<T extends { id: string }>({
           {...(target ? { 'data-order-target': MORE } : {})}
           {...(lit ? { 'data-lit': '' } : {})}
           onClick={() => setAll((v) => !v)}
-          className="group relative flex w-full shrink-0 items-center gap-3 px-2 text-left text-base group-data-[shut]/sidebar:size-10 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:px-0"
+          className="group relative flex w-full shrink-0 items-center gap-2 px-2 text-left text-base font-[450] group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:px-0"
           style={{
             minHeight: 'var(--nav-h)',
             borderRadius: 'var(--r-row)',
@@ -1029,7 +1033,7 @@ function Capped<T extends { id: string }>({
               : {}),
           }}
         >
-          <span className="flex size-5 shrink-0 items-center justify-center" style={{ color: lit ? 'var(--accent)' : 'var(--ink-3)' }}>
+          <span className="flex size-[18px] shrink-0 items-center justify-center" style={{ color: lit ? 'var(--accent)' : 'var(--ink-3)' }}>
             <Icon
               name="chevR"
               size={14}
@@ -1066,7 +1070,7 @@ const HiddenMark = ({ line }: { line: boolean }) => (
         data-drop="above"
         aria-hidden
         className="pointer-events-none absolute right-0 left-0 flex items-center"
-        style={{ top: -3, height: 2 }}
+        style={{ top: -2, height: 2 }}
       >
         <span className="shrink-0 rounded-full bg-accent" style={{ width: 6, height: 6 }} />
         <span className="h-1 flex-1 bg-accent" />
@@ -1093,15 +1097,22 @@ const HiddenMark = ({ line }: { line: boolean }) => (
  */
 const Heading = ({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) => (
   <>
-    <div className="flex shrink-0 items-end group-data-[shut]/sidebar:hidden">
+    <div className="mt-3 flex h-7 shrink-0 items-center group-data-[shut]/sidebar:hidden">
       {/* The plus stands at the column's right edge, so its ground under
         the pointer ends where every row's below it does. The label's own
         inset is the one every other screen's group uses; here it stands in
         the column's glyph line, which is eight in. */}
-      <span className="min-w-px flex-1 [&>*]:px-2">
-        <GroupLabel>{children}</GroupLabel>
+      <span
+        className="min-w-px flex-1 px-2 text-badge font-semibold uppercase [&_button]:uppercase"
+        style={{ color: 'var(--ink-3)', letterSpacing: '0.06em' }}
+      >
+        {children}
       </span>
-      {action && <span className="shrink-0 pb-1">{action}</span>}
+      {action && (
+        <span data-head-action className="mr-1 flex shrink-0">
+          {action}
+        </span>
+      )}
     </div>
     {/* Shut, a group's heading is a line: its name has gone with the
       column's words, and a lone plus between the projects and the rooms
@@ -1123,6 +1134,7 @@ function Item({
   on,
   onClick,
   onNear,
+  to,
   testId,
   kind,
   glyph,
@@ -1146,6 +1158,8 @@ function Item({
   onClick: () => void
   /** The pointer arriving, for a row that is worth getting ready. */
   onNear?: (() => void) | undefined
+  /** Where it goes, for a tab of its own. */
+  to?: Route
   testId?: string
   /** What sort of row this is, so a project and a room in it are tellable apart. */
   kind?: 'project' | 'room'
@@ -1155,19 +1169,25 @@ function Item({
   /** Whether this is the row being carried, and how far. */
   drag?: { held: boolean; drop: 'above' | 'below' | null }
 }) {
+  const { rail } = useFold()
   return (
     <Row
       selected={on}
       onClick={onClick}
-      onPointerEnter={onNear}
+      onPointerEnter={(e) => {
+        onNear?.()
+        /* The tooltip is for a name that cannot be read: one cut short, or
+           not drawn. On the others it came up over the row below. */
+        const name = e.currentTarget.querySelector('[data-name]')
+        if (!tip && !rail && name) e.currentTarget.title = name.scrollWidth > name.clientWidth ? label : ''
+      }}
+      {...(to ? tabTo(to, label) : {})}
       data-order={id}
       data-project={kind === 'project' ? '' : undefined}
       data-room={kind === 'room' ? '' : undefined}
       data-testid={testId}
-      /* The name, for when the label is not drawn. Always set rather than
-         only when shut: a row whose title appears and disappears is a
-         tooltip that behaves differently depending on a width. */
-      title={tip ?? label}
+      /* The name, for when the label is not drawn. */
+      title={tip ?? (rail ? label : undefined)}
       /*
        * Shut, the row is a square around its tile rather than a strip the
        * width of what is in it.
@@ -1177,7 +1197,7 @@ function Item({
        * own box, came out narrower than the thing it was lighting and read
        * as a vertical pill. `docs/specs/collapsed-sidebar.md`.
        */
-      className={`group relative flex w-full shrink-0 items-center gap-3 px-2 text-left text-base group-data-[shut]/sidebar:size-10 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:px-0`}
+      className={`group relative flex w-full shrink-0 items-center gap-2 px-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'} group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:px-0`}
       style={{
         /* A minimum rather than a height: a row with a project under its name
            is two lines tall, and every other row in the sidebar is one. */
@@ -1199,7 +1219,7 @@ function Item({
         /* Selection is the whole row, not a bar at its edge. The rail was
            there to mark a row without changing its ground; with a ground to
            change, it is a second answer to the same question. */
-        background: on ? 'var(--hover)' : undefined,
+        ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
       }}
     >
       {/*
@@ -1216,7 +1236,7 @@ function Item({
           data-drop={drag.drop}
           aria-hidden
           className="pointer-events-none absolute right-0 left-0 flex items-center"
-          style={{ [drag.drop === 'above' ? 'top' : 'bottom']: -3, height: 2 }}
+          style={{ [drag.drop === 'above' ? 'top' : 'bottom']: -2, height: 2 }}
         >
           <span className="shrink-0 rounded-full bg-accent" style={{ width: 6, height: 6 }} />
           <span className="h-1 flex-1 bg-accent" />
@@ -1228,14 +1248,8 @@ function Item({
           which sit 5px into a 20px line of 14px text — the edge of the line
           box is invisible, and lining up with it reads as sitting too high. */}
       {/*
-        The accent says where you are, not what everything is.
-        
-        All four of these glyphs were the accent at all times, so the column
-        had four permanent blue spots carrying no information — and the one
-        thing colour was wanted for, which row you are on, had to be said by
-        the ground alone. The project's own tabs, one column to the right,
-        have always done it the other way: accent on the tool you are in,
-        quiet on the rest. This is that rule, applied where it was missing.
+        Grey, and a step darker on the row you are on: the ground under the
+        row says where you are, and the accent is kept for what is waiting.
         
         A mark of its own — a project's, a person's — ignores this and keeps
         its colour, which is the point of having one.
@@ -1253,35 +1267,31 @@ function Item({
            * of line" this had. The rule is about the second line, so it
            * goes when the second line does.
            */
-          className="relative flex shrink-0 group-data-[shut]/sidebar:!mt-0 group-data-[shut]/sidebar:!self-center"
+          data-side-icon
+          className="relative flex min-w-[18px] shrink-0 justify-center group-data-[shut]/sidebar:static group-data-[shut]/sidebar:!mt-0 group-data-[shut]/sidebar:!self-center"
           style={{
-            color: on ? 'var(--accent)' : 'var(--ink-3)',
+            color: on ? 'var(--ink-2)' : 'var(--n-6)',
             ...(hint ? { alignSelf: 'flex-start', marginTop: 4 } : {}),
           }}
         >
           {glyph}
           {/*
-            How much is waiting, on the tile, when there is no row left to
-            put it at the end of.
-            
-            The top corner and not the bottom one, which the chat bubble
-            already has: a count is news and is looked for, a bubble says
-            what kind of row this is and is read in passing. Two marks on a
-            32px tile is tight, and they are on opposite corners for that
-            reason. `docs/specs/collapsed-sidebar.md`.
+            How much is waiting, on the row's own corner, when there is no row
+            left to put it at the end of: hung on the glyph it covered it, and
+            a room's `#` could not be read. `docs/specs/collapsed-sidebar.md`.
           */}
           {badge > 0 && (
             <span
               data-shut-badge
               aria-hidden
-              className="pointer-events-none absolute -top-1 -right-1 hidden h-4 min-w-4 items-center justify-center px-1 text-badge font-medium tabular-nums group-data-[shut]/sidebar:flex"
+              className="pointer-events-none absolute -top-1.5 -right-1.5 hidden h-4 min-w-4 items-center justify-center px-1 text-badge font-medium tabular-nums group-data-[shut]/sidebar:flex"
               style={{
                 background: urgent ? 'var(--danger)' : quiet ? 'var(--track)' : 'var(--accent)',
-                color: urgent ? '#fff' : quiet ? 'var(--ink-3)' : 'var(--on-accent)',
+                color: urgent ? 'var(--on-danger)' : quiet ? 'var(--ink-3)' : 'var(--on-accent)',
                 borderRadius: 8,
                 /* Held off the tile and off whatever it overhangs, in the
                    colour of the column behind it. */
-                boxShadow: '0 0 0 2px var(--chrome)',
+                boxShadow: '0 0 0 2px var(--canvas)',
               }}
             >
               {badge > 9 ? '9+' : badge}

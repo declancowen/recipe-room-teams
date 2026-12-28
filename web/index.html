@@ -147,7 +147,7 @@
          */
         var bar = document.createElement('meta')
         bar.name = 'theme-color'
-        bar.content = dark ? '#090909' : '#f5f5f7'
+        bar.content = dark ? '#151514' : '#f4f3f0'
         document.head.appendChild(bar)
       } catch (e) {
         document.documentElement.dataset.theme = 'light'
@@ -155,23 +155,23 @@
     </script>
     <!--
       The ground and the mark before the stylesheet: the colours are
-      `--canvas` in `theme.css` — white on a phone in light, the grey on
-      anything wider, the near-black in dark — written here because this is
+      `--canvas` in `theme.css` — white in light where the sidebar is a drawer, the grey where
+      it is a column, the near-black in dark — written here because this is
       painted before that sheet has arrived.
     -->
     <style>
-      html { background: #f5f5f7; }
-      html[data-theme='dark'] { background: #090909; }
+      html { background: #f4f3f0; }
+      html[data-theme='dark'] { background: #151514; }
       #splash {
         position: fixed;
         inset: 0;
         z-index: 100;
         display: grid;
         place-items: center;
-        background-color: #f5f5f7;
+        background-color: #f4f3f0;
       }
-      html[data-theme='dark'] #splash { background-color: #090909; }
-      @media (max-width: 639px) {
+      html[data-theme='dark'] #splash { background-color: #151514; }
+      @media (max-width: 1023px) {
         html:not([data-theme='dark']), html:not([data-theme='dark']) #splash { background-color: #ffffff; }
       }
       #splash img { width: 80px; height: 80px; }
@@ -196,8 +196,8 @@
       sees is the window's furniture at once and its contents arriving into
       it, instead of a blank ground and the word "Loading…" in a corner.
 
-      The numbers are the app's: the bar's 48px, `--lift` and `--r-lift`,
-      `useColumn('sidebar-width', 248, 200, 380)` and its 56 shut,
+      The numbers are the app's: the bar's 44px, `--lift`,
+      `useColumn('sidebar-width', 248, 200, 380)` and its 52 shut,
       `useWidth('tools-width', 256, 168, 320)` and whether it is folded, the screen names `route.ts`
       refuses as projects. Change one there and change it here.
     -->
@@ -211,15 +211,15 @@
         if (localStorage.getItem('session') && matchMedia('(min-width: 1024px)').matches) {
           var side =
             localStorage.getItem('sidebar-width-shut') === '1'
-              ? 56
+              ? 52
               : size('sidebar-width', 248, 200, 380)
           var parts = location.pathname.split('/')
           var screens = ['notifications', 'members', 'chat', 'settings', 'search', 'projects']
-          /* A project's tools folded into the sidebar have no sheet of
-             their own (`tools-width-shut`, `ui/project/fold.ts`). */
+          /* A project's tools have a sheet of their own only when somebody
+             opened it; they start folded into the sidebar (`tools-width-shut`, `ui/project/fold.ts`). */
           var project =
             parts[1] && screens.indexOf(parts[1]) < 0 && parts[2] && screens.indexOf(parts[2]) < 0 &&
-            localStorage.getItem('tools-width-shut') !== '1'
+            localStorage.getItem('tools-width-shut') === '0'
           var frame = document.getElementById('frame')
           frame.style.paddingLeft = 'calc(var(--lift) * 2 + ' + side + 'px)'
           frame.innerHTML =

@@ -13,6 +13,14 @@ const ROLES: Record<string, string> = {
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   back: 'Atrás',
+  forward: 'Adelante',
+  sidebar: 'Barra lateral',
+  tabs: 'Pestañas',
+  newTab: 'Nueva pestaña',
+  closeTab: 'Cerrar pestaña',
+  previousTab: 'Pestaña anterior',
+  nextTab: 'Pestaña siguiente',
+  openInNewTab: 'Abrir en una pestaña nueva',
   notifications: 'Notificaciones',
   unread: (n: number) => `Notificaciones, ${n} sin leer`,
   newElsewhere: 'Notificaciones nuevas en otro espacio de trabajo',

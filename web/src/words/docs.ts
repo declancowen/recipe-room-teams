@@ -58,6 +58,11 @@ export const DOCS = say('docs', 'DOCS', {
   /* A private document goes with the files it holds. */
   andItsPictures: (n: number) => (n === 1 ? 'The file in it goes too.' : `The ${n} files in it go too.`),
 
+  /* The accent button over the list, and the list's columns. */
+  make: 'New',
+  addedBy: 'Added by',
+  lastUpdated: 'Updated',
+
   /* A pinned row's card — `docs/specs/docs.md`, "A pinned document is a page". */
   updated: (when: string) => `Updated ${when}`,
 

@@ -271,35 +271,37 @@ export function PublicBoard({ token }: { token: string }) {
         </main>
       ) : board ? (
         <>
-          <header className="flex flex-wrap items-center gap-3 px-4 pt-4 pb-3 sm:px-8">
-            {/* The project's mark as the sidebar draws it, beside its name —
-                its edge on the line "Tasks" starts on under it. */}
+          <header className="flex shrink-0 flex-wrap items-center gap-3 px-[var(--gutter)] py-3">
+            {/* The project's mark beside its name, on the edge the work
+                starts on under it. */}
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <ProjectMark id="" name={board.name} url={board.mark.url} icon={board.mark.icon} tint={board.mark.tint} size={24} />
               <h1 data-public-name className="min-w-0 truncate text-lg font-semibold">
                 {board.name}
               </h1>
             </span>
-            <span data-testid="public-board-view-only" className="rounded-full px-3 py-1 text-sm whitespace-nowrap bg-track text-ink-2">
+            <span
+              data-testid="public-board-view-only"
+              className="rounded-[var(--r-row)] px-2 py-0.5 text-sm whitespace-nowrap bg-track text-ink-2"
+            >
               {W.viewOnly}
             </span>
           </header>
           {/* The sheet a project's tasks are drawn on in the app (`ui/Project.tsx`:
               `--chrome`, `--r-lift`, `--lift` from the window's edges), with
-              the bar the screen puts its head in — Tasks, the switch between
-              List, Board and Timeline, and View — as a board by link has it. */}
+              the row the screen puts its questions in — as a board by link
+              has them — to the window's edges, its line with it. */}
           <div
             data-board-sheet
             className="flex min-h-0 flex-1 flex-col overflow-hidden bg-chrome"
-            style={{ borderRadius: 'var(--r-lift)', margin: '0 var(--lift)' }}
+            style={{ borderTop: '1px solid var(--line)' }}
           >
             <div
               ref={setSlot}
               data-tool-bar
-              className="flex h-9 shrink-0 items-center justify-end gap-3 px-4 pt-4 sm:px-6"
-              style={{ boxSizing: 'content-box' }}
+              className="flex shrink-0 items-center justify-end gap-3 max-lg:box-content max-lg:h-9 max-lg:px-[var(--gutter)] max-lg:pt-3"
             />
-            <main data-public-tasks className="mx-auto flex min-h-0 w-full flex-1 flex-col px-4 pt-3 pb-4 sm:px-6">
+            <main data-public-tasks className="flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] pt-3 pb-6 max-sm:pb-[var(--gutter)]">
               <ToolbarSlot value={slot}>
                 <Tasks
                   projectId={projectId}
@@ -329,7 +331,7 @@ export function PublicBoard({ token }: { token: string }) {
       ) : (
         <main className="flex-1" />
       )}
-      <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 text-sm text-ink-3 sm:px-8">
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 text-sm text-ink-3 sm:px-[var(--gutter)]">
         <span className="ml-auto flex items-center gap-4">
           <Looks />
           <MadeBy known={state.at !== 'loading'} brand={board?.brand} />

@@ -228,16 +228,14 @@ export function CreateButton({
         /* 36, the height of the switcher between them: three controls on
            one row that are 28, 32 and 36 read as three sizes rather than
            one row. */
-        className="flex size-9 shrink-0 items-center justify-center bg-track text-ink-2"
-        /* The ground the View button has, at the other end of the same row.
-           In accent it was the one lit thing on a bar of quiet controls,
-           which is a lot of weight for a button whose neighbours are a pair
-           of chips and a menu. */
+        className="flex size-9 shrink-0 items-center justify-center text-ink-2"
+        /* An icon action keeps the toolbar's touch target without drawing
+           another bordered tile beside its navigation and view controls. */
         style={{
-          borderRadius: '50%',
+          borderRadius: 'var(--r-row)',
         }}
       >
-        {icon ? <Icon name={icon} size={16} /> : <Icon name="plusThin" size={15} />}
+        <Icon name={icon ?? 'plusThin'} size={16} />
       </button>
     )
   }

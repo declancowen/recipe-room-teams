@@ -5,9 +5,13 @@ import { api } from '../data/api.js'
 import { today as todayHere } from '../data/calendar.js'
 import { numbered, REPORT_NOBODY, type ReportLens } from '../data/route.js'
 import { dayMonthLong, PLACES } from '../data/words.js'
+import { APP } from '../words/app.js'
+import { CHAT } from '../words/chat.js'
+import { EVENTS } from '../words/events.js'
 import { REPORTS as W } from '../words/reports.js'
+import { TASKS } from '../words/tasks.js'
 import { Icon } from './glyphs.jsx'
-import { Avatar, Dot, EmptyState, Find, Fluid, Hairline, PageTitle, Panel, ProjectChip, ProjectPick, useListKeys, WhoPick } from './kit.jsx'
+import { Avatar, Dot, EmptyState, Find, Fluid, Hairline, PageHead, Panel, ProjectChip, ProjectPick, useListKeys, WhoPick } from './kit.jsx'
 import { type Marked } from './icons.jsx'
 import { short } from './MyTasks.jsx'
 import { Carried, TaskLine, useHanding } from './reports/Hand.jsx'
@@ -18,10 +22,16 @@ import { Weeks } from './reports/Weeks.jsx'
 import { Workload } from './reports/Workload.jsx'
 import { readPerson } from './Stats.jsx'
 import { near, seen, taskReady } from './TaskDetail.jsx'
+import { tabTo } from './WindowTabs.jsx'
 
 /** Who is in the workspace, from the shell: their faces, and whom a task
     may be given to. */
 type Person = PersonInWorkspace
+
+/** An opened list's columns: its headings and its rows are as wide. */
+const ID = 'w-[74px] shrink-0'
+const DATE = 'w-[104px] shrink-0'
+const PROJECT = 'w-[148px] shrink-0'
 
 /** How many of the queue are drawn before Show all. */
 const QUEUED = 8
@@ -442,35 +452,42 @@ export function Reports({
         ref={scroller}
         data-reports
         data-reads-down
-        data-steady
         data-foot
         /* `relative`: whatever in it is positioned is placed in it, so the
            window never grows past the screen and scrolls the panel away.
            And its gutter kept with nothing to scroll, so a short list and
            the dashboard put the column at the same x. */
-        className="relative min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-7 pb-6 [scrollbar-gutter:stable] max-sm:pt-3"
+        className="relative min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-6 sm:[scrollbar-gutter:stable]!"
         onScroll={(e) => scrolled.set(here, e.currentTarget.scrollTop)}
         onPointerLeave={() => setAt(-1)}
       >
-        <div className="mx-auto flex w-full max-w-[800px] flex-col gap-4">
-          <div className="flex flex-col gap-2 empty:hidden">
-            {/* The same word the column says to get here. */}
-            <PageTitle>{PLACES.reports}</PageTitle>
-            {!everywhere && (
-              /* A slice, and it says so: a colleague at 0 here may be busy on
-                 a project this reader is not on. */
-              <p data-reports-slice className="text-sm text-ink-3">
-                {W.onlyYours}
-              </p>
-            )}
-          </div>
+        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+          <PageHead
+            /* The same word the column says to get here. */
+            title={PLACES.reports}
+            under={
+              everywhere ? (
+                <span className="truncate">
+                  {dashboard
+                    ? `${APP.nProjects(dashboard.projects.length)} · ${CHAT.people(dashboard.people.filter((p) => !faces.get(p.actor_id)?.agent).length)}`
+                    : NBSP}
+                </span>
+              ) : (
+                /* A slice, and it says so: a colleague at 0 here may be busy on
+                   a project this reader is not on. */
+                <span data-reports-slice className="whitespace-normal">
+                  {W.onlyYours}
+                </span>
+              )
+            }
+          />
 
           {dashboard && (
             <Numbers d={dashboard} lens={who ? undefined : lens} onOpen={(l) => go(l === lens && !who ? undefined : l)} onNear={warmList} />
           )}
 
           {!lens && dashboard && (
-            <div data-reports-dashboard className="flex flex-col gap-4">
+            <div data-reports-dashboard className="flex flex-col gap-6">
               {/* The workload and the queue under it, at every width: one
                   place a task is carried across, so the drag's own machinery
                   measures both. The charts follow, outside it. */}
@@ -479,7 +496,7 @@ export function Reports({
                 title={W.lanePeople}
                 folded={dashboard.numbers.unassigned ? `${W.queue} ${dashboard.numbers.unassigned}` : undefined}
               >
-                <div ref={hand.board} data-reports-hand className="flex flex-col gap-1" {...hand.handlers}>
+                <div ref={hand.board} data-reports-hand className="flex flex-col gap-3" {...hand.handlers}>
                   <Workload
                     people={dashboard.people}
                     nobody={dashboard.unassigned}
@@ -520,7 +537,7 @@ export function Reports({
                                 void readPerson(person).catch(() => {})
                                 onPerson(person)
                               }}
-                              className="-ml-2 h-8 rounded-full px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
+                              className="-ml-2 h-8 rounded-[var(--r-row)] px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
                             >
                               {W.openPage}
                             </button>
@@ -580,7 +597,7 @@ export function Reports({
                           data-queue-more
                           onClick={() => void readQueueMore()}
                           disabled={queueLoading}
-                          className="-ml-2 h-8 rounded-full px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
+                          className="-ml-2 h-8 rounded-[var(--r-row)] px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
                         >
                           {W.loadMore}
                         </button>
@@ -624,7 +641,7 @@ export function Reports({
           {lens && answer?.view === lens && (
             <div data-reports-list={who ? `${lens}:${who}` : lens} className="flex flex-col gap-4">
               <div className="flex min-h-8 flex-wrap items-center gap-3">
-                <h2 className="text-xl font-medium text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
+                <h2 className="text-lg font-semibold text-ink" style={{ letterSpacing: 'var(--track-title)' }}>
                   {LISTS[lens].title(on)}
                 </h2>
                 {who && (
@@ -634,7 +651,7 @@ export function Reports({
                     data-report-who={who}
                     onClick={() => go(lens, undefined, on)}
                     title={W.showEveryone}
-                    className="flex h-8 items-center gap-2 rounded-full pr-2 pl-1 text-base text-ink mouse:hover:bg-[var(--hover)]"
+                    className="flex h-8 items-center gap-2 rounded-[var(--r-row)] pr-2 pl-1 text-base text-ink mouse:hover:bg-[var(--hover)]"
                     style={{ background: 'var(--track)' }}
                   >
                     {who === REPORT_NOBODY ? (
@@ -655,7 +672,7 @@ export function Reports({
                   type="button"
                   data-reports-close
                   onClick={() => go()}
-                  className="-mr-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
+                  className="-mr-2 flex h-8 items-center gap-1 rounded-[var(--r-row)] px-2 text-sm text-ink-2 mouse:hover:bg-[var(--hover)]"
                 >
                   {W.close}
                 </button>
@@ -667,11 +684,23 @@ export function Reports({
                   <EmptyState art="inbox" title={LISTS[lens].empty()} />
                 ))}
               <Panel also="[data-lit]">
+                {tasks.length > 0 && (
+                  <div
+                    aria-hidden
+                    className="flex h-9 shrink-0 items-center gap-3 border-b border-line px-4 text-xs font-medium text-ink-2 max-sm:hidden"
+                  >
+                    <span className="min-w-px flex-1 truncate">{EVENTS.task}</span>
+                    <span className={`${ID} truncate`}>{TASKS.number}</span>
+                    <span className={`${DATE} truncate`}>{lens === 'done' ? W.done : TASKS.dueDate}</span>
+                    <span className={`${PROJECT} truncate`}>{PLACES.project}</span>
+                    <span className="w-6 shrink-0" />
+                  </div>
+                )}
                 {tasks.map((t, i) => {
                   const date = lens === 'done' ? (t.done_on ?? null) : t.due_on
                   return (
                     <div key={t.id} className="contents">
-                      {i > 0 && <Hairline away={at === i || at === i - 1} />}
+                      {i > 0 && <Hairline inset={0} />}
                       <div
                         data-report-task={t.id}
                         data-row
@@ -686,10 +715,9 @@ export function Reports({
                           if ((e.target as Element).closest('button,a')) return
                           openTask(t.project_id, t.id)
                         }}
-                        /* The row My Tasks draws, to the pixel, with who has it
-                           where My Tasks needs no column for it. */
-                        className="flex items-center gap-3 py-3 pr-4"
-                        style={{ paddingLeft: 16 }}
+                        /* The row My Tasks draws, with who has it at its end. */
+                        {...tabTo({ view: 'projects', projectId: t.project_id, tool: 'tasks', objectId: t.id }, t.title)}
+                        className="flex min-h-10 items-center gap-3 px-4 py-2"
                       >
                         <span className="flex size-5 shrink-0 items-center justify-center">
                           <Dot icon={t.icon ?? null} color={t.color} />
@@ -706,22 +734,22 @@ export function Reports({
                             {t.project_key}-{t.number} · {t.project_name}
                           </span>
                         </button>
-                        <span data-id className="w-[72px] shrink-0 font-mono text-sm text-ink-3 max-sm:hidden">
+                        <span data-id className={`${ID} font-mono text-xs text-ink-3 max-sm:hidden`}>
                           {t.project_key}-{t.number}
                         </span>
-                        <span className="flex h-5 w-[104px] shrink-0 items-center justify-end max-sm:w-auto">
+                        <span className={`${DATE} flex h-5 items-center max-sm:w-auto`}>
                           {date && (
                             <span
                               data-due={date}
-                              className="flex items-center gap-1 whitespace-nowrap text-base tabular-nums"
-                              style={{ color: lens !== 'done' && date <= day ? 'var(--due)' : 'var(--ink-3)' }}
+                              className="flex items-center gap-1.5 whitespace-nowrap text-sm tabular-nums"
+                              style={{ color: lens !== 'done' && date <= day ? 'var(--due)' : 'var(--ink-2)' }}
                             >
                               <Icon name={lens === 'done' ? 'check' : 'cal'} size={14} />
                               {short(date)}
                             </span>
                           )}
                         </span>
-                        <span className="flex w-auto shrink-0 items-center overflow-hidden max-sm:hidden sm:w-[148px]">
+                        <span className={`${PROJECT} flex items-center overflow-hidden max-sm:hidden`}>
                           <ProjectChip id={t.project_id} name={t.project_name} />
                         </span>
                         {/* Who has it, and the menu that gives it — the face
@@ -754,7 +782,7 @@ export function Reports({
                     data-load-more
                     onClick={() => void loadMore()}
                     disabled={loading}
-                    className="h-8 rounded-full px-4 text-base text-ink-2 mouse:hover:bg-[var(--hover)]"
+                    className="h-8 rounded-[var(--r-row)] px-4 text-base text-ink-2 mouse:hover:bg-[var(--hover)]"
                   >
                     {W.loadMore}
                   </button>
@@ -807,9 +835,11 @@ const Charts = memo(function Charts({
 }) {
   return (
     <Lane id="charts" title={W.laneCharts}>
-      <div className="flex flex-col gap-1">
-        <Weeks weeks={weeks} startedOn={startedOn} />
-        <Projects projects={projects} onProject={(id) => act.current.onProject(id)} />
+      <div className="@container flex flex-col gap-3">
+        <div className="grid gap-3 @4xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <Weeks weeks={weeks} startedOn={startedOn} />
+          <Projects projects={projects} onProject={(id) => act.current.onProject(id)} />
+        </div>
         <NextTwoWeeks
           dashboard={{ days, today, week_ends: weekEnds }}
           onDay={(d) => act.current.go('day', undefined, d)}
@@ -849,7 +879,10 @@ function Numbers({
   ]
   return (
     <Lane id="numbers" title={W.laneNumbers} folded={tiles.map((t) => `${t.label} ${t.value}`).join(' · ')}>
-      <div data-report-numbers className="grid gap-1 max-sm:grid-cols-2 sm:grid-cols-5">
+      <div
+        data-report-numbers
+        className="grid gap-px overflow-hidden rounded-[var(--r-card)] border border-line bg-line max-sm:grid-cols-2 sm:grid-cols-5"
+      >
         {tiles.map((t, i) => (
           <button
             key={t.lens}
@@ -862,18 +895,17 @@ function Numbers({
             onPointerEnter={() => onNear(t.lens)}
             onFocus={() => onNear(t.lens)}
             data-control
-            className={`flex min-w-0 flex-col p-4 text-left transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:transition-none ${
-              i === tiles.length - 1 ? 'max-sm:col-span-2' : ''
-            }`}
-            style={{
-              background: lens === t.lens ? 'var(--accent-soft)' : 'var(--card)',
-              borderRadius: 'calc(var(--r-card) - 4px)',
-              boxShadow: lens === t.lens ? 'inset 0 0 0 2px var(--accent)' : undefined,
-            }}
+            /* The one whose list is open wears the accent over the strip's own
+               ground, and a line of it at its foot. */
+            className={`flex min-w-0 flex-col bg-[var(--panel)] p-4 text-left focus-visible:-outline-offset-2 ${
+              lens === t.lens
+                ? 'bg-[linear-gradient(var(--accent-soft),var(--accent-soft))] shadow-[inset_0_-2px_0_var(--accent)]'
+                : 'mouse:hover:bg-[linear-gradient(var(--hover),var(--hover))]'
+            } ${i === tiles.length - 1 ? 'max-sm:col-span-2' : ''}`}
           >
             <span className="truncate text-sm leading-5 text-ink-2">{t.label}</span>
             <span
-              className="text-display leading-10 font-medium tabular-nums"
+              className="text-title leading-8 font-semibold tabular-nums"
               style={{ color: t.danger ? 'var(--danger)' : 'var(--ink)', letterSpacing: 'var(--track-display)' }}
             >
               {t.value}

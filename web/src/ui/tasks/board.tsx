@@ -1,6 +1,7 @@
 import { memo, useState, useRef, useCallback, useEffect } from 'react'
 import { near } from '../TaskDetail.jsx'
 import { type Task } from './model.jsx'
+import { tabIn } from '../WindowTabs.jsx'
 
 /**
  * A list and a board are two views of one set of rows.
@@ -80,6 +81,7 @@ export const BoardCard = memo(function BoardCard({
       }}
       data-slot={slot}
       data-card={slot}
+      {...tabIn('tasks', t.id, t.title)}
       /* Read ahead, as a row in the list does: under the
          pointer on a desk, on the first touch on a phone. */
       onPointerEnter={() => near(t.id)}

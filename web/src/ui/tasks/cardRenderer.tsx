@@ -379,7 +379,7 @@ export function cardRenderer({
           }
           if (chips.length === 0) return null
           return (
-            <div className={`mt-2 flex flex-wrap items-center gap-1 ${under}`}>
+            <div className={`mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 ${under}`}>
               {chips.map((chip, at) => (
                 <span
                   key={at}
@@ -397,20 +397,7 @@ export function cardRenderer({
                   /* No wider than the card: a label or a sprint with a
                      long name ends in an ellipsis on its own line instead
                      of running past the card's edge. */
-                  className={
-                    chip.bare
-                      ? 'inline-flex min-w-0 max-w-full items-center'
-                      : 'inline-flex h-6 min-w-0 max-w-full items-center gap-1 px-2 text-sm'
-                  }
-                  style={
-                    chip.bare
-                      ? undefined
-                      : {
-                          color: 'var(--ink-2)',
-                          borderRadius: 'var(--r-pill)',
-                          boxShadow: 'inset 0 0 0 1px var(--line)',
-                        }
-                  }
+                  className={`inline-flex min-w-0 max-w-full items-center ${chip.bare ? '' : 'h-6 gap-1 text-sm text-ink-3'}`}
                 >
                   {chip.node}
                 </span>

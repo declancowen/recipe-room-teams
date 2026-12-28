@@ -115,7 +115,7 @@ export function Webhooks() {
         )}
         {hooks.map((h, i) => (
           <div key={h.id} className="contents">
-            {i > 0 && <Hairline inset={16} />}
+            {i > 0 && <Hairline inset={0} />}
             <HookRow
               hook={h}
               said={said[h.id] ?? null}
@@ -138,7 +138,10 @@ export function Webhooks() {
           onClose={() => setDeleting(null)}
           footer={
             <div className="flex flex-1 items-center justify-end gap-2">
-              <button onClick={() => setDeleting(null)} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={() => setDeleting(null)}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {MORE.cancel}
               </button>
               <Button
@@ -168,7 +171,10 @@ export function Webhooks() {
           onClose={() => setReviving(null)}
           footer={
             <div className="flex flex-1 items-center justify-end gap-2">
-              <button onClick={() => setReviving(null)} className="h-8 px-3 text-base font-medium text-ink-2">
+              <button
+                onClick={() => setReviving(null)}
+                className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+              >
                 {MORE.cancel}
               </button>
               <Button

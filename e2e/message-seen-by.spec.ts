@@ -54,7 +54,7 @@ test('your own message says who has seen it, behind its ⋯, and lists them', as
 
   /* The author writes in the project's room; nobody has read it yet. */
   await openProject(page, 'Onboarding')
-  await page.getByTestId('tool-messages').click()
+  await page.getByTestId('tab-messages').click()
   await expect(page.getByLabel('Message').first()).toBeVisible({ timeout: 30_000 })
   const row = await say(page, `The printer needs two more days ${stamp}`)
   const id = (await row.getAttribute('data-message-id'))!
@@ -67,7 +67,7 @@ test('your own message says who has seen it, behind its ⋯, and lists them', as
   /* Sol opens the room: their screen says they read it. */
   await openProject(them, 'Onboarding')
   const marked = them.waitForResponse((r) => /\/api\/conversations\/[^/]+\/read$/.test(r.url()) && r.request().method() === 'POST')
-  await them.getByTestId('tool-messages').click()
+  await them.getByTestId('tab-messages').click()
   await expect(them.locator('[data-history] [data-message]').filter({ hasText: String(stamp) })).toBeVisible({ timeout: 15_000 })
   expect((await marked).status()).toBe(200)
 

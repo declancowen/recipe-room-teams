@@ -6,32 +6,36 @@ async function openChat(page: Page) {
   await openProject(page, 'Acme rebrand')
   await page.getByTestId('tool-messages').click()
   await expect(page.getByLabel('Message')).toBeVisible({ timeout: 30_000 })
+  await page.locator('[data-tool-body]').evaluate(async (body) => {
+    await Promise.all(
+      body
+        .getAnimations({ subtree: true })
+        .filter((animation) => 'animationName' in animation && animation.animationName === 'page-in')
+        .map((animation) => animation.finished),
+    )
+  })
 }
 
 test('a project can hold more than one room, and both are offered', async ({ page }) => {
   await openChat(page)
   // Separate rooms on one project, not one room with a filter — a filter is
-  // something somebody forgets, and the people left out never find out. Both
-  // are in the channel chooser on the project's bar, which is where choosing
-  // between them belongs; the room itself is for reading.
-  await expect(page.locator('[data-room="main"]')).toBeVisible()
-  await expect(page.locator('[data-room="launch"]')).toBeVisible()
+  // something somebody forgets, and the people left out never find out. The
+  // open one's name is the way to the others.
+  await expect(page.locator('main [data-room-title]')).toHaveText('main')
+  await page.getByTestId('room-switch').click()
+  await expect(page.locator('[data-menu] [data-room="main"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('[data-menu] [data-room="launch"]')).toHaveAttribute('aria-checked', 'false')
 })
 
-test("a project's room has the bar the room has from the sidebar — one row where it fits, two where not — and keeps it still when the channel changes", async ({
+test("a project's room has the head the room has from the sidebar, on the tool's one row, and keeps it still when the channel changes", async ({
   page,
 }) => {
-  /*
-   * One room, one head — `docs/specs/room-people.md`. Inside a project it
-   * was a line of names with three bare marks under the tool's bar and the
-   * magnifier up on the bar; from the sidebar, a bar across the sheet with
-   * the name, its people and four round buttons, and a rule under it. Now
-   * the project's head on the Chat tab is that bar, carrying "Chat", its
-   * plus and the switcher too: one row where they fit, two where not.
-   */
+  /* One room, one head — `docs/specs/room-people.md`: the name, its people
+     and four bare marks, in a row of 48 with the line under it. A project's
+     ends with New chat, and its name is the way to the other channels. */
   await page.setViewportSize({ width: 1440, height: 900 })
   await openChat(page)
-  const bar = page.locator('[data-project-head]')
+  const bar = page.locator('[data-tool-row]')
   const head = page.locator('[data-room-head]')
   const order = ['find-room', 'open-shared', 'room-notify', 'room-settings']
   const controls = async (scope: Locator) => {
@@ -43,36 +47,31 @@ test("a project's room has the bar the room has from the sidebar — one row whe
     }
     return boxes
   }
-  /* Across the sheet, edge to edge, with the line under it. */
-  const acrossTheSheet = async () => {
-    const [b, sheet] = [(await bar.boundingBox())!, (await bar.locator('xpath=..').boundingBox())!]
-    expect(Math.round(b.x)).toBe(Math.round(sheet.x))
-    expect(Math.round(b.width)).toBe(Math.round(sheet.width))
-    expect(await bar.evaluate((e) => getComputedStyle(e).borderBottomWidth)).toBe('1px')
-    return b
+  const pick = async (name: string) => {
+    await page.getByTestId('room-switch').click()
+    await page.locator(`[data-menu] [data-room="${name}"]`).click()
   }
-  await page.locator('main').locator('[data-room="launch"]').click()
+  await pick('launch')
   await expect(head.locator('[data-room-title]')).toHaveText('launch', { timeout: 15_000 })
   await expect(head.locator('[data-members]')).toBeVisible()
 
-  // Wide enough: one row — Chat and its plus, the channel and its people, the switcher, the four buttons.
-  await expect(head).toHaveAttribute('data-rows', '1')
-  const one = await acrossTheSheet()
-  expect(Math.round(one.height)).toBe(53)
+  const one = (await bar.boundingBox())!
+  expect(Math.round(one.height)).toBe(48)
+  expect(await bar.evaluate((e) => getComputedStyle(e).borderBottomWidth)).toBe('1px')
   const inProject = await controls(head)
+  const middle = (b: { y: number; height: number }) => Math.round(b.y + b.height / 2)
   for (const [i, b] of inProject.entries()) {
-    expect([b.width, b.height]).toEqual([36, 36])
-    expect(Math.round(b.y)).toBe(Math.round(one.y) + 8)
-    if (i > 0) expect(b.x).toBeGreaterThan(inProject[i - 1]!.x)
+    expect([b.width, b.height]).toEqual([28, 28])
+    expect(middle(b)).toBe(middle(inProject[0]!))
+    if (i > 0) expect(Math.round(b.x - inProject[i - 1]!.x)).toBe(30)
   }
-  const strip = (await head.locator('[data-room="main"]').boundingBox())!
-  expect(Math.round(strip.y + strip.height / 2)).toBe(Math.round(inProject[0]!.y + 18))
-  expect(strip.x).toBeLessThan(inProject[0]!.x)
+  /* New chat is the last of the row. */
+  expect((await head.getByTestId('create-new-channel').boundingBox())!.x).toBeGreaterThan(inProject[3]!.x + 28)
   const titleSize = await head.locator('[data-room-title]').evaluate((e) => getComputedStyle(e).fontSize)
 
-  /* Another channel, picked on the switcher: the bar changes in place —
-     never another height, never two rows, and the gear at the end does not
-     move while the name and the people beside it change. */
+  /* Another channel, picked from the name: the head changes in place — never
+     another height, and the gear does not move while the name and the people
+     beside it change. */
   const gearX: number[] = []
   await page.exposeFunction('gearAt', (x: number) => gearX.push(x))
   await page.evaluate(() => {
@@ -84,32 +83,32 @@ test("a project's room has the bar the room has from the sidebar — one row whe
     }
     requestAnimationFrame(look)
   })
-  const heights = await drawnWhole(page, '[data-project-head]', () => page.locator('main').locator('[data-room="main"]').click())
-  expect(heights).toEqual([53])
+  const heights = await drawnWhole(page, '[data-tool-row]', () => pick('main'))
+  expect(heights).toEqual([48])
   await expect(head.locator('[data-room-title]')).toHaveText('main')
-  await expect(head).toHaveAttribute('data-rows', '1')
   expect(new Set(gearX).size).toBe(1)
 
-  // Narrower, where one row will not hold it: two, still across the sheet with the line under them.
-  await page.setViewportSize({ width: 1100, height: 900 })
-  await expect(head).toHaveAttribute('data-rows', '2')
-  const two = await acrossTheSheet()
-  expect(Math.round(two.height)).toBe(8 + 36 + 8 + 36 + 8 + 1)
-  const under = await controls(head)
-  for (const b of under) expect(Math.round(b.y)).toBe(Math.round(two.y) + 8 + 36 + 8)
-  const twice = await drawnWhole(page, '[data-project-head]', () => page.locator('main').locator('[data-room="launch"]').click())
-  expect(twice).toEqual([97])
-  await expect(head.locator('[data-room-title]')).toHaveText('launch')
-  await expect(head).toHaveAttribute('data-rows', '2')
+  /* Find opens into the row's free width: the marks after it stay put. */
+  const shut = (await controls(head)).slice(1).map((b) => b.x)
+  await head.getByTestId('find-room').click()
+  await expect(head.getByTestId('find-room-field')).toBeFocused()
+  await page.waitForTimeout(300)
+  const marks = await Promise.all(order.slice(1).map((id) => head.getByTestId(id).boundingBox()))
+  expect(marks.map((b) => b!.x)).toEqual(shut)
+  await page.keyboard.press('Escape')
 
-  // The same room opened from the sidebar: the same bar's height, the same four, the same size, the same type.
+  // Narrower, still the one row.
+  await page.setViewportSize({ width: 1100, height: 900 })
+  expect(Math.round((await bar.boundingBox())!.height)).toBe(48)
+
+  // The same room opened from the sidebar: the same height, the same four, the same size, the same type.
   await page.setViewportSize({ width: 1440, height: 900 })
   const id = /\/messages\/([^/?]+)/.exec(page.url())![1]!
   const ws = new URL(page.url()).pathname.split('/')[1]!
   await page.goto(`/${ws}/chat/${id}`)
   const roomBar = page.locator('[data-room-bar]')
-  await expect(roomBar.locator('[data-room-title]')).toHaveText(/-launch$/, { timeout: 15_000 })
-  expect(Math.round((await roomBar.boundingBox())!.height)).toBe(53)
+  await expect(roomBar.locator('[data-room-title]')).toHaveText(/-main$/, { timeout: 15_000 })
+  expect(Math.round((await roomBar.boundingBox())!.height)).toBe(48)
   const fromSidebar = await controls(roomBar)
   expect(fromSidebar.map((b) => [b.width, b.height])).toEqual(inProject.map((b) => [b.width, b.height]))
   const gaps = (bs: { x: number; width: number }[]) => bs.slice(1).map((b, i) => Math.round(b.x - bs[i]!.x - bs[i]!.width))
@@ -260,7 +259,7 @@ test('a project comes with its channel, however it was made', async ({ page }) =
 
   // Ready to be typed into, not a screen offering to make one.
   await expect(page.getByLabel('Message')).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('[data-room="main"]')).toBeVisible()
+  await expect(page.locator('main [data-room-title]')).toHaveText('main')
 
   // And reachable from the sidebar without opening the project, because the
   // reason to come back to a conversation is the conversation.
@@ -299,11 +298,8 @@ test('a channel says who is in it, and can be made for some of them', async ({ p
   await page.locator('[data-pick-member]').filter({ hasText: 'Sam' }).locator('input').check()
   await page.getByTestId('make-channel').click()
 
-  /* And it is the room on the screen, without being looked for at the end
-     of the strip. */
-  await expect(page.locator('main').locator(`[data-room="${name}"]`)).toHaveAttribute('data-on', 'true', {
-    timeout: 15_000,
-  })
+  /* And it is the room on the screen, without being looked for in the list. */
+  await expect(page.locator('main [data-room-title]')).toHaveText(name, { timeout: 15_000 })
 
   // Two: whoever was chosen, and whoever made it — a room you cannot see is
   // not a room, it is a mistake with a name. Asserted on the count rather
@@ -409,7 +405,7 @@ test('a face in the room opens their card, and the card opens a conversation', a
   await openChat(page)
   const theirs = page.locator('[data-history] [data-message]').filter({ hasNotText: 'Dev' }).first()
   await expect(theirs).toBeVisible({ timeout: 15_000 })
-  const name = (await theirs.locator('.font-medium').first().innerText()).trim()
+  const name = (await theirs.locator('[data-message-author]').first().innerText()).trim()
   await theirs.getByTestId('person-face').first().click()
   const card = page.locator('[data-person-card]')
   await expect(card.getByTestId('person-card-name')).toHaveText(name)
@@ -432,7 +428,7 @@ test('a conversation with somebody removed says so, and takes nothing more', asy
   await openChat(page)
   const theirs = page.locator('[data-history] [data-message]').filter({ hasNotText: 'Dev' }).first()
   await expect(theirs).toBeVisible({ timeout: 15_000 })
-  const name = (await theirs.locator('.font-medium').first().innerText()).trim()
+  const name = (await theirs.locator('[data-message-author]').first().innerText()).trim()
   await theirs.getByTestId('person-face').first().click()
   await page.locator('[data-person-card]').getByTestId('person-card-message').click()
   await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toMatch(/\/chat\/[0-9a-f-]{36}$/)
@@ -451,7 +447,7 @@ test('a chat with somebody who left is off the list and on the Chats page', asyn
   await openChat(page)
   const theirs = page.locator('[data-history] [data-message]').filter({ hasNotText: 'Dev' }).first()
   await expect(theirs).toBeVisible({ timeout: 15_000 })
-  const others = (await theirs.locator('.font-medium').first().innerText()).trim()
+  const others = (await theirs.locator('[data-message-author]').first().innerText()).trim()
   await theirs.getByTestId('person-face').first().click()
   await page.locator('[data-person-card]').getByTestId('person-card-message').click()
   await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toMatch(/\/chat\/[0-9a-f-]{36}$/)
@@ -480,7 +476,9 @@ test('a chat with somebody who left is off the list and on the Chats page', asyn
   await expect(page.locator('[data-chat-row]').first()).toBeVisible()
   await expect(page.locator(`[data-chat-row="${others}"]`)).toHaveCount(0)
   const section = page.locator('[data-left-chats]')
-  await expect(section).toContainText('People who left · 1')
+  await expect(section.getByRole('heading')).toContainText('People who left')
+  await expect(section.getByRole('heading').locator('span')).toHaveText('1')
+  await expect(section.locator('[data-left-row]')).toHaveCount(1)
   await section.locator(`[data-left-row="${others}"]`).click()
 
   // Opened as before: the history, and no line to write on.

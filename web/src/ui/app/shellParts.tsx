@@ -367,7 +367,6 @@ export function shellParts({
     mayConnect,
     mayInvite,
     agentsHeld,
-    openedId,
     agentOpen,
     onAgents,
     doors,

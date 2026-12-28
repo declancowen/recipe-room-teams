@@ -14,6 +14,7 @@ import { notALogin } from './fields.jsx'
 export const quietLook: React.CSSProperties = {
   background: 'var(--control)',
   color: 'var(--ink)',
+  boxShadow: 'var(--control-shadow)',
 }
 
 export function Button({
@@ -26,14 +27,14 @@ export function Button({
   tone?: 'primary' | 'quiet' | 'danger'
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const styles: Record<string, React.CSSProperties> = {
-    primary: { background: 'var(--accent)', color: 'var(--on-accent)' },
+    primary: { background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: 'inset 0 -1px 0 rgb(0 0 0 / 0.12)' },
     quiet: quietLook,
     danger: { background: 'transparent', color: 'var(--danger)' },
   }
   return (
     <button
       data-control
-      className="inline-flex shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+      className="inline-flex shrink-0 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium transition-transform active:scale-[0.97]"
       style={{ height: 'var(--control-h)', ...styles[tone] }}
       {...rest}
     >
@@ -47,7 +48,7 @@ export function Field({ wide = false, ...rest }: { wide?: boolean } & React.Inpu
   return (
     <input
       {...notALogin}
-      className={`rounded-[var(--r-tile)] px-2 text-sm outline-none placeholder:text-[var(--ink-3)] ${wide ? 'w-full' : ''}`}
+      className={`rounded-[var(--r-row)] px-2 text-sm outline-none placeholder:text-[var(--ink-3)] ${wide ? 'w-full' : ''}`}
       style={{ height: 'var(--control-h)', background: 'var(--sunken)', color: 'var(--ink)' }}
       {...rest}
     />
@@ -56,7 +57,14 @@ export function Field({ wide = false, ...rest }: { wide?: boolean } & React.Inpu
 
 /** A key, shown the size it is pressed at. */
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded-[var(--r-tile)] px-1 font-sans text-badge leading-[15px] bg-sunken text-ink-3">{children}</kbd>
+  return (
+    <kbd
+      className="rounded-[var(--r-tile)] px-1 font-mono text-badge leading-[15px] bg-surface text-ink-3"
+      style={{ boxShadow: 'inset 0 0 0 1px var(--line-strong)' }}
+    >
+      {children}
+    </kbd>
+  )
 }
 
 /**
@@ -65,10 +73,6 @@ export function Kbd({ children }: { children: React.ReactNode }) {
  * The same shape as the pills that hold a choice beside it, because "which
  * list" and "can the client see it" are both fields of the thing being made
  * and a checkbox among pills reads as a different kind of question.
- *
- * On is the raised thumb of a segmented control, not the accent. Four
- * accented pills and an accented Create is five things claiming to be the
- * action, and the glass spec gives the accent to exactly one.
  */
 /**
  * How much is waiting, wherever that is said.
@@ -109,7 +113,7 @@ export function Badge({
       style={{
         background: urgent ? 'var(--danger)' : quiet ? 'var(--track)' : 'var(--badge)',
         borderRadius: 9,
-        color: urgent ? '#fff' : quiet ? 'var(--ink-3)' : 'var(--ink)',
+        color: urgent ? 'var(--on-danger)' : quiet ? 'var(--ink-3)' : 'var(--ink)',
       }}
     >
       {/* The number's box is trimmed to its figures — cap height to
@@ -146,7 +150,7 @@ export function Switch({
     <span
       /* The input is unseen over it, so its focus ring would be too: the
          track takes the ring, for the keyboard only. */
-      className="relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--accent)] has-focus-visible:outline-solid"
+      className="relative inline-flex h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--accent)] has-focus-visible:outline-solid"
       style={{
         background: on ? 'var(--accent)' : 'color-mix(in oklch, var(--ink) 18%, transparent)',
         opacity: disabled ? 0.5 : 1,
@@ -154,8 +158,8 @@ export function Switch({
     >
       <span
         aria-hidden
-        className="absolute top-1 left-1 size-4 rounded-full transition-transform duration-150"
-        style={{ background: '#fff', transform: on ? 'translateX(16px)' : 'none', boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)' }}
+        className="absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform duration-200 ease-spring"
+        style={{ background: '#fff', transform: on ? 'translateX(12px)' : 'none', boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)' }}
       />
       <input
         type="checkbox"
@@ -165,7 +169,8 @@ export function Switch({
         checked={on}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        /* Past the drawing on every side, so a finger has 24 to land on. */
+        className="absolute -inset-1 size-[calc(100%+8px)] cursor-pointer opacity-0 disabled:cursor-default"
       />
     </span>
   )
@@ -193,28 +198,14 @@ export function Toggle({
       data-on={on || undefined}
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={`flex h-7 items-center gap-2 px-3 text-base font-medium ${wide ? 'min-w-px flex-1 justify-center' : 'shrink-0'}`}
+      className={`flex h-7 items-center gap-2 px-3 text-sm font-medium ${wide ? 'min-w-px flex-1 justify-center' : 'shrink-0'}`}
       style={{
-        /*
-         * The chosen one is filled and the rest are outlines.
-         *
-         * It was the other way round — white on a white panel for the
-         * chosen, grey for the rest — which made the thing somebody had
-         * turned on the thing that disappeared into the background. A
-         * control that says "this is on" should be the one with weight.
-         *
-         * `--track` is five percent black, so filled here is not a colour
-         * but a shade: the accent would make seven of these a row of
-         * blue buttons, and a toggle is not a thing to press.
-         */
-        background: on ? 'var(--track)' : 'transparent',
-        boxShadow: on ? undefined : 'var(--control-shadow)',
+        /* The chosen one is washed in the accent and edged with it; the
+           rest are outlines. */
+        background: on ? 'var(--accent-soft)' : 'var(--control)',
+        boxShadow: on ? 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent)' : 'var(--control-shadow)',
         borderRadius: 'var(--r-pill)',
-        /* One step darker than the greys this product uses for a thing
-           that is off: an outlined control is already quieter than a
-           filled one, and taking the text down as well made the word
-           inside it hard to read rather than merely secondary. */
-        color: on ? 'var(--ink)' : 'var(--ink-2)',
+        color: on ? 'var(--accent)' : 'var(--ink-2)',
         letterSpacing: 'var(--track-body)',
       }}
     >

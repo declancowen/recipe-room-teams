@@ -115,7 +115,7 @@ export function useWidth(key: string, initial: number, min: number, max: number)
 /**
  * The same width, with a rung below it where the column is glyphs.
  *
- * Under 150 it snaps to 56 and over 100 it comes back, and nothing stops in
+ * Under 150 it snaps to 52 and over 100 it comes back, and nothing stops in
  * between — at 150 a project called "Acme rebrand" is "Acm…", which is a
  * column nobody can use and a thing the product should not let somebody
  * make. `docs/specs/collapsed-sidebar.md`.
@@ -128,10 +128,10 @@ export function useWidth(key: string, initial: number, min: number, max: number)
  * different question.
  */
 /*
- * Fifty-six: a 32px glyph with twelve either side, which is the row's own
- * padding.
+ * Fifty-two: a 32px tile with ten either side, which puts its glyph within a
+ * pixel of where the open column has it.
  */
-export const SHUT = 56
+export const SHUT = 52
 
 /**
  * How long a column takes to change state — the sidebar shutting to its
@@ -155,7 +155,7 @@ export function useColumn(key: string, initial: number, min: number, max: number
    * It shut in one frame: the drag that crossed the threshold was a held
    * hand, a held hand turns the transition off so the edge does not lag the
    * pointer, and so the one moment that is a change of state rather than a
-   * change of size jumped from 150 to 56. The travel is on for the length
+   * change of size jumped from 150 to 52. The travel is on for the length
    * of the change and no longer — `docs/specs/collapsed-sidebar.md`,
    * "Shutting moves".
    */

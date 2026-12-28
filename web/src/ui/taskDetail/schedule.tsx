@@ -131,7 +131,7 @@ export function SchedulePick({
             width: MENU_WIDTH,
           }}
         >
-          <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
+          <Glass data-fluid data-menu radius={10} className="overflow-hidden py-1">
             <Fluid />
             {suggestions(rule).map((s) => {
               const words = scheduleSaid(s.repeat, { ...s.at, zone: myZone() })

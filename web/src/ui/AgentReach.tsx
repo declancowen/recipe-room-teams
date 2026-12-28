@@ -335,7 +335,11 @@ export function ReachEditor({
             </p>
           )}
           <div className="flex items-center justify-end gap-2">
-            <button type="button" onClick={() => pick(now)} className="h-8 px-3 text-base font-medium text-ink-2">
+            <button
+              type="button"
+              onClick={() => pick(now)}
+              className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
+            >
               {W.reachCancel}
             </button>
             <Button tone="primary" data-testid="agent-reach-save" disabled={!ready} onClick={() => void save()}>

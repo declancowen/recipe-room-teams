@@ -13,6 +13,7 @@ import { type ChatComposerHandle, ChatComposer } from '../ChatComposer.jsx'
 import { sharedGif } from '../../data/gifs.js'
 import { type Message, hand } from './lines.jsx'
 import { MessageRow, editLastIn } from './messageRow.jsx'
+import { GHOST } from './roomPeople.jsx'
 import { readThread, knownThread } from './threadRead.js'
 import { type Typist, TypingLine } from './typing.jsx'
 import type { RoomRuns } from './roomRuns.jsx'
@@ -206,22 +207,19 @@ export function ThreadPane({
   return (
     <div
       data-thread
-      className={`flex min-h-0 min-w-px flex-col ${beside ? 'shrink-0' : 'flex-1'}`}
+      className={`flex min-h-0 min-w-px flex-col ${beside ? 'shrink-0 border-l border-line' : 'flex-1'}`}
       /* Beside the room, the width the reader gave it — `threadWidth.ts`. */
       style={beside ? { width: 'var(--thread-w, 360px)' } : undefined}
     >
-      {/* Clear of the line above it by what the room's own head stands
-          off its bar's edge, sixteen, and drawn on a row as tall as the ×'s
-          round so the two share one middle. The words start where the
-          messages' faces do; the × keeps the pane's right edge, the edge
-          the line to write in ends on. */}
-      <div data-thread-head className={`flex h-8 shrink-0 items-center gap-2 pt-4 pb-2 box-content ${beside ? 'pl-3' : ''}`}>
+      {/* A row as tall as the room's own, with the same line under it. The
+          words start where the messages' faces do. */}
+      <div data-thread-head className={`flex h-12 shrink-0 items-center gap-2 border-b border-line ${beside ? 'pl-3' : ''}`}>
         {beside ? (
           <>
-            <span data-thread-title className="text-base font-medium text-ink">
+            <span data-thread-title className="shrink-0 text-base font-semibold text-ink">
               {W.thread}
             </span>
-            <span className="min-w-px truncate text-base text-ink-3">{roomName}</span>
+            <span className="min-w-px truncate text-sm text-ink-3">{roomName}</span>
           </>
         ) : (
           /* Over the room, the whole head is the way back: the arrow, the
@@ -235,15 +233,15 @@ export function ThreadPane({
             aria-label={MORE.backToTheChannel}
             title={MORE.backToTheChannel}
             onClick={onClose}
-            className="-ml-2 flex h-8 min-w-px items-center gap-2 rounded-full pr-3 pl-2 transition-colors mouse:hover:bg-[var(--hover)]"
+            className="-ml-2 flex h-8 min-w-px items-center gap-2 rounded-[var(--r-row)] pr-3 pl-2 transition-colors mouse:hover:bg-[var(--hover)]"
           >
             <span className="flex size-6 shrink-0 items-center justify-center text-ink-2">
               <Icon name="chevL" size={16} />
             </span>
-            <span data-thread-title className="shrink-0 text-base font-medium text-ink">
+            <span data-thread-title className="shrink-0 text-base font-semibold text-ink">
               {W.thread}
             </span>
-            <span className="min-w-px truncate text-base text-ink-3">{roomName}</span>
+            <span className="min-w-px truncate text-sm text-ink-3">{roomName}</span>
           </button>
         )}
         {beside && (
@@ -252,9 +250,9 @@ export function ThreadPane({
             aria-label={W.closeThread}
             title={W.closeThread}
             onClick={onClose}
-            className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+            className={`${GHOST} ml-auto`}
           >
-            <Icon name="close" size={16} />
+            <Icon name="close" size={14} />
           </button>
         )}
       </div>
@@ -310,7 +308,7 @@ export function ThreadPane({
         })}
         <div ref={bottom} />
       </div>
-      <div {...attach.drop}>
+      <div {...attach.drop} className={beside ? 'pl-3' : undefined}>
         {/* Also said in the room, one message with a field on it — a row
             of its own above the field, where it is read before the reply is
             sent rather than after; always there, so ticking it moves nothing. */}

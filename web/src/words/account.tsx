@@ -82,7 +82,8 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   howToConnect: 'How to connect',
   projects: (n: number) => (one(n) ? '1 project' : `${n} projects`),
   allYourProjects: 'All your projects',
-  usedAndExpires: (used: string, expires: string) => `· last used ${used} · expires ${expires}`,
+  colLastUsed: 'Last used',
+  colExpires: 'Expires',
   revoke: 'Revoke',
   /* Read only or full access. */
   readOnly: 'Read only',

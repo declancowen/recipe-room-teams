@@ -15,7 +15,7 @@ import {
   isImage,
   pinPressed,
 } from '../Docs.jsx'
-import { Toolbar, PageTitle, Popover, Find, EmptyState } from '../kit.jsx'
+import { ToolHead, Popover, Find, EmptyState, useWide } from '../kit.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
 import { LABEL } from '../../data/tools.js'
 import { type ProjectProps } from '../Project.jsx'
@@ -35,9 +35,9 @@ const iconOf = (f: DocRow): IconName =>
 /**
  * Files: one list of the place on the screen.
  * The top level or a folder, its folders first and then its files; or, with
- * a type or words set at the top, the whole project flat. Filters in one
- * row, Recently Deleted a place at the end of it, and rows picked up and
- * put in folders.
+ * a type or words set at the top, the whole project flat. The field and the
+ * filters in one row over it, Recently Deleted a place in a filter's menu,
+ * and rows picked up and put in folders.
  */
 export function filesList({
   canWrite,
@@ -168,6 +168,8 @@ export function filesList({
     | 'setDragging'
     | 'dragFrozen'
   >): React.ReactNode {
+  /* Before the way out: this is called on every drawing of the project. */
+  const wide = useWide()
   if (shown !== 'files' || objectId) return false
   /* The rows held for this place, type and whose, and what the server found
      for the words beyond them; narrowed here too, so a row drawn before the
@@ -311,10 +313,13 @@ export function filesList({
       onTint={(x, tint) => void tintFolder(x, tint)}
     />
   ))
+  const find = <Find value={docsWords} onChange={setDocsWords} label={W.findInDocs} testId="find-docs" still={wide} />
   return (
     <div
       data-foot
-      className="reads flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto"
+      /* To the pane's edges, its rows with it: up to the line over it and
+         down through the tool body's own foot. */
+      className="-mx-[var(--gutter)] -mt-3 -mb-6 flex min-h-0 flex-1 flex-col overflow-y-auto px-[var(--gutter)] max-sm:-mb-[var(--gutter)]"
       /* Files dropped anywhere on Files go up, as chosen ones do; the page
          says it will take them while they are held over it. Over a
          folder's row they go into that folder instead. */
@@ -338,22 +343,27 @@ export function filesList({
         putUp(e.dataTransfer.files)
       }}
     >
-      <Toolbar>
-        <span className="mr-auto flex min-w-px items-center gap-3">
-          <PageTitle>{LABEL.files}</PageTitle>
-          {/* One way in for what Files holds — a document, a folder, a
-              file, a link — beside its name, as the other tools make
-              theirs. `docs/specs/docs.md`, "One way in". */}
-          {canWrite && (
+      <ToolHead
+        title={LABEL.files ?? ''}
+        action={
+          /* One way in for what Files holds — a document, a folder, a file,
+             a link. `docs/specs/docs.md`, "One way in". */
+          canWrite && (
             <Popover
               shape="bare"
               width={264}
+              align={wide ? 'right' : 'left'}
               sheet={false}
               testId="docs-add"
               said={W.addToDocs}
               label={
-                <span data-control className="flex size-9 shrink-0 items-center justify-center rounded-full bg-track text-ink-2">
-                  <Icon name="plusThin" size={15} />
+                <span
+                  data-control
+                  className="flex shrink-0 items-center gap-2 rounded-[var(--r-pill)] bg-accent pr-4 pl-3 text-base font-medium text-on-accent"
+                  style={{ height: 'var(--control-h)' }}
+                >
+                  <Icon name="plusThin" size={13} />
+                  {DOCS.make}
                 </span>
               }
             >
@@ -394,13 +404,14 @@ export function filesList({
                 </div>
               )}
             </Popover>
-          )}
-        </span>
-        {/* Type and whose on the bar, left of the magnifier — the author's,
-            2 December 2026: a row of their own under the bar was a second
-            band of chrome for two chips. Not over an empty project, where
+          )
+        }
+      >
+        {/* The field first where it is always open, last where it is a
+            magnifier. Then type and whose: not over an empty project, where
             they would narrow nothing, nor in the bin, which holds every type
             and everybody's. */}
+        {wide && <span className="flex shrink-0 pr-1 pl-2">{find}</span>}
         {!inBin && !emptyProject && (
           <FilesFilters
             type={docsType}
@@ -414,39 +425,37 @@ export function filesList({
             nearBin={mayBin ? () => void readBin(projectId).catch(() => {}) : undefined}
           />
         )}
-        <Find value={docsWords} onChange={setDocsWords} label={W.findInDocs} testId="find-docs" />
-        {/* Outside the menu, so it is there to be pressed when the menu
-            has already gone. */}
-        {canWrite && (
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            data-testid="upload"
-            className="hidden"
-            onChange={(e) => {
-              putUp(e.target.files)
-              e.target.value = ''
-            }}
-          />
-        )}
-        {linking && <LinkDialog onClose={() => setLinking(false)} onAdd={(url, name) => addLink(url, name)} />}
-        {naming && (
-          <FolderNameDialog
-            title={naming.folder ? DOCS.renameFolder : DOCS.newFolder}
-            initial={naming.folder?.name ?? ''}
-            action={naming.folder ? DOCS.save : DOCS.create}
-            onClose={() => setNaming(null)}
-            onDone={(name) => {
-              const was = naming.folder
-              void (was ? renameFolder(was, name) : newFolder(name))
-            }}
-          />
-        )}
-        {moving && (
-          <MoveDialog row={moving} folders={allFolders} onClose={() => setMoving(null)} onMove={(to) => moveWithUndo(moving, to)} />
-        )}
-      </Toolbar>
+        {wide ? (inBin || emptyProject) && <span aria-hidden className="flex-1" /> : find}
+      </ToolHead>
+      {/* Outside the menu, so it is there to be pressed when the menu
+          has already gone. */}
+      {canWrite && (
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          data-testid="upload"
+          className="hidden"
+          onChange={(e) => {
+            putUp(e.target.files)
+            e.target.value = ''
+          }}
+        />
+      )}
+      {linking && <LinkDialog onClose={() => setLinking(false)} onAdd={(url, name) => addLink(url, name)} />}
+      {naming && (
+        <FolderNameDialog
+          title={naming.folder ? DOCS.renameFolder : DOCS.newFolder}
+          initial={naming.folder?.name ?? ''}
+          action={naming.folder ? DOCS.save : DOCS.create}
+          onClose={() => setNaming(null)}
+          onDone={(name) => {
+            const was = naming.folder
+            void (was ? renameFolder(was, name) : newFolder(name))
+          }}
+        />
+      )}
+      {moving && <MoveDialog row={moving} folders={allFolders} onClose={() => setMoving(null)} onMove={(to) => moveWithUndo(moving, to)} />}
 
       <GoingRows going={going} onCancel={stopUp} onRetry={(key) => void sendUp(key)} />
       {emptyProject && (
@@ -460,11 +469,11 @@ export function filesList({
       {inBin && <FolderPath path={[]} onTop={toTop} onOpen={openFolder} here={{ icon: 'trash', name: DOCS.recentlyDeleted }} />}
       {inBin && <RecentlyDeleted projectId={projectId} meId={meId} words={docsWords} onChanged={() => void load()} />}
       {noneAdded && (
-        <p data-testid="none-added" className="text-base text-ink-3">
+        <p data-testid="none-added" className="py-4 text-base text-ink-3">
           {DOCS.noneAdded}
         </p>
       )}
-      {inFolder && folderGone && <p className="text-base text-ink-3">{DOCS.folderGone}</p>}
+      {inFolder && folderGone && <p className="py-4 text-base text-ink-3">{DOCS.folderGone}</p>}
       {inFolder &&
         answered &&
         !folderGone &&
@@ -474,24 +483,24 @@ export function filesList({
         !words &&
         !docsType &&
         docsWhose === 'recent' && (
-          <p data-testid="folder-empty" className="text-base text-ink-3">
+          <p data-testid="folder-empty" className="py-4 text-base text-ink-3">
             {DOCS.emptyFolder}
           </p>
         )}
       {!inBin && words !== '' && rows.length === 0 && folderList.length === 0 && findSettled && (
-        <p data-testid="found-nothing" className="text-base text-ink-3">
+        <p data-testid="found-nothing" className="py-4 text-base text-ink-3">
           {W.noResults(words)}
         </p>
       )}
       {/* Said once the list has answered: a list not read yet is not a list
           with nothing in it. */}
       {!inBin && answered && !folderGone && !words && docsType && docsWhose === 'recent' && rows.length === 0 && (
-        <p data-testid="none-of-type" className="text-base text-ink-3">
+        <p data-testid="none-of-type" className="py-4 text-base text-ink-3">
           {docsType === 'docs' ? W.noDocuments : docsType === 'images' ? W.noImages : docsType === 'links' ? W.noLinks : W.noFiles}
         </p>
       )}
       {!inBin && answered && !folderGone && !words && docsWhose !== 'recent' && rows.length === 0 && (
-        <p data-testid="none-whose" className="text-base text-ink-3">
+        <p data-testid="none-whose" className="py-4 text-base text-ink-3">
           {docsWhose === 'mine' ? W.noneMine : W.noneShared}
         </p>
       )}
@@ -571,6 +580,5 @@ function ReadsFurther({ onNear }: { onNear: () => void }) {
     const view = root.getBoundingClientRect()
     if (box.top < view.bottom + view.height * 1.5) near.current()
   })
-  /* Pulled up by the column's gap, so it takes no room of its own. */
-  return <div ref={at} data-reads-further aria-hidden className="-mt-5 h-0 shrink-0" />
+  return <div ref={at} data-reads-further aria-hidden className="h-0 shrink-0" />
 }

@@ -11,7 +11,6 @@ import { instanceReads, membersReads, reportsReads, ahead, known } from '../../d
 import { type Me, type Project, useWhole, type Unread, type Invitation, keptCount } from './model.js'
 import { Person } from './person.jsx'
 import { type Note, readable } from './notes.jsx'
-import { readShutGroups, SHUT_GROUPS } from './members.jsx'
 
 /**
  * What the shell holds: who is signed in, the projects, people and rooms,
@@ -113,13 +112,6 @@ export function useAppState() {
   const [drawer, setDrawer] = useState(false)
   const wide = useWide()
 
-  /*
-   * Members opens on its first person where the roster and the profile sit
-   * side by side. Half the screen saying "pick
-   * someone" is a screen with nothing on it. `replace`, as any default the
-   * app resolves: back leaves Members rather than walking through it. On a
-   * phone the roster is the screen, and nobody is opened for them.
-   */
   /* The Agents tab's list. Asked for only where
      Members can be opened. */
   const [agents, loadAgents] = useAgents(route.view === 'members' && !!me && membersDoor(me.can))
@@ -127,19 +119,6 @@ export function useAppState() {
      and each grew in under the people a beat after them. Read on the door
      while the pointer is on it, and waited for here — `data/ahead.ts`. */
   const membersWhole = useWhole(me ? membersReads(me.can) : [], view === 'members')
-  useEffect(() => {
-    if (route.view !== 'members' || route.actorId || !me) return
-    if (!matchMedia('(min-width: 640px)').matches) return
-    // The agents' tab opens on its first agent, as the people's on its
-    // first person; somebody who has only that tab is always on it.
-    if (route.agents || !me.can.includes('members.read')) {
-      if (membersDoor(me.can) && agents?.[0]) replace({ view: 'members', actorId: agents[0].actor_id })
-      return
-    }
-    // Not to a page that is not there to open.
-    const first = people.find((p) => !p.agent)
-    if (first) replace({ view: 'members', actorId: first.actor_id })
-  }, [route, people, agents, replace, me])
   /* One number for the column, the bar above it and the handle between
      them. */
   const column = useColumn('sidebar-width', 248, 200, 380)
@@ -230,19 +209,6 @@ export function useAppState() {
      tab it was opened for. */
   const [findPeople, setFindPeople] = useState('')
   const [adding, setAdding] = useState<'people' | 'agents' | null>(null)
-  /* Its two groups folded or not, kept in this browser for whoever is
-     signed in to it: signing out clears every `tracker:` key. */
-  const [shutGroups, setShutGroups] = useState<string[]>(readShutGroups)
-  const foldGroup = (g: string) =>
-    setShutGroups((had) => {
-      const next = had.includes(g) ? had.filter((x) => x !== g) : [...had, g]
-      try {
-        localStorage.setItem(SHUT_GROUPS, JSON.stringify(next))
-      } catch {
-        /* A private window: folded until the page goes. */
-      }
-      return next
-    })
   /*
    * The invitations still standing.
    *
@@ -324,8 +290,6 @@ export function useAppState() {
     setFindPeople,
     adding,
     setAdding,
-    shutGroups,
-    foldGroup,
     invites,
     setInvites,
     loadInvites,

@@ -290,14 +290,10 @@ export function Avatar({
         fontSize: Math.round(size * (letter.length > 1 ? 0.42 : 0.56)),
         letterSpacing: letter.length > 1 ? '-0.02em' : undefined,
         lineHeight: `${size}px`,
-        /* The face's own ground, not the tint: a letter has to read on it,
-           and white does not read on most of the tints — 1.4:1 on the
-           yellow. Each one is taken down only as far as white needs, so the
-           hue is the tint's and the letter is legible on all ten. The tints
-           themselves are untouched, because a label dot and a project's
-           mark carry no text and nothing was wrong with them. `theme.css`. */
-        background: `var(--face-${dealt})`,
-        color: '#ffffff',
+        /* A wash of the tint with the letter in the same tint, darkened
+           towards the ink so it reads on it in either theme. */
+        background: `color-mix(in srgb, var(--tint-${dealt}) 17%, var(--surface))`,
+        color: `color-mix(in srgb, var(--tint-${dealt}) 55%, var(--ink))`,
       }}
       title={name}
     >
