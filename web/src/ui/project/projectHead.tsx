@@ -56,7 +56,7 @@ export function projectHead({
               data-project-tabs
               aria-label={W.switchTab}
               /* Ten less at the side: a tab's glyph stands on the name's edge, not its padding. */
-              className="flex min-w-px flex-1 gap-1 overflow-x-auto pl-[calc(var(--gutter)-10px)] [scrollbar-width:none]"
+              className="flex min-w-px flex-1 self-stretch gap-1 overflow-x-auto pl-[calc(var(--gutter)-10px)] [scrollbar-width:none]"
             >
               {menu.map((t) => {
                 const on = t === shown
@@ -67,7 +67,7 @@ export function projectHead({
                     data-testid={`tab-${t}`}
                     aria-current={on ? 'page' : undefined}
                     {...press(t)}
-                    className={`relative flex h-10 shrink-0 items-center gap-2 px-2.5 text-base font-medium whitespace-nowrap transition-colors ${on ? 'text-ink' : 'text-ink-2 mouse:hover:text-ink'}`}
+                    className={`relative flex min-h-10 shrink-0 items-center gap-2 px-2.5 text-base font-medium whitespace-nowrap transition-colors ${on ? 'text-ink' : 'text-ink-2 mouse:hover:text-ink'}`}
                   >
                     <Icon name={(TOOL_ICON[t] ?? 'doc') as IconName} size={16} />
                     {LABEL[t]}
@@ -77,7 +77,7 @@ export function projectHead({
                 )
               })}
             </nav>
-            {tabsAction && <div className="ml-3 flex shrink-0 items-center py-1">{tabsAction}</div>}
+            {tabsAction && <div className="ml-3 flex shrink-0 items-center py-2">{tabsAction}</div>}
           </div>
         </div>
       )}

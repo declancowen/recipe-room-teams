@@ -1,5 +1,11 @@
 # Review: accumulated UI reskin and desktop integration
 
+## Follow-up — announcement action spacing, 2026-12-28
+
+- Base: `6aa716488465e59ac0b25a214355464e1fb8446e`. The announcement action's wrapper now gives it 8px above/below instead of 4px. Tabs stretch with that row so the underline continues to meet the divider and the labels stay centred with the button.
+- Rendered check on Announcements: button 32px, row 48px, gaps 8px/8px, centre difference 0px, underline/divider difference 0px. The ordinary Tasks tab row stays 40px with its underline on the divider. Only shared header classes changed; actions, permissions and navigation callbacks are unchanged.
+- Correctness and maintainability review found no blocker. Biome and whitespace checks pass. Fallow full inventory is unchanged at 4,431 advisory findings and 725 default error-severity findings. No new test was added for this small spacing change; actual rendered geometry was checked. Evidence: `/private/tmp/tuff-announcement-spacing-fallow.json`.
+
 ## Follow-up — project-row toggling, 2026-12-28
 
 - Base: `9e06f2bda18c4fb4d55a07cce0c23ace7d6af455`. Scope: Sidebar/Item, sideColumn navigation, fold state, the sidebar spec and focused project-column regressions.
