@@ -101,7 +101,7 @@
   --glass-blur: 0px;
   --glass-saturate: 100%;
   --glass-tint: var(--surface);
-  /* Nearly solid on purpose: this one has to carry white text. See the note
+  /* Nearly solid on purpose: this one has to carry a contrasting label. See the note
      on the accent tone in Glass.tsx. */
   --glass-accent-tint: var(--accent);
   --glass-accent-edge: transparent;
@@ -397,15 +397,18 @@
   --code-removed: #82071e;
   --code-removed-ground: #ffebe9;
 
-  --accent: #4b5bd6;
-  --accent-soft: #edeffb;
+  /* Warm neutral actions: charcoal by day, cream in the dark. */
+  --accent: #302d28;
+  --accent-soft: #eeeae2;
+  --accent-hover: color-mix(in srgb, var(--accent) 90%, var(--on-accent));
+  --accent-pressed: color-mix(in srgb, var(--accent) 82%, var(--on-accent));
   /* Words a thread is on. The yellow
      every document editor marks a comment with, washed so the words stay
      in the ink they are read in; the same in both themes. */
   --comment-tint: color-mix(in oklch, #ffcc00 28%, transparent);
   --comment-tint-on: color-mix(in oklch, #ffcc00 52%, transparent);
   --comment-line: color-mix(in oklch, #e0a800 80%, transparent);
-  --on-accent: #ffffff;
+  --on-accent: #fffaf2;
   /* A date that has arrived is not an error, and they must not be one colour:
      the second would teach people to ignore the first. */
   --due: #8f5e0e;
@@ -424,19 +427,19 @@
    * computed, not chosen by eye.
    *
    * The workload is one bar a person split by when the work is due:
-   * overdue in the danger red, the status it is; this week in the accent,
+   * overdue in the danger red, the status it is; this week in blue,
    * later a lighter step of the same blue (an order, so one hue lighter);
    * no date the quiet grey. Finished and new are a pair of columns a
-   * week, the accent and an orange: blue and orange are the pair every
+   * week, blue and orange: blue and orange are the pair every
    * kind of colour vision tells apart, and the grey they were first read
-   * as one series. The next two weeks are columns of the accent alone, a
+   * as one series. The next two weeks are columns of blue alone, a
    * count a day with no series to tell apart.
    */
   --chart-overdue: var(--danger);
-  --chart-week: var(--accent);
+  --chart-week: #4b5bd6;
   --chart-later: #a5aeea;
   --chart-quiet: #b5b1a8;
-  --chart-done: var(--accent);
+  --chart-done: #4b5bd6;
   --chart-added: #c0612b;
   /*
    * A pull request's state, in GitHub's own colours.
@@ -1437,7 +1440,7 @@ html:lang(ja) :is(h1, h2, h3) {
     --line: rgb(0 0 0 / 0.22);
     --ink-2: var(--n-8);
     --ink-3: var(--n-7);
-    --accent: #3442ad;
+    --accent: #1d1c1a;
   }
 }
 
@@ -1538,15 +1541,17 @@ html:lang(ja) :is(h1, h2, h3) {
   --code-removed: #ffdcd7;
   --code-removed-ground: #67060c;
 
-  --accent: #8e9af3;
-  --accent-soft: #2a2c3b;
-  --on-accent: #12131c;
+  --accent: #e8ddc9;
+  --accent-soft: #353028;
+  --on-accent: #28241f;
   --due: #d8a443;
   --danger: #e57d70;
   --today: var(--accent);
   --on-today: var(--on-accent);
   /* Reports' charts, stepped for the dark: the later blue darker rather
      than lighter, as an order reads away from the ground here. */
+  --chart-week: #8e9af3;
+  --chart-done: #8e9af3;
   --chart-later: #565e9c;
   --chart-quiet: #6f6c66;
   --gh-open: #3fb950;
@@ -5294,12 +5299,11 @@ aside[data-moving] > [data-fluid] {
   }
 }
 
-/* The one action, and the red one: deeper under the pointer, by their own
-   colour rather than a grey laid over it. Unlayered, over the ground each is
-   written with. */
+/* Filled actions answer with their own palette. Cream deepens under the
+   pointer and charcoal lifts; a held press takes one further step. */
 @media (hover: hover) {
   button:not([role='switch'], [role='checkbox'], :disabled):is(.bg-accent, [style*='background: var(--accent);']):hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--ink)) !important;
+    background: var(--accent-hover) !important;
   }
   button:not(:disabled):is(.bg-danger, [style*='background: var(--danger);']):hover {
     background: color-mix(in srgb, var(--danger) 88%, #000) !important;
@@ -5307,6 +5311,13 @@ aside[data-moving] > [data-fluid] {
   button:is(.bg-accent, .bg-danger, [style*='background: var(--accent);'], [style*='background: var(--danger);'])::after {
     opacity: 0 !important;
   }
+}
+button:not([role='switch'], [role='checkbox'], :disabled):is(.bg-accent, [style*='background: var(--accent);']):active {
+  background: var(--accent-pressed) !important;
+}
+/* Separate the ring from a filled action so it stays visible in both themes. */
+button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focus-visible {
+  outline-offset: 2px;
 }
 
 /* Folded away, a project's tools leave its sheet the first on the page, whose

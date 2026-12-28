@@ -521,7 +521,11 @@ function NoteFace({ n, fresh, onGo }: { n: Note; fresh: boolean; onGo: () => voi
             data-note-glyph
             aria-hidden
             className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full"
-            style={{ background: glyph.tone, color: '#ffffff', boxShadow: `0 0 0 2px ${ground}` }}
+            style={{
+              background: glyph.tone,
+              color: glyph.tone === 'var(--accent)' ? 'var(--on-accent)' : '#ffffff',
+              boxShadow: `0 0 0 2px ${ground}`,
+            }}
           >
             <Icon name={glyph.icon} size={12} />
           </span>

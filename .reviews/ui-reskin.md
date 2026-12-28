@@ -1,5 +1,14 @@
 # Review: accumulated UI reskin and desktop integration
 
+## Follow-up — warm neutral actions, 2026-12-28
+
+- Base: `e4ffa2069c48a5a59dbf9130e0cf3ee081ca89a2`. User requested cream/beige actions in dark mode and charcoal actions in light mode.
+- Shared palette: light accent `#302d28` with ivory `#fffaf2` labels; dark accent `#e8ddc9` with charcoal `#28241f` labels. Soft fills follow each palette. Hover/held states derive from those foreground/background pairs. Increased-contrast light mode uses deeper charcoal. Primary keyboard rings sit 2px outside the fill so they remain distinguishable from it.
+- Consumer review: traced utility and inline accent fills, shared Button/Create/Access actions, notification badges, checked controls, calendar today markers and selection/focus consumers. Corrected the checked Switch thumb and accent notification glyphs to use `--on-accent`, avoiding white-on-cream marks. Data-series blue tokens are explicit so their existing paired series retain their colour relationships. Existing semantic/custom mark colours keep their separate owners. No action, grant, callback or persisted preference changed.
+- Rendered checks used the real sign-in action in fresh headless contexts for both themes, with normal/hover/held/keyboard-focus/disabled and increased-contrast states. Normal label contrast is 13.19:1 light / 11.46:1 dark; held-state minimums are 7.49:1 / 8.17:1. Both hover and held feedback change the fill. Disabled actions retain their normal fill at 0.5 opacity. Focus-visible rings are solid, 2px wide and 2px outside the fill. Light/dark screenshots were inspected. Evidence: `/private/tmp/tuff-neutral-accent-{check.log,results.json}` and `/private/tmp/tuff-neutral-{light,dark}.png`.
+- Correctness/maintainability review found no blocker. Palette and state logic stay in the shared theme; foreground corrections stay with existing semantic controls. Final production build passed in 15.96s, web typecheck and scoped Biome passed, and whitespace checks passed. No new repository test was added for this reversible theme change; live rendered states were measured instead.
+- Full Fallow refresh is unchanged at 4,431 advisory findings, 725 default error-severity findings and 434 duplication groups; every rule count matches the preceding inventory. No analyzer configuration or policy changed. Evidence: `/private/tmp/tuff-neutral-accent-fallow.json`.
+
 ## Follow-up — announcement action spacing, 2026-12-28
 
 - Base: `6aa716488465e59ac0b25a214355464e1fb8446e`. The announcement action's wrapper now gives it 8px above/below instead of 4px. Tabs stretch with that row so the underline continues to meet the divider and the labels stay centred with the button.

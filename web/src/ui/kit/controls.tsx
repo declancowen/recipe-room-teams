@@ -159,7 +159,11 @@ export function Switch({
       <span
         aria-hidden
         className="absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform duration-200 ease-spring"
-        style={{ background: '#fff', transform: on ? 'translateX(12px)' : 'none', boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)' }}
+        style={{
+          background: on ? 'var(--on-accent)' : '#fff',
+          transform: on ? 'translateX(12px)' : 'none',
+          boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)',
+        }}
       />
       <input
         type="checkbox"

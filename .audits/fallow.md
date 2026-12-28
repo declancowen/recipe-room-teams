@@ -1,5 +1,7 @@
 # Fallow advisory assessment — 2026-12-28
 
+Warm-neutral palette follow-up after `e4ffa206`: full inventory and every rule count remain unchanged at 4,431 findings, 725 default error-severity findings and 434 duplication groups. Palette tokens, theme-derived interaction colours and two foreground corrections introduce no new analyzer entry points or policy. Report: `/private/tmp/tuff-neutral-accent-fallow.json`; rendered contrast/state evidence is in `.reviews/ui-reskin.md`.
+
 Follow-up after `9e06f2bd`: project-row toggle ownership was moved into Sidebar and the unused `isFolded` accessor was removed. The refreshed full inventory has 4,431 findings, default error-severity count 725, 434 duplicate groups and no new dead-code candidates against the recorded reskin inventory. Only static-estimated CRAP candidates change, 2,006→2,007. Report: `/private/tmp/tuff-project-row-fallow.json`. No configuration or policy changed; focused UI verification is recorded in `.reviews/ui-reskin.md`.
 
 Scope: accumulated UI reskin, task presentation and independent Electron shell on `main`, compared with base `ffae6fa84c1a54cafb82e74fcd73be677a67041f`.
