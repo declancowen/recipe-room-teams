@@ -197,6 +197,7 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
   await page.mouse.move(h.x - 240, h.y + 200, { steps: 8 })
   await page.mouse.up()
   await expect(column).toHaveAttribute('data-shut', '')
+  await expect(column).not.toHaveAttribute('data-moving', '')
   await expect.poll(() => page.evaluate(() => (window as unknown as { travelled: string[] }).travelled)).toContain('52px')
 
   // Glyphs under the project's tile, smaller than the places above them.

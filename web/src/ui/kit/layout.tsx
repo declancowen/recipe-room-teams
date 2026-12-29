@@ -244,6 +244,8 @@ export function useColumn(key: string, initial: number, min: number, max: number
 
   return {
     width: shut ? SHUT : width,
+    /** What it is open, or will be: what its names are laid out at while it travels. */
+    full: width,
     shut,
     held,
     /** Travelling between shut and open, so the width eases rather than jumps. */

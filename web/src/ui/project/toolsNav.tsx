@@ -367,7 +367,11 @@ export function toolsNav({
                 {/* Cut top and bottom only. An `overflow` cut the sides too,
                     and shut to glyphs the scroller's content box is 28 wide
                     under its 40px tiles — every tile there overhangs it. */}
-                <div data-lift-list className="relative flex min-h-0 flex-col gap-0.5 pt-0.5" style={{ clipPath: 'inset(0 -16px)' }}>
+                <div
+                  data-lift-list
+                  className="relative flex min-h-0 min-w-0 flex-col gap-0.5 pt-0.5"
+                  style={{ clipPath: 'inset(0 -16px)' }}
+                >
                   {/* The four between the project's row and its first tool,
                     as a gap rather than a padding: a padding cannot fold
                     to nothing, a gap after an empty box can. */}
@@ -391,7 +395,7 @@ export function toolsNav({
                          as its own. Shut to glyphs, a smaller tile than the
                          places above it — thirty-two in forty — so the
                          project's tools read as the project's. */
-                        className={`group relative ml-6 flex shrink-0 items-center gap-2 pr-2 pl-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'} group-data-[shut]/sidebar:ml-0 group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:p-0`}
+                        className={`side-row side-tool group relative flex shrink-0 items-center gap-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'}`}
                         {...(t === 'activity' || t === 'settings'
                           ? {
                               style: {
@@ -413,14 +417,16 @@ export function toolsNav({
                         <span className="flex size-[18px] shrink-0 items-center justify-center">
                           <Icon name={TOOL_ICON[t] ?? 'doc'} size={16} style={{ color: on ? 'var(--ink-2)' : 'var(--n-6)' }} />
                         </span>
-                        <span
-                          data-side-name={on || (waiting[t] ?? 0) > 0 ? undefined : ''}
-                          className="min-w-px flex-1 truncate group-data-[shut]/sidebar:hidden"
-                          style={on || (waiting[t] ?? 0) > 0 ? undefined : { color: 'var(--side-ink)' }}
-                        >
-                          {LABEL[t]}
+                        <span className="side-word">
+                          <span
+                            data-side-name={on || (waiting[t] ?? 0) > 0 ? undefined : ''}
+                            className="block truncate"
+                            style={on || (waiting[t] ?? 0) > 0 ? undefined : { color: 'var(--side-ink)' }}
+                          >
+                            {LABEL[t]}
+                          </span>
                         </span>
-                        <span className="group-data-[shut]/sidebar:hidden">
+                        <span className="side-end">
                           <Badge count={waiting[t] ?? 0} urgent={t === 'messages' && urgent} />
                         </span>
                       </Row>

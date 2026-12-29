@@ -438,6 +438,7 @@ export function WorkspaceMenu({
   id,
   name,
   shut,
+  moving = false,
   look,
   ground = 'var(--canvas)',
   mayMake = true,
@@ -452,6 +453,8 @@ export function WorkspaceMenu({
   /** Whether the column it heads is narrowed to its glyphs, and this to its
       mark — `docs/specs/collapsed-sidebar.md`. */
   shut: boolean
+  /** On its way between the two: the name is still drawn, going or coming. */
+  moving?: boolean
   /** What the switcher stands on, for the ring round the dot on its mark. */
   ground?: string
 }) {
@@ -562,7 +565,7 @@ export function WorkspaceMenu({
         /* A row of the column it heads, its mark in the line of glyphs below;
            shut to those glyphs, the mark alone, on the same square. */
         title={shut ? name : undefined}
-        className={`flex h-8 items-center text-left ${shut ? 'w-8 justify-center' : 'w-full gap-2 px-2'}`}
+        className="side-row flex h-8 w-full items-center gap-2 text-left"
         style={{ borderRadius: 'var(--r-row)' }}
       >
         {/*
@@ -577,18 +580,22 @@ export function WorkspaceMenu({
         {/* With a dot when another workspace has something for this
             person. Over the mark's corner, so
             the name beside it never moves for it. */}
-        <MarkWithDot look={{ id, name, ...look }} size={shut ? 22 : 18} waiting={elsewhere} ground={ground} />
+        <span className="side-glyph shrink-0" style={{ ['--glyph-shut' as string]: 22 }}>
+          <MarkWithDot look={{ id, name, ...look }} size={shut ? 22 : 18} waiting={elsewhere} ground={ground} />
+        </span>
         {elsewhere && <span className="sr-only">{W.newElsewhere}</span>}
         {/* The chevron belongs to the name — four from it, where the mark
             keeps twelve. Twelve on both sides left it adrift between the
             name and nothing. */}
-        <span className={shut ? 'sr-only' : 'flex min-w-px items-center gap-1'}>
-          <span className="min-w-px truncate text-base font-semibold text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
-            {name}
+        <span className={shut && !moving ? 'sr-only' : 'side-word'}>
+          <span className="flex items-center gap-1">
+            <span className="min-w-px truncate text-base font-semibold text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
+              {name}
+            </span>
+            <svg className="shrink-0 text-ink-3" width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+              <path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            </svg>
           </span>
-          <svg className="shrink-0 text-ink-3" width="10" height="10" viewBox="0 0 10 10" aria-hidden>
-            <path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          </svg>
         </span>
       </button>
 

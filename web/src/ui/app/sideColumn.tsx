@@ -90,11 +90,9 @@ export function sideColumn({
       <Sidebar
         wide={wide}
         width={column.width}
+        full={column.full}
         setWidth={column.drag}
-        /* Its rows are drawn whole while it travels, and cut by its edge:
-           names that went at the press left the glyphs crossing an empty
-           column. */
-        shut={column.shut && !column.moving}
+        shut={column.shut}
         onReset={column.reset}
         onDone={column.done}
         onGrab={column.grab}

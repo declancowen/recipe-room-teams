@@ -116,8 +116,22 @@ Now the travel is on for the length of a change of state and off
 otherwise: 200 ms on the strong ease-out, for the column, the tabs, which
 begin where the work does, and the project's
 column when it folds into this one — two
-columns moving at once read as one movement. The rows change shape in one
-frame whatever the width does, names to glyphs, so they arrive in the new
-shape from nothing on the same curve rather than being swapped under a
-column still moving. An arrow key on the handle, or Enter on it, changes
-the column without travel; reduced motion gets none.
+columns moving at once read as one movement. An arrow key on the handle, or
+Enter on it, changes the column without travel; reduced motion gets none.
+
+**The rows travel with the edge.** They used to change shape in one frame,
+names to glyphs, and wherever that frame was put it was seen: under a column
+still moving, or — held back until it had stopped — with the names hanging
+in a 52px column and then everything jumping to its tile. So nothing changes
+shape. One number, `--shut`, goes from 0 to 1 beside the width, on the same
+curve, and whatever differs between the two states is worked out from it:
+
+- a row is as wide as the column all the way down to its tile, and its glyph
+  stays where it is and grows its step;
+- a name keeps the width it was laid out at and is cut by its row, and has
+  faded by four fifths of the way — before the column is too narrow to read;
+- a heading closes to its line, and a project's tools slide in under its tile.
+
+Pressed again halfway, all of it turns round from where it is. What is only
+in the open column is out of reach from the press, not from the end of the
+travel, and is taken away once it cannot be seen.

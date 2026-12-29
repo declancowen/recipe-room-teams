@@ -3196,23 +3196,6 @@ img[draggable='false'] {
     transform: translateY(4px) scale(0.97);
   }
 }
-/*
- * The sidebar's rows change shape when it shuts — names to glyphs — and
- * that change is one frame whatever is done with the width. So the rows
- * arrive in the new shape from nothing, on the width's own curve and
- * length, instead of being swapped in under a column still moving: the
- * labels do not hang in a 120px column and the glyphs do not jump from
- * twenty to thirty-two in plain sight. `docs/specs/collapsed-sidebar.md`,
- * "Shutting moves". Reduced motion gets none of it, from the rule above.
- */
-aside[data-moving] > [data-fluid] {
-  animation: column-swap 200ms var(--ease-out);
-}
-@keyframes column-swap {
-  from {
-    opacity: 0;
-  }
-}
 /* The find field grows out of its magnifier and folds back into it. */
 [data-find] {
   transition:
@@ -5297,22 +5280,155 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
   width: 1px;
   background: var(--line-strong);
 }
-[data-shut] [data-fold-tools] [data-lift-list]::before {
-  display: none;
-}
 
-/* Travelling between open and shut, the column's rows keep their width and its
-   edge cuts them, so nothing in them is laid out again on the way. */
+/*
+ * The sidebar between open and shut — `docs/specs/collapsed-sidebar.md`,
+ * "Shutting moves".
+ *
+ * One number says how far it has got: 0 open, 1 its glyphs. The column's own
+ * `transition` carries it beside the width, on one curve, and everything in
+ * the column that differs between the two is worked out from it here — so
+ * there is nothing left to change when the travel ends, and a second press
+ * halfway turns all of it round from where it is. Asked for less motion, or
+ * told by a key, the number arrives at once, and so does the rest.
+ */
+@property --shut {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+[data-side-column] {
+  /* A row is thirty beside its name and a 32px square without it. */
+  --nav-h: calc(30px + 2px * var(--shut));
+  /* How much narrower a row is than open, which its name is not: the column
+     less its 52, less the two a row's own padding gives back. */
+  --give: calc((var(--side-w, 54px) - 54px) * var(--shut));
+}
+[data-side-column][data-shut] {
+  --shut: 1;
+}
 [data-side-column][data-moving] {
   overflow: clip;
 }
-[data-side-column][data-moving] > :not([data-resizer]) {
-  min-width: 200px;
+
+/* The gutters: eight before the rows and the scrollbar's twelve after them,
+   ten and ten round a tile. Only the open list at rest keeps the bar. */
+.side-pad,
+[data-side-column]:is([data-shut], [data-moving]) .side-list {
+  padding-inline: calc(8px + 2px * var(--shut)) calc(12px - 2px * var(--shut));
+}
+[data-side-column]:is([data-shut], [data-moving]) .side-list {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+[data-side-column]:is([data-shut], [data-moving]) .side-list::-webkit-scrollbar {
+  display: none;
 }
 
-/* Shut to its glyphs, the sidebar's tiles are square. */
-[data-side-column][data-shut] {
-  --nav-h: 32px;
+/* A row runs the width of the column in both, so its ground closes to the
+   tile with it; the glyph's middle keeps its place. */
+.side-row {
+  padding-inline: calc(8px - 1px * var(--shut));
+}
+/* A project's tools stand twenty-four in, and under its tile. */
+.side-tool {
+  --give: calc((var(--side-w, 78px) - 78px) * var(--shut));
+  margin-left: calc(24px * (1 - var(--shut)));
+}
+[data-fold-tools] [data-lift-list]::before {
+  opacity: calc(1 - 3 * var(--shut));
+}
+
+/* A name is laid out once, at the width it has open, and cut by its row as
+   that closes: laid out again on every frame it ran through its ellipses. It
+   has gone by the time the column has four fifths of the way behind it. */
+.side-word {
+  flex: 1 1 0%;
+  min-width: 1px;
+  overflow: clip;
+}
+.side-word > * {
+  width: calc(100% + var(--give, 0px));
+}
+.side-word,
+.side-end,
+.side-foot {
+  opacity: calc(1 - 1.25 * var(--shut));
+}
+[data-side-column][data-shut]:not([data-moving]) :is(.side-word, .side-end) {
+  display: none;
+}
+
+/* A glyph is drawn a step larger without its name. It is drawn at the size it
+   is going to, and brought there from the one it had. */
+.side-glyph {
+  --glyph-shut: 20;
+  --glyph: 18;
+  width: calc(var(--glyph) * 1px);
+}
+[data-side-column][data-shut] .side-glyph {
+  --glyph: var(--glyph-shut);
+  margin-inline: calc((18 - var(--glyph-shut)) * 0.5px);
+}
+[data-side-column][data-moving] .side-glyph:not(:has(> [data-side-hash])) {
+  scale: calc((18 + (var(--glyph-shut) - 18) * var(--shut)) / var(--glyph));
+}
+
+/* What is waiting, on the tile's corner once the count at the end is gone. */
+.side-count {
+  display: none;
+}
+[data-side-column]:is([data-shut], [data-moving]) .side-count {
+  display: flex;
+  opacity: calc(2.5 * var(--shut) - 1.5);
+}
+
+/* A heading closes to the line that stands for it. */
+.side-head {
+  position: relative;
+  flex-shrink: 0;
+  height: calc(var(--head-h) + (17px - var(--head-h)) * var(--shut));
+  white-space: nowrap;
+}
+.side-head::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  width: 32px;
+  height: 1px;
+  background: var(--line);
+  opacity: var(--shut);
+}
+
+/* The press that ends the tools has a line of its own only shut. */
+.side-pull {
+  height: calc(32px * var(--shut));
+  margin-top: calc(-2px * (1 - var(--shut)));
+  opacity: var(--shut);
+}
+[data-side-column][data-moving] .side-pull {
+  overflow: clip;
+}
+
+/* A sentence, and the card at the foot, keep their own width and close
+   upwards. Where a browser cannot say part of `auto`, they fade and go. */
+[data-side-column][data-moving] .side-foot {
+  width: calc(100% + var(--give));
+  height: calc-size(auto, size * (1 - var(--shut)));
+  overflow: clip;
+}
+
+/* Asked for less motion, everything has a millisecond of its own to change in,
+   and what is worked out from a number that moves starts on it a frame after
+   the number: the names stood for one on a column already shut. In here only
+   the column itself takes that millisecond. */
+@media (prefers-reduced-motion: reduce) {
+  [data-side-column] *,
+  [data-side-column] *::before,
+  [data-side-column] *::after {
+    transition-property: none !important;
+  }
 }
 
 /* The strip of tabs. In the desktop app it is the window's title bar: it

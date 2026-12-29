@@ -1,5 +1,17 @@
 # Review: shell, navigation, and Electron
 
+## Follow-up — the sidebar's travel between open and shut, 2026-12-29
+
+- Base: `b15180a1`. Scope: Sidebar/Item, the workspace switcher heading it, the project tools drawn under its row, `useColumn`'s open width, and the sidebar rules in `theme.css`. No page, header, scrollbar or capped-width rule outside `[data-side-column]` changed.
+- User report: the sidebar closes, its words are still there, and then it jumps to the collapsed sizes.
+- **SIDE-R1 — resolved.** Root cause: `sideColumn` passed `shut={column.shut && !column.moving}` and `theme.css` held the rows at `min-width: 200px` while moving, so the rail layout could only arrive after the 240 ms settle, in one frame; `column-swap` also restarted the list's opacity, so names vanished at the press and faded back *in* under a closing edge. Measured on the old build: names at full opacity on a 52px column, then rows 180→32 wide, tool glyphs 49→26 across and the last row 22px down, in one frame.
+- **SIDE-R2 — resolved, found by the regression.** The global reduced-motion rule gives every element a 1 ms `all` transition, which left values worked out from the travel a frame behind the column. Inside the column only the column takes that millisecond now.
+- Fix: one registered number, `--shut`, carried by the column's existing `transition` beside its width. Row width, glyph step, name fade and cut, heading height, tool indent and the shut count are all worked out from it. `useColumn` stays the only state owner; no timer, listener or motion controller was added, and the `column-swap` keyframes and the 200px hold are deleted.
+- Resting states are unchanged: open, shut and reopened sidebars at 1440 light and 1024 dark are pixel-identical to the base (PSNR infinite).
+- Reach: headings, the plus buttons and the row chevron are `inert` from the press and not drawn once shut. Every shut control is a titled 32px tile inside the rail. There is one `tools-fold` press in the document at any time.
+- Regression: `e2e/sidebar-motion.spec.ts`, five cases. It takes the real transitions to fixed moments in the task of the press, so it does not depend on frames drawn. Red on the base (a 148px jump after the last moment, at 1440 and 1024), green on the fix.
+- Known limits: the open list's scrollbar track is taken as the theme's own 12px. Firefox draws another width, so there a lit row's right edge can differ by up to 12px on the first and last frame. The foot card and an empty group's sentence close their height with `calc-size`, which only Chromium has; elsewhere they fade and then go. Checked in Chromium only.
+
 ## Project context
 
 - Repository: tuff, branch `main`, base HEAD `ffae6fa84c1a54cafb82e74fcd73be677a67041f`.

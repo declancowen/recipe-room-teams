@@ -217,6 +217,7 @@ export function Sidebar({
   onHideRoom,
   onMoveRoom,
   width,
+  full,
   setWidth,
   shut,
   onReset,
@@ -242,6 +243,8 @@ export function Sidebar({
   wide: boolean
   /** One number for the column, the bar's left block and the resizer. */
   width: number
+  /** Its width open, whichever it is now. */
+  full: number
   setWidth: (n: number, key?: boolean) => void
   /** Narrowed to its glyphs — `docs/specs/collapsed-sidebar.md`. */
   shut: boolean
@@ -305,6 +308,12 @@ export function Sidebar({
   const toolsHere = folded && !tucked
   useEffect(() => rail(wide && shut), [wide, shut])
   /*
+   * Shut and there, as against on its way: what only one of the two states
+   * has is drawn until the column has stopped, faded by how far it has got,
+   * so nothing comes or goes in one frame — `theme.css`, `--shut`.
+   */
+  const closed = wide && shut && !moving
+  /*
    * How many rows the column has room for, so a list is cut only when it
    * would not fit. It stopped at eight whatever the screen, and a tall
    * window with three free rows under "1 more chat" was hiding a chat for
@@ -317,7 +326,11 @@ export function Sidebar({
     const el = column.current
     if (!el) return
     const measure = () => {
-      const row = el.querySelector<HTMLElement>('[data-project]')?.offsetHeight || 36
+      /* A row as it is open, whichever the column is: two pixels taller
+         shut, a list measured then was cut a row or two earlier, and rows
+         came and went as the column travelled. */
+      const tall = Number(getComputedStyle(el).getPropertyValue('--shut')) * 2
+      const row = Math.round((el.querySelector('[data-project]')?.getBoundingClientRect().height ?? 36 + tall) - tall) || 36
       /* The fixed rows — My tasks, Members, two headings, a "more" — and
          the space between rows. */
       setSpace(Math.max(0, Math.floor(el.clientHeight / (row + 4)) - 6))
@@ -383,6 +396,7 @@ export function Sidebar({
       data-moving={wide && moving ? '' : undefined}
       style={{
         width: wide ? width : 288,
+        ['--side-w' as string]: wide ? `${full}px` : undefined,
         /*
          * The width travels when it is a state change and jumps when it is
          * a drag.
@@ -399,8 +413,12 @@ export function Sidebar({
          * The house ease-out, on the same 200 ms as the project's column
          * folding into this one, so two columns moving at once read as one
          * movement. `docs/specs/collapsed-sidebar.md`, "Shutting moves".
+         *
+         * And everything in it with the width: `--shut` goes from 0 to 1 on
+         * the same line, and the rows, the names and the headings are worked
+         * out from it — `theme.css`.
          */
-        transition: moving ? `width ${COLUMN_MS}ms var(--ease-out)` : 'none',
+        transition: moving ? `width ${COLUMN_MS}ms var(--ease-out), --shut ${COLUMN_MS}ms var(--ease-out)` : 'none',
         /*
          * On the ground, not a sheet on it.
          *
@@ -432,8 +450,15 @@ export function Sidebar({
       {/* Which workspace all of this is in, at the head of it — and its mark
           alone over a column shut to its glyphs. */}
       {wide && workspace && (
-        <div className={`relative z-10 flex shrink-0 pt-0.5 pb-1.5 ${shut ? 'justify-center' : 'pr-3 pl-2 [&>*]:flex-1'}`}>
-          <WorkspaceMenu id={workspace.id} name={workspace.name} look={workspace} shut={shut} mayMake={can.includes('workspace.create')} />
+        <div className="side-pad relative z-10 flex shrink-0 pt-0.5 pb-1.5 [&>*]:flex-1">
+          <WorkspaceMenu
+            id={workspace.id}
+            name={workspace.name}
+            look={workspace}
+            shut={shut}
+            moving={moving}
+            mayMake={can.includes('workspace.create')}
+          />
         </div>
       )}
       {/* One highlight for the whole column, travelling between the rows —
@@ -460,11 +485,9 @@ export function Sidebar({
            what sets the text in; this is only the gap between a lit row's
            ground and the column's edge, and four is enough for it to read
            as a ground rather than a stripe running off the side. */
-        /* Shut, the gutter widens from four to eight so a 32px glyph lands
-           under the workspace mark in the bar above — measured, not guessed:
-           the mark's centre is 33 and the rows were on 30.
-           `docs/specs/collapsed-sidebar.md`. */
-        className={`relative flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-4 [scrollbar-gutter:stable] group-data-[shut]/sidebar:px-2 group-data-[shut]/sidebar:[scrollbar-gutter:auto] group-data-[shut]/sidebar:[scrollbar-width:none] ${wide ? 'pl-2' : 'px-1'}`}
+        /* Shut, ten either side of a 32px tile, and no scrollbar — `side-list`
+           in `theme.css`. */
+        className={`side-list relative flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-4 [scrollbar-gutter:stable] ${wide ? 'pl-2' : 'px-1'}`}
       >
         <Fluid />
         {/* The column begins with the work. What used to stand above it —
@@ -558,8 +581,8 @@ export function Sidebar({
           it would make, and `c` and the bar both still make projects.
           `docs/specs/collapsed-sidebar.md`. */}
         <Heading
+          shut={wide && shut}
           action={
-            !shut &&
             can.includes('project.create') && (
               <NewButton label={MAKE.newProject} variant="bare" what={{ kind: 'project' }} onMade={onCreateProject} />
             )
@@ -570,12 +593,10 @@ export function Sidebar({
             /* What the index folds under its list, asked on the way to it. */
             onPointerEnter={() => void readPutAway(can.includes('project.archive')).catch(() => {})}
             onClick={() => leaving(onView)('projects-all')}
-            /* Hidden with the word it is: at 56 it was 24…77, which is a
-             button hanging twenty pixels out of its own column. Lit under
-             the pointer like every other thing in the column that goes
-             somewhere: a heading that opens a page and looks like a label
-             was a door nobody found. */
-            className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors group-data-[shut]/sidebar:hidden mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
+            /* Lit under the pointer like every other thing in the column that
+             goes somewhere: a heading that opens a page and looks like a
+             label was a door nobody found. */
+            className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
           >
             {HEADS.projects}
           </button>
@@ -595,7 +616,7 @@ export function Sidebar({
                 the press has the keyboard — the project it belongs to,
                 rather than the bar. */}
               <div
-                className={`group/fold relative flex flex-col ${wide && !shut && folded && view === 'projects' && project === p.id && !toolsAway ? '[&_[data-name]]:pr-12' : ''}`}
+                className={`group/fold relative flex flex-col ${wide && !closed && folded && view === 'projects' && project === p.id && !toolsAway ? '[&_[data-name]]:pr-12' : ''}`}
               >
                 <Item
                   id={p.id}
@@ -621,9 +642,13 @@ export function Sidebar({
                     corners. */}
                 {/* Not on its home, where the tools are put away and there
                     is no column to fold. */}
-                {wide && !shut && view === 'projects' && project === p.id && !toolsAway && (
-                  <span data-fold-press className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
-                    {folded && (
+                {wide && !closed && view === 'projects' && project === p.id && !toolsAway && (
+                  <span
+                    data-fold-press
+                    inert={shut || undefined}
+                    className="side-end absolute top-1/2 right-1 flex -translate-y-1/2 items-center"
+                  >
+                    {folded && !shut && !moving && (
                       <span className="flex opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/fold:opacity-100">
                         <FoldToggle />
                       </span>
@@ -662,9 +687,10 @@ export function Sidebar({
               {wide && view === 'projects' && project === p.id && (
                 <div ref={foldSlot} data-fold-slot className="relative -mt-0.5 shrink-0" />
               )}
-              {/* Shut, the row has no room for the press: it ends the tools. */}
-              {wide && shut && folded && view === 'projects' && project === p.id && !toolsAway && (
-                <span className="flex shrink-0 justify-center">
+              {/* Shut, the row has no room for the press: it ends the tools,
+                  and its line opens and closes with the column. */}
+              {wide && (shut || moving) && folded && view === 'projects' && project === p.id && !toolsAway && (
+                <span inert={!shut || undefined} className="side-pull flex shrink-0">
                   <FoldToggle />
                 </span>
               )}
@@ -675,7 +701,7 @@ export function Sidebar({
           one: the plus on the heading is the way, and the screen beside it
           is the first project's name and button. A New project row under
           the heading was a third door to the same room. */}
-        {loaded && projects.length === 0 && !can.includes('project.create') && !(wide && shut) && <Empty>{SAYS.noneYet}</Empty>}
+        {loaded && projects.length === 0 && !can.includes('project.create') && !closed && <Empty>{SAYS.noneYet}</Empty>}
 
         {/*
         Every room this person is in, flat.
@@ -684,6 +710,7 @@ export function Sidebar({
         come back to a conversation is the conversation.
       */}
         <Heading
+          shut={wide && shut}
           action={
             (people.length > 0 || canChannel) && (
               /* One plus for both things a chat starts: it opens a window with
@@ -714,7 +741,7 @@ export function Sidebar({
           <button
             data-testid="nav-chats"
             onClick={() => leaving(onView)('chat')}
-            className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors group-data-[shut]/sidebar:hidden mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
+            className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
           >
             {W.chat}
           </button>
@@ -760,7 +787,11 @@ export function Sidebar({
                   (r.channel ?? Boolean(r.project_id)) ? (
                     /* A channel is a hash, as in Slack, whichever project it is
                    in: its name already says which. */
-                    <span className="flex shrink-0 items-center justify-center text-ink-2" style={{ width: glyphSize, height: glyphSize }}>
+                    <span
+                      data-side-hash
+                      className="flex shrink-0 items-center justify-center text-ink-2"
+                      style={{ width: glyphSize, height: glyphSize }}
+                    >
                       <Icon name="hash" size={14} />
                     </span>
                   ) : (
@@ -849,7 +880,7 @@ export function Sidebar({
           arriving is a claim the interface is not in a position to make. A
           column narrowed to its glyphs has no room for a sentence and says
           nothing; the empty group says it. */}
-        {loaded && rooms.length === 0 && !(wide && shut) && <Empty>{SAYS.noConversations}</Empty>}
+        {loaded && rooms.length === 0 && !closed && <Empty>{SAYS.noConversations}</Empty>}
 
         {/* Nothing under the work. Settings was the last row of the
           column and is the one row in it that is not a place in this
@@ -858,7 +889,9 @@ export function Sidebar({
       </div>
       {/* Under the list, not in it: on a server of one's own, once, the ask
           for a star. */}
-      <StarCard shut={wide && shut} />
+      <div className="side-foot shrink-0" inert={(wide && shut) || undefined}>
+        <StarCard shut={closed} />
+      </div>
     </aside>
   )
 }
@@ -1023,7 +1056,7 @@ function Capped<T extends { id: string }>({
           {...(target ? { 'data-order-target': MORE } : {})}
           {...(lit ? { 'data-lit': '' } : {})}
           onClick={() => setAll((v) => !v)}
-          className="group relative flex w-full shrink-0 items-center gap-2 px-2 text-left text-base font-[450] group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:px-0"
+          className="side-row group relative flex w-full shrink-0 items-center gap-2 text-left text-base font-[450]"
           style={{
             minHeight: 'var(--nav-h)',
             borderRadius: 'var(--r-row)',
@@ -1044,7 +1077,9 @@ function Capped<T extends { id: string }>({
               style={{ transform: all ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 160ms ease-out' }}
             />
           </span>
-          <span className="truncate group-data-[shut]/sidebar:hidden">{all ? W.showLess : more(rest)}</span>
+          <span className="side-word">
+            <span className="block truncate">{all ? W.showLess : more(rest)}</span>
+          </span>
         </Row>
       )}
     </div>
@@ -1068,7 +1103,7 @@ const MORE = 'show-more'
  * short rule, as a heading is.
  */
 const HiddenMark = ({ line }: { line: boolean }) => (
-  <div data-order-mark={MARK} data-testid="hidden-mark" className="relative shrink-0">
+  <div data-order-mark={MARK} data-testid="hidden-mark" className="side-head" style={{ ['--head-h' as string]: '32px' }}>
     {line && (
       <span
         data-drop="above"
@@ -1081,12 +1116,11 @@ const HiddenMark = ({ line }: { line: boolean }) => (
       </span>
     )}
     <div
-      className="px-2 pt-2 pb-1 text-base group-data-[shut]/sidebar:hidden"
+      className="side-end absolute inset-x-0 bottom-0 px-2 pt-2 pb-1 text-base"
       style={{ color: 'var(--ink-3)', letterSpacing: 'var(--track-body)' }}
     >
       {W.hidden}
     </div>
-    <div aria-hidden className="mx-auto my-2 hidden h-px w-8 bg-line group-data-[shut]/sidebar:block" />
   </div>
 )
 /**
@@ -1099,9 +1133,15 @@ const HiddenMark = ({ line }: { line: boolean }) => (
  * it, is the furthest point from the heading it belongs to, and moves every
  * time the list above it grows.
  */
-const Heading = ({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) => (
-  <>
-    <div className="mt-3 flex h-7 shrink-0 items-center group-data-[shut]/sidebar:hidden">
+const Heading = ({ children, action, shut }: { children: React.ReactNode; action?: React.ReactNode; shut: boolean }) => (
+  /* Shut, a group's heading is a line: its name has gone with the
+     column's words, and a lone plus between the projects and the rooms
+     read as a thing to press rather than as where one list ends. The box
+     closes from the one's height to the other's, the name going as the line
+     comes — `side-head` in `theme.css` — and the name and the plus are out
+     of reach from the press on. */
+  <div className="side-head" style={{ ['--head-h' as string]: '40px' }}>
+    <div inert={shut || undefined} className="side-end absolute inset-x-0 bottom-0 flex h-7 items-center">
       {/* The plus stands at the column's right edge, so its ground under
         the pointer ends where every row's below it does. The label's own
         inset is the one every other screen's group uses; here it stands in
@@ -1118,13 +1158,11 @@ const Heading = ({ children, action }: { children: React.ReactNode; action?: Rea
         </span>
       )}
     </div>
-    {/* Shut, a group's heading is a line: its name has gone with the
-      column's words, and a lone plus between the projects and the rooms
-      read as a thing to press rather than as where one list ends. */}
-    <div aria-hidden className="mx-auto my-2 hidden h-px w-8 shrink-0 group-data-[shut]/sidebar:block bg-line" />
-  </>
+  </div>
 )
-const Empty = ({ children }: { children: React.ReactNode }) => <div className="px-2 py-1 text-base text-ink-3">{children}</div>
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <div className="side-foot shrink-0 px-2 py-1 text-base text-ink-3">{children}</div>
+)
 
 function Item({
   label,
@@ -1205,7 +1243,7 @@ function Item({
        * own box, came out narrower than the thing it was lighting and read
        * as a vertical pill. `docs/specs/collapsed-sidebar.md`.
        */
-      className={`group relative flex w-full shrink-0 items-center gap-2 px-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'} group-data-[shut]/sidebar:size-8 group-data-[shut]/sidebar:justify-center group-data-[shut]/sidebar:gap-0 group-data-[shut]/sidebar:self-center group-data-[shut]/sidebar:px-0`}
+      className={`side-row group relative flex w-full shrink-0 items-center gap-2 text-left text-base ${on ? 'font-medium' : 'font-[450]'}`}
       style={{
         /* A minimum rather than a height: a row with a project under its name
            is two lines tall, and every other row in the sidebar is one. */
@@ -1276,35 +1314,35 @@ function Item({
            * goes when the second line does.
            */
           data-side-icon
-          className="relative flex min-w-[18px] shrink-0 justify-center group-data-[shut]/sidebar:static group-data-[shut]/sidebar:!mt-0 group-data-[shut]/sidebar:!self-center"
+          className="side-glyph flex shrink-0 justify-center group-data-[shut]/sidebar:!mt-0 group-data-[shut]/sidebar:!self-center"
           style={{
             color: on ? 'var(--ink-2)' : 'var(--n-6)',
             ...(hint ? { alignSelf: 'flex-start', marginTop: 4 } : {}),
           }}
         >
           {glyph}
-          {/*
-            How much is waiting, on the row's own corner, when there is no row
-            left to put it at the end of: hung on the glyph it covered it, and
-            a room's `#` could not be read. `docs/specs/collapsed-sidebar.md`.
-          */}
-          {badge > 0 && (
-            <span
-              data-shut-badge
-              aria-hidden
-              className="pointer-events-none absolute -top-1.5 -right-1.5 hidden h-4 min-w-4 items-center justify-center px-1 text-badge font-medium tabular-nums group-data-[shut]/sidebar:flex"
-              style={{
-                background: urgent ? 'var(--danger)' : quiet ? 'var(--track)' : 'var(--accent)',
-                color: urgent ? 'var(--on-danger)' : quiet ? 'var(--ink-3)' : 'var(--on-accent)',
-                borderRadius: 8,
-                /* Held off the tile and off whatever it overhangs, in the
-                   colour of the column behind it. */
-                boxShadow: '0 0 0 2px var(--canvas)',
-              }}
-            >
-              {badge > 9 ? '9+' : badge}
-            </span>
-          )}
+        </span>
+      )}
+      {/*
+        How much is waiting, on the row's own corner, when there is no row
+        left to put it at the end of: hung on the glyph it covered it, and
+        a room's `#` could not be read. `docs/specs/collapsed-sidebar.md`.
+      */}
+      {badge > 0 && (
+        <span
+          data-shut-badge
+          aria-hidden
+          className="side-count pointer-events-none absolute -top-1.5 -right-1.5 h-4 min-w-4 items-center justify-center px-1 text-badge font-medium tabular-nums"
+          style={{
+            background: urgent ? 'var(--danger)' : quiet ? 'var(--track)' : 'var(--accent)',
+            color: urgent ? 'var(--on-danger)' : quiet ? 'var(--ink-3)' : 'var(--on-accent)',
+            borderRadius: 8,
+            /* Held off the tile and off whatever it overhangs, in the
+               colour of the column behind it. */
+            boxShadow: '0 0 0 2px var(--canvas)',
+          }}
+        >
+          {badge > 9 ? '9+' : badge}
         </span>
       )}
       {/*
@@ -1330,7 +1368,7 @@ function Item({
         something that confirms a guess rather than something to read.
         `docs/specs/collapsed-sidebar.md`.
       */}
-      <span className="flex min-w-px flex-1 flex-col justify-center group-data-[shut]/sidebar:hidden">
+      <span className="side-word flex flex-col justify-center">
         {/* Named, so a test can read the row's name without reading the
             row: the count and the project line are in the same box, and
             scraping the text and stripping the rest broke the moment the
@@ -1350,7 +1388,7 @@ function Item({
         </span>
         {hint && <span className="truncate text-sm leading-[1.35] text-ink-3">{hint}</span>}
       </span>
-      <span className="group-data-[shut]/sidebar:hidden">
+      <span className="side-end">
         <Badge count={badge} urgent={urgent} quiet={quiet} testId="inbox-count" />
       </span>
     </Row>
