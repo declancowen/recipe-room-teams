@@ -5,6 +5,7 @@ import { BrandMark } from './BrandMark.jsx'
 import { Icon } from './glyphs.jsx'
 import { now } from '../data/words.js'
 import { ACCESS as W } from '../words/access.jsx'
+import { desktopAuth, type DesktopProvider } from '../data/desktopAuth.js'
 
 /**
  * The ways in that are not the app itself:
@@ -658,7 +659,7 @@ export function ProviderButtons({
 }: {
   invite?: string
   /** In the Mac app: the press goes to the app, which signs in through the person's own browser. */
-  onProvider?: (p: 'google' | 'apple' | 'github') => void
+  onProvider?: (p: DesktopProvider) => void
 } = {}) {
   const [on, setOn] = useState<Offered>(() => written() ?? NONE)
   useEffect(() => {
@@ -677,9 +678,9 @@ export function ProviderButtons({
      provider's sign-in makes the account when there is none. An invitation
      is joined from its own page afterwards, as after any provider's
      sign-in. */
-  const toApp = !onProvider && Boolean(edition.desktop?.here())
-  const start = (p: 'google' | 'apple' | 'github') => (toApp ? '/signin' : `/auth/oauth/${p}/start${carried}`)
-  const via = (p: 'google' | 'apple' | 'github') =>
+  const toApp = !onProvider && Boolean(edition.desktop?.here() || desktopAuth())
+  const start = (p: DesktopProvider) => (toApp ? `/signin${carried}` : `/auth/oauth/${p}/start${carried}`)
+  const via = (p: DesktopProvider) =>
     onProvider
       ? (e: React.MouseEvent) => {
           e.preventDefault()
@@ -726,7 +727,7 @@ export function ProviderButtons({
       )}
       {/* Last, as "Continue with SSO" is where the products people know put it. */}
       {on.oidc && (
-        <a href={`/auth/oauth/oidc/start${carried}`} data-testid="with-oidc" className={look} style={fieldLook}>
+        <a href={start('oidc')} onClick={via('oidc')} data-testid="with-oidc" className={look} style={fieldLook}>
           {KEY}
           {W.withOwn(on.oidc_name || 'SSO')}
         </a>

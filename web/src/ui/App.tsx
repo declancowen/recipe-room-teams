@@ -57,9 +57,9 @@ import { useAskedTask } from './app/askedTask.js'
  * loads: the page takes the ticket out of the address at once.
  */
 const BACK_TO_MAC = (() => {
-  if (edition.desktop === null || typeof location === 'undefined' || location.pathname !== '/signin') return false
+  if (typeof location === 'undefined' || location.pathname !== '/signin') return false
   const q = new URLSearchParams(location.search)
-  return q.get('app_client') === 'desktop' && q.has('handoff')
+  return q.get('app_client') === 'desktop' && (q.has('handoff') || q.has('linked'))
 })()
 
 export function App() {

@@ -435,3 +435,154 @@ test('through api.ts: a renewed token’s end is counted from when it was asked 
     assert.equal(b.server.refreshes, 1)
     assert.equal(api.stored()?.expires_at, asked + 900_000)
   }))
+
+test('through api.ts: another account in the same workspace is never taken up from storage', () =>
+  inAClock(async () => {
+    const b = browser()
+    b.server.live.add('mine')
+    b.server.live.add('theirs')
+    b.storage.setItem(
+      'session',
+      JSON.stringify({
+        access_token: 'mine',
+        refresh_token: 'mine-r',
+        actor_id: 'me',
+        workspace_id: 'w',
+        expires_in: 900,
+        expires_at: Date.now() + 900_000,
+      }),
+    )
+    const one = await tab()
+    b.storage.setItem(
+      'session',
+      JSON.stringify({
+        access_token: 'theirs',
+        refresh_token: 'their-r',
+        actor_id: 'other',
+        workspace_id: 'w',
+        expires_in: 900,
+        expires_at: Date.now() + 900_000,
+      }),
+    )
+    await settled()
+    assert.equal((await one.api<{ bearer: string }>('/read')).bearer, 'mine')
+    assert.equal(b.server.refreshes, 0)
+  }))
+
+test('through api.ts: a renewal landing after another account signs in does not replace that account', () =>
+  inAClock(async () => {
+    let answer = () => {}
+    const b = browser({
+      slow: new Promise<void>((done) => {
+        answer = done
+      }),
+    })
+    b.storage.setItem('session', kept(90_000))
+    const one = await tab()
+    await settled()
+    b.server.live.add('theirs')
+    one.setSession({ access_token: 'theirs', refresh_token: 'their-r', actor_id: 'other', workspace_id: 'w', expires_in: 900 })
+    answer()
+    await settled()
+    await settled()
+    assert.equal((await one.api<{ bearer: string }>('/read')).bearer, 'theirs')
+    assert.equal(one.stored()?.actor_id, 'other')
+  }))
+
+test('through api.ts: login preserves server throttling and outage status without changing the current session', () =>
+  inAClock(async () => {
+    const b = browser()
+    b.storage.setItem('session', kept(15 * MIN))
+    const one = await tab()
+    for (const status of [401, 429, 503]) {
+      globalThis.fetch = async () =>
+        new Response(JSON.stringify({ error: { code: status === 429 ? 'rate_limited' : 'unavailable', message: 'Local refusal' } }), {
+          status,
+        })
+      await assert.rejects(one.signIn('local@example.com', 'wrong'), (e) => e instanceof one.Refused && e.status === status)
+      assert.equal(one.stored()?.actor_id, 'me')
+    }
+  }))
+
+test('through api.ts: native provider linking renews and uses this tab’s session, rather than another account saved by another tab', () =>
+  inAClock(async () => {
+    const b = browser()
+    b.storage.setItem('session', kept(15 * MIN))
+    const one = await tab()
+    const calls: unknown[][] = []
+    Object.assign(b.win, {
+      tuffDesktop: {
+        auth: {
+          link: async (...args: unknown[]) => {
+            calls.push(args)
+            return { ok: true, attempt: 'local-attempt', code: 'ABC-123' }
+          },
+        },
+      },
+    })
+    b.storage.setItem(
+      'session',
+      JSON.stringify({
+        access_token: 'other',
+        refresh_token: 'other-r',
+        actor_id: 'other',
+        workspace_id: 'w',
+        expires_at: Date.now() + 900_000,
+      }),
+    )
+    await settled()
+    const started = await one.beginDesktopLink('google', { password: 'local-proof' })
+    assert.equal(started.ok, true)
+    assert.equal(b.server.refreshes, 1)
+    assert.equal(calls[0]?.[0], 'google')
+    assert.equal(calls[0]?.[1], 'new1', 'the asking account’s fresh token')
+    assert.deepEqual(calls[0]?.[2], { password: 'local-proof' })
+  }))
+
+test('through api.ts: signing out clears matching tabs immediately while another workspace’s saved session survives', () =>
+  inAClock(async () => {
+    const b = browser()
+    b.storage.setItem('session', kept(15 * MIN))
+    const one = await tab()
+    const two = await tab()
+    const elsewhere = await tab()
+    elsewhere.setSession({
+      access_token: 'other-workspace',
+      refresh_token: 'other-r',
+      actor_id: 'me',
+      workspace_id: 'elsewhere',
+      expires_in: 900,
+    })
+    b.server.live.add('other-workspace')
+    let ended = 0
+    two.whenSignedOut(() => {
+      ended++
+    })
+    await one.signOut()
+    await settled()
+    await settled()
+    assert.equal(ended, 1)
+    assert.equal(one.stored()?.workspace_id, 'elsewhere', 'another workspace remains saved for reload')
+    assert.equal((await elsewhere.api<{ bearer: string }>('/read')).bearer, 'other-workspace')
+    await assert.rejects(two.api('/read'), /unauthorized/)
+    assert.equal(b.storage.getItem('session:ended'), null, 'the notification carries no saved session')
+  }))
+
+test('through api.ts: ending another account’s session does not sign this account out', () =>
+  inAClock(async () => {
+    const b = browser()
+    b.storage.setItem('session', kept(15 * MIN))
+    const mine = await tab()
+    const other = await tab()
+    b.server.live.add('mine')
+    mine.setSession({ access_token: 'mine', refresh_token: 'mine-r', actor_id: 'me', workspace_id: 'w', expires_in: 900 })
+    other.setSession({ access_token: 'other', refresh_token: 'other-r', actor_id: 'other', workspace_id: 'w', expires_in: 900 })
+    let ended = 0
+    mine.whenSignedOut(() => {
+      ended++
+    })
+    await other.signOut()
+    await settled()
+    assert.equal(ended, 0)
+    assert.equal((await mine.api<{ bearer: string }>('/read')).bearer, 'mine')
+  }))

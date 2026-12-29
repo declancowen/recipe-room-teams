@@ -77,7 +77,7 @@ they distribute updated installers manually.
 
 The configured origin's main frame gets `window.tuffDesktop`: `version`,
 `platform`, `onCommand(cb)` with unsubscribe, `closeWindow()`, and
-`setChrome({ color, ink })` (both `#rrggbb`). The page subscribes to the agreed
+`setChrome({ color, ink })` (both `#rrggbb`), and `auth`. The page subscribes to the agreed
 commands, closes the native window on the last tab, sets drag/no-drag regions and
 reserves controls with `env(titlebar-area-x/y/width/height)`. It calls `setChrome`
 on mount and theme changes. Both platforms enable a 44px overlay; macOS traffic
@@ -91,10 +91,21 @@ on macOS, Ctrl+Alt+S on Windows. Ctrl+B and Ctrl+Shift+S stay available for edit
 bold/strikethrough; bare `c` and Cmd/Ctrl+K stay with the page.
 
 - Password sign-in uses the existing page flow and persistent storage.
-  **Redirect SSO is unsupported inside the shell.** Google/Apple/GitHub/OIDC start
-  links open in the system browser, where the session stays. The server binds
-  state cookies and exchanges handoff tickets; this bridge implements no native
-  return flow. SSO-only accounts must use the ordinary browser.
+  Google/Apple/GitHub/OIDC use the system browser through the narrow `auth`
+  bridge. The main process keeps a fresh verifier and opens this deployment's
+  existing `app_client=desktop` start. The browser asks for the code displayed
+  in Recipe Room before offering **Open Recipe Room**. Only the active native
+  attempt exchanges its short-lived, device-bound handoff; MFA and recovery
+  codes are entered in the app. Browser sessions remain independent.
+  Account's **Connect** uses the existing password/code proof, native link
+  ticket and originating session. It changes a way in, without replacing the
+  current session. Leaving the page or closing the window cancels pending work.
+- `auth` exposes only `start`, `wait`, `code`, `link`, `waitLink` and `cancel`.
+  IPC requires the configured origin's main frame. The return scheme is
+  `reciperoom-desktop`, with only `signin?handoff=hof_…` or
+  `linked?linked=lkd_…` accepted during an active matching attempt. It accepts
+  no target URL or general navigation/request command. Tickets are one-use;
+  cancellation, expiry and unexpected returns cannot install a session.
 - Same-origin `window.open` / `target=_blank` navigates the existing webContents;
   it creates no page tab or native window. Other origins (including workspace
   domains) and `mailto:` open externally. Other schemes and foreign frame
@@ -109,3 +120,35 @@ bold/strikethrough; bare `c` and Cmd/Ctrl+K stay with the page.
   is not configured.
 - macOS was exercised locally. Windows, signing and notarization were not tested
   here. Linux is reported by the bridge but has no packaging target.
+
+## Authentication release acceptance
+
+Serve web, `/auth`, `/api` and WebSocket paths through the configured HTTPS
+origin. Set backend `APP_URL` to exactly that origin and use the same origin in
+desktop `config.json`. Register Google's **web** callback as
+`https://YOUR-DOMAIN/auth/oauth/google/callback` and its authorized JavaScript
+origin as `https://YOUR-DOMAIN`. The provider does not redirect to the custom
+desktop scheme; the backend/browser completes that handoff. Apple, GitHub and
+OIDC are optional and appear only when configured, each with the corresponding
+`/auth/oauth/{provider}/callback` under this deployment.
+
+`build.protocols` registers `reciperoom-desktop` in packaged artifacts. Install
+the signed app before testing **Open Recipe Room** from a browser. Check both
+an already-running app and an app launched from the link on macOS and Windows;
+a cold app has no pending verifier and cannot redeem the old link. Start again in the app.
+Verify Google with a new invitation and an existing password account, MFA,
+recovery codes, cancel/retry, expired return, logout/relaunch, and Account's
+Connect/Remove. Use actual deployment credentials and verified Resend sender
+for that final acceptance; keep them outside this repository.
+
+The optional local runtime test uses a separate QA app/storage and ephemeral
+loopback port. It intercepts OS protocol registration and real browser opening:
+
+```sh
+ELECTRON_PATH=/path/to/Electron pnpm test:desktop-auth
+```
+
+It exercises the real main/preload modules and the `open-url` and
+`second-instance` handlers, including cancelled, repeated and stale callbacks.
+It does not establish an installed OS association or a real provider login.
+See [the auth verification ledger](../.audits/auth-flows.md) for exact evidence.

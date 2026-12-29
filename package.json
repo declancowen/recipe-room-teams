@@ -21,6 +21,7 @@
     "seed": "pnpm --filter @tracker/server seed",
     "dev": "pnpm --filter @tracker/server dev",
     "e2e": "playwright test",
+    "test:desktop-auth": "node desktop/scripts/auth-smoke.mjs",
     "web": "pnpm --filter @tracker/web dev",
     "check": "./scripts/check.sh",
     "dev:account": "pnpm --filter @tracker/server dev:account",

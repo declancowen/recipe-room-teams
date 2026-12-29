@@ -5,6 +5,7 @@ import { forget } from './memory.js'
 import { boardAsProjects, boardPath, boardSecret } from './boardApi.js'
 import { onASharedBoard, SharedRefused, sharedRead } from './sharedBoard.js'
 import { type Ahead, renewAhead, stamped } from './renewAhead.js'
+import { desktopAuth, type DesktopProvider } from './desktopAuth.js'
 const BASE = '/api'
 
 export type Session = {
@@ -109,8 +110,12 @@ let ahead: Ahead | null = null
 
 export function setSession(given: Session | null): void {
   const s = given ? stamped(given) : null
+  const before = session
   session = s
-  remember(s)
+  // Ending this tab's session must not erase another account/workspace
+  // that another tab most recently saved.
+  if (s || sameRoom(stored(), before)) remember(s)
+  if (!s && before) tellEnded(before)
   ahead?.reschedule()
   /* Signed in again: the sentence about being removed has been read. */
   if (s) {
@@ -156,7 +161,7 @@ export function whyRemoved(): string | null {
  * renewal written by another tab is taken up here, as long as it is for the
  * same workspace — a tab in another workspace has a session of its own.
  */
-const sameRoom = (a: Session | null, b: Session | null) => Boolean(a && b && a.workspace_id === b.workspace_id)
+const sameRoom = (a: Session | null, b: Session | null) => Boolean(a && b && a.actor_id === b.actor_id && a.workspace_id === b.workspace_id)
 /* Another tab's session, taken up here — and the timer set by its end. */
 function takeUp(s: Session): void {
   session = s
@@ -178,6 +183,15 @@ function takeUp(s: Session): void {
  * token, and the server's grace answers them for ten seconds.
  */
 const HANDED = 'session:handed'
+const ENDED = 'session:ended'
+function tellEnded(s: Session): void {
+  try {
+    localStorage.setItem(ENDED, JSON.stringify({ actor_id: s.actor_id, workspace_id: s.workspace_id }))
+    localStorage.removeItem(ENDED)
+  } catch {
+    // Tabs without storage learn of revocation at their next server call.
+  }
+}
 function handOn(s: Session): void {
   try {
     localStorage.setItem(HANDED, JSON.stringify(s))
@@ -195,6 +209,14 @@ function parsed(raw: string | null): Session | null {
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
+    if (e.key === ENDED) {
+      if (sameRoom(parsed(e.newValue), session)) {
+        session = null
+        ahead?.reschedule()
+        void wipe().finally(() => onSignedOut?.())
+      }
+      return
+    }
     if (e.key !== KEY && e.key !== HANDED) return
     /* The kept session as it is now; a handed one as the event carries it,
        since it is gone from storage by the time the event is heard. */
@@ -612,13 +634,22 @@ export async function signIn(email: string, password: string, totp?: string): Pr
     body: JSON.stringify({ email, password, nowhere: true, ...(totp ? { totp } : {}) }),
   })
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } }
+    const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } }
     const code = body.error?.code
-    throw new Error(code === 'totp_required' || code === 'email_unverified' ? code : W.couldNotSignIn)
+    if (code === 'totp_required' || code === 'email_unverified') throw new Error(code)
+    throw new Refused(res.status, body.error?.message ?? W.couldNotSignIn, body)
   }
   const s = (await res.json()) as Session
   setSession(s)
   return s
+}
+
+/** Linking is native, bound to the current tab's session. Renew first so
+ * its 15-minute access token outlives the 10-minute provider round trip. */
+export async function beginDesktopLink(provider: DesktopProvider, proof: { password?: string; code?: string }) {
+  const native = desktopAuth()
+  if (!native || !(await renewOnce()) || !session) throw new Refused(401, W.couldNotSignIn)
+  return native.link(provider, session.access_token, proof, signInHeaders())
 }
 
 /** What an invitation is to, before anybody has an account. */

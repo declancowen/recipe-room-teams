@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { edition } from '../../edition.jsx'
 import { HEADS } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
-import { whyRemoved, signInHeaders, setSession, type Session, signIn } from '../../data/api.js'
+import { whyRemoved, signInHeaders, setSession, type Session, signIn, Refused } from '../../data/api.js'
 import {
   providerTrouble,
   AuthShell,
@@ -15,6 +15,8 @@ import {
   useNoMail,
 } from '../Access.jsx'
 import { ACCESS } from '../../words/access.jsx'
+import { BackToDesktop, DesktopWaiting, LinkedBackToDesktop } from './desktopSignIn.jsx'
+import { desktopAuth, type DesktopProvider } from '../../data/desktopAuth.js'
 
 export function SignIn({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('')
@@ -29,6 +31,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   /* The ticket a provider's callback left in the address, traded for a
      session here — and kept while a second factor is asked for. */
   const [handoff] = useState(() => new URLSearchParams(location.search).get('handoff'))
+  const [linked] = useState(() => new URLSearchParams(location.search).get('linked'))
   /* An invitation followed through a provider by somebody who already has
      an account comes back beside the ticket: opened once signed in, to be
      pressed there. */
@@ -36,16 +39,26 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   /* A sign-in the Mac app began, back in the person's own browser: the
      ticket is the app's, good only with its secret, and a page that brings
      it burns it. So this page never trades it and offers the way back. */
-  const [forTheApp] = useState(() => edition.desktop !== null && new URLSearchParams(location.search).get('app_client') === 'desktop')
+  const [forTheApp] = useState(() => new URLSearchParams(location.search).get('app_client') === 'desktop')
   const [trading, setTrading] = useState(Boolean(handoff) && !forTheApp)
   /* Inside the Mac app, a provider's sign-in happens in the person's own
      browser: the app holds it, and this screen waits, then asks for the
      second factor here when there is one. `asked` counts the presses, so
      an answer for one given up is not taken. */
   const app = edition.desktop?.here() ? edition.desktop : null
+  const native = desktopAuth()
+  const nativeAttempt = useRef<string | null>(null)
+  const [nativeCode, setNativeCode] = useState('')
+  useEffect(
+    () => () => {
+      native?.cancel()
+    },
+    [native],
+  )
   const [waiting, setWaiting] = useState(false)
   const [viaApp, setViaApp] = useState(false)
   const asked = useRef(0)
+  const appBusy = useRef<number | null>(null)
   const ticketed = Boolean(handoff) || viaApp
   /* The password was right and the address is not confirmed yet: a link
      went to it, and this screen waits for it. */
@@ -108,8 +121,11 @@ export function SignIn({ onDone }: { onDone: () => void }) {
 
   /* The app's answer, to a provider's press or to a code. */
   async function fromApp(ask: () => Promise<{ ok: true; session: unknown } | { ok: false; reason: string }>) {
+    if (appBusy.current !== null) return
     const mine = ++asked.current
+    appBusy.current = mine
     const r = await ask().catch(() => ({ ok: false as const, reason: 'failed' }))
+    if (appBusy.current === mine) appBusy.current = null
     if (mine !== asked.current) return
     setWaiting(false)
     if (r.ok) {
@@ -125,18 +141,31 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     setViaApp(false)
     setAsking(false)
     setCode('')
-    if (r.reason === 'busy') setError(app?.say.busy ?? null)
+    if (r.reason === 'busy') setError(app?.say.busy ?? 'A sign-in is already open. Finish it or cancel it first.')
+    else if (r.reason === 'rate_limited') setError('Too many attempts. Wait a few minutes and start again.')
+    else if (r.reason === 'expired') setError(W.signInExpired)
     else if (r.reason !== 'cancelled') setError(providerTrouble('failed'))
   }
-  function viaBrowser(p: 'google' | 'apple' | 'github') {
-    if (!app) return
+  function viaBrowser(p: DesktopProvider) {
+    if (!app && !native) return
     setError(null)
     setWaiting(true)
-    void fromApp(() => app.signIn(p))
+    void fromApp(async () => {
+      if (!native) return p === 'oidc' ? { ok: false, reason: 'failed' } : app!.signIn(p)
+      const start = await native.start(p, signInHeaders())
+      if (!start.ok) return start
+      nativeAttempt.current = start.attempt
+      setNativeCode(start.code)
+      return native.wait(start.attempt)
+    })
   }
   function giveUp() {
     asked.current += 1
+    appBusy.current = null
     app?.cancelSignIn()
+    native?.cancel()
+    nativeAttempt.current = null
+    setNativeCode('')
     setWaiting(false)
     setViaApp(false)
     setAsking(false)
@@ -145,6 +174,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
 
   async function submit(pass = password, given = code) {
     setError(null)
+    if (viaApp && native && nativeAttempt.current) return fromApp(() => native.code(nativeAttempt.current!, given.trim()))
     if (viaApp && app) return fromApp(() => app.signInCode(given.trim()))
     if (handoff) return trade(given.trim())
     try {
@@ -160,6 +190,14 @@ export function SignIn({ onDone }: { onDone: () => void }) {
         setUnconfirmed(true)
         return
       }
+      if (e instanceof Refused && e.status === 429) {
+        setError(e.message)
+        return
+      }
+      if (!(e instanceof Refused) || e.status >= 500) {
+        setError('Could not reach Recipe Room. Check your connection and try again.')
+        return
+      }
       // Not "no such account" or "wrong password": which one it was is
       // information about who has an account here.
       setError(W.wrongPassword)
@@ -171,8 +209,10 @@ export function SignIn({ onDone }: { onDone: () => void }) {
      the provider and the work was one more page on the way in. The canvas,
      and then the app. */
   if (trading) return <div data-signing-in className="min-h-dvh bg-canvas" />
+  if (linked && forTheApp) return <LinkedBackToDesktop linked={linked} />
   /* Never traded here: the way back to the app. */
-  if (handoff && forTheApp && edition.desktop) return <edition.desktop.BackToApp handoff={handoff} />
+  if (handoff && forTheApp) return edition.desktop ? <edition.desktop.BackToApp handoff={handoff} /> : <BackToDesktop handoff={handoff} />
+  if (waiting && native) return <DesktopWaiting code={nativeCode} onCancel={giveUp} />
   if (waiting && app) return <app.Waiting onCancel={giveUp} />
   if (unconfirmed && noMail)
     return (
@@ -217,7 +257,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           {removed ? W.removedFrom(removed) : W.removedFromIt}
         </p>
       )}
-      {!ticketed && <ProviderButtons {...(app ? { onProvider: viaBrowser } : {})} />}
+      {!ticketed && <ProviderButtons {...(app || native ? { onProvider: viaBrowser } : {})} />}
       {/* A real form, so a password manager knows this is the sign-in and
           offers to keep what was typed — and only here and on the other
           ways in. The button and the key press are the form's one submit,
@@ -281,9 +321,9 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           {HEADS.signIn}
         </button>
       </form>
-      {viaApp && app && (
+      {viaApp && (app || native) && (
         <button type="button" data-testid="mac-sign-in-cancel" onClick={giveUp} className="mt-2 self-center text-base text-accent">
-          {app.say.cancel}
+          {app?.say.cancel ?? 'Cancel sign-in'}
         </button>
       )}
       {!ticketed && (

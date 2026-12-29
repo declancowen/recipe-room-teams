@@ -19,6 +19,14 @@ if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && lo
   contextBridge.exposeInMainWorld('tuffDesktop', {
     version: argument('tuff-version'),
     platform: process.platform,
+    auth: {
+      start: (provider, headers) => ipcRenderer.invoke('tuff:auth-start', provider, headers),
+      link: (provider, access, proof, headers) => ipcRenderer.invoke('tuff:auth-link', provider, access, proof, headers),
+      wait: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),
+      waitLink: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),
+      code: (attempt, code) => ipcRenderer.invoke('tuff:auth-code', attempt, code),
+      cancel: () => ipcRenderer.send('tuff:auth-cancel'),
+    },
     onCommand(callback) {
       if (typeof callback !== 'function') return () => {}
       const listener = (_event, name) => {

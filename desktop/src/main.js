@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds } from './policy.js'
+import { DesktopSignIn, returnFrom, SIGN_IN_PROTOCOL } from './signin.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const metadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -15,6 +16,7 @@ let win
 let state = {}
 let url
 let origin
+let signIn
 const statePath = join(app.getPath('userData'), 'window.json')
 const offlineURL = pathToFileURL(join(root, 'src/offline.html')).href
 const isApp = (value) => sameOrigin(value, origin)
@@ -131,6 +133,9 @@ function makeWindow() {
     },
   })
   const contents = win.webContents
+  contents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
+    if (mainFrame && !inPlace) signIn?.cancel()
+  })
   contents.on('will-attach-webview', (event) => event.preventDefault())
   const navigation = (event, target) => {
     if (contents.getURL() === offlineURL && target === 'tuff-desktop:retry') {
@@ -168,6 +173,7 @@ function makeWindow() {
     persist()
   })
   win.on('closed', () => {
+    signIn?.cancel()
     win = undefined
   })
   loadApp()
@@ -175,6 +181,17 @@ function makeWindow() {
 
 const validSender = (event) =>
   onApp() && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame && isApp(event.senderFrame.url)
+ipcMain.handle('tuff:auth-start', (event, provider, headers) =>
+  validSender(event) ? signIn.start(provider, headers) : { ok: false, reason: 'forbidden' },
+)
+ipcMain.handle('tuff:auth-wait', (event, id) => (validSender(event) ? signIn.wait(id) : { ok: false, reason: 'forbidden' }))
+ipcMain.handle('tuff:auth-link', (event, provider, access, proof, headers) =>
+  validSender(event) ? signIn.link(provider, access, proof, headers) : { ok: false, reason: 'forbidden' },
+)
+ipcMain.handle('tuff:auth-code', (event, id, code) => (validSender(event) ? signIn.code(id, code) : { ok: false, reason: 'forbidden' }))
+ipcMain.on('tuff:auth-cancel', (event) => {
+  if (validSender(event)) signIn.cancel()
+})
 ipcMain.on('tuff:close', (event) => {
   if (validSender(event)) win.close()
 })
@@ -191,7 +208,22 @@ ipcMain.on('tuff:chrome', (event, value) => {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  const receive = (value) => {
+    if (returnFrom(value) && signIn)
+      void signIn.receive(value).then((accepted) => {
+        if (!accepted || !win || win.isDestroyed()) return
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
+      })
+  }
+  app.on('open-url', (event, value) => {
+    event.preventDefault()
+    receive(value)
+  })
+  app.on('second-instance', (_event, argv) => {
+    if (!app.isReady()) return
+    for (const value of argv) receive(value)
     if (!win) makeWindow()
     if (win.isMinimized()) win.restore()
     win.show()
@@ -202,6 +234,11 @@ if (!app.requestSingleInstanceLock()) {
       const config = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'))
       url = appURL({ packaged: app.isPackaged, configured: config.url, development: process.env.TUFF_URL })
       origin = new URL(url).origin
+      signIn = new DesktopSignIn({ origin, open: (target) => shell.openExternal(target) })
+      if (process.defaultApp) {
+        if (process.argv[1])
+          app.setAsDefaultProtocolClient(SIGN_IN_PROTOCOL, process.execPath, [fileURLToPath(new URL('../', import.meta.url))])
+      } else app.setAsDefaultProtocolClient(SIGN_IN_PROTOCOL)
       try {
         state = JSON.parse(readFileSync(statePath, 'utf8'))
         if (!state || typeof state !== 'object' || Array.isArray(state)) state = {}

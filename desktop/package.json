@@ -23,6 +23,7 @@
   "build": {
     "appId": "co.cowen.reciperoom",
     "asar": true,
+    "protocols": [{ "name": "Recipe Room sign-in", "schemes": ["reciperoom-desktop"] }],
     "directories": {
       "output": "dist",
       "buildResources": "assets"

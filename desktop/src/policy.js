@@ -30,8 +30,8 @@ export function externalURL(value) {
   }
 }
 
-// Begin provider sign-in in the browser too, so its state cookie lives there.
-// There is deliberately no invented browser-to-shell session handoff.
+// Legacy links still open externally. Current pages use the narrow auth IPC
+// so the native process can bind the start to its verifier and receive it.
 export function browserSignIn(value, origin) {
   return sameOrigin(value, origin) && /^\/auth\/oauth\/(google|apple|github|oidc)\/start\/?$/.test(new URL(value).pathname)
 }

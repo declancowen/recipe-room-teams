@@ -1,0 +1,99 @@
+// Optional native runtime smoke. Requires the root Playwright dependency and
+// ELECTRON_PATH (an existing Electron executable). No provider, mail or DB.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { createServer } from 'node:http'
+import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron } from '@playwright/test'
+
+if (!process.env.ELECTRON_PATH) throw Error('Set ELECTRON_PATH to the local Electron executable.')
+const fixture = await mkdtemp(join(tmpdir(), 'recipe-room-auth-smoke-'))
+await mkdir(join(fixture, 'src'))
+await mkdir(join(fixture, 'profile'))
+await cp(fileURLToPath(new URL('../src/', import.meta.url)), join(fixture, 'src'), { recursive: true })
+await writeFile(join(fixture, 'package.json'), JSON.stringify({ type: 'module', main: 'entry.mjs', productName: `Recipe Room Auth QA ${Date.now()}` }))
+await writeFile(join(fixture, 'config.json'), JSON.stringify({ url: '' }))
+// The real main module runs. Prevent the fixture from changing the user's
+// registered OS protocol handler or opening a real provider/browser.
+await writeFile(join(fixture, 'entry.mjs'), `
+import {app,shell} from 'electron'
+app.setPath('appData',${JSON.stringify(join(fixture, 'profile'))})
+globalThis.qaOpened=[];globalThis.qaProtocol=[]
+shell.openExternal=async value=>{globalThis.qaOpened.push(value)}
+app.setAsDefaultProtocolClient=(...args)=>{globalThis.qaProtocol.push(args);return true}
+await import('./src/main.js')
+`)
+const tickets = new Map()
+let trades = 0
+let origin = ''
+const server = createServer(async (req, res) => {
+  if (req.url === '/auth/oauth/exchange') {
+    let raw = ''; for await (const chunk of req) raw += chunk
+    const body = JSON.parse(raw)
+    const wanted = tickets.get(body.handoff)
+    trades++
+    assert.equal(req.headers.origin, undefined)
+    assert.equal(req.headers['sec-fetch-site'], undefined)
+    const right = wanted && wanted === createHash('sha256').update(body.verifier).digest('base64url')
+    res.writeHead(right ? 200 : 401, { 'content-type': 'application/json' })
+    return res.end(JSON.stringify(right ? { access_token: `a${trades}`, refresh_token: `r${trades}`, actor_id: 'qa', workspace_id: null, nowhere: true } : { error: { code: 'unauthorized' } }))
+  }
+  res.writeHead(200, { 'content-type': 'text/html' })
+  res.end('<!doctype html><title>Native auth fixture</title><iframe src="/frame"></iframe>')
+})
+await new Promise(done => server.listen(0, '127.0.0.1', done))
+origin = `http://127.0.0.1:${server.address().port}`
+let electron
+try {
+  const launchEnv = { ...process.env, TUFF_URL: origin }
+  delete launchEnv.ELECTRON_RUN_AS_NODE
+  electron = await _electron.launch({ executablePath: process.env.ELECTRON_PATH, args: [fixture], env: launchEnv })
+  const page = await electron.firstWindow()
+  await page.waitForFunction(() => Boolean(window.tuffDesktop?.auth))
+  assert.equal(await page.frames()[1].evaluate(() => typeof window.tuffDesktop), 'undefined', 'subframes have no native bridge')
+  const protocols = await electron.evaluate(() => globalThis.qaProtocol)
+  assert.equal(protocols[0][0], 'reciperoom-desktop')
+  async function start() {
+    const begun = await page.evaluate(() => window.tuffDesktop.auth.start('google', { 'x-device': 'qa-native' }))
+    assert.equal(begun.ok, true)
+    const opened = await electron.evaluate(() => globalThis.qaOpened.at(-1))
+    const url = new URL(opened)
+    assert.equal(url.origin, origin)
+    assert.equal(url.searchParams.get('app_client'), 'desktop')
+    return { ...begun, challenge: url.searchParams.get('app_challenge') }
+  }
+  const first = await start()
+  const firstTicket = `hof_${'a'.repeat(43)}`
+  tickets.set(firstTicket, first.challenge)
+  const firstAnswer = page.evaluate(id => window.tuffDesktop.auth.wait(id), first.attempt)
+  await electron.evaluate(({ app }, ticket) => app.emit('open-url', { preventDefault() {} }, `reciperoom-desktop://signin?handoff=${ticket}`), firstTicket)
+  assert.equal((await firstAnswer).ok, true, 'macOS open-url path returns a native session')
+  const beforeDuplicate = trades
+  await electron.evaluate(({ app }, ticket) => app.emit('open-url', { preventDefault() {} }, `reciperoom-desktop://signin?handoff=${ticket}`), firstTicket)
+  assert.equal(trades, beforeDuplicate)
+  const second = await start()
+  const secondTicket = `hof_${'b'.repeat(43)}`
+  tickets.set(secondTicket, second.challenge)
+  const secondAnswer = page.evaluate(id => window.tuffDesktop.auth.wait(id), second.attempt)
+  await electron.evaluate(({ app }, ticket) => app.emit('second-instance', {}, ['app', `reciperoom-desktop://signin?handoff=${ticket}`]), secondTicket)
+  assert.equal((await secondAnswer).ok, true, 'Windows second-instance argv path returns a native session')
+  const cancelled = await start()
+  const cancelledAnswer = page.evaluate(id => window.tuffDesktop.auth.wait(id), cancelled.attempt)
+  await page.evaluate(() => window.tuffDesktop.auth.cancel())
+  assert.equal((await cancelledAnswer).reason, 'cancelled')
+  const beforeCancel = trades
+  await electron.evaluate(({ app }, ticket) => app.emit('open-url', { preventDefault() {} }, `reciperoom-desktop://signin?handoff=${ticket}`), firstTicket)
+  assert.equal(trades, beforeCancel)
+  const stale = await start()
+  const staleAnswer = page.evaluate(id => window.tuffDesktop.auth.wait(id), stale.attempt)
+  await electron.evaluate(({ app }, ticket) => app.emit('open-url', { preventDefault() {} }, `reciperoom-desktop://signin?handoff=${ticket}`), firstTicket)
+  assert.equal((await staleAnswer).ok, false, 'an older attempt cannot install its session in a new attempt')
+  console.log(JSON.stringify({ nativeRuntime: true, protocolRegistrationIntercepted: protocols[0][0], openURL: true, secondInstance: true, cancelled: true, duplicateRejected: true, staleRejected: true, subframeIsolated: true, trades }))
+} finally {
+  await electron?.close()
+  await new Promise(done => server.close(done))
+  await rm(fixture, { recursive: true, force: true })
+}

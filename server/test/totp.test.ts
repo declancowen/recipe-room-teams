@@ -1,9 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { generateSecret, verifyTotp, seal, open, generateRecoveryCodes } from '../src/auth/totp.js'
+import { generateSecret, verifyTotp, seal, open, generateRecoveryCodes, otpauthUrl } from '../src/auth/totp.js'
 
 process.env.JWT_SECRET ??= 'test-secret-for-totp'
+
+test('new authenticator entries display Recipe Room and preserve the provisioning contract', () => {
+  const url = new URL(otpauthUrl('LOCALTESTSECRET', 'person+auth@example.com'))
+  assert.equal(decodeURIComponent(url.pathname), '/Recipe Room:person+auth@example.com')
+  assert.equal(url.searchParams.get('issuer'), 'Recipe Room')
+  assert.equal(url.searchParams.get('secret'), 'LOCALTESTSECRET')
+  assert.equal(url.searchParams.get('digits'), '6')
+  assert.equal(url.searchParams.get('period'), '30')
+})
 
 /** The same maths the verifier uses, written out, so the test is not the code. */
 function code(secret: string, when: number): string {

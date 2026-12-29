@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { WaysIn as Ways } from '@tracker/shared-schema'
 import { ACCOUNT as W } from '../words/account.jsx'
 import { MORE } from '../data/words.js'
-import { api, Refused } from '../data/api.js'
+import { api, beginDesktopLink, Refused } from '../data/api.js'
+import { desktopAuth } from '../data/desktopAuth.js'
 import { ahead, known } from '../data/ahead.js'
 import { APPLE, GITHUB, GOOGLE, KEY, ownProviderName } from './Access.jsx'
 import { Button, Dialog, Hairline, InboxCode, Panel, SectionHead, quietLook } from './kit.jsx'
@@ -102,6 +103,10 @@ export function WaysIn() {
             setSaid({ text: W.wayRemoved, bad: false })
             void load()
           }}
+          onAdded={() => {
+            setSaid({ text: W.wayAdded, bad: false })
+            void load()
+          }}
         />
       )}
     </section>
@@ -120,6 +125,7 @@ function Prove({
   asks,
   onClose,
   onRemoved,
+  onAdded,
 }: {
   provider: Provider
   name: string
@@ -127,23 +133,42 @@ function Prove({
   asks: Ways['asks']
   onClose: () => void
   onRemoved: () => void
+  onAdded: () => void
 }) {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
+  const [inBrowser, setInBrowser] = useState(false)
+  const native = desktopAuth()
+  useEffect(
+    () => () => {
+      native?.cancel()
+    },
+    [native],
+  )
   const ready = asks === 'email' ? code.trim().length > 0 : password.length > 0 && (asks !== 'password_and_code' || code.trim().length > 0)
 
   async function go() {
     if (!ready || busy) return
     setBusy(true)
     setSaid(null)
-    const proof = JSON.stringify({ ...(asks !== 'email' ? { password } : {}), ...(asks !== 'password' ? { code: code.trim() } : {}) })
+    const fields = { ...(asks !== 'email' ? { password } : {}), ...(asks !== 'password' ? { code: code.trim() } : {}) }
+    const proof = JSON.stringify(fields)
     try {
       if (way) {
         await api(`/me/ways-in/${way.id}`, { method: 'DELETE', body: proof })
         onRemoved()
         onClose()
+      } else if (native) {
+        const begun = await beginDesktopLink(provider, fields)
+        if (!begun.ok) throw new Refused(begun.status ?? 0, W.wayFailed)
+        setInBrowser(true)
+        const result = await native.waitLink(begun.attempt)
+        if (!result.ok) throw new Refused(result.status ?? 0, W.wayFailed)
+        onAdded()
+        onClose()
+        return
       } else {
         const r = await api<{ url: string }>(`/me/ways-in/${provider}`, { method: 'POST', body: proof })
         /* Busy until the page goes: the provider is the next thing seen. */
@@ -152,25 +177,15 @@ function Prove({
       }
     } catch (e) {
       const status = e instanceof Refused ? e.status : 0
-      setSaid(
-        status === 403
-          ? asks === 'password_and_code'
-            ? W.wrongPasswordOrCode
-            : asks === 'email'
-              ? W.codeDidntWork
-              : W.wrongPassword
-          : status === 429
-            ? W.tooManyAttempts
-            : status === 409
-              ? W.wayLast
-              : status === 503 && !way
-                ? W.wayUnreachable(name)
-                : way
-                  ? W.couldntRemove
-                  : W.wayFailed,
-      )
+      let text = way ? W.couldntRemove : W.wayFailed
+      if (status === 403) text = { password_and_code: W.wrongPasswordOrCode, email: W.codeDidntWork, password: W.wrongPassword }[asks]
+      else if (status === 429) text = W.tooManyAttempts
+      else if (status === 409) text = way ? W.wayLast : W.wayTaken
+      else if (status === 503 && !way) text = W.wayUnreachable(name)
+      setSaid(text)
     }
     setBusy(false)
+    setInBrowser(false)
   }
 
   const input = 'h-10 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)]'
@@ -204,6 +219,11 @@ function Prove({
         {/* Twenty, not one and a half: two lines at 19.5 left the window half
             a pixel off the grid, and its height read 220 and 221 by turns. */}
         <p className="text-sm leading-5 text-ink-3">{way ? W.removeSays(name) : W.connectSays(name)}</p>
+        {inBrowser && (
+          <p role="status" className="text-sm text-ink-2">
+            Finish connecting in your browser, then choose Open Recipe Room.
+          </p>
+        )}
         {asks === 'email' ? (
           <InboxCode value={code} onChange={setCode} testId="way-inbox-code" purpose="ways" look={{ className: input, style: ground }} />
         ) : (

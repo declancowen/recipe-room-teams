@@ -366,7 +366,7 @@ access.get('/oauth/:provider/start', async (c) => {
     bind,
     ...(invite ? { invite } : {}),
     ...(link ? { link } : {}),
-    ...(linkApp ? { linkApp, startMark } : {}),
+    ...(linkApp ? { linkApp, startMark, ...(client === 'desktop' ? { linkDesktop: true } : {}) } : {}),
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setExpirationTime('10m')
@@ -469,6 +469,7 @@ type OAuthBound = {
   invite?: string
   link?: string
   linkApp?: boolean
+  linkDesktop?: boolean
   startMark?: string
 }
 
@@ -622,7 +623,7 @@ async function linked(
   c: Context,
   p: Provider,
   params: { code?: string; state?: string; user?: string },
-  bound: { nonce: string; verifier: string; startMark?: string },
+  bound: { nonce: string; verifier: string; startMark?: string; linkDesktop?: boolean },
   hash: string,
   app: boolean,
 ) {
@@ -667,7 +668,7 @@ async function linked(
       (tx) =>
         tx`select auth_ticket_make_bound(${hashToken(waiting)}, 'linked', ${t.actor_id}, ${t.workspace_id}, interval '2 minutes', ${what})`,
     )
-    return c.redirect(`/signin?linked=${encodeURIComponent(waiting)}`)
+    return c.redirect(`/signin?linked=${encodeURIComponent(waiting)}${bound.linkDesktop ? '&app_client=desktop' : ''}`)
   }
 
   const [spent] = await asAuth((tx) => tx<{ ok: boolean }[]>`select auth_ticket_spend(${hash}, 'link') as ok`)
@@ -797,12 +798,14 @@ async function fromOidc(
   if (p === 'google') body.set('code_verifier', bound.verifier)
   const r = await fetch(conf.token, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(10_000),
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body,
   }).catch(() => null)
   if (!r?.ok) return null
-  const tokens = (await r.json()) as { id_token?: string }
-  if (!tokens.id_token) return null
+  const tokens = (await r.json().catch(() => null)) as { id_token?: unknown } | null
+  if (typeof tokens?.id_token !== 'string') return null
 
   let claims: JWTPayload & { email?: string; email_verified?: boolean | string; nonce?: string; name?: string; hd?: string }
   try {
