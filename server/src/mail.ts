@@ -9,6 +9,9 @@ import { mailServerAddress } from './outbound.js'
 import { HTML_LANG, type Tongue } from './words.js'
 import { sentIn } from './sent/index.js'
 
+/** What a letter calls the product, where a workspace does not wear its own name. */
+export const PRODUCT = 'Recipe Room'
+
 /**
  * Mail, through Resend's HTTP API on the service and through the team's own
  * SMTP server on a server of their own.
@@ -28,13 +31,13 @@ export type Mail = {
   /** Where an answer goes, when it is not us — a self-hosting request's sender, an inviter. */
   replyTo?: string
   /**
-   * A person the mail is from, when it is one: "Ana via Tuff", at our own
+   * A person the mail is from, when it is one: "Ana via Recipe Room", at our own
    * address. An invitation is a note from somebody, and is read as one
    * only when it says so where the inbox looks.
    */
   fromName?: string
   /**
-   * Whose name the From says the letter comes through: Tuff, unless it is a
+   * Whose name the From says the letter comes through: the product, unless it is a
    * workspace that wears its own — "Ana via Acme", or "Acme" alone when no
    * person sends it. The address stays ours.
    */
@@ -89,10 +92,10 @@ const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g
 /**
  * The From line for a person's name at our address. The name is whatever
  * they typed, so it keeps to one line, has nothing that could close the
- * quotes or pass for an address, and is short; "via Tuff" says whose
+ * quotes or pass for an address, and is short; "via Recipe Room" says whose
  * address it is. Nothing left of it, and the mail is from the product.
  *
- * `via` is a branded workspace's name in Tuff's place, kept the same way:
+ * `via` is a branded workspace's name in the product's place, kept the same way:
  * "Ana via Acme", and with no person, "Acme"
  * alone at our address.
  */
@@ -104,7 +107,7 @@ export function fromPerson(name: string, from: string = mailFrom(), via?: string
 
 /**
  * The name a From line shows, made safe, or null for the sender's own.
- * A person comes through Tuff, or through a branded workspace; with a
+ * A person comes through the product, or through a branded workspace; with a
  * brand, a person whose name cleans to nothing is "Someone via Acme", and
  * the brand stands alone only when the letter says `bare`. A brand that
  * cleans to nothing is no brand.
@@ -112,7 +115,7 @@ export function fromPerson(name: string, from: string = mailFrom(), via?: string
 export function fromShown(name: string, via?: string, how: { bare?: boolean; someone?: string } = {}): string | null {
   const person = personName(name)
   const brand = via ? personName(via) : ''
-  if (!brand) return person ? `${person} via Tuff` : null
+  if (!brand) return person ? `${person} via ${PRODUCT}` : null
   if (how.bare) return brand
   return `${person || personName(how.someone ?? '') || 'Someone'} via ${brand}`
 }
@@ -315,7 +318,7 @@ export function senderAddress(raw: string, vendor: string | null, sends: boolean
   if (vendor) return vendor
   if (!sends) return ''
   throw new Error(
-    'MAIL_FROM is not set. With RESEND_API_KEY it says who letters are from, an address your Resend domain may send as: MAIL_FROM="Tuff <tuff@example.com>" — see .env.example',
+    'MAIL_FROM is not set. With RESEND_API_KEY it says who letters are from, an address your Resend domain may send as: MAIL_FROM="Recipe Room <mail@example.com>" — see .env.example',
   )
 }
 
@@ -379,7 +382,7 @@ export async function send(mail: Mail): Promise<boolean> {
       body: JSON.stringify({
         from: fromPerson(mail.fromName ?? '', way.from, mail.via, { bare: mail.bare === true, someone: mail.someone ?? '' }),
         to: [mail.to],
-        subject: mail.subject,
+        subject: oneLine(mail.subject),
         text: mail.text,
         html: mail.html,
         ...(mail.headers ? { headers: mail.headers } : {}),
@@ -578,29 +581,109 @@ async function sendSmtp(mail: Mail, smtp: SmtpWay): Promise<boolean> {
 }
 
 /**
+ * Text made safe between tags and inside a quoted attribute. Every word of
+ * a letter goes through it — a name, an address, a link, and a language
+ * file's own words, of which none is HTML.
+ */
+export const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
+const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+
+/**
+ * How a letter's words look: the app's own light palette (`theme.css`),
+ * written on the element, because a client may drop a `<style>`. `class`
+ * is what `FRAME_STYLE` takes to the dark one, where a client asks.
+ */
+const look = (kind: 'ink' | 'soft' | 'quiet', size: string, more = '') =>
+  `class="${kind}" style="font-family:${SANS};font-size:${size};color:${{ ink: '#1d1c1a', soft: '#57544e', quiet: '#6b6760' }[kind]};word-break:break-word;${more}"`
+export const LOOK = {
+  /** What the letter is about: its first line. */
+  lead: (more?: string) => look('ink', '17px;line-height:26px', more),
+  /** The rest of what it says. */
+  body: (more?: string) => look('soft', '15px;line-height:24px', more),
+  /** A row's name, in a list. */
+  row: (more?: string) => look('ink', '15px;line-height:22px;font-weight:500', more),
+  /** What stands under or beside something else. */
+  small: (more?: string) => look('quiet', '13px;line-height:20px', more),
+}
+
+/*
+ * Two sheets, since Gmail drops a whole one over a rule it cannot read: the
+ * phone's margins, and the dark palette for the clients that ask for it
+ * (Apple's, Thunderbird). The others show the light one or darken it
+ * themselves, and nothing here depends on either.
+ */
+const FRAME_STYLE = `<style>@media (max-width:480px){.ground-pad{padding:24px 12px!important}.panel{padding:24px 20px!important}}</style>
+<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){.ground{background:#151514!important}.panel{background:#1d1d1c!important;border-color:#2c2b29!important}.line{border-color:#2c2b29!important}.ink{color:#eceae5!important}.soft{color:#b5b2ab!important}.quiet{color:#9a968f!important}.act{background:#e8ddc9!important}.act-label{color:#28241f!important}}</style>`
+
+/**
+ * The product's mark and name, or a branded workspace's name alone.
+ *
+ * The mark is the one picture a letter has: the app's own icon,
+ * `web/public/icon-512.png`, at the same address for everybody, so it says
+ * nothing of who opened what. Many clients hold pictures back, and a server
+ * without `https` has none to give, so it is only beside the name; its
+ * `alt` is empty and its height unsaid, or a browser draws a broken
+ * picture's box in its place.
+ */
+const heading = (brand: string | null) =>
+  brand === null && env.appUrl.startsWith('https://')
+    ? `<img src="${esc(env.appUrl)}/icon-512.png" width="24" alt="" style="border:0;vertical-align:middle;margin-right:8px"><span style="vertical-align:middle">${PRODUCT}</span>`
+    : esc(brand ?? PRODUCT)
+
+/**
+ * The paper every letter but an invitation is on: whose it is above, one
+ * panel, and the small print below. `rows` and `foot` are HTML, made of
+ * `esc`'d words; `brand` is a name, and is escaped here. The fixed width
+ * in the comments is Outlook's, which knows no `max-width`.
+ */
+export function frame(brand: string | null, rows: string, foot: string, language: Tongue): string {
+  return `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+${FRAME_STYLE}</head><body class="ground" style="margin:0;padding:0;background:#f4f3f0">
+<table role="presentation" class="ground" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f3f0" style="background:#f4f3f0"><tr><td class="ground-pad" align="center" style="padding:40px 16px">
+<!--[if mso]><table role="presentation" width="520" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:520px;table-layout:fixed;text-align:left">
+<tr><td ${LOOK.row('font-weight:600;padding:0 4px 12px')}>${heading(brand)}</td></tr>
+<tr><td class="panel" bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e7e2;border-radius:12px;padding:32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">
+${rows}
+</table></td></tr>
+<tr><td ${LOOK.small('padding:16px 4px 0')}>${foot}</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`
+}
+
+/** A link in the small print, in its colour; `break-all` for an address with no space to break at. */
+export const footLink = (url: string, label: string, more = '') =>
+  `<a href="${esc(url)}" class="quiet" style="color:#6b6760;text-decoration:underline;${more}">${esc(label)}</a>`
+
+/**
  * A message with one button, plain enough to read as text too.
  *
  * The lines and the label come written in the reader's language; what the
  * letter adds of its own — the colon before the link, the line under the
  * button — follows it. The sign-off is the product's name and needs none.
+ *
+ * `code` is six digits said in one of the lines, set apart where they
+ * stand so they can be read across to another screen.
  */
-export function letter(lines: string[], button: { label: string; url: string }, language: Tongue = 'en'): { text: string; html: string } {
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+export function letter(
+  lines: string[],
+  button: { label: string; url: string },
+  language: Tongue = 'en',
+  code?: string,
+): { text: string; html: string } {
   const w = sentIn(language).letter
-  const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', '— Tuff'].join('\n')
-  /* Escaped like every other word: it is a language file's now, sixteen
-     of them, and none is HTML. */
-  const fallback = esc(w.fallback)
-  const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
-<table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;padding:32px">
-<tr><td style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Tuff</td></tr>
-${lines.map((l) => `<tr><td style="font-size:15px;line-height:1.5;color:#3a3a3c;padding-bottom:12px">${esc(l)}</td></tr>`).join('')}
-<tr><td style="padding:12px 0 8px"><a href="${esc(button.url)}" style="display:inline-block;background:#007aff;color:#fff;text-decoration:none;font-size:15px;font-weight:500;padding:12px 24px;border-radius:999px">${esc(button.label)}</a></td></tr>
-<tr><td style="font-size:12px;color:#8e8e93;padding-top:16px">${fallback} ${esc(button.url)}</td></tr>
-</table></td></tr></table></body></html>`
-  return { text, html }
+  const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', `— ${PRODUCT}`].join('\n')
+  const shown = (l: string) =>
+    code
+      ? esc(l).replace(esc(code), '<strong style="font-size:20px;font-weight:600;letter-spacing:2px;white-space:nowrap">$&</strong>')
+      : esc(l)
+  const rows = `${lines.map((l, i) => `<tr><td ${(i === 0 ? LOOK.lead : LOOK.body)('padding:0 0 12px')}>${shown(l)}</td></tr>`).join('\n')}
+<tr><td style="padding:12px 0 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="act" bgcolor="#302d28" style="background:#302d28;border-radius:8px;mso-padding-alt:12px 20px"><a href="${esc(button.url)}" class="act-label" style="display:inline-block;padding:12px 20px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:500;color:#fffaf2;text-decoration:none">${esc(button.label)}</a></td></tr></table></td></tr>`
+  return { text, html: frame(null, rows, `${esc(w.fallback)}<br>${footLink(button.url, button.url, 'word-break:break-all')}`, language) }
 }
 
 /**
@@ -609,6 +692,9 @@ ${lines.map((l) => `<tr><td style="font-size:15px;line-height:1.5;color:#3a3a3c;
  * newsletter under Promotions, and an invitation sent that way was not
  * seen. The text part says the same, with the
  * link written out.
+ *
+ * It shares the letters' type and size and nothing else of `frame`: with
+ * no colour named, the client's own are read in light and dark alike.
  */
 export function note(
   before: string[],
@@ -616,12 +702,10 @@ export function note(
   after: string[] = [],
   language: Tongue = 'en',
 ): { text: string; html: string } {
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
   const text = [...before, `${link.label}${sentIn(language).letter.noteColon} ${link.url}`, ...after].join('\n\n')
   const p = (inner: string) => `<p style="margin:0 0 16px">${inner}</p>`
   const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body>
-<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222">
+<div style="font-family:${SANS};font-size:15px;line-height:24px;word-break:break-word">
 ${[...before.map((l) => p(esc(l))), p(`<a href="${esc(link.url)}">${esc(link.label)}</a>`), ...after.map((l) => p(esc(l)))].join('\n')}
 </div></body></html>`
   return { text, html }

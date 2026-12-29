@@ -10,6 +10,7 @@ import { why } from '../src/push.js'
 import { deviceName, signInWords } from '../src/newSignIn.js'
 import { sentIn } from '../src/sent/index.js'
 import type { Language } from '../src/words.js'
+import { env } from '../src/env.js'
 
 /*
  * Every letter and push the server sends, in English, French and
@@ -33,7 +34,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'digest.subject': [[1], [2], [5], [21]],
   'digest.subjectBranded': [[1], [2], [5], [21]],
   'digest.more': [
-    [1, 'Tuff'],
+    [1, 'Recipe Room'],
     [3, 'Acme'],
   ],
   'invite.project': [[['Alpha']], [['Alpha', 'Beta', 'Gamma']]],
@@ -64,6 +65,8 @@ const hashed = (m: { subject?: string; text: string; html: string }) => ({
 })
 
 const BASE = 'https://usetuff.com'
+/* Where the mark is, whatever this machine's own `.env` says. */
+env.appUrl = BASE
 /** Each letter as the code that sends it puts it together. */
 function letters(l: Language): Record<string, unknown> {
   const w = words(l)
@@ -79,7 +82,7 @@ function letters(l: Language): Record<string, unknown> {
     'twofa-off': mc.whoTwofaOff,
     mail: mc.whoMail,
   })) {
-    put(`mailCode.${purpose}`, mc.subject('123456'), letter([mc.code('123456'), who], { label: mc.open, url: BASE }, l))
+    put(`mailCode.${purpose}`, mc.subject('123456'), letter([mc.code('123456'), who], { label: mc.open, url: BASE }, l, '123456'))
   }
   put('factorOn', w.factorOn.subject, letter([w.factorOn.what, w.factorOn.then], { label: w.factorOn.open, url: BASE }, l))
   const way = w.wayIn

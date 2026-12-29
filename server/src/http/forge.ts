@@ -143,7 +143,7 @@ export function sayRefusal(c: Context, e: unknown, at: 'read' | 'hook') {
   if (at === 'read' && known && oneAnswer()) return unread(c)
   if (e instanceof HostUnreachable) {
     if (e.why === 'private')
-      return c.json({ error: { code: 'invalid', message: 'Tuff can’t reach addresses on a private network from here.' } }, 400)
+      return c.json({ error: { code: 'invalid', message: 'Recipe Room can’t reach addresses on a private network from here.' } }, 400)
     if (e.why === 'refused') return c.json({ error: { code: 'invalid', message: 'Use an https address.' } }, 400)
     return c.json({ error: { code: 'unreachable', message: 'Couldn’t reach that server. Check the address and try again.' } }, 502)
   }

@@ -78,13 +78,13 @@ export function readSmtp(rawUrl: string | undefined, rawFrom: string | undefined
   }
   if (!rawFrom?.trim()) {
     throw new Error(
-      'MAIL_FROM is not set. With SMTP_URL it says who letters are from, an address your SMTP server may send as: MAIL_FROM="Tuff <tuff@example.com>"',
+      'MAIL_FROM is not set. With SMTP_URL it says who letters are from, an address your SMTP server may send as: MAIL_FROM="Recipe Room <mail@example.com>"',
     )
   }
   const from = readMailFrom(rawFrom)
   if (!from) {
     throw new Error(
-      'MAIL_FROM is not an address Tuff can send from. Write it as tuff@example.com or "Tuff <tuff@example.com>", one line, no quotes inside the name.',
+      'MAIL_FROM is not an address Recipe Room can send from. Write it as mail@example.com or "Recipe Room <mail@example.com>", one line, no quotes inside the name.',
     )
   }
   return { url, from }
@@ -173,7 +173,7 @@ export function readTryLocalhost(raw: string | undefined, appUrl: string | undef
   const pinned = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/.test(said)
   if (!pinned) {
     throw new Error(
-      `\n!!! TRY_LOCALHOST=1 is for trying Tuff on this computer, at http://localhost:<port>, and APP_URL is ${said.trim() ? JSON.stringify(said.slice(0, 200)) : 'empty'}.\n` +
+      `\n!!! TRY_LOCALHOST=1 is for trying Recipe Room on this computer, at http://localhost:<port>, and APP_URL is ${said.trim() ? JSON.stringify(said.slice(0, 200)) : 'empty'}.\n` +
         '!!! On a server, take TRY_LOCALHOST out of the environment: it sets cookies a network could read (docs/self-hosting.md, "Try it on your computer").\n' +
         '!!! Refusing to start.\n',
     )

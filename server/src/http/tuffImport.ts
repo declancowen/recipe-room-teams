@@ -92,10 +92,10 @@ const WORDS_ROOM = 256 * 1024 * 1024
 /** Why an archive is not read, in words — each written out whole so it has its French (`words.ts`). */
 export type Trouble = 'not_tuff' | 'unreadable' | 'newer' | 'missing'
 export function troubleSaid(t: Trouble): string {
-  if (t === 'not_tuff') return 'That isn’t a Tuff archive.'
-  if (t === 'newer') return 'This archive is from a newer version of Tuff. Update this server and try again.'
+  if (t === 'not_tuff') return 'That isn’t a Recipe Room archive.'
+  if (t === 'newer') return 'This archive is from a newer version of Recipe Room. Update this server and try again.'
   if (t === 'missing') return 'Part of the archive is missing.'
-  return 'Couldn’t read that file. Choose the .zip Tuff made.'
+  return 'Couldn’t read that file. Choose the .zip Recipe Room made.'
 }
 
 /** Which archive this is: the SHA-256 of the file's own bytes, every one of them. */
@@ -324,7 +324,7 @@ tuffImport.post('/import/tuff/archive', async (c) => {
   const tooLarge = { error: { code: 'too_large', message: 'That archive is too large to import here.' } }
   const said = Number(c.req.header('content-length') ?? 0)
   /* Its size said first, so every ceiling is asked before a byte is kept. */
-  if (!Number.isFinite(said) || said <= 0) return c.json({ error: { code: 'invalid', message: 'Choose the .zip Tuff made.' } }, 411)
+  if (!Number.isFinite(said) || said <= 0) return c.json({ error: { code: 'invalid', message: 'Choose the .zip Recipe Room made.' } }, 411)
   const busy = { error: { code: 'conflict', message: 'An import is already running.' } }
   const facts = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [running] = await tx<{ on: boolean }[]>`select workspace_importing() as on`
@@ -337,7 +337,7 @@ tuffImport.post('/import/tuff/archive', async (c) => {
   const disk = await statfs(tmpdir()).catch(() => null)
   if (disk && disk.bavail * disk.bsize - reserved < said + DISK_KEPT) return c.json(tooLarge, 413)
   const body = c.req.raw.body
-  if (!body) return c.json({ error: { code: 'invalid', message: 'Choose the .zip Tuff made.' } }, 400)
+  if (!body) return c.json({ error: { code: 'invalid', message: 'Choose the .zip Recipe Room made.' } }, 400)
   const keys = [`ws:${ctx.workspaceId}`, `actor:${ctx.actorId}`]
   if (keys.some((k) => uploading.has(k))) return c.json(busy, 409)
   for (const k of keys) uploading.add(k)

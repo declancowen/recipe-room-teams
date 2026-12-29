@@ -27,27 +27,28 @@ export const ERRORS_ES: ErrorWords = {
     'Wrong password.': 'Contraseña incorrecta.',
     /* A whole workspace moved. */
     'An export is already being made.': 'Ya se está creando una exportación.',
-    'Choose the .zip Tuff made.': 'Elige el archivo .zip que creó Tuff.',
-    'Couldn’t read that file. Choose the .zip Tuff made.': 'No se ha podido leer ese archivo. Elige el archivo .zip que creó Tuff.',
+    'Choose the .zip Recipe Room made.': 'Elige el archivo .zip que creó Recipe Room.',
+    'Couldn’t read that file. Choose the .zip Recipe Room made.':
+      'No se ha podido leer ese archivo. Elige el archivo .zip que creó Recipe Room.',
     'Only the owner can export the workspace.': 'Solo el propietario puede exportar el espacio de trabajo.',
     'Part of the archive is missing.': 'Falta una parte del archivo comprimido.',
     'That archive is too large to import here.': 'Ese archivo comprimido es demasiado grande para importarlo aquí.',
-    'That isn’t a Tuff archive.': 'No es un archivo comprimido de Tuff.',
+    'That isn’t a Recipe Room archive.': 'No es un archivo comprimido de Recipe Room.',
     'The file is still being read. Try again in a moment.': 'Todavía se está leyendo el archivo. Vuelve a intentarlo en un momento.',
     'There’s nothing in that archive to import.': 'No hay nada que importar en ese archivo comprimido.',
     'These people were already invited.': 'Ya se ha invitado a estas personas.',
-    'This archive is from a newer version of Tuff. Update this server and try again.':
-      'Este archivo comprimido es de una versión más reciente de Tuff. Actualiza este servidor y vuelve a intentarlo.',
+    'This archive is from a newer version of Recipe Room. Update this server and try again.':
+      'Este archivo comprimido es de una versión más reciente de Recipe Room. Actualiza este servidor y vuelve a intentarlo.',
     'You can export three times a day. Try again tomorrow.': 'Puedes exportar tres veces al día. Vuelve a intentarlo mañana.',
     /* Mark all as read. */
     'One to five hundred room ids': 'Indica de 1 a 500 identificadores de conversación.',
-    'A schedule’s time is set by a person, in Tuff.': 'La hora de una programación la fija una persona, en Tuff.',
+    'A schedule’s time is set by a person, in Recipe Room.': 'La hora de una programación la fija una persona, en Recipe Room.',
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Aquí no se usan contraseñas. Inicia sesión con un código enviado a tu correo electrónico.',
-    'Open Tuff at usetuff.com to change this.': 'Abre Tuff en usetuff.com para cambiar esto.',
-    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
-      'Este agente está trabajando y puede hacer push. Abre Tuff en usetuff.com para responderle.',
+    'Open Recipe Room to change this.': 'Abre Recipe Room para cambiar esto.',
+    'This agent is working and may push. Open Recipe Room to answer it.':
+      'Este agente está trabajando y puede hacer push. Abre Recipe Room para responderle.',
     'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
       'Esta ejecución no puede cambiar tu memoria ni un documento para agentes: parte de su contenido vino del dominio propio del espacio de trabajo. Di en un comentario qué conviene guardar y una persona podrá añadirlo.',
     /* A project's feedback page. */
@@ -71,7 +72,6 @@ export const ERRORS_ES: ErrorWords = {
     'Use 3 to 40 lowercase letters, numbers and dashes.': 'Usa de 3 a 40 letras minúsculas, números y guiones.',
     /* Signing in, signing up and the links mail sends. */
     'Enter a code from your authenticator app.': 'Escribe un código de tu aplicación de autenticación.',
-    'That didn’t send. Write to hello@usetuff.com.': 'No se pudo enviar. Escribe a hello@usetuff.com.',
     'Connected tools can’t import.': 'Las herramientas conectadas no pueden importar.',
     'That doesn’t look like a Linear API key.': 'Eso no parece una clave de API de Linear.',
     'Linear didn’t accept that key.': 'Linear no aceptó esa clave.',
@@ -174,8 +174,8 @@ export const ERRORS_ES: ErrorWords = {
     /* Account: the name, the password, the address, the second factor, the data. */
     'Enter your name.': 'Escribe tu nombre.',
     'Connected tools can’t change your password.': 'Las herramientas conectadas no pueden cambiar tu contraseña.',
-    'You can only manage your calendar link from Tuff itself, signed in.':
-      'Solo puedes gestionar tu enlace del calendario desde Tuff, con la sesión iniciada.',
+    'You can only manage your calendar link from Recipe Room itself, signed in.':
+      'Solo puedes gestionar tu enlace del calendario desde Recipe Room, con la sesión iniciada.',
     'Fill in both passwords.': 'Escribe las dos contraseñas.',
     'Use at least 12 characters.': 'Usa al menos 12 caracteres.',
     'Your account doesn’t have a password yet.': 'Tu cuenta aún no tiene contraseña.',
@@ -220,10 +220,11 @@ export const ERRORS_ES: ErrorWords = {
     'You are no longer in this workspace.': 'Ya no estás en este espacio de trabajo.',
     'Connected tools can’t change how you sign in.': 'Las herramientas conectadas no pueden cambiar cómo inicias sesión.',
     'This sign-in method isn’t set up.': 'Este método de inicio de sesión no está configurado.',
-    'Only the Tuff app can do this.': 'Solo la aplicación de Tuff puede hacer esto.',
+    'Only the Recipe Room app can do this.': 'Solo la aplicación de Recipe Room puede hacer esto.',
     'Start again.': 'Empieza de nuevo.',
     'This took too long. Try again.': 'Ha tardado demasiado. Inténtalo de nuevo.',
-    'That account already signs in to another Tuff account.': 'Esa cuenta ya se usa para iniciar sesión en otra cuenta de Tuff.',
+    'That account already signs in to another Recipe Room account.':
+      'Esa cuenta ya se usa para iniciar sesión en otra cuenta de Recipe Room.',
     'This is how you sign in. Set a password before removing it.': 'Así es como inicias sesión. Crea una contraseña antes de quitarlo.',
     'Enter a valid email address.': 'Escribe una dirección de correo electrónico válida.',
     'That’s already your email address.': 'Esa ya es tu dirección de correo electrónico.',
@@ -335,32 +336,32 @@ export const ERRORS_ES: ErrorWords = {
     'Slack isn’t set up on this server.': 'Slack no está configurado en este servidor.',
     'That link has run out. Connect Slack again.': 'Ese enlace ha caducado. Vuelve a conectar Slack.',
     'Slack didn’t confirm it. Try again.': 'Slack no lo confirmó. Inténtalo de nuevo.',
-    'That Slack workspace is connected to another Tuff workspace.':
-      'Ese espacio de trabajo de Slack está conectado a otro espacio de trabajo de Tuff.',
+    'That Slack workspace is connected to another Recipe Room workspace.':
+      'Ese espacio de trabajo de Slack está conectado a otro espacio de trabajo de Recipe Room.',
     'Slack didn’t answer. Try again in a moment.': 'Slack no respondió. Inténtalo de nuevo en un momento.',
     'Connect Slack in the workspace’s settings first.': 'Conecta primero Slack en la configuración del espacio de trabajo.',
-    'Slack stopped accepting Tuff. The owner connects it again in Settings.':
-      'Slack ha dejado de aceptar Tuff. El propietario debe volver a conectarlo en Configuración.',
-    'Tuff can’t post in that channel. In a private channel, add the app first.':
-      'Tuff no puede publicar en ese canal. En un canal privado, añade primero la aplicación.',
+    'Slack stopped accepting Recipe Room. The owner connects it again in Settings.':
+      'Slack ha dejado de aceptar Recipe Room. El propietario debe volver a conectarlo en Configuración.',
+    'Recipe Room can’t post in that channel. In a private channel, add the app first.':
+      'Recipe Room no puede publicar en ese canal. En un canal privado, añade primero la aplicación.',
     'GitHub isn’t set up on this server.': 'GitHub no está configurado en este servidor.',
     'That link has run out. Connect GitHub again.': 'Ese enlace ha caducado. Vuelve a conectar GitHub.',
     'That installation isn’t one this workspace started.': 'Esa instalación no se inició desde este espacio de trabajo.',
     'That GitHub account is connected to another workspace.': 'Esa cuenta de GitHub está conectada a otro espacio de trabajo.',
     'Connect GitHub in the workspace’s settings first.': 'Conecta primero GitHub en la configuración del espacio de trabajo.',
-    'The Tuff app can’t see that repository.': 'La aplicación de Tuff no tiene acceso a ese repositorio.',
+    'The Recipe Room app can’t see that repository.': 'La aplicación de Recipe Room no tiene acceso a ese repositorio.',
     'Type the repository’s full name to confirm: it’s public, and so will everything synced to it be.':
       'Escribe el nombre completo del repositorio para confirmar: es público, y también lo será todo lo que se sincronice con él.',
     'GitHub didn’t confirm it. Try again.': 'GitHub no lo confirmó. Inténtalo de nuevo.',
     'That GitHub account is linked to somebody else.': 'Esa cuenta de GitHub está vinculada a otra persona.',
-    'Connect your own GitHub in Account settings first, so Tuff can see this installation is yours.':
-      'Conecta primero tu propia cuenta de GitHub en la configuración de Cuenta, para que Tuff vea que esta instalación es tuya.',
+    'Connect your own GitHub in Account settings first, so Recipe Room can see this installation is yours.':
+      'Conecta primero tu propia cuenta de GitHub en la configuración de Cuenta, para que Recipe Room vea que esta instalación es tuya.',
     'Connect your own GitHub with access to that repository to link it.':
       'Conecta tu propia cuenta de GitHub con acceso a ese repositorio para vincularlo.',
     'Waiting for GitHub. Try again in a moment.': 'Esperando a GitHub. Inténtalo de nuevo en un momento.',
     /* `http/pullMerge.ts`: Approve & merge on a task's pull request. */
     'Only you can merge, signed in here.': 'Solo tú puedes fusionar, con tu sesión iniciada aquí.',
-    'Connect your GitHub to merge from Tuff.': 'Conecta tu cuenta de GitHub para fusionar desde Tuff.',
+    'Connect your GitHub to merge from Recipe Room.': 'Conecta tu cuenta de GitHub para fusionar desde Recipe Room.',
     'Say merge: true, a method (squash, merge or rebase) and the head commit.':
       'Indica merge: true, un método (squash, merge o rebase) y el commit de cabecera.',
     'This can’t be merged now.': 'No se puede fusionar ahora.',
@@ -393,7 +394,8 @@ export const ERRORS_ES: ErrorWords = {
       'Elige GitLab o Gitea e indica la dirección del repositorio y un token de acceso.',
     'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
       'Esa no es la dirección de un repositorio. Usa una como https://gitlab.com/group/project.',
-    'Tuff can’t reach addresses on a private network from here.': 'Tuff no puede acceder a direcciones de una red privada desde aquí.',
+    'Recipe Room can’t reach addresses on a private network from here.':
+      'Recipe Room no puede acceder a direcciones de una red privada desde aquí.',
     'Use an https address.': 'Usa una dirección https.',
     'Couldn’t reach that server. Check the address and try again.':
       'No se pudo conectar con ese servidor. Revisa la dirección e inténtalo de nuevo.',
@@ -631,21 +633,21 @@ export const ERRORS_ES: ErrorWords = {
     'This server is set up for another email. Use the one in OWNER_EMAIL.':
       'Este servidor está configurado para otro correo electrónico. Usa el de OWNER_EMAIL.',
     'That’s the development account. Use your own email.': 'Esa es la cuenta de desarrollo. Usa tu propio correo electrónico.',
-    'Write the sender as tuff@example.com or Tuff <tuff@example.com>.':
-      'Escribe el remitente como tuff@example.com o Tuff <tuff@example.com>.',
+    'Write the sender as mail@example.com or Recipe Room <mail@example.com>.':
+      'Escribe el remitente como mail@example.com o Recipe Room <mail@example.com>.',
     'That isn’t a Resend API key.': 'Esa no es una clave de API de Resend.',
     'Write the server as smtp.example.com, without smtp:// or a port.': 'Escribe el servidor como smtp.example.com, sin smtp:// ni puerto.',
     'Use port 465, 587, 25 or 2525.': 'Usa el puerto 465, 587, 25 o 2525.',
-    'Without TLS, Tuff only sends through a server on this machine or its own network, with no user or password.':
-      'Sin TLS, Tuff solo envía a través de un servidor en esta máquina o en su propia red, sin usuario ni contraseña.',
+    'Without TLS, Recipe Room only sends through a server on this machine or its own network, with no user or password.':
+      'Sin TLS, Recipe Room solo envía a través de un servidor en esta máquina o en su propia red, sin usuario ni contraseña.',
     'Mail is set by the server’s environment. Change SMTP_URL or RESEND_API_KEY there.':
       'El correo lo define el entorno del servidor. Cambia allí SMTP_URL o RESEND_API_KEY.',
     'Enter the password. It’s asked again when the server or the user changes.':
       'Escribe la contraseña. Se vuelve a pedir cuando cambia el servidor o el usuario.',
     'Enter the API key.': 'Escribe la clave de API.',
     'Couldn’t find that server. Check its name.': 'No se encontró ese servidor. Comprueba su nombre.',
-    'That server is on a private network. Tuff sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
-      'Ese servidor está en una red privada. Tuff solo envía a servidores de correo públicos, salvo que SMTP_ALLOW_PRIVATE=1 esté definido en el servidor.',
+    'That server is on a private network. Recipe Room sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
+      'Ese servidor está en una red privada. Recipe Room solo envía a servidores de correo públicos, salvo que SMTP_ALLOW_PRIVATE=1 esté definido en el servidor.',
     'Not allowed.': 'No está permitido.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Solo quien conectó este agente puede darle acceso completo.',

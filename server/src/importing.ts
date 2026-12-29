@@ -97,12 +97,12 @@ export async function cappedJson(r: Response, name: string, max = MAX_JSON): Pro
   const said = Number(r.headers.get('content-length'))
   if (said > max) {
     await r.body?.cancel().catch(() => {})
-    throw new Refused(502, `${name} answered with more than Tuff reads at once.`)
+    throw new Refused(502, `${name} answered with more than Recipe Room reads at once.`)
   }
   const bytes = await capped(r, max)
   if (!bytes) {
     if (!r.body) return undefined
-    throw new Refused(502, `${name} answered with more than Tuff reads at once.`)
+    throw new Refused(502, `${name} answered with more than Recipe Room reads at once.`)
   }
   try {
     return JSON.parse(new TextDecoder().decode(bytes))

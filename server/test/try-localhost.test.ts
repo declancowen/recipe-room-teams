@@ -92,7 +92,7 @@ for (const entry of ['main.ts', 'worker.ts']) {
       })
       assert.notEqual(r.status, 0, `${entry} ${appUrl}: ${r.stdout}`)
       assert.equal(r.signal, null, `${entry} ${appUrl} ran until it was stopped`)
-      assert.match(r.stderr, /TRY_LOCALHOST=1 is for trying Tuff on this computer/)
+      assert.match(r.stderr, /TRY_LOCALHOST=1 is for trying Recipe Room on this computer/)
       assert.match(r.stderr, /Refusing to start/)
       assert.doesNotMatch(r.stdout, /^server: /m)
     }

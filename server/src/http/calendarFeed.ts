@@ -49,7 +49,7 @@ export const FEED_READS_A_MINUTE_A_MACHINE = 300
 /* ------------------------------------------------------------- your own */
 
 const NOT_HERE = {
-  error: { code: 'forbidden', message: 'You can only manage your calendar link from Tuff itself, signed in.' },
+  error: { code: 'forbidden', message: 'You can only manage your calendar link from Recipe Room itself, signed in.' },
 } as const
 
 /**

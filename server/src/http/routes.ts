@@ -19,6 +19,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { API_VERSION, MAX_FILE_BYTES, MarkIcon, MarkTint, WorkspaceSettings } from '@tracker/shared-schema'
 import { asAuth, asAuthActor, authSql, bounded, sql, withActor } from '../db.js'
 import { digestOffValid } from '../digest.js'
+import { frame, LOOK, PRODUCT } from '../mail.js'
 import { env } from '../env.js'
 import { COMMIT, VERSION } from '../version.js'
 import { chose } from '../presence.js'
@@ -397,15 +398,17 @@ app.use('/api/*', async (c, next) => {
  * Unsubscribe (a POST, RFC 8058), does it. It acted on the GET, and a mail
  * scanner that opens every link turned people's digests off for them.
  */
+/* On the letters' own paper, under the name and no picture: this page fetches nothing. */
 const digestPage = (said: string, button?: string) =>
-  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tuff</title>` +
-  `<body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">` +
-  `<div style="max-width:480px;margin:80px auto;background:#fff;border-radius:16px;padding:32px;font-size:15px;line-height:1.5;color:#3a3a3c">` +
-  `<div style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Tuff</div>${said}` +
-  (button
-    ? `<form method="post" style="margin:24px 0 0"><button type="submit" style="font:inherit;font-weight:500;background:#007aff;color:#fff;border:0;border-radius:999px;padding:12px 24px;cursor:pointer">${button}</button></form>`
-    : '') +
-  `</div></body>`
+  frame(
+    PRODUCT,
+    `<tr><td ${LOOK.body()}>${said}</td></tr>` +
+      (button
+        ? `<tr><td ${LOOK.body('padding:24px 0 0')}><form method="post" style="margin:0"><button type="submit" class="act act-label" style="font:inherit;font-size:15px;line-height:20px;font-weight:500;background:#302d28;color:#fffaf2;border:0;border-radius:8px;padding:12px 20px;cursor:pointer">${button}</button></form></td></tr>`
+        : ''),
+    '',
+    'en',
+  ).replace('<head>', `<head><title>${PRODUCT}</title>`)
 
 const digestOwner = (c: { req: { query: (k: string) => string | undefined } }) => {
   const u = c.req.query('u') ?? ''
@@ -436,7 +439,7 @@ app.use('/digest/*', async (c, next) => {
 
 app.get('/digest/off', (c) =>
   digestOwner(c)
-    ? c.html(digestPage('Stop the emails about what you haven’t read on Tuff?', 'Stop these emails'))
+    ? c.html(digestPage('Stop the emails about what you haven’t read on Recipe Room?', 'Stop these emails'))
     : c.html(digestPage(DIGEST_BAD), 400),
 )
 
@@ -842,7 +845,7 @@ const FOREVER = /^\/api\/(projects\/[^/]+\/(forever|sample)|files\/[^/]+\/foreve
  */
 const inviteOnItsHost = (c: Context) => c.req.method === 'GET' && hostOf(c) !== null && /^\/api\/invite\/[^/]+$/.test(c.req.path)
 const NOT_ON_A_HOST = {
-  error: { code: 'not_on_a_host', message: 'Open Tuff at usetuff.com to change this.' },
+  error: { code: 'not_on_a_host', message: 'Open Recipe Room to change this.' },
 } as const
 
 // After authentication, because who is asking is what the ceiling is per.

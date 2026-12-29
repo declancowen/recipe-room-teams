@@ -930,7 +930,7 @@ const notTakingWords = {
 
 /* An answer from the workspace's own domain, to a run that may push. */
 const notFromHere = {
-  error: { code: 'not_on_a_host', message: 'This agent is working and may push. Open Tuff at usetuff.com to answer it.' },
+  error: { code: 'not_on_a_host', message: 'This agent is working and may push. Open Recipe Room to answer it.' },
 } as const
 
 comments.put('/comments/:id/answer', async (c) => {

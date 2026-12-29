@@ -212,6 +212,41 @@ A password is never sent in the clear: `smtp://` with a password must
 upgrade with STARTTLS, or the email is not sent. A relay on the same
 network with no password, like a `postfix` container, may be plain.
 
+#### Resend, from nothing to a test email
+
+1. In Resend, **Domains → Add domain**: a subdomain kept for this, like
+   `mail.example.com`, in the region nearest your people. Emails can then
+   come from any address at that name, and from no other.
+2. Add the DNS records Resend shows (DKIM, SPF and the return path) exactly
+   as they are. On Cloudflare a CNAME among them must be "DNS only". It is
+   usually verified within fifteen minutes, and can take up to 72 hours.
+3. Add a DMARC record if the domain has none: a `TXT` at
+   `_dmarc.example.com` with `v=DMARC1; p=none; rua=mailto:you@example.com`.
+   Make it stricter once its reports show your own mail passing.
+4. Leave **open and click tracking off**, as they are to begin with. Click
+   tracking sends every link through another address first, and here those
+   links are password resets, sign-ups and invitations.
+5. **API keys → Create**: sending access only, for that one domain.
+6. In `.env`, or in the variables of **both** the app and the worker where
+   each has its own. The worker sends the daily email.
+
+   ```bash
+   RESEND_API_KEY=re_...
+   MAIL_FROM=Recipe Room <hello@mail.example.com>
+   APP_URL=https://app.example.com
+   # and no SMTP_URL: with both, SMTP is used
+   ```
+
+   `APP_URL` is where every link in an email goes, and where the small mark
+   at its top is read from (`/icon-512.png`), so it is the public `https`
+   address.
+7. Restart both, then **Server settings → Email → Send a test email**.
+
+An email Resend refuses is not tried again: the log says `[mail] Resend
+refused:` with the reason. `403` is a sender whose domain is not verified,
+`401` a wrong key, and `429` too many at once (ten a second unless you ask
+for more) or a plan's daily or monthly quota.
+
 With no mail, emails are not sent and their links are not logged, and the
 screens say so rather than "check your email": sign-up and "Forgot your
 password?" say this server can't send email and to ask its owner. The

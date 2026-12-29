@@ -145,7 +145,7 @@ test('a spent refresh presented again: one note, the page says why, and nothing 
   assert.equal(note?.actor_id, boss.ctx.actorId)
   assert.equal(note?.workspace_id, boss.workspaceId)
   assert.equal(note?.kind, 'reused')
-  assert.equal(note?.what, 'Routine disconnected: its sign-in was used twice, so Tuff ended it to be safe. Connect it again.')
+  assert.equal(note?.what, 'Routine disconnected: its sign-in was used twice, so Recipe Room ended it to be safe. Connect it again.')
 
   const said = await onPage(boss.token, agent)
   assert.deepEqual(Object.keys(said!).sort(), ['at', 'why'])

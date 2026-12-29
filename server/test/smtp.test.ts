@@ -161,7 +161,7 @@ test('a line break in a name or a subject starts no header of its own', async ()
   assert.deepEqual(subject, [['subject', 'Hello Bcc: victim@example.com']])
   const from = h.filter(([k]) => k === 'from')
   assert.equal(from.length, 1)
-  assert.match(from[0]![1], /^"Ana Bcc: victim example\.com x evil example\.com via Tuff" <tuff@example\.com>$/)
+  assert.match(from[0]![1], /^"Ana Bcc: victim example\.com x evil example\.com via Recipe Room" <tuff@example\.com>$/)
   assert.deepEqual(
     h.filter(([k]) => k === 'reply-to'),
     [['reply-to', 'ana@example.com']],
@@ -423,7 +423,7 @@ test('an encoded word in a name is not left for the mail client to decode', asyn
   assert.equal(await send({ to: 'reader@example.com', fromName: sly, subject: 's', text: 't', html: 'h' }), true)
   const from = headersOf(plain.got[before]!.data).find(([k]) => k === 'from')![1]
   assert.doesNotMatch(from, /=\?utf-8\?q\?Your/i)
-  assert.match(from, /via Tuff/)
+  assert.match(from, /via Recipe Room/)
 })
 
 test('a refused recipient is logged by its code, not its address', async () => {

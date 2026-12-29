@@ -132,7 +132,7 @@ export async function mailCode(
   await send({
     to: email,
     subject: w.subject,
-    ...letter([w.code, w.who], { label: w.open, url: base }, language),
+    ...letter([w.code, w.who], { label: w.open, url: base }, language, code),
   })
   return true
 }

@@ -140,5 +140,5 @@ test('a file that is not a Tuff archive is refused in words', async ({ page }) =
   await section
     .getByTestId('import-tuff-file')
     .setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('just words') })
-  await expect(section.getByText('Couldn’t read that file. Choose the .zip Tuff made.')).toBeVisible({ timeout: 15_000 })
+  await expect(section.getByText('Couldn’t read that file. Choose the .zip Recipe Room made.')).toBeVisible({ timeout: 15_000 })
 })

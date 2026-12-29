@@ -2,199 +2,199 @@
   "en": {
     "letters": {
       "mailCode.leave": {
-        "subject": "123456 is your Tuff code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "32877270e9c0066f7bcde9394853eb4be9c5eb97bc8e12f12475ad0ffcb1674e 1275"
+        "subject": "123456 is your Recipe Room code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "916dae42be2cfbaa995ebd20fc67750291f0a0e5b001755b2962a127a2057b96 3794"
       },
       "mailCode.ways": {
-        "subject": "123456 is your Tuff code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "8ed79785644cdab42b3946300e278fd2f67509b9f202ad9a5f16b4f7c4405984 1268"
+        "subject": "123456 is your Recipe Room code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "4084117070d7a0ec15669cdaeec9b7da09025dab62c7d46a336f0db111c83525 3787"
       },
       "mailCode.twofa": {
-        "subject": "123456 is your Tuff code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "70081f61d540103021c6310974d4ab6b25f699f3e6ce9e15d5b00c7f54ceab96 1271"
+        "subject": "123456 is your Recipe Room code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "24d6258335514cec1f1a36fc83689f5506e674c119b976db7680191f584304ba 3790"
       },
       "mailCode.twofa-off": {
-        "subject": "123456 is your Tuff code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "c4cf8d96915dd079addc83a8cbf57b13cb53d333a8ef56317922b3a751782af2 1272"
+        "subject": "123456 is your Recipe Room code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "a3dfb4eba8496cb16da1582d7384bfe9a77cadd578b64debe4d373babde1403c 3791"
       },
       "mailCode.mail": {
-        "subject": "123456 is your Tuff code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "92363eeccdfefc0257dce8ebc385f2676b7dca25554dffbf62a3c34f372789f0 1272"
+        "subject": "123456 is your Recipe Room code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "626f2cada56d988d11d71350fd08ae15603face1069f4ac21f753ec01ba2d28e 3791"
       },
       "factorOn": {
-        "subject": "Two-factor authentication is on for your Tuff account",
-        "text": "Signing in to your Tuff account now asks for a code from an authenticator app.\nIf this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "18c7eb58c665c15fbd7389ed1a395d8541dfd7ca45b0ed62b93865ef57619292 1273"
+        "subject": "Two-factor authentication is on for your Recipe Room account",
+        "text": "Signing in to your Recipe Room account now asks for a code from an authenticator app.\nIf this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "f78f97a2d9ba9e07d02d5b557ddc27e3dbce01756c6654517f67c14919d21e8d 3698"
       },
       "wayIn.added": {
-        "subject": "Google can now sign in to your Tuff account",
-        "text": "Google (ana@example.com) was added as a way to sign in to your Tuff account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "3ba5b9e15c4ca54e65d10372f2697647f215f8ae48d7eb3d7ef3319e5b3f1c0f 1226"
+        "subject": "Google can now sign in to your Recipe Room account",
+        "text": "Google (ana@example.com) was added as a way to sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "31060041b9803f2ac004f109db3ac50d8e317c73a93ad1fc19c7ed2c6f9da8dd 3651"
       },
       "wayIn.removed": {
-        "subject": "Apple was removed from your Tuff account",
-        "text": "Apple can no longer sign in to your Tuff account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "9b3c1931710d70520ca8be0dd638b3533a6be9921634dfe8c9f7e2373cfd8189 1199"
+        "subject": "Apple was removed from your Recipe Room account",
+        "text": "Apple can no longer sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "a64eacb5e7d9d5ebbac622968ebdb1598eb4230f09333476f32c27601d2af288 3624"
       },
       "emailTaken": {
-        "subject": "Someone tried to use this email for another Tuff account",
-        "text": "Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.\nIf you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "5d0a1e9c1e940ee0ed347a8117e69f46bb6316bd6612a06d13f9ea712ca824ab 1296"
+        "subject": "Someone tried to use this email for another Recipe Room account",
+        "text": "Someone asked to change the email of a Recipe Room account to this address. This address already has an account, so nothing changed.\nIf you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "0b8c505543efa0b26195816a0181e9abdc5f2899885ea511174fdd48bee11193 3721"
       },
       "emailConfirm": {
-        "subject": "Confirm your new email for Tuff",
-        "text": "Someone asked to change the email of a Tuff account to this address.\nConfirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.\nDon’t forward this email to anyone.\n\nConfirm the new email: https://usetuff.com/verify/eml_x\n\n— Tuff",
-        "html": "ea0eca79811ae0c89a036cd037558ceed4c33a6d8539c8966ec4a8129d66b7ff 1435"
+        "subject": "Confirm your new email for Recipe Room",
+        "text": "Someone asked to change the email of a Recipe Room account to this address.\nConfirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.\nDon’t forward this email to anyone.\n\nConfirm the new email: https://usetuff.com/verify/eml_x\n\n— Recipe Room",
+        "html": "0e6aea6a4bc3f1e5c7aca17c84bbda14a7d23e602d76804aff75f65de623c241 3990"
       },
       "emailApprove": {
-        "subject": "Approve a new email for your Tuff account",
-        "text": "Someone signed in to your Tuff account asked to change its email to new@example.com.\nIf this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.\n\nApprove the change: https://usetuff.com/verify/apv_x\n\n— Tuff",
-        "html": "05e20744df1ba57933228e2680a57c681bc4c7a6448485191232ffc6b9a7c1f1 1380"
+        "subject": "Approve a new email for your Recipe Room account",
+        "text": "Someone signed in to your Recipe Room account asked to change its email to new@example.com.\nIf this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.\n\nApprove the change: https://usetuff.com/verify/apv_x\n\n— Recipe Room",
+        "html": "133b091f8d13e6876420f736078cbfd725deaa0afc9de92a4d1ef20e5d3069e5 3811"
       },
       "emailChanged.support": {
-        "subject": "Your Tuff email was changed",
-        "text": "The email for your Tuff account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, email hello@usetuff.com from this address and we’ll change it back.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "58b7cca6e98bce5413ba5d3a088e390510842873a0dbd75fe84852e39266e964 1253"
+        "subject": "Your Recipe Room email was changed",
+        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, email hello@usetuff.com from this address and we’ll change it back.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "85a298f5350fceeacef85f20d31957509c5faad3749f1fdaac786930a8f8815d 3678"
       },
       "emailChanged.owner": {
-        "subject": "Your Tuff email was changed",
-        "text": "The email for your Tuff account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "2943f78e27d8484652c66f162b8b5b8182f72769ddbac72b22e52c1486855da6 1216"
+        "subject": "Your Recipe Room email was changed",
+        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "d84b6e6733f7dcceb1d25ddc777bfaa90823dd7bdbb6d193e751ba66ccf9e8c8 3641"
       },
       "emailNowSignsIn.support": {
-        "subject": "This email now signs in to a Tuff account",
-        "text": "This address now signs in to the Tuff account Ana Lima.\nIf this wasn’t you, don’t use that account, and email hello@usetuff.com from this address.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "d519fbef55053ec1b67880ee930fd07b837f9ee8b18cc7105fdb0c6a72d7cde3 1207"
+        "subject": "This email now signs in to a Recipe Room account",
+        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and email hello@usetuff.com from this address.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "9f8e516ba97dcfc5f75bc85494ecf585f2e6c95d677f3114d998b67d301811c4 3632"
       },
       "emailNowSignsIn.owner": {
-        "subject": "This email now signs in to a Tuff account",
-        "text": "This address now signs in to the Tuff account Ana Lima.\nIf this wasn’t you, don’t use that account, and tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "d59b41c4deff0e7a9df29dabd6e73656a031a9683d6e42f4930afb234f19ca4c 1195"
+        "subject": "This email now signs in to a Recipe Room account",
+        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "242be4a8f801842b54a498a80a74af158732fe4f21f5cfd50657ef8861732cdd 3620"
       },
       "passwordChanged": {
-        "subject": "Your Tuff password was changed",
-        "text": "The password for your Tuff account was just changed, and your other devices were signed out.\nIf this wasn’t you, reset your password now and check the devices under Account.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "63825de9b5dba2fccfeab04cda1432c85e2fb445ef5e376f8793d67fc2ce64a4 1241"
+        "subject": "Your Recipe Room password was changed",
+        "text": "The password for your Recipe Room account was just changed, and your other devices were signed out.\nIf this wasn’t you, reset your password now and check the devices under Account.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "2851c5c57b8c01e35c21b4890a1ea20bc998b53fce95634cb715fc9fc3be6623 3666"
       },
       "alreadyHere": {
-        "subject": "You already have a Tuff account",
-        "text": "Someone tried to sign up for Tuff with this email address, but it already has an account.\nSign in with this address. If you’ve forgotten your password, set a new one at https://usetuff.com/forgot.\nIf this wasn’t you, nothing has changed and you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
-        "html": "4db4b32560a418c0cd63830ec5bc68a6380b75f3a3dea815ff65f5bce8a55715 1422"
+        "subject": "You already have a Recipe Room account",
+        "text": "Someone tried to sign up for Recipe Room with this email address, but it already has an account.\nSign in with this address. If you’ve forgotten your password, set a new one at https://usetuff.com/forgot.\nIf this wasn’t you, nothing has changed and you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "9cc47b380acfab1aef73da7bdb637609d99c1e12c7dd184967853100c8d935e0 3971"
       },
       "choosePassword": {
-        "subject": "Confirm your email for Tuff",
-        "text": "Welcome to Tuff. Confirm your email and choose a password to finish signing up.\nThe link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.\n\nChoose a password: https://usetuff.com/reset/chs_x\n\n— Tuff",
-        "html": "b3c4e475fb2fb33443a209487264383a740d57e0d1a1842a53dd284447810fc5 1281"
+        "subject": "Confirm your email for Recipe Room",
+        "text": "Welcome to Recipe Room. Confirm your email and choose a password to finish signing up.\nThe link expires in 24 hours. If you didn’t sign up for Recipe Room, ignore this email. Nothing happens until the link is used.\n\nChoose a password: https://usetuff.com/reset/chs_x\n\n— Recipe Room",
+        "html": "a232ee025e45c56887fb6754fe3c7e75c41f08c8a546fc4b255444d8cedfcec1 3718"
       },
       "resetLink": {
-        "subject": "Set a new password for Tuff",
-        "text": "Someone asked to set a new password for your Tuff account.\nThe link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.\n\nSet a new password: https://usetuff.com/reset/rst_x\n\n— Tuff",
-        "html": "4a2b3179178e3031141234a29686e4cf86e037c44930bcfa3114834c1c9dce17 1257"
+        "subject": "Set a new password for Recipe Room",
+        "text": "Someone asked to set a new password for your Recipe Room account.\nThe link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.\n\nSet a new password: https://usetuff.com/reset/rst_x\n\n— Recipe Room",
+        "html": "d9f5c3afc82d3803687ab1e7d5265501d126ab684aeb48cf372affb279db50af 3687"
       },
       "passwordReset.reset.support": {
-        "subject": "Your Tuff password was reset",
-        "text": "The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.\nIf this wasn’t you, reset your password again and email hello@usetuff.com.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "e6b1aa7561385ef7477bef8601ac9bbc19c8d49a8e9ca860152681499feef500 1267"
+        "subject": "Your Recipe Room password was reset",
+        "text": "The password for your Recipe Room account was just reset. Every device was signed out, and tokens for connected tools were revoked.\nIf this wasn’t you, reset your password again and email hello@usetuff.com.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "3214aa9df6d1a40bb12ed1aed00653b6f83a43144ac2821ae3b4e0c0be63991f 3692"
       },
       "passwordReset.set.owner": {
-        "subject": "Your Tuff password was reset",
-        "text": "A password was just set for your Tuff account. Every device was signed out.\nIf this wasn’t you, reset your password again and tell the owner of this server.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "2f6e157aff79390b68d6cd6163817e858baca8a89322af850036c7b0e1577586 1224"
+        "subject": "Your Recipe Room password was reset",
+        "text": "A password was just set for your Recipe Room account. Every device was signed out.\nIf this wasn’t you, reset your password again and tell the owner of this server.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "d33ac1dff879a1f18bdc396f2abdad8f519b230a2933f3bbee05c5e7f4553329 3649"
       },
       "setupTest": {
-        "subject": "A test email from Tuff",
-        "text": "Email from your Tuff server works. You sent this from the setup screen.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "669a1e3bbebe5392771e485d0931ae7c48941aa2f8a0beaa1661d89123b9d88b 1030"
+        "subject": "A test email from Recipe Room",
+        "text": "Email from your Recipe Room server works. You sent this from the setup screen.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "67410c971bdb30f5a5b280068bef13ad0bd63ca5220b9981d2aa5e957ee4cbee 3331"
       },
       "instanceTest": {
-        "subject": "A test letter from Tuff",
-        "text": "Mail from your Tuff server works. You asked for this letter in Server settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "f3cb6d5f33332a429da1423a0c4e8d10b181dc559ff0a585724c356249511c96 1038"
+        "subject": "A test letter from Recipe Room",
+        "text": "Mail from your Recipe Room server works. You asked for this letter in Server settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "8ea893eaf3eec8ff89d0d703791a65d260dc2c82ee197f2f63e927258ea33f6e 3339"
       },
       "handOver.gave": {
-        "subject": "You handed over a workspace on Tuff",
-        "text": "You made Bea Costa the owner of “Acme”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "4e0026fd5a9a0e47201eaecb165ee24710e1b502cb4962cb19c269d358152e78 1213"
+        "subject": "You handed over a workspace on Recipe Room",
+        "text": "You made Bea Costa the owner of “Acme”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "e0924fa4e639cebf71b0063ea38e8b07477997cc070a6fc73f2642ced5ef6862 3631"
       },
       "handOver.gave.unnamed": {
-        "subject": "You handed over a workspace on Tuff",
-        "text": "You made them the owner of “your workspace”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "74c8b684141455d33a4d28754af9f233f049992979f059b8c146f44aefa0b4c4 1218"
+        "subject": "You handed over a workspace on Recipe Room",
+        "text": "You made them the owner of “your workspace”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "d22576a8d450b5fb8ec6b5708559d167f0d6246b3f7900ee21b89778b42905f1 3636"
       },
       "handOver.took": {
-        "subject": "You’re the owner of a workspace on Tuff",
-        "text": "You’re now the owner of “Acme”: its people and every project in it.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "edd0e3f27bc81c3c9de1c25cc11a163185dfa643f2d00904f814de6bc9512775 1026"
+        "subject": "You’re the owner of a workspace on Recipe Room",
+        "text": "You’re now the owner of “Acme”: its people and every project in it.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "5e14c0a32d8d49088756bb52405142adbe3a1d9597e3ce577c81d225bc34edbf 3320"
       },
       "workspaceDeleted.gone": {
-        "subject": "A workspace was deleted on Tuff",
-        "text": "Ana Lima deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "3c618939e2e262a0fcea1bb756f82d5baaea84eb5071f6c338358f01b735f8ce 1206"
+        "subject": "A workspace was deleted on Recipe Room",
+        "text": "Ana Lima deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "19a9bbb0bf45b72fe6f726e3399b2861ab5d89e6d3dc7913ff259c5e0352be2c 3624"
       },
       "workspaceDeleted.gone.nobody": {
-        "subject": "A workspace was deleted on Tuff",
-        "text": "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "b49f7ca7a2d751a3a3653fc41cc5ff70545e2db2138b06ac559295624569167f 1201"
+        "subject": "A workspace was deleted on Recipe Room",
+        "text": "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "d605ff83e9df22ebc88144ce2e37b92a188ff1350d5361adc06c08a8462f43c6 3619"
       },
       "workspaceDeleted.mine.support": {
-        "subject": "You deleted a workspace on Tuff",
-        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nWe keep it for 30 days. To bring it back, write to hello@usetuff.com. If this wasn’t you, write to us now and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "6ccf947e3273b94dcb69f33356b98c42428ff815af0994b94d26d709e88869d5 1245"
+        "subject": "You deleted a workspace on Recipe Room",
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nWe keep it for 30 days. To bring it back, write to hello@usetuff.com. If this wasn’t you, write to us now and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "95625e4466396eb24987acafb074828431e02f2b2afddf70d6dc8039e004bee1 3663"
       },
       "workspaceDeleted.mine.owner": {
-        "subject": "You deleted a workspace on Tuff",
-        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nIt isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "a39b36b6f9f4c94be90707b54167dceb332140005fb2a25d7669361e2a208dd9 1259"
+        "subject": "You deleted a workspace on Recipe Room",
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nIt isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "339d85ddbe97976a4e3c6db95edf67232761887ff6dfc50789086555056def33 3677"
       },
       "feedback": {
         "subject": "Confirm your request",
-        "text": "Someone using this address sent a request on the Acme feedback page.\nOpen the link to see it and confirm it, so the team gets it. The link works for two days.\nIf you didn’t ask for this, ignore this email.\n\nConfirm request: https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
-        "html": "3d980bbfd6c8ce9b4ec65773b92c6f0e46466eeec11a96b0988562d28908d8a3 1384"
+        "text": "Someone using this address sent a request on the Acme feedback page.\nOpen the link to see it and confirm it, so the team gets it. The link works for two days.\nIf you didn’t ask for this, ignore this email.\n\nConfirm request: https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "9b6008d96af6d79976ca750ef30d2dc9532310b7bd6ce4fd78c418be95dff9d3 3936"
       },
       "invite.plain": {
-        "subject": "Invitation to join a workspace on Tuff",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Tuff.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 7 days.",
-        "html": "89205fdc6d016b38f5a9e47ac1a904cf027b1b2e87eb993ef6e036e696905874 398"
+        "subject": "Invitation to join a workspace on Recipe Room",
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 7 days.",
+        "html": "82d655a565677f5495951c7a537c4232c64279336fae02ebc20f04dffd0a23b2 468"
       },
       "invite.one": {
-        "subject": "Invitation to join a workspace on Tuff",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Tuff.\n\nYou’ll have access to the project “Alpha”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 1 day.",
-        "html": "1020bf9dfc3f0c10360dd52d6ab844e5473465de3eb220e8005f29670a9b5847 471"
+        "subject": "Invitation to join a workspace on Recipe Room",
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nYou’ll have access to the project “Alpha”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 1 day.",
+        "html": "4a15c049b4704a96c729207eb6f073ae45904dbb7161760f057bad52b2e2e65e 541"
       },
       "invite.branded": {
         "subject": "Invitation to join a workspace",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme”.\n\nYou’ll have access to these projects: “Alpha”, “Beta”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 3 days.\n\nSent with Tuff.",
-        "html": "968ddbabb5b2b4eb4a1dda1bbdd6d0eec4fb7227cc5500b5df4e69419445831f 523"
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme”.\n\nYou’ll have access to these projects: “Alpha”, “Beta”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 3 days.\n\nSent with Recipe Room.",
+        "html": "bc72107b7cf0db518533dbc85ebe544981ef6269f751d80d44cb6eb646058d1d 593"
       },
       "invite.someone": {
-        "subject": "Invitation to join a workspace on Tuff",
-        "text": "Someone invited you to join “their workspace” on Tuff.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 2 days.",
-        "html": "e595642b1b52b98c474ae33d659a82f1345c70be5752b611310d7e002dae779c 390"
+        "subject": "Invitation to join a workspace on Recipe Room",
+        "text": "Someone invited you to join “their workspace” on Recipe Room.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 2 days.",
+        "html": "afa4fe01f0fd03312b439d725e3ae4b67dac0f37b6bc3ef903bba8d316b849df 460"
       },
       "digest.one": {
-        "subject": "One thing is waiting for you on Tuff",
-        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "07ca876e8a8731eb1f1ae7aa1300bc8c32b0a82b24c98fc07db9c6610eb4ba19 1233"
+        "subject": "One thing is waiting for you on Recipe Room",
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "0bc21aaebcf5db837bb5f4d01077df307f183d9d59126ef78aad44168810b02f 3607"
       },
       "digest.many": {
-        "subject": "15 things are waiting for you on Tuff",
-        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nAnd 12 more in Tuff.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "8ba0ee76114fbf053126c7f61fe3cf4dca730e9f037440fd26bb550633f282b5 1988"
+        "subject": "15 things are waiting for you on Recipe Room",
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nAnd 12 more in Recipe Room.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "ecaaf81aaf4507647151f57abf1653f98ad2febb88727a7c442000f8da2c538b 5302"
       },
       "digest.branded": {
         "subject": "3 things are waiting for you",
         "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nAnd 1 more in Acme.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "5189114f3e0602dd2b8fae68c51c7e4b02e6d43d39f54a21f14dbf5e7de38131 1601"
+        "html": "1f0f124bf2727bea03c113a22a7d992532d16b8b6abc685a005f0e5bc83f74d9 4273"
       },
       "newSignIn": {
-        "subject": "New sign-in to your Tuff account",
-        "text": "Your Tuff account was signed in on Chrome on Mac · France, 10 December 2026, 14:03 CET.\nIf this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.\n\nReview devices: https://usetuff.com/acme/account\n\n— Tuff",
-        "html": "03852cc060253d9f9b32cac3ecd6b9de17415bdcbdf706757cdbd42804d80371 1282"
+        "subject": "New sign-in to your Recipe Room account",
+        "text": "Your Recipe Room account was signed in on Chrome on Mac · France, 10 December 2026, 14:03 CET.\nIf this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.\n\nReview devices: https://usetuff.com/acme/account\n\n— Recipe Room",
+        "html": "1af7c1a7796e0d070f4ae357425034001294bfaa9a6c2738b45f2e4562cd09bb 3713"
       }
     },
     "words": {
@@ -202,18 +202,18 @@
       "letter.noteColon": ":",
       "letter.fallback": "If the button doesn’t work, open this link:",
       "mailCode.subject": [
-        "⟨a⟩ is your Tuff code"
+        "⟨a⟩ is your Recipe Room code"
       ],
       "mailCode.code": [
         "Your code is ⟨a⟩. It works for ten minutes."
       ],
-      "mailCode.whoTwofaOff": "Someone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.whoTwofa": "Someone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.whoWays": "Someone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.whoMail": "Someone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.whoLeave": "Someone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.whoExport": "Someone signed in to your Tuff account asked to export a whole workspace you own. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
-      "mailCode.open": "Open Tuff",
+      "mailCode.whoTwofaOff": "Someone signed in to your Recipe Room account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoTwofa": "Someone signed in to your Recipe Room account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoWays": "Someone signed in to your Recipe Room account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoMail": "Someone signed in to your Recipe Room account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoLeave": "Someone signed in to your Recipe Room account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoExport": "Someone signed in to your Recipe Room account asked to export a whole workspace you own. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.open": "Open Recipe Room",
       "exportReady.subject": [
         "Your export of ⟨a⟩ is ready"
       ],
@@ -222,105 +222,105 @@
       ],
       "exportReady.who": "If you didn’t export it, change your password and sign out your other devices from your account.",
       "exportReady.open": "Open Settings",
-      "factorOn.subject": "Two-factor authentication is on for your Tuff account",
-      "factorOn.what": "Signing in to your Tuff account now asks for a code from an authenticator app.",
+      "factorOn.subject": "Two-factor authentication is on for your Recipe Room account",
+      "factorOn.what": "Signing in to your Recipe Room account now asks for a code from an authenticator app.",
       "factorOn.then": "If this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.",
-      "factorOn.open": "Open Tuff",
+      "factorOn.open": "Open Recipe Room",
       "wayIn.addedSubject": [
-        "⟨a⟩ can now sign in to your Tuff account"
+        "⟨a⟩ can now sign in to your Recipe Room account"
       ],
       "wayIn.removedSubject": [
-        "⟨a⟩ was removed from your Tuff account"
+        "⟨a⟩ was removed from your Recipe Room account"
       ],
       "wayIn.added": [
-        "⟨a⟩ was added as a way to sign in to your Tuff account."
+        "⟨a⟩ was added as a way to sign in to your Recipe Room account."
       ],
       "wayIn.removed": [
-        "⟨a⟩ can no longer sign in to your Tuff account."
+        "⟨a⟩ can no longer sign in to your Recipe Room account."
       ],
       "wayIn.then": "If this wasn’t you, change your password and sign out your other devices from your account settings.",
-      "wayIn.open": "Open Tuff",
-      "emailTaken.subject": "Someone tried to use this email for another Tuff account",
-      "emailTaken.what": "Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.",
+      "wayIn.open": "Open Recipe Room",
+      "emailTaken.subject": "Someone tried to use this email for another Recipe Room account",
+      "emailTaken.what": "Someone asked to change the email of a Recipe Room account to this address. This address already has an account, so nothing changed.",
       "emailTaken.then": "If you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.",
       "emailTaken.signIn": "Sign in",
-      "emailConfirm.subject": "Confirm your new email for Tuff",
-      "emailConfirm.what": "Someone asked to change the email of a Tuff account to this address.",
+      "emailConfirm.subject": "Confirm your new email for Recipe Room",
+      "emailConfirm.what": "Someone asked to change the email of a Recipe Room account to this address.",
       "emailConfirm.then": "Confirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.",
       "emailConfirm.forward": "Don’t forward this email to anyone.",
       "emailConfirm.confirm": "Confirm the new email",
-      "emailApprove.subject": "Approve a new email for your Tuff account",
+      "emailApprove.subject": "Approve a new email for your Recipe Room account",
       "emailApprove.what": [
-        "Someone signed in to your Tuff account asked to change its email to ⟨a⟩."
+        "Someone signed in to your Recipe Room account asked to change its email to ⟨a⟩."
       ],
       "emailApprove.then": "If this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.",
       "emailApprove.approve": "Approve the change",
-      "emailChanged.subject": "Your Tuff email was changed",
+      "emailChanged.subject": "Your Recipe Room email was changed",
       "emailChanged.what": [
-        "The email for your Tuff account was changed to ⟨a⟩."
+        "The email for your Recipe Room account was changed to ⟨a⟩."
       ],
       "emailChanged.thenSupport": [
         "If this was you, you don’t need to do anything. If it wasn’t, email ⟨a⟩ from this address and we’ll change it back."
       ],
       "emailChanged.thenOwner": "If this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.",
       "emailChanged.signIn": "Sign in",
-      "emailNowSignsIn.subject": "This email now signs in to a Tuff account",
+      "emailNowSignsIn.subject": "This email now signs in to a Recipe Room account",
       "emailNowSignsIn.what": [
-        "This address now signs in to the Tuff account ⟨a⟩."
+        "This address now signs in to the Recipe Room account ⟨a⟩."
       ],
       "emailNowSignsIn.thenSupport": [
         "If this wasn’t you, don’t use that account, and email ⟨a⟩ from this address."
       ],
       "emailNowSignsIn.thenOwner": "If this wasn’t you, don’t use that account, and tell the owner of this server.",
       "emailNowSignsIn.signIn": "Sign in",
-      "passwordChanged.subject": "Your Tuff password was changed",
-      "passwordChanged.what": "The password for your Tuff account was just changed, and your other devices were signed out.",
+      "passwordChanged.subject": "Your Recipe Room password was changed",
+      "passwordChanged.what": "The password for your Recipe Room account was just changed, and your other devices were signed out.",
       "passwordChanged.then": "If this wasn’t you, reset your password now and check the devices under Account.",
       "passwordChanged.reset": "Reset password",
-      "alreadyHere.subject": "You already have a Tuff account",
-      "alreadyHere.what": "Someone tried to sign up for Tuff with this email address, but it already has an account.",
+      "alreadyHere.subject": "You already have a Recipe Room account",
+      "alreadyHere.what": "Someone tried to sign up for Recipe Room with this email address, but it already has an account.",
       "alreadyHere.how": [
         "Sign in with this address. If you’ve forgotten your password, set a new one at ⟨a⟩/forgot."
       ],
       "alreadyHere.then": "If this wasn’t you, nothing has changed and you don’t need to do anything.",
       "alreadyHere.signIn": "Sign in",
-      "choosePassword.subject": "Confirm your email for Tuff",
-      "choosePassword.what": "Welcome to Tuff. Confirm your email and choose a password to finish signing up.",
-      "choosePassword.then": "The link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.",
+      "choosePassword.subject": "Confirm your email for Recipe Room",
+      "choosePassword.what": "Welcome to Recipe Room. Confirm your email and choose a password to finish signing up.",
+      "choosePassword.then": "The link expires in 24 hours. If you didn’t sign up for Recipe Room, ignore this email. Nothing happens until the link is used.",
       "choosePassword.confirm": "Choose a password",
-      "resetLink.subject": "Set a new password for Tuff",
-      "resetLink.what": "Someone asked to set a new password for your Tuff account.",
+      "resetLink.subject": "Set a new password for Recipe Room",
+      "resetLink.what": "Someone asked to set a new password for your Recipe Room account.",
       "resetLink.then": "The link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.",
       "resetLink.set": "Set a new password",
-      "passwordReset.subject": "Your Tuff password was reset",
-      "passwordReset.reset": "The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.",
-      "passwordReset.set": "A password was just set for your Tuff account. Every device was signed out.",
+      "passwordReset.subject": "Your Recipe Room password was reset",
+      "passwordReset.reset": "The password for your Recipe Room account was just reset. Every device was signed out, and tokens for connected tools were revoked.",
+      "passwordReset.set": "A password was just set for your Recipe Room account. Every device was signed out.",
       "passwordReset.thenSupport": [
         "If this wasn’t you, reset your password again and email ⟨a⟩."
       ],
       "passwordReset.thenOwner": "If this wasn’t you, reset your password again and tell the owner of this server.",
       "passwordReset.again": "Reset password",
-      "setupTest.subject": "A test email from Tuff",
-      "setupTest.line": "Email from your Tuff server works. You sent this from the setup screen.",
-      "setupTest.open": "Open Tuff",
-      "instanceTest.subject": "A test letter from Tuff",
-      "instanceTest.line": "Mail from your Tuff server works. You asked for this letter in Server settings.",
-      "instanceTest.open": "Open Tuff",
-      "handOver.open": "Open Tuff",
+      "setupTest.subject": "A test email from Recipe Room",
+      "setupTest.line": "Email from your Recipe Room server works. You sent this from the setup screen.",
+      "setupTest.open": "Open Recipe Room",
+      "instanceTest.subject": "A test letter from Recipe Room",
+      "instanceTest.line": "Mail from your Recipe Room server works. You asked for this letter in Server settings.",
+      "instanceTest.open": "Open Recipe Room",
+      "handOver.open": "Open Recipe Room",
       "handOver.yours": "your workspace",
       "handOver.them": "them",
-      "handOver.gaveSubject": "You handed over a workspace on Tuff",
+      "handOver.gaveSubject": "You handed over a workspace on Recipe Room",
       "handOver.gave": [
         "You made ⟨a⟩ the owner of “⟨b⟩”. You’re a member now, on every project you could open."
       ],
       "handOver.gaveThen": "If this wasn’t you, ask them to hand it back and change your password.",
-      "handOver.tookSubject": "You’re the owner of a workspace on Tuff",
+      "handOver.tookSubject": "You’re the owner of a workspace on Recipe Room",
       "handOver.took": [
         "You’re now the owner of “⟨a⟩”: its people and every project in it."
       ],
-      "workspaceDeleted.open": "Open Tuff",
-      "workspaceDeleted.subject": "A workspace was deleted on Tuff",
-      "workspaceDeleted.mineSubject": "You deleted a workspace on Tuff",
+      "workspaceDeleted.open": "Open Recipe Room",
+      "workspaceDeleted.subject": "A workspace was deleted on Recipe Room",
+      "workspaceDeleted.mineSubject": "You deleted a workspace on Recipe Room",
       "workspaceDeleted.gone": [
         "Ana deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.",
         "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it."
@@ -472,41 +472,41 @@
       "why.something": "Something",
       "signIn.newSignIn": "New sign-in",
       "signIn.unknownDevice": "Unknown device",
-      "signIn.app": "Tuff app",
+      "signIn.app": "Recipe Room app",
       "signIn.on": [
         "⟨a⟩ on ⟨b⟩"
       ],
-      "signIn.subject": "New sign-in to your Tuff account",
+      "signIn.subject": "New sign-in to your Recipe Room account",
       "signIn.what": [
-        "Your Tuff account was signed in on ⟨a⟩, ⟨b⟩."
+        "Your Recipe Room account was signed in on ⟨a⟩, ⟨b⟩."
       ],
       "signIn.then": "If this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.",
       "signIn.review": "Review devices",
       "calendarLink.madeLine": "A private link to your tasks and events was made. Not you? Turn it off in Settings › Calendar.",
       "calendarLink.unreadLine": "No calendar read it for 90 days, so it was turned off. Get a new link in Settings › Calendar.",
       "calendarLink.signedOutLine": "Signing out of every device turned it off. Get a new link in Settings › Calendar.",
-      "calendarLink.madeSubject": "A calendar link was made for your Tuff account",
-      "calendarLink.madeWhat": "A private calendar link to your Tuff tasks and events was just made. Anyone with the link can see their titles and dates.",
+      "calendarLink.madeSubject": "A calendar link was made for your Recipe Room account",
+      "calendarLink.madeWhat": "A private calendar link to your Recipe Room tasks and events was just made. Anyone with the link can see their titles and dates.",
       "calendarLink.madeThen": "If this wasn’t you, turn it off in Settings › Calendar and sign out of your other devices.",
-      "calendarLink.stoppedSubject": "Your Tuff calendar link stopped",
-      "calendarLink.stoppedUnread": "No calendar read your Tuff calendar link for 90 days, so it was turned off. Your calendar app won’t get new tasks and events from it.",
-      "calendarLink.stoppedSignedOut": "Signing out of every device also turned off your Tuff calendar link. Your calendar app won’t get new tasks and events from it.",
+      "calendarLink.stoppedSubject": "Your Recipe Room calendar link stopped",
+      "calendarLink.stoppedUnread": "No calendar read your Recipe Room calendar link for 90 days, so it was turned off. Your calendar app won’t get new tasks and events from it.",
+      "calendarLink.stoppedSignedOut": "Signing out of every device also turned off your Recipe Room calendar link. Your calendar app won’t get new tasks and events from it.",
       "calendarLink.stoppedThen": "To see them in your calendar again, get a new link in Settings › Calendar and subscribe to it.",
       "calendarLink.open": "Open calendar settings",
       "agentGone.expired": [
         "⟨a⟩ disconnected: it wasn’t used for about 90 days. Connect it again."
       ],
       "agentGone.reused": [
-        "⟨a⟩ disconnected: its sign-in was used twice, so Tuff ended it to be safe. Connect it again."
+        "⟨a⟩ disconnected: its sign-in was used twice, so Recipe Room ended it to be safe. Connect it again."
       ],
       "agentGone.unlinked": [
         "⟨a⟩ disconnected: the person who connected it no longer manages it. Connect it again."
       ],
       "digest.subject": [
-        "One thing is waiting for you on Tuff",
-        "2 things are waiting for you on Tuff",
-        "5 things are waiting for you on Tuff",
-        "21 things are waiting for you on Tuff"
+        "One thing is waiting for you on Recipe Room",
+        "2 things are waiting for you on Recipe Room",
+        "5 things are waiting for you on Recipe Room",
+        "21 things are waiting for you on Recipe Room"
       ],
       "digest.subjectBranded": [
         "One thing is waiting for you",
@@ -518,18 +518,18 @@
         "Hi ⟨a⟩, this is what you haven’t read yet."
       ],
       "digest.more": [
-        "And 1 more in Tuff.",
+        "And 1 more in Recipe Room.",
         "And 3 more in Acme."
       ],
       "digest.stop": "Stop these emails",
       "digest.colon": ":",
       "digest.daily": "One email a day, for what you haven’t read.",
-      "invite.subject": "Invitation to join a workspace on Tuff",
+      "invite.subject": "Invitation to join a workspace on Recipe Room",
       "invite.subjectBranded": "Invitation to join a workspace",
       "invite.someone": "Someone",
       "invite.theirs": "their workspace",
       "invite.invited": [
-        "⟨a⟩ invited you to join “⟨b⟩” on Tuff."
+        "⟨a⟩ invited you to join “⟨b⟩” on Recipe Room."
       ],
       "invite.invitedBranded": [
         "⟨a⟩ invited you to join “⟨b⟩”."
@@ -546,7 +546,7 @@
         "The invitation expires in 21 days."
       ],
       "invite.join": "Accept the invitation",
-      "invite.sentWith": "Sent with Tuff.",
+      "invite.sentWith": "Sent with Recipe Room.",
       "feedback.subject": "Confirm your request",
       "feedback.asked": [
         "Someone using this address sent a request on the ⟨a⟩ feedback page."
@@ -580,7 +580,7 @@
       },
       "newSignIn.devices": [
         "Chrome on Mac",
-        "Tuff app on iPhone",
+        "Recipe Room app on iPhone",
         "Unknown device",
         "Unknown device"
       ]
@@ -589,199 +589,199 @@
   "fr": {
     "letters": {
       "mailCode.leave": {
-        "subject": "123456 est votre code Tuff",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "17d05cae0190672b016c6c7a3b30fe304c93050645814d1ac261228811cdcbfe 1330"
+        "subject": "123456 est votre code Recipe Room",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "3d6e1053795a4261816088f031e9c8c53179c82a60c3557e468a0793da866604 3849"
       },
       "mailCode.ways": {
-        "subject": "123456 est votre code Tuff",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "0af19e1fd8431b807fa9e850bd6cf441d77e7ed38548d53bc21a077d3a1c5f86 1323"
+        "subject": "123456 est votre code Recipe Room",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "01f60f528b334c9bea2e71a207db63bde70c3021e6ed0eea90f400f8c747a64f 3842"
       },
       "mailCode.twofa": {
-        "subject": "123456 est votre code Tuff",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "f10c46a7378d5d206633c5adf57f3aff5c94cc4635aeb88cf123519f23b2e20f 1323"
+        "subject": "123456 est votre code Recipe Room",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "73d42480b8fbf4e0f89b19d0c314f82ef123536c8b057f0167442bc6a907c30b 3842"
       },
       "mailCode.twofa-off": {
-        "subject": "123456 est votre code Tuff",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "7caed6294cdf318f73cebb54246cd5068dddc3af6bb9e71b8acb8024ef220efa 1326"
+        "subject": "123456 est votre code Recipe Room",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "a23bf4085f6c68e058d1ad2c39143bb97dac5a31301a44a08c5d046ffda4dc71 3845"
       },
       "mailCode.mail": {
-        "subject": "123456 est votre code Tuff",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "ce9e06b2897d47e76ebca3d6f3d9377b5d6b5f100caf6512aadb5ae89c007357 1333"
+        "subject": "123456 est votre code Recipe Room",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "677fb5f262e6c1ba2e2a5a051ee72ba830cf75e5be9232c745219a7ceb24c868 3852"
       },
       "factorOn": {
-        "subject": "L’authentification à deux facteurs est activée sur votre compte Tuff",
-        "text": "La connexion à votre compte Tuff demande maintenant un code d’une application d’authentification.\nSi ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "44c6aab4c61cca504118082ed236d9191f41e16d3be5b61a5135cffb9d1f2762 1348"
+        "subject": "L’authentification à deux facteurs est activée sur votre compte Recipe Room",
+        "text": "La connexion à votre compte Recipe Room demande maintenant un code d’une application d’authentification.\nSi ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "b6ab7c7fab05b4a30446006d552d688d59e68f66b47330e99e133f6bbf0fcf48 3773"
       },
       "wayIn.added": {
-        "subject": "Google peut maintenant vous connecter à votre compte Tuff",
-        "text": "Google (ana@example.com) a été ajouté comme moyen de connexion à votre compte Tuff.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "68e0986a2d44ab3525e4ab386efb006806eaee37135014181d939310e71c1a7e 1275"
+        "subject": "Google peut maintenant vous connecter à votre compte Recipe Room",
+        "text": "Google (ana@example.com) a été ajouté comme moyen de connexion à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "cb4732260ebb9f5a0cc9e1b754c9c8c39b13a652c7c3b3da27e93bc7de44bbd7 3700"
       },
       "wayIn.removed": {
-        "subject": "Apple a été retiré de votre compte Tuff",
-        "text": "Apple ne peut plus vous connecter à votre compte Tuff.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "6d07d2596a22fa35a920dabbef9d3281bc6bc271ef983ce22568c79586869fcd 1246"
+        "subject": "Apple a été retiré de votre compte Recipe Room",
+        "text": "Apple ne peut plus vous connecter à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "95baedc3eaabc3469aed4c73979ae98a28dbbb25fb9f745997aefbd440020187 3671"
       },
       "emailTaken": {
-        "subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Tuff",
-        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.\nSi vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "4a395937ebbbe32ca076d2c011cee8e2f50e030729f20eef31221f623c4c6d85 1347"
+        "subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Recipe Room",
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.\nSi vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "bb515bbac543277bd6d39980e94db6e59befac05cdd30db864d2550b540ba258 3772"
       },
       "emailConfirm": {
-        "subject": "Confirmez votre nouvelle adresse e-mail pour Tuff",
-        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci.\nConfirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\nNe transférez cet e-mail à personne.\n\nConfirmer la nouvelle adresse : https://usetuff.com/verify/eml_x\n\n— Tuff",
-        "html": "6daa7b828d8caa9f93e64e9a7f0c460b74c3999b5f1ddb708922197a92d57098 1485"
+        "subject": "Confirmez votre nouvelle adresse e-mail pour Recipe Room",
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci.\nConfirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\nNe transférez cet e-mail à personne.\n\nConfirmer la nouvelle adresse : https://usetuff.com/verify/eml_x\n\n— Recipe Room",
+        "html": "a489d5e6f54b5c730bd3f68ba2415340512113a2677c549ffe038076f6fb720c 4040"
       },
       "emailApprove": {
-        "subject": "Approuvez une nouvelle adresse e-mail pour votre compte Tuff",
-        "text": "Une personne connectée à votre compte Tuff a demandé à remplacer son adresse e-mail par new@example.com.\nSi c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.\n\nApprouver le changement : https://usetuff.com/verify/apv_x\n\n— Tuff",
-        "html": "2b32511bced2f06f7c99727075ab8dcbcaa3d7427454b151c9d0c08e23ee9051 1459"
+        "subject": "Approuvez une nouvelle adresse e-mail pour votre compte Recipe Room",
+        "text": "Une personne connectée à votre compte Recipe Room a demandé à remplacer son adresse e-mail par new@example.com.\nSi c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.\n\nApprouver le changement : https://usetuff.com/verify/apv_x\n\n— Recipe Room",
+        "html": "684895d3d089bc458d432425492dc66d0d3146eb06a02ef092d37d47cbcd8a2d 3890"
       },
       "emailChanged.support": {
-        "subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
-        "text": "L’adresse e-mail de votre compte Tuff a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, écrivez à hello@usetuff.com depuis cette adresse et nous rétablirons l’ancienne.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "a20e697e64535c927135790b0df282152f1dd447dd693731ecdd94d053146eb1 1285"
+        "subject": "L’adresse e-mail de votre compte Recipe Room a été modifiée",
+        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, écrivez à hello@usetuff.com depuis cette adresse et nous rétablirons l’ancienne.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "de13886b899bd85f1c7959243929ead1b0d2a39ebbcdca28173c4c0789a37c1f 3710"
       },
       "emailChanged.owner": {
-        "subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
-        "text": "L’adresse e-mail de votre compte Tuff a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "12aaff6a43e096ab15f38048b8983dde6fe91e99a0cbf3553de5592458fcf162 1244"
+        "subject": "L’adresse e-mail de votre compte Recipe Room a été modifiée",
+        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "33acb20e07105298ef5fc830e848e0882f8e6684b425fb240cd089306c90cb73 3669"
       },
       "emailNowSignsIn.support": {
-        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
-        "text": "Cette adresse permet maintenant de se connecter au compte Tuff Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et écrivez à hello@usetuff.com depuis cette adresse.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "ef90eb65f11439f0fca39a254329da97613475cad83119ff26fbca4cef0326f8 1256"
+        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Recipe Room",
+        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et écrivez à hello@usetuff.com depuis cette adresse.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "972b4b6fb53196a573ed4881a3c421004523c4393a8f3b76dbdcb86bb4c0773c 3681"
       },
       "emailNowSignsIn.owner": {
-        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
-        "text": "Cette adresse permet maintenant de se connecter au compte Tuff Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "05af9948773c9fb97f709f75a0f7f4a726ae766e2d37c74b8e1e154ba1ce4275 1246"
+        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Recipe Room",
+        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "c3ea5245ba65569e3602e8980c2a403cce99a3e8a89787427dc17fb2d5474091 3671"
       },
       "passwordChanged": {
-        "subject": "Le mot de passe de votre compte Tuff a été modifié",
-        "text": "Le mot de passe de votre compte Tuff vient d’être modifié, et vos autres appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
-        "html": "1b6ced50b2001bb9832484864df21bb3324c6344692faf130737310ec62812af 1308"
+        "subject": "Le mot de passe de votre compte Recipe Room a été modifié",
+        "text": "Le mot de passe de votre compte Recipe Room vient d’être modifié, et vos autres appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "83abdffcef174e6ea0c6117b2703feb3ae84b8347d18ed4a5418a8619ca3062b 3733"
       },
       "alreadyHere": {
-        "subject": "Vous avez déjà un compte Tuff",
-        "text": "Quelqu’un a essayé de s’inscrire à Tuff avec cette adresse e-mail, mais un compte existe déjà.\nConnectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur https://usetuff.com/forgot.\nSi ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
-        "html": "b422ff4e520aac6e06fea198a0212cf514b25922bafdd7ffe686c59f27f0a633 1466"
+        "subject": "Vous avez déjà un compte Recipe Room",
+        "text": "Quelqu’un a essayé de s’inscrire à Recipe Room avec cette adresse e-mail, mais un compte existe déjà.\nConnectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur https://usetuff.com/forgot.\nSi ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "98837c366dca38168200052ce04cd36039deb8094e23649c180026b2e8b04da8 4015"
       },
       "choosePassword": {
-        "subject": "Confirmez votre adresse e-mail pour Tuff",
-        "text": "Bienvenue sur Tuff. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.\nLe lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Tuff, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.\n\nChoisir un mot de passe : https://usetuff.com/reset/chs_x\n\n— Tuff",
-        "html": "295553ee2af71bd4023e25e96586710925d33c5d4dd4dd058ea19c7d707ee507 1360"
+        "subject": "Confirmez votre adresse e-mail pour Recipe Room",
+        "text": "Bienvenue sur Recipe Room. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.\nLe lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Recipe Room, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.\n\nChoisir un mot de passe : https://usetuff.com/reset/chs_x\n\n— Recipe Room",
+        "html": "0c48555e08a19dfbb6525c529614e12f1d96b2cab177d700cdc599f5c58197eb 3797"
       },
       "resetLink": {
-        "subject": "Choisissez un nouveau mot de passe pour Tuff",
-        "text": "Quelqu’un a demandé à changer le mot de passe de votre compte Tuff.\nLe lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\n\nChoisir un nouveau mot de passe : https://usetuff.com/reset/rst_x\n\n— Tuff",
-        "html": "a50ddd18b82565fc48c724f43d47bf914f50f40280fe57e93d900363db801f75 1300"
+        "subject": "Choisissez un nouveau mot de passe pour Recipe Room",
+        "text": "Quelqu’un a demandé à changer le mot de passe de votre compte Recipe Room.\nLe lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\n\nChoisir un nouveau mot de passe : https://usetuff.com/reset/rst_x\n\n— Recipe Room",
+        "html": "3ec80a5a931ea6bae8de3882b33af431cace7452760a875f73b8de5662f5e9ff 3730"
       },
       "passwordReset.reset.support": {
-        "subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
-        "text": "Le mot de passe de votre compte Tuff vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à hello@usetuff.com.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
-        "html": "5cac59b767f40ac46115e7545ed9b88921157dc4bbee5dcb9f25a012e6d4ec5c 1354"
+        "subject": "Le mot de passe de votre compte Recipe Room a été réinitialisé",
+        "text": "Le mot de passe de votre compte Recipe Room vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à hello@usetuff.com.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "52f66cfd6d222dd9eafb1d71317f21665e5211dfceb1289f3d8cd033c685a1fa 3779"
       },
       "passwordReset.set.owner": {
-        "subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
-        "text": "Un mot de passe vient d’être défini pour votre compte Tuff. Tous les appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
-        "html": "6d98ed944dada81c1e8ad94cbaa7b7565f19e04652c672b4ed3fc9e60fd72e45 1308"
+        "subject": "Le mot de passe de votre compte Recipe Room a été réinitialisé",
+        "text": "Un mot de passe vient d’être défini pour votre compte Recipe Room. Tous les appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "f678cd757cc81b52872e2befa8a90c0326573be211ad0d0e5a9b2e62a498723e 3733"
       },
       "setupTest": {
-        "subject": "Un e-mail de test de Tuff",
-        "text": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous l’avez envoyé depuis l’écran de configuration.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "83f2ec92c59d7912a930e4798b30b76ddcf838c9ed88dc7b80d7dc807e00bdcb 1079"
+        "subject": "Un e-mail de test de Recipe Room",
+        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous l’avez envoyé depuis l’écran de configuration.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "224d58345e145db5c25a4324acebfeb6499b5411afb508d1290dec7c317a39bc 3380"
       },
       "instanceTest": {
-        "subject": "Un e-mail de test de Tuff",
-        "text": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "eb6b81f015b594b7a946589b8319701afe7ef3a90ca00b8bfcc4f5f2facc438c 1090"
+        "subject": "Un e-mail de test de Recipe Room",
+        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "cbf80afcccdf23cfe0e415d92136a38a7e9b9e65ec7a80f881fa4b84bc0e1547 3391"
       },
       "handOver.gave": {
-        "subject": "Vous avez transféré un espace de travail sur Tuff",
-        "text": "Vous avez fait de Bea Costa le propriétaire de « Acme ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "ad088c3c13f1f19b9951c97e6428a3bb8ddeba3912a20a889af625ea0906ca55 1282"
+        "subject": "Vous avez transféré un espace de travail sur Recipe Room",
+        "text": "Vous avez fait de Bea Costa le propriétaire de « Acme ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "969a1edbbd3f4e3c700553bb9585b945b022ae425b30f1744e7598fe030a4fe9 3700"
       },
       "handOver.gave.unnamed": {
-        "subject": "Vous avez transféré un espace de travail sur Tuff",
-        "text": "Vous avez fait de cette personne le propriétaire de « votre espace de travail ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "e0c1bffa586ae2b6aa256f487f1d532bc5d0f8037ca79ef6024d554b6f5f7365 1306"
+        "subject": "Vous avez transféré un espace de travail sur Recipe Room",
+        "text": "Vous avez fait de cette personne le propriétaire de « votre espace de travail ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "23df5bb9902844f4e90535facc868e441200fe9d421338048b39871a0c9484ef 3724"
       },
       "handOver.took": {
-        "subject": "Vous êtes propriétaire d’un espace de travail sur Tuff",
-        "text": "Vous êtes désormais propriétaire de « Acme » : ses membres et tous ses projets.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "09a8a22d6e937b835cdd65b343027dbfa75a3c094952173eb38d1b399483a17b 1055"
+        "subject": "Vous êtes propriétaire d’un espace de travail sur Recipe Room",
+        "text": "Vous êtes désormais propriétaire de « Acme » : ses membres et tous ses projets.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "b430f1c640f33c0bcb9757fadf22ba1e4a05b4fb8e36444f9c96ea3c4b379947 3349"
       },
       "workspaceDeleted.gone": {
-        "subject": "Un espace de travail a été supprimé sur Tuff",
-        "text": "Ana Lima a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "cd3f11286503927feec91117ff207610740f31e0511accb415bfc37d3d8b4a7f 1249"
+        "subject": "Un espace de travail a été supprimé sur Recipe Room",
+        "text": "Ana Lima a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "931a71f11284fd8473f750566585506fd303c2a8d56337bec825e0b2ef54f3a4 3667"
       },
       "workspaceDeleted.gone.nobody": {
-        "subject": "Un espace de travail a été supprimé sur Tuff",
-        "text": "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "1d9a7d1c976e7158d8d798408622907ab0d3d6f6df3cec6ac2fe9a6bab59067b 1244"
+        "subject": "Un espace de travail a été supprimé sur Recipe Room",
+        "text": "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "b4f3f2d5df21ff966b6bd7586e5aad133e42f18d1f634bc9cbaca99d15f8562e 3662"
       },
       "workspaceDeleted.mine.support": {
-        "subject": "Vous avez supprimé un espace de travail sur Tuff",
-        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nNous le gardons 30 jours. Pour le récupérer, écrivez à hello@usetuff.com. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "97ce35ed2ab2c54d3b79838fa5808442fa8a6d74703b3815ecc4951d2f76b3d4 1305"
+        "subject": "Vous avez supprimé un espace de travail sur Recipe Room",
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nNous le gardons 30 jours. Pour le récupérer, écrivez à hello@usetuff.com. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "0eb0a4b27f2a4e9f184ad583087862601124e89f85bce036aadda3cfdbb57ca0 3723"
       },
       "workspaceDeleted.mine.owner": {
-        "subject": "Vous avez supprimé un espace de travail sur Tuff",
-        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nIl n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
-        "html": "c2d429c0773f677ae81e34a667028ec182213bfde0e3a316982e028f2a4e63d8 1341"
+        "subject": "Vous avez supprimé un espace de travail sur Recipe Room",
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nIl n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
+        "html": "933a050195b6d81bed79f4d3fc541a6dc90afab1554b3dd12cc8cc2df7178669 3759"
       },
       "feedback": {
         "subject": "Confirmez votre demande",
-        "text": "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de Acme.\nOuvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.\nSi vous n’avez rien demandé, ignorez cet e-mail.\n\nConfirmer la demande : https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
-        "html": "6ab3319fda6866c31ec2aaadab76f3da612b680fb092c05581cdfffa5f15fb2d 1438"
+        "text": "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de Acme.\nOuvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.\nSi vous n’avez rien demandé, ignorez cet e-mail.\n\nConfirmer la demande : https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "5caa0788668b4de96dc14aad6fae73aef5fb4a60da3726a7335195f9b189d95b 3990"
       },
       "invite.plain": {
-        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Tuff.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 7 jours.",
-        "html": "9579dae7a8338944044358203c7c77a32e8fddeac7c66ce5a8b738bcc8cdddea 415"
+        "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 7 jours.",
+        "html": "65b28c5232e81d7f00fe3726b7616d78fd53fd2d15eae73855203bb74b9c6d6e 485"
       },
       "invite.one": {
-        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Tuff.\n\nVous aurez accès au projet « Alpha ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 1 jour.",
-        "html": "14851f7f3f7a57bc1c81c569d96f87ea2fc01e4d9195abcafd53d6b6cec898bd 483"
+        "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nVous aurez accès au projet « Alpha ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 1 jour.",
+        "html": "99d299fee210da0f370b5bc3aa829799c0d75f41fa0e500493d136ddebc2100d 553"
       },
       "invite.branded": {
         "subject": "Invitation à rejoindre un espace de travail",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme ».\n\nVous aurez accès à ces projets : « Alpha », « Beta ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 3 jours.\n\nEnvoyé avec Tuff.",
-        "html": "7a6008b00f1511a3760cd8663b67152cfbd9c3633bb523795e1345368da4fb7b 540"
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme ».\n\nVous aurez accès à ces projets : « Alpha », « Beta ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 3 jours.\n\nEnvoyé avec Recipe Room.",
+        "html": "0312ea312fbee01d53d6cee84a09c7a5dd8bb7a9038fe44bd3614b30a9450782 610"
       },
       "invite.someone": {
-        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
-        "text": "Quelqu’un vous invite à rejoindre « son espace de travail » sur Tuff.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 2 jours.",
-        "html": "e40d57dc2a4bed9e97c237c4a71d2eab73f3d454619f7e87bc6f8e1223d065f0 415"
+        "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
+        "text": "Quelqu’un vous invite à rejoindre « son espace de travail » sur Recipe Room.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 2 jours.",
+        "html": "2fee2e2b6f1b9e1f46c77caf86f1bf781a13abbe1f87544c1e47e53027530e25 485"
       },
       "digest.one": {
-        "subject": "Un élément vous attend sur Tuff",
-        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "cb5dcc319419c843d6c2b98ce85c6d6065faf3ea6f839b667978a8b7158e0ba8 1272"
+        "subject": "Un élément vous attend sur Recipe Room",
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "36a58b08d080cb5bef224ee1df10e26127299456bb0c01cb494577d9f4596821 3646"
       },
       "digest.many": {
-        "subject": "15 éléments vous attendent sur Tuff",
-        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nEt 12 de plus dans Tuff.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "4b3aeebb5c7674cddeef32e308fe26feda4e1b332796baf6aeab82676047e63b 2031"
+        "subject": "15 éléments vous attendent sur Recipe Room",
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nEt 12 de plus dans Recipe Room.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "2c01ae260d61c57314d1cf83d2138cf3f149bc7f09b951e4eec3bbf3944cfcd4 5345"
       },
       "digest.branded": {
         "subject": "3 éléments vous attendent",
         "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nEt 1 de plus dans Acme.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "aa902fbfc71ed1e40d8bb3b42590e6ce60a56527ba2cbb435ed5ccaffacb0f36 1644"
+        "html": "ae4aa57a4ce510bda8e3a034f9f74cf93d671745e8e367e89c2ee911bfe3955b 4316"
       },
       "newSignIn": {
-        "subject": "Nouvelle connexion à votre compte Tuff",
-        "text": "Votre compte Tuff a été connecté sur Chrome sur Mac · France, 10 December 2026, 14:03 CET.\nSi c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.\n\nVoir les appareils : https://usetuff.com/acme/account\n\n— Tuff",
-        "html": "a71add5b7b12a56cdc2a700fbd7c3dcbfe0e71d9107c3f48a030f699e7de39fe 1307"
+        "subject": "Nouvelle connexion à votre compte Recipe Room",
+        "text": "Votre compte Recipe Room a été connecté sur Chrome sur Mac · France, 10 December 2026, 14:03 CET.\nSi c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.\n\nVoir les appareils : https://usetuff.com/acme/account\n\n— Recipe Room",
+        "html": "3f5970683e9e833033f3d555e76859e5061e3ab4cf2767ea03b114c3d7c912dc 3738"
       }
     },
     "words": {
@@ -789,18 +789,18 @@
       "letter.noteColon": " :",
       "letter.fallback": "Si le bouton ne fonctionne pas, ouvrez ce lien :",
       "mailCode.subject": [
-        "⟨a⟩ est votre code Tuff"
+        "⟨a⟩ est votre code Recipe Room"
       ],
       "mailCode.code": [
         "Votre code est ⟨a⟩. Il est valable dix minutes."
       ],
-      "mailCode.whoTwofaOff": "Une personne connectée à votre compte Tuff a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.whoTwofa": "Une personne connectée à votre compte Tuff a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.whoWays": "Une personne connectée à votre compte Tuff a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.whoMail": "Une personne connectée à votre compte Tuff a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.whoLeave": "Une personne connectée à votre compte Tuff a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.whoExport": "Une personne connectée à votre compte Tuff a demandé à exporter un espace de travail entier dont vous êtes propriétaire. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
-      "mailCode.open": "Ouvrir Tuff",
+      "mailCode.whoTwofaOff": "Une personne connectée à votre compte Recipe Room a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoTwofa": "Une personne connectée à votre compte Recipe Room a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoWays": "Une personne connectée à votre compte Recipe Room a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoMail": "Une personne connectée à votre compte Recipe Room a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoLeave": "Une personne connectée à votre compte Recipe Room a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoExport": "Une personne connectée à votre compte Recipe Room a demandé à exporter un espace de travail entier dont vous êtes propriétaire. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.open": "Ouvrir Recipe Room",
       "exportReady.subject": [
         "Votre exportation de ⟨a⟩ est prête"
       ],
@@ -809,105 +809,105 @@
       ],
       "exportReady.who": "Si vous n’êtes pas à l’origine de cette exportation, changez votre mot de passe et déconnectez vos autres appareils depuis votre compte.",
       "exportReady.open": "Ouvrir les Paramètres",
-      "factorOn.subject": "L’authentification à deux facteurs est activée sur votre compte Tuff",
-      "factorOn.what": "La connexion à votre compte Tuff demande maintenant un code d’une application d’authentification.",
+      "factorOn.subject": "L’authentification à deux facteurs est activée sur votre compte Recipe Room",
+      "factorOn.what": "La connexion à votre compte Recipe Room demande maintenant un code d’une application d’authentification.",
       "factorOn.then": "Si ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.",
-      "factorOn.open": "Ouvrir Tuff",
+      "factorOn.open": "Ouvrir Recipe Room",
       "wayIn.addedSubject": [
-        "⟨a⟩ peut maintenant vous connecter à votre compte Tuff"
+        "⟨a⟩ peut maintenant vous connecter à votre compte Recipe Room"
       ],
       "wayIn.removedSubject": [
-        "⟨a⟩ a été retiré de votre compte Tuff"
+        "⟨a⟩ a été retiré de votre compte Recipe Room"
       ],
       "wayIn.added": [
-        "⟨a⟩ a été ajouté comme moyen de connexion à votre compte Tuff."
+        "⟨a⟩ a été ajouté comme moyen de connexion à votre compte Recipe Room."
       ],
       "wayIn.removed": [
-        "⟨a⟩ ne peut plus vous connecter à votre compte Tuff."
+        "⟨a⟩ ne peut plus vous connecter à votre compte Recipe Room."
       ],
       "wayIn.then": "Si ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.",
-      "wayIn.open": "Ouvrir Tuff",
-      "emailTaken.subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Tuff",
-      "emailTaken.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.",
+      "wayIn.open": "Ouvrir Recipe Room",
+      "emailTaken.subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Recipe Room",
+      "emailTaken.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.",
       "emailTaken.then": "Si vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.",
       "emailTaken.signIn": "Se connecter",
-      "emailConfirm.subject": "Confirmez votre nouvelle adresse e-mail pour Tuff",
-      "emailConfirm.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci.",
+      "emailConfirm.subject": "Confirmez votre nouvelle adresse e-mail pour Recipe Room",
+      "emailConfirm.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci.",
       "emailConfirm.then": "Confirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.",
       "emailConfirm.forward": "Ne transférez cet e-mail à personne.",
       "emailConfirm.confirm": "Confirmer la nouvelle adresse",
-      "emailApprove.subject": "Approuvez une nouvelle adresse e-mail pour votre compte Tuff",
+      "emailApprove.subject": "Approuvez une nouvelle adresse e-mail pour votre compte Recipe Room",
       "emailApprove.what": [
-        "Une personne connectée à votre compte Tuff a demandé à remplacer son adresse e-mail par ⟨a⟩."
+        "Une personne connectée à votre compte Recipe Room a demandé à remplacer son adresse e-mail par ⟨a⟩."
       ],
       "emailApprove.then": "Si c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.",
       "emailApprove.approve": "Approuver le changement",
-      "emailChanged.subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
+      "emailChanged.subject": "L’adresse e-mail de votre compte Recipe Room a été modifiée",
       "emailChanged.what": [
-        "L’adresse e-mail de votre compte Tuff a été remplacée par ⟨a⟩."
+        "L’adresse e-mail de votre compte Recipe Room a été remplacée par ⟨a⟩."
       ],
       "emailChanged.thenSupport": [
         "Si c’était vous, vous n’avez rien à faire. Sinon, écrivez à ⟨a⟩ depuis cette adresse et nous rétablirons l’ancienne."
       ],
       "emailChanged.thenOwner": "Si c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.",
       "emailChanged.signIn": "Se connecter",
-      "emailNowSignsIn.subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
+      "emailNowSignsIn.subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Recipe Room",
       "emailNowSignsIn.what": [
-        "Cette adresse permet maintenant de se connecter au compte Tuff ⟨a⟩."
+        "Cette adresse permet maintenant de se connecter au compte Recipe Room ⟨a⟩."
       ],
       "emailNowSignsIn.thenSupport": [
         "Si ce n’était pas vous, n’utilisez pas ce compte, et écrivez à ⟨a⟩ depuis cette adresse."
       ],
       "emailNowSignsIn.thenOwner": "Si ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.",
       "emailNowSignsIn.signIn": "Se connecter",
-      "passwordChanged.subject": "Le mot de passe de votre compte Tuff a été modifié",
-      "passwordChanged.what": "Le mot de passe de votre compte Tuff vient d’être modifié, et vos autres appareils ont été déconnectés.",
+      "passwordChanged.subject": "Le mot de passe de votre compte Recipe Room a été modifié",
+      "passwordChanged.what": "Le mot de passe de votre compte Recipe Room vient d’être modifié, et vos autres appareils ont été déconnectés.",
       "passwordChanged.then": "Si ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.",
       "passwordChanged.reset": "Réinitialiser le mot de passe",
-      "alreadyHere.subject": "Vous avez déjà un compte Tuff",
-      "alreadyHere.what": "Quelqu’un a essayé de s’inscrire à Tuff avec cette adresse e-mail, mais un compte existe déjà.",
+      "alreadyHere.subject": "Vous avez déjà un compte Recipe Room",
+      "alreadyHere.what": "Quelqu’un a essayé de s’inscrire à Recipe Room avec cette adresse e-mail, mais un compte existe déjà.",
       "alreadyHere.how": [
         "Connectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur ⟨a⟩/forgot."
       ],
       "alreadyHere.then": "Si ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.",
       "alreadyHere.signIn": "Se connecter",
-      "choosePassword.subject": "Confirmez votre adresse e-mail pour Tuff",
-      "choosePassword.what": "Bienvenue sur Tuff. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.",
-      "choosePassword.then": "Le lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Tuff, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.",
+      "choosePassword.subject": "Confirmez votre adresse e-mail pour Recipe Room",
+      "choosePassword.what": "Bienvenue sur Recipe Room. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.",
+      "choosePassword.then": "Le lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Recipe Room, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.",
       "choosePassword.confirm": "Choisir un mot de passe",
-      "resetLink.subject": "Choisissez un nouveau mot de passe pour Tuff",
-      "resetLink.what": "Quelqu’un a demandé à changer le mot de passe de votre compte Tuff.",
+      "resetLink.subject": "Choisissez un nouveau mot de passe pour Recipe Room",
+      "resetLink.what": "Quelqu’un a demandé à changer le mot de passe de votre compte Recipe Room.",
       "resetLink.then": "Le lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.",
       "resetLink.set": "Choisir un nouveau mot de passe",
-      "passwordReset.subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
-      "passwordReset.reset": "Le mot de passe de votre compte Tuff vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.",
-      "passwordReset.set": "Un mot de passe vient d’être défini pour votre compte Tuff. Tous les appareils ont été déconnectés.",
+      "passwordReset.subject": "Le mot de passe de votre compte Recipe Room a été réinitialisé",
+      "passwordReset.reset": "Le mot de passe de votre compte Recipe Room vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.",
+      "passwordReset.set": "Un mot de passe vient d’être défini pour votre compte Recipe Room. Tous les appareils ont été déconnectés.",
       "passwordReset.thenSupport": [
         "Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à ⟨a⟩."
       ],
       "passwordReset.thenOwner": "Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.",
       "passwordReset.again": "Réinitialiser le mot de passe",
-      "setupTest.subject": "Un e-mail de test de Tuff",
-      "setupTest.line": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous l’avez envoyé depuis l’écran de configuration.",
-      "setupTest.open": "Ouvrir Tuff",
-      "instanceTest.subject": "Un e-mail de test de Tuff",
-      "instanceTest.line": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.",
-      "instanceTest.open": "Ouvrir Tuff",
-      "handOver.open": "Ouvrir Tuff",
+      "setupTest.subject": "Un e-mail de test de Recipe Room",
+      "setupTest.line": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous l’avez envoyé depuis l’écran de configuration.",
+      "setupTest.open": "Ouvrir Recipe Room",
+      "instanceTest.subject": "Un e-mail de test de Recipe Room",
+      "instanceTest.line": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.",
+      "instanceTest.open": "Ouvrir Recipe Room",
+      "handOver.open": "Ouvrir Recipe Room",
       "handOver.yours": "votre espace de travail",
       "handOver.them": "cette personne",
-      "handOver.gaveSubject": "Vous avez transféré un espace de travail sur Tuff",
+      "handOver.gaveSubject": "Vous avez transféré un espace de travail sur Recipe Room",
       "handOver.gave": [
         "Vous avez fait de ⟨a⟩ le propriétaire de « ⟨b⟩ ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir."
       ],
       "handOver.gaveThen": "Si ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.",
-      "handOver.tookSubject": "Vous êtes propriétaire d’un espace de travail sur Tuff",
+      "handOver.tookSubject": "Vous êtes propriétaire d’un espace de travail sur Recipe Room",
       "handOver.took": [
         "Vous êtes désormais propriétaire de « ⟨a⟩ » : ses membres et tous ses projets."
       ],
-      "workspaceDeleted.open": "Ouvrir Tuff",
-      "workspaceDeleted.subject": "Un espace de travail a été supprimé sur Tuff",
-      "workspaceDeleted.mineSubject": "Vous avez supprimé un espace de travail sur Tuff",
+      "workspaceDeleted.open": "Ouvrir Recipe Room",
+      "workspaceDeleted.subject": "Un espace de travail a été supprimé sur Recipe Room",
+      "workspaceDeleted.mineSubject": "Vous avez supprimé un espace de travail sur Recipe Room",
       "workspaceDeleted.gone": [
         "Ana a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.",
         "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui."
@@ -1059,41 +1059,41 @@
       "why.something": "Sans titre",
       "signIn.newSignIn": "Nouvelle connexion",
       "signIn.unknownDevice": "Appareil inconnu",
-      "signIn.app": "App Tuff",
+      "signIn.app": "App Recipe Room",
       "signIn.on": [
         "⟨a⟩ sur ⟨b⟩"
       ],
-      "signIn.subject": "Nouvelle connexion à votre compte Tuff",
+      "signIn.subject": "Nouvelle connexion à votre compte Recipe Room",
       "signIn.what": [
-        "Votre compte Tuff a été connecté sur ⟨a⟩, ⟨b⟩."
+        "Votre compte Recipe Room a été connecté sur ⟨a⟩, ⟨b⟩."
       ],
       "signIn.then": "Si c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.",
       "signIn.review": "Voir les appareils",
       "calendarLink.madeLine": "Un lien privé vers vos tâches et événements a été créé. Ce n’était pas vous ? Désactivez-le dans Paramètres › Calendrier.",
       "calendarLink.unreadLine": "Aucun calendrier ne l’a lu depuis 90 jours, il a donc été désactivé. Obtenez un nouveau lien dans Paramètres › Calendrier.",
       "calendarLink.signedOutLine": "La déconnexion de tous les appareils l’a désactivé. Obtenez un nouveau lien dans Paramètres › Calendrier.",
-      "calendarLink.madeSubject": "Un lien de calendrier a été créé pour votre compte Tuff",
-      "calendarLink.madeWhat": "Un lien de calendrier privé vers vos tâches et événements Tuff vient d’être créé. Toute personne disposant du lien peut voir leurs titres et leurs dates.",
+      "calendarLink.madeSubject": "Un lien de calendrier a été créé pour votre compte Recipe Room",
+      "calendarLink.madeWhat": "Un lien de calendrier privé vers vos tâches et événements Recipe Room vient d’être créé. Toute personne disposant du lien peut voir leurs titres et leurs dates.",
       "calendarLink.madeThen": "Si ce n’était pas vous, désactivez-le dans Paramètres › Calendrier et déconnectez vos autres appareils.",
-      "calendarLink.stoppedSubject": "Votre lien de calendrier Tuff a été désactivé",
-      "calendarLink.stoppedUnread": "Aucun calendrier n’a lu votre lien de calendrier Tuff depuis 90 jours, il a donc été désactivé. Votre application de calendrier ne recevra plus de nouvelles tâches ni de nouveaux événements par ce lien.",
-      "calendarLink.stoppedSignedOut": "La déconnexion de tous vos appareils a aussi désactivé votre lien de calendrier Tuff. Votre application de calendrier ne recevra plus de nouvelles tâches ni de nouveaux événements par ce lien.",
+      "calendarLink.stoppedSubject": "Votre lien de calendrier Recipe Room a été désactivé",
+      "calendarLink.stoppedUnread": "Aucun calendrier n’a lu votre lien de calendrier Recipe Room depuis 90 jours, il a donc été désactivé. Votre application de calendrier ne recevra plus de nouvelles tâches ni de nouveaux événements par ce lien.",
+      "calendarLink.stoppedSignedOut": "La déconnexion de tous vos appareils a aussi désactivé votre lien de calendrier Recipe Room. Votre application de calendrier ne recevra plus de nouvelles tâches ni de nouveaux événements par ce lien.",
       "calendarLink.stoppedThen": "Pour les revoir dans votre calendrier, obtenez un nouveau lien dans Paramètres › Calendrier et abonnez-vous-y.",
       "calendarLink.open": "Ouvrir les paramètres du calendrier",
       "agentGone.expired": [
         "⟨a⟩ est déconnecté : il n’a pas été utilisé pendant environ 90 jours. Reconnectez-le."
       ],
       "agentGone.reused": [
-        "⟨a⟩ est déconnecté : sa connexion a été utilisée deux fois et Tuff y a mis fin par sécurité. Reconnectez-le."
+        "⟨a⟩ est déconnecté : sa connexion a été utilisée deux fois et Recipe Room y a mis fin par sécurité. Reconnectez-le."
       ],
       "agentGone.unlinked": [
         "⟨a⟩ est déconnecté : la personne qui l’a connecté ne le gère plus. Reconnectez-le."
       ],
       "digest.subject": [
-        "Un élément vous attend sur Tuff",
-        "2 éléments vous attendent sur Tuff",
-        "5 éléments vous attendent sur Tuff",
-        "21 éléments vous attendent sur Tuff"
+        "Un élément vous attend sur Recipe Room",
+        "2 éléments vous attendent sur Recipe Room",
+        "5 éléments vous attendent sur Recipe Room",
+        "21 éléments vous attendent sur Recipe Room"
       ],
       "digest.subjectBranded": [
         "Un élément vous attend",
@@ -1105,18 +1105,18 @@
         "Bonjour ⟨a⟩, voici ce que vous n’avez pas encore lu."
       ],
       "digest.more": [
-        "Et 1 de plus dans Tuff.",
+        "Et 1 de plus dans Recipe Room.",
         "Et 3 de plus dans Acme."
       ],
       "digest.stop": "Ne plus recevoir ces e-mails",
       "digest.colon": " :",
       "digest.daily": "Un e-mail par jour, pour ce que vous n’avez pas lu.",
-      "invite.subject": "Invitation à rejoindre un espace de travail sur Tuff",
+      "invite.subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
       "invite.subjectBranded": "Invitation à rejoindre un espace de travail",
       "invite.someone": "Quelqu’un",
       "invite.theirs": "son espace de travail",
       "invite.invited": [
-        "⟨a⟩ vous invite à rejoindre « ⟨b⟩ » sur Tuff."
+        "⟨a⟩ vous invite à rejoindre « ⟨b⟩ » sur Recipe Room."
       ],
       "invite.invitedBranded": [
         "⟨a⟩ vous invite à rejoindre « ⟨b⟩ »."
@@ -1133,7 +1133,7 @@
         "L’invitation expire dans 21 jours."
       ],
       "invite.join": "Accepter l’invitation",
-      "invite.sentWith": "Envoyé avec Tuff.",
+      "invite.sentWith": "Envoyé avec Recipe Room.",
       "feedback.subject": "Confirmez votre demande",
       "feedback.asked": [
         "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de ⟨a⟩."
@@ -1167,7 +1167,7 @@
       },
       "newSignIn.devices": [
         "Chrome sur Mac",
-        "App Tuff sur iPhone",
+        "App Recipe Room sur iPhone",
         "Appareil inconnu",
         "Appareil inconnu"
       ]
@@ -1176,199 +1176,199 @@
   "pt": {
     "letters": {
       "mailCode.leave": {
-        "subject": "123456 é seu código do Tuff",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "1b7971985174bfa0ed5a3487db3b890daa38b15ac197981591377d9c63713b02 1315"
+        "subject": "123456 é seu código do Recipe Room",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "aec23fa4db29a39703803244dabc89010747e192e5ca35f70278ae2fcce94436 3834"
       },
       "mailCode.ways": {
-        "subject": "123456 é seu código do Tuff",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "823d5466743c3535ee53265803cf24762641f8154acd8a0ff4bac0e0f9104f37 1305"
+        "subject": "123456 é seu código do Recipe Room",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "45964b3225925c7888591a4e4a65b11a28ed7c698829b29d06ce7c33fdb48793 3824"
       },
       "mailCode.twofa": {
-        "subject": "123456 é seu código do Tuff",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "9477244ab197a62357858896e3eef6ef74636ef59f842ae6b6fa5e3aad284e47 1302"
+        "subject": "123456 é seu código do Recipe Room",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "784c08d27491bbafb30f60bd4d1cb45d722cbdb3cbcf3bd0c6f9557456e7b520 3821"
       },
       "mailCode.twofa-off": {
-        "subject": "123456 é seu código do Tuff",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "1f9eb9d750307189e7a7239894ac80db0c4ddf89729f776cd0bc1677a1f21764 1305"
+        "subject": "123456 é seu código do Recipe Room",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "31217c5a6f32e218ae530d043474077f7626f27780afa8f335fb0ba7393d8f0f 3824"
       },
       "mailCode.mail": {
-        "subject": "123456 é seu código do Tuff",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "9ab3eda820fefe067e7549c15a5b1452e2561a83d36e062457317c6933d444b1 1311"
+        "subject": "123456 é seu código do Recipe Room",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "930ab9ff42e8121194128c9b31896cd7e3a62d5b771fc290f1ee71d8c47a406b 3830"
       },
       "factorOn": {
-        "subject": "A autenticação de dois fatores está ativada na sua conta do Tuff",
-        "text": "Para entrar na sua conta do Tuff, agora é preciso um código de um app autenticador.\nSe não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "2465761ce19c91fc4d20fce53efb47829e4e71c6888c2c7af981c7463fd5fe61 1295"
+        "subject": "A autenticação de dois fatores está ativada na sua conta do Recipe Room",
+        "text": "Para entrar na sua conta do Recipe Room, agora é preciso um código de um app autenticador.\nSe não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "5d2afa6c7c6e76b7af17309f53b8173059ec3fc5f3e2b47da39f7d5e4be2aa2a 3720"
       },
       "wayIn.added": {
-        "subject": "Agora é possível entrar na sua conta do Tuff com Google",
-        "text": "Google (ana@example.com) agora é uma forma de entrar na sua conta do Tuff.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "5741a643da11227a61289bca2ad046115ebe31d3de10de656c981c026cf73370 1251"
+        "subject": "Agora é possível entrar na sua conta do Recipe Room com Google",
+        "text": "Google (ana@example.com) agora é uma forma de entrar na sua conta do Recipe Room.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "d7b89af5d12f823f72b73e43d7949ccee9f0ed16d0ee63e95828004a335bb0a1 3676"
       },
       "wayIn.removed": {
-        "subject": "Apple foi removido da sua conta do Tuff",
-        "text": "Não é mais possível entrar na sua conta do Tuff com Apple.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "3811bd748a4d516d8f2cf04042b0bb370835b918b3e4affbebb48e991a858e20 1235"
+        "subject": "Apple foi removido da sua conta do Recipe Room",
+        "text": "Não é mais possível entrar na sua conta do Recipe Room com Apple.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "d6c9a0e77a764a4f2540b34867aa0b9fe964d676a12ca762c268e003fc54db9f 3660"
       },
       "emailTaken": {
-        "subject": "Alguém tentou usar este e-mail em outra conta do Tuff",
-        "text": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço. Este endereço já tem uma conta, então nada mudou.\nSe você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "93d055af3adf0e329f6a1b7b638a3554c067e323fc8fbcfefd082a7541da8ee7 1287"
+        "subject": "Alguém tentou usar este e-mail em outra conta do Recipe Room",
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço. Este endereço já tem uma conta, então nada mudou.\nSe você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "1007f3f396316c5a1b3234f40a103e4f9f650c9fd1466c3be3d7dfbf53152533 3712"
       },
       "emailConfirm": {
-        "subject": "Confirme seu novo e-mail no Tuff",
-        "text": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço.\nConfirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.\nNão encaminhe este e-mail para ninguém.\n\nConfirmar o novo e-mail: https://usetuff.com/verify/eml_x\n\n— Tuff",
-        "html": "5333e594c47f43f50fa31cafdec2cc9e496e7ac7f58d2a70927681f6227e796f 1450"
+        "subject": "Confirme seu novo e-mail no Recipe Room",
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço.\nConfirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.\nNão encaminhe este e-mail para ninguém.\n\nConfirmar o novo e-mail: https://usetuff.com/verify/eml_x\n\n— Recipe Room",
+        "html": "7e3a95a213562d6692229bd74ac4772616a6aa8b0c253da1b807bf9e5117bae5 4005"
       },
       "emailApprove": {
-        "subject": "Aprove um novo e-mail para sua conta do Tuff",
-        "text": "Alguém conectado à sua conta do Tuff pediu para mudar o e-mail dela para new@example.com.\nSe foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.\n\nAprovar a mudança: https://usetuff.com/verify/apv_x\n\n— Tuff",
-        "html": "9b3f5368194f550e1687fb91e38b732f1835b2aa048cfb8a5b26f393bb641f1b 1405"
+        "subject": "Aprove um novo e-mail para sua conta do Recipe Room",
+        "text": "Alguém conectado à sua conta do Recipe Room pediu para mudar o e-mail dela para new@example.com.\nSe foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.\n\nAprovar a mudança: https://usetuff.com/verify/apv_x\n\n— Recipe Room",
+        "html": "bc38a2c9236d3abd60900ee445c07973ebda8835ff23433e08621eec4f52a62e 3836"
       },
       "emailChanged.support": {
-        "subject": "O e-mail do seu Tuff foi alterado",
-        "text": "O e-mail da sua conta do Tuff foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, escreva para hello@usetuff.com a partir deste endereço e vamos desfazer a mudança.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "fd7da29f7d9e8972017959b5618f9371081420c884fb7b2b0fc5a687793c4245 1268"
+        "subject": "O e-mail do seu Recipe Room foi alterado",
+        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, escreva para hello@usetuff.com a partir deste endereço e vamos desfazer a mudança.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "4be9fd3ab978828219e867f1a58855495faf4a2cfc5ab4b6ebbc79cf30ad2970 3693"
       },
       "emailChanged.owner": {
-        "subject": "O e-mail do seu Tuff foi alterado",
-        "text": "O e-mail da sua conta do Tuff foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "599639705374c45c0cd62d7043df0592c1ec57f34a449fb4034e3bc8a3043185 1222"
+        "subject": "O e-mail do seu Recipe Room foi alterado",
+        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "2e7c1058959f33bb748b02c4359b2be85960a33779ae0c0ad0fc425981870ad2 3647"
       },
       "emailNowSignsIn.support": {
-        "subject": "Este e-mail agora entra em uma conta do Tuff",
-        "text": "Este endereço agora entra na conta do Tuff Ana Lima.\nSe não foi você, não use essa conta e escreva para hello@usetuff.com a partir deste endereço.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "1fea21243928fb90aa14300d5627224b2132e20da6ae4b02091b33295025890a 1217"
+        "subject": "Este e-mail agora entra em uma conta do Recipe Room",
+        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e escreva para hello@usetuff.com a partir deste endereço.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "487363879586f9d6558485cd46d521cf3bb7717a96c1e841ce3ab33aaa3e4f76 3642"
       },
       "emailNowSignsIn.owner": {
-        "subject": "Este e-mail agora entra em uma conta do Tuff",
-        "text": "Este endereço agora entra na conta do Tuff Ana Lima.\nSe não foi você, não use essa conta e avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "80c304da7498c354a9966dc5769b1984cbec7236315fe5e4b2795359c382ac49 1198"
+        "subject": "Este e-mail agora entra em uma conta do Recipe Room",
+        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "3b358e04c70fe76e80509f8f523380f8c0a7ffb19ce7ef86d7cc00d16e9ea232 3623"
       },
       "passwordChanged": {
-        "subject": "A senha do seu Tuff foi alterada",
-        "text": "A senha da sua conta do Tuff acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.\nSe não foi você, redefina sua senha agora e confira os dispositivos em Conta.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "2ffe63a6a4d692b41da6758ba7fcc076be4d0fb754fa8544369affde32fa680e 1265"
+        "subject": "A senha do seu Recipe Room foi alterada",
+        "text": "A senha da sua conta do Recipe Room acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.\nSe não foi você, redefina sua senha agora e confira os dispositivos em Conta.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "e0b795e6ec8a0459cdefe3078c4d5441123c513900feb5fc3df477e5bd7dcee9 3690"
       },
       "alreadyHere": {
-        "subject": "Você já tem uma conta do Tuff",
-        "text": "Alguém tentou criar uma conta no Tuff com este e-mail, mas ele já tem uma conta.\nEntre com este endereço. Se você esqueceu sua senha, defina uma nova em https://usetuff.com/forgot.\nSe não foi você, nada mudou e não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
-        "html": "5e86f5c33b30f8455ae7e83ff2feb036a359deb22d5a89e323ebf77250e5e788 1397"
+        "subject": "Você já tem uma conta do Recipe Room",
+        "text": "Alguém tentou criar uma conta no Recipe Room com este e-mail, mas ele já tem uma conta.\nEntre com este endereço. Se você esqueceu sua senha, defina uma nova em https://usetuff.com/forgot.\nSe não foi você, nada mudou e não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
+        "html": "0004528ba1e8b4d43bc34336eb4b0e0e233ad28f3bd968625d3d0757b44c7c1b 3946"
       },
       "choosePassword": {
-        "subject": "Confirme seu e-mail no Tuff",
-        "text": "Boas-vindas ao Tuff. Confirme seu e-mail e escolha uma senha para concluir o cadastro.\nO link expira em 24 horas. Se você não criou uma conta no Tuff, ignore este e-mail. Nada acontece até o link ser usado.\n\nEscolher uma senha: https://usetuff.com/reset/chs_x\n\n— Tuff",
-        "html": "713136a1d8cc06d47bd5ae1555e45882ed6e60d027b68f5819cd0317dfa5559b 1299"
+        "subject": "Confirme seu e-mail no Recipe Room",
+        "text": "Boas-vindas ao Recipe Room. Confirme seu e-mail e escolha uma senha para concluir o cadastro.\nO link expira em 24 horas. Se você não criou uma conta no Recipe Room, ignore este e-mail. Nada acontece até o link ser usado.\n\nEscolher uma senha: https://usetuff.com/reset/chs_x\n\n— Recipe Room",
+        "html": "bc96a0e7001ca1790d69321dbaa5f256a36fd46cc6cdd821106ba66bf1008c7b 3736"
       },
       "resetLink": {
-        "subject": "Defina uma nova senha para o Tuff",
-        "text": "Alguém pediu para definir uma nova senha para sua conta do Tuff.\nO link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.\n\nDefinir uma nova senha: https://usetuff.com/reset/rst_x\n\n— Tuff",
-        "html": "3b0dfc0d5af84ae180f846481cc895e1244daf019b8cc9b5f70c2c7efec98edd 1268"
+        "subject": "Defina uma nova senha para o Recipe Room",
+        "text": "Alguém pediu para definir uma nova senha para sua conta do Recipe Room.\nO link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.\n\nDefinir uma nova senha: https://usetuff.com/reset/rst_x\n\n— Recipe Room",
+        "html": "9526138a9d0e7ffa29f5f06bcf24d7cd6fef6f89b55ce6859bf9afa1a12139c5 3698"
       },
       "passwordReset.reset.support": {
-        "subject": "A senha do seu Tuff foi redefinida",
-        "text": "A senha da sua conta do Tuff acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.\nSe não foi você, redefina sua senha de novo e escreva para hello@usetuff.com.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "dd75b0f11be1236e2ab60870492f5b0291abeabd466bd6171162802b7fb95a3e 1317"
+        "subject": "A senha do seu Recipe Room foi redefinida",
+        "text": "A senha da sua conta do Recipe Room acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.\nSe não foi você, redefina sua senha de novo e escreva para hello@usetuff.com.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "ebd02ea8e73949fffddbd0262c6f1e9ae8c062dec1ab8908fcb186fc0279d17e 3742"
       },
       "passwordReset.set.owner": {
-        "subject": "A senha do seu Tuff foi redefinida",
-        "text": "Uma senha acabou de ser definida para sua conta do Tuff. A sessão foi encerrada em todos os dispositivos.\nSe não foi você, redefina sua senha de novo e avise o proprietário deste servidor.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
-        "html": "28c8c7620653cd438be0c11c658498b62ab6ae6dca431a078b7d072c7050013b 1268"
+        "subject": "A senha do seu Recipe Room foi redefinida",
+        "text": "Uma senha acabou de ser definida para sua conta do Recipe Room. A sessão foi encerrada em todos os dispositivos.\nSe não foi você, redefina sua senha de novo e avise o proprietário deste servidor.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
+        "html": "a3f879749b1683699248f1e752e41351303952ca6abd27e7baea61989d61b262 3693"
       },
       "setupTest": {
-        "subject": "Um e-mail de teste do Tuff",
-        "text": "O envio de e-mails do seu servidor Tuff funciona. Você enviou este e-mail pela tela de configuração.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "ac8fd8d06f2dc4adcf988acf3536b181b1df7d2c347c1ae33d9bb20436b42a2d 1073"
+        "subject": "Um e-mail de teste do Recipe Room",
+        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você enviou este e-mail pela tela de configuração.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "5f7ce8c3d88984a73cf31c3214093cc2fb68371f40c729b28cab24f1828caf7c 3374"
       },
       "instanceTest": {
-        "subject": "Um e-mail de teste do Tuff",
-        "text": "O envio de e-mails do seu servidor Tuff funciona. Você pediu este e-mail nas configurações do servidor.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "dc6571c295449834ccb88f5dc502f627fcc71a81071fb616b11149b000af971c 1076"
+        "subject": "Um e-mail de teste do Recipe Room",
+        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você pediu este e-mail nas configurações do servidor.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "b43ee3b00ec3e51331cf7a353ac71457d6e6f83f5970d14be34fb03e2522f47c 3377"
       },
       "handOver.gave": {
-        "subject": "Você transferiu um espaço de trabalho no Tuff",
-        "text": "Você tornou Bea Costa proprietário de “Acme”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "554fcd6149a3eee22cce25dc50cb01decfd35830588849ef68a0b65eef056768 1256"
+        "subject": "Você transferiu um espaço de trabalho no Recipe Room",
+        "text": "Você tornou Bea Costa proprietário de “Acme”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "127a2499038853314543cc956241da0bf375ad50324367637e9da2b186b9e553 3674"
       },
       "handOver.gave.unnamed": {
-        "subject": "Você transferiu um espaço de trabalho no Tuff",
-        "text": "Você tornou essa pessoa proprietário de “seu espaço de trabalho”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "43c657f06d6d490076c1be3bb838c05ae0715a959edddc28cdf62e9bb60f39f6 1276"
+        "subject": "Você transferiu um espaço de trabalho no Recipe Room",
+        "text": "Você tornou essa pessoa proprietário de “seu espaço de trabalho”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "e9d52ab4a661fe10e8df857ad0b06deb4d7c9c327cdd56bd2f358504302bc6a2 3694"
       },
       "handOver.took": {
-        "subject": "Você é proprietário de um espaço de trabalho no Tuff",
-        "text": "Agora você é proprietário de “Acme”: das pessoas e de todos os projetos dele.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "b452f4686644fbf98aaaedf3524f1759183eb34624b0bd692453eeb0ff809181 1050"
+        "subject": "Você é proprietário de um espaço de trabalho no Recipe Room",
+        "text": "Agora você é proprietário de “Acme”: das pessoas e de todos os projetos dele.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "139104fcc89f2fa6438d7e9ca765cafc85a52deaa64064eccc49aefb170f8d7c 3344"
       },
       "workspaceDeleted.gone": {
-        "subject": "Um espaço de trabalho foi excluído no Tuff",
-        "text": "Ana Lima excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "c6f145e8de57815e655c370ad70d70b7a1e3faef922d71be7565b09a7c401ebc 1263"
+        "subject": "Um espaço de trabalho foi excluído no Recipe Room",
+        "text": "Ana Lima excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "34c326d8b168dcc0d0aa8cd22b58ac490ed12d95bdc32622263f6819d923da3c 3681"
       },
       "workspaceDeleted.gone.nobody": {
-        "subject": "Um espaço de trabalho foi excluído no Tuff",
-        "text": "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "fccfe5c44e7c4e97c067b7425745c4ed0b3716ba9edceb0b3b92d7be4a6425be 1259"
+        "subject": "Um espaço de trabalho foi excluído no Recipe Room",
+        "text": "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "2ba135e6923c5f5e253ad733e16fb2c0b950e648f96c09eec450749fa3867220 3677"
       },
       "workspaceDeleted.mine.support": {
-        "subject": "Você excluiu um espaço de trabalho no Tuff",
-        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nFicamos com ele por 30 dias. Para recuperá-lo, escreva para hello@usetuff.com. Se não foi você, escreva para nós agora e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "ec5bad1464ccfbc3c8c7aa8e116f37ad2c877bcb76be723eca2a6f0f2252fc26 1276"
+        "subject": "Você excluiu um espaço de trabalho no Recipe Room",
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nFicamos com ele por 30 dias. Para recuperá-lo, escreva para hello@usetuff.com. Se não foi você, escreva para nós agora e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "f62fe2de6762fb8b0f6ec5e6d2b208354e07af749dc233a5726ee341de593723 3694"
       },
       "workspaceDeleted.mine.owner": {
-        "subject": "Você excluiu um espaço de trabalho no Tuff",
-        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nEle não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
-        "html": "61f247229e9dd33d421dd6f78587d5ba559aed9219f6a8c4410e5e56f9703af6 1291"
+        "subject": "Você excluiu um espaço de trabalho no Recipe Room",
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nEle não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
+        "html": "6a6322c42078e97345fe9ff736b7eefd955d18b0a5072423b8dc3cbabc525063 3709"
       },
       "feedback": {
         "subject": "Confirme seu pedido",
-        "text": "Alguém usando este endereço enviou um pedido na página de feedback de Acme.\nAbra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.\nSe você não pediu isso, ignore este e-mail.\n\nConfirmar pedido: https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
-        "html": "f4d98e1dcda3fb4ebda2b4de568f55c6f7d0c4a36af5884fb56e9031471328e2 1408"
+        "text": "Alguém usando este endereço enviou um pedido na página de feedback de Acme.\nAbra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.\nSe você não pediu isso, ignore este e-mail.\n\nConfirmar pedido: https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "8c3dd2701174cb15e4b0e98a3749f29ee32622f6854a8389e723ccd80c1dce31 3960"
       },
       "invite.plain": {
-        "subject": "Convite para participar de um espaço de trabalho no Tuff",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Tuff.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 7 dias.",
-        "html": "4fbed219c1f9c46eef8e415b64ace6eac71ab5a348264665e14cf2dc3fab42ed 414"
+        "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 7 dias.",
+        "html": "a29636617446244bb259237f639471480dfc445ab70b8babd61ce29bc687e0a8 484"
       },
       "invite.one": {
-        "subject": "Convite para participar de um espaço de trabalho no Tuff",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Tuff.\n\nVocê terá acesso ao projeto “Alpha”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 1 dia.",
-        "html": "527a0547c5ae1eea47b91cedc637d3652ade850d7c27404af7db7099082eb589 481"
+        "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nVocê terá acesso ao projeto “Alpha”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 1 dia.",
+        "html": "b79e8cd5955119306a8b0f6ffa3ccf1266b4ec2690978699a9232c4beaa01f63 551"
       },
       "invite.branded": {
         "subject": "Convite para participar de um espaço de trabalho",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme”.\n\nVocê terá acesso a estes projetos: “Alpha”, “Beta”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 3 dias.\n\nEnviado com o Tuff.",
-        "html": "67e4bd888ae9b465cacefa86b0286e77e168f385401f49aeb4b91e39ad1a62bf 540"
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme”.\n\nVocê terá acesso a estes projetos: “Alpha”, “Beta”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 3 dias.\n\nEnviado com o Recipe Room.",
+        "html": "6639fdfdd2ab7f0aa930af58f9e05a92b6d393ee47df999551f90824eeb3037d 610"
       },
       "invite.someone": {
-        "subject": "Convite para participar de um espaço de trabalho no Tuff",
-        "text": "Alguém convidou você para participar de “o espaço de trabalho dele” no Tuff.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 2 dias.",
-        "html": "4e5ced51fa650149f9fed2c03e416469ca3a8bcfc0168c9afe80f1c17b69aac2 415"
+        "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
+        "text": "Alguém convidou você para participar de “o espaço de trabalho dele” no Recipe Room.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 2 dias.",
+        "html": "b1c6f53ab9e51e996fe0e65972e354aa26dcd560c91f15a461bf36f39fa0e25f 485"
       },
       "digest.one": {
-        "subject": "Um item está esperando por você no Tuff",
-        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "5556bc5f28849523ca8573ab2df3836a8d209092ef3339e4a4c29da70ee89a62 1263"
+        "subject": "Um item está esperando por você no Recipe Room",
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "fd462a8bde4f8b8b15f86dc7d73792d0c8f6dfb6465846bfa97a1fe2f58a59a8 3637"
       },
       "digest.many": {
-        "subject": "15 itens estão esperando por você no Tuff",
-        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nE mais 12 em Tuff.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
-        "html": "2f555591cadf3a27997340b3b5b9b545ec047eb3aedb933a5ff2fb6d4f28a941 2016"
+        "subject": "15 itens estão esperando por você no Recipe Room",
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nE mais 12 em Recipe Room.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "fa8f1542cdaddc6efdb7d793a52fbf56c9887247d63b92e2ba8e7f3b91ac44cd 5330"
       },
       "digest.branded": {
         "subject": "3 itens estão esperando por você",
         "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nE mais 1 em Acme.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "01bbd3027c94701cbe396fe85851cc59ce33f2572d1f75df85ced6b428b1b2e3 1629"
+        "html": "8374a7354adab537d96e60742076b2d7fc068fe52d8490545ba3556258491c9a 4301"
       },
       "newSignIn": {
-        "subject": "Novo login na sua conta do Tuff",
-        "text": "Sua conta do Tuff foi acessada em Chrome no Mac · France, 10 December 2026, 14:03 CET.\nSe foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.\n\nVer dispositivos: https://usetuff.com/acme/account\n\n— Tuff",
-        "html": "ac93bdb224ee2b67079009c0132edce6ec295333330b4135baa682f1924bb786 1292"
+        "subject": "Novo login na sua conta do Recipe Room",
+        "text": "Sua conta do Recipe Room foi acessada em Chrome no Mac · France, 10 December 2026, 14:03 CET.\nSe foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.\n\nVer dispositivos: https://usetuff.com/acme/account\n\n— Recipe Room",
+        "html": "dc304a4ed272c205d1bd12f155f14fb7cc497964a339953d0a6a45e2aa314bda 3723"
       }
     },
     "words": {
@@ -1376,18 +1376,18 @@
       "letter.noteColon": ":",
       "letter.fallback": "Se o botão não funcionar, abra este link:",
       "mailCode.subject": [
-        "⟨a⟩ é seu código do Tuff"
+        "⟨a⟩ é seu código do Recipe Room"
       ],
       "mailCode.code": [
         "Seu código é ⟨a⟩. Ele vale por dez minutos."
       ],
-      "mailCode.whoTwofaOff": "Alguém conectado à sua conta do Tuff pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.whoTwofa": "Alguém conectado à sua conta do Tuff pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.whoWays": "Alguém conectado à sua conta do Tuff pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.whoMail": "Alguém conectado à sua conta do Tuff pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.whoLeave": "Alguém conectado à sua conta do Tuff pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.whoExport": "Alguém conectado à sua conta do Tuff pediu para exportar um espaço de trabalho inteiro do qual você é proprietário. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
-      "mailCode.open": "Abrir o Tuff",
+      "mailCode.whoTwofaOff": "Alguém conectado à sua conta do Recipe Room pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoTwofa": "Alguém conectado à sua conta do Recipe Room pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoWays": "Alguém conectado à sua conta do Recipe Room pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoMail": "Alguém conectado à sua conta do Recipe Room pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoLeave": "Alguém conectado à sua conta do Recipe Room pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoExport": "Alguém conectado à sua conta do Recipe Room pediu para exportar um espaço de trabalho inteiro do qual você é proprietário. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.open": "Abrir o Recipe Room",
       "exportReady.subject": [
         "Sua exportação de ⟨a⟩ está pronta"
       ],
@@ -1396,105 +1396,105 @@
       ],
       "exportReady.who": "Se não foi você que exportou, altere sua senha e encerre a sessão nos seus outros dispositivos pela sua conta.",
       "exportReady.open": "Abrir as Configurações",
-      "factorOn.subject": "A autenticação de dois fatores está ativada na sua conta do Tuff",
-      "factorOn.what": "Para entrar na sua conta do Tuff, agora é preciso um código de um app autenticador.",
+      "factorOn.subject": "A autenticação de dois fatores está ativada na sua conta do Recipe Room",
+      "factorOn.what": "Para entrar na sua conta do Recipe Room, agora é preciso um código de um app autenticador.",
       "factorOn.then": "Se não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.",
-      "factorOn.open": "Abrir o Tuff",
+      "factorOn.open": "Abrir o Recipe Room",
       "wayIn.addedSubject": [
-        "Agora é possível entrar na sua conta do Tuff com ⟨a⟩"
+        "Agora é possível entrar na sua conta do Recipe Room com ⟨a⟩"
       ],
       "wayIn.removedSubject": [
-        "⟨a⟩ foi removido da sua conta do Tuff"
+        "⟨a⟩ foi removido da sua conta do Recipe Room"
       ],
       "wayIn.added": [
-        "⟨a⟩ agora é uma forma de entrar na sua conta do Tuff."
+        "⟨a⟩ agora é uma forma de entrar na sua conta do Recipe Room."
       ],
       "wayIn.removed": [
-        "Não é mais possível entrar na sua conta do Tuff com ⟨a⟩."
+        "Não é mais possível entrar na sua conta do Recipe Room com ⟨a⟩."
       ],
       "wayIn.then": "Se não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.",
-      "wayIn.open": "Abrir o Tuff",
-      "emailTaken.subject": "Alguém tentou usar este e-mail em outra conta do Tuff",
-      "emailTaken.what": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço. Este endereço já tem uma conta, então nada mudou.",
+      "wayIn.open": "Abrir o Recipe Room",
+      "emailTaken.subject": "Alguém tentou usar este e-mail em outra conta do Recipe Room",
+      "emailTaken.what": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço. Este endereço já tem uma conta, então nada mudou.",
       "emailTaken.then": "Se você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.",
       "emailTaken.signIn": "Entrar",
-      "emailConfirm.subject": "Confirme seu novo e-mail no Tuff",
-      "emailConfirm.what": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço.",
+      "emailConfirm.subject": "Confirme seu novo e-mail no Recipe Room",
+      "emailConfirm.what": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço.",
       "emailConfirm.then": "Confirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.",
       "emailConfirm.forward": "Não encaminhe este e-mail para ninguém.",
       "emailConfirm.confirm": "Confirmar o novo e-mail",
-      "emailApprove.subject": "Aprove um novo e-mail para sua conta do Tuff",
+      "emailApprove.subject": "Aprove um novo e-mail para sua conta do Recipe Room",
       "emailApprove.what": [
-        "Alguém conectado à sua conta do Tuff pediu para mudar o e-mail dela para ⟨a⟩."
+        "Alguém conectado à sua conta do Recipe Room pediu para mudar o e-mail dela para ⟨a⟩."
       ],
       "emailApprove.then": "Se foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.",
       "emailApprove.approve": "Aprovar a mudança",
-      "emailChanged.subject": "O e-mail do seu Tuff foi alterado",
+      "emailChanged.subject": "O e-mail do seu Recipe Room foi alterado",
       "emailChanged.what": [
-        "O e-mail da sua conta do Tuff foi alterado para ⟨a⟩."
+        "O e-mail da sua conta do Recipe Room foi alterado para ⟨a⟩."
       ],
       "emailChanged.thenSupport": [
         "Se foi você, não é preciso fazer nada. Se não foi, escreva para ⟨a⟩ a partir deste endereço e vamos desfazer a mudança."
       ],
       "emailChanged.thenOwner": "Se foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.",
       "emailChanged.signIn": "Entrar",
-      "emailNowSignsIn.subject": "Este e-mail agora entra em uma conta do Tuff",
+      "emailNowSignsIn.subject": "Este e-mail agora entra em uma conta do Recipe Room",
       "emailNowSignsIn.what": [
-        "Este endereço agora entra na conta do Tuff ⟨a⟩."
+        "Este endereço agora entra na conta do Recipe Room ⟨a⟩."
       ],
       "emailNowSignsIn.thenSupport": [
         "Se não foi você, não use essa conta e escreva para ⟨a⟩ a partir deste endereço."
       ],
       "emailNowSignsIn.thenOwner": "Se não foi você, não use essa conta e avise o proprietário deste servidor.",
       "emailNowSignsIn.signIn": "Entrar",
-      "passwordChanged.subject": "A senha do seu Tuff foi alterada",
-      "passwordChanged.what": "A senha da sua conta do Tuff acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.",
+      "passwordChanged.subject": "A senha do seu Recipe Room foi alterada",
+      "passwordChanged.what": "A senha da sua conta do Recipe Room acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.",
       "passwordChanged.then": "Se não foi você, redefina sua senha agora e confira os dispositivos em Conta.",
       "passwordChanged.reset": "Redefinir senha",
-      "alreadyHere.subject": "Você já tem uma conta do Tuff",
-      "alreadyHere.what": "Alguém tentou criar uma conta no Tuff com este e-mail, mas ele já tem uma conta.",
+      "alreadyHere.subject": "Você já tem uma conta do Recipe Room",
+      "alreadyHere.what": "Alguém tentou criar uma conta no Recipe Room com este e-mail, mas ele já tem uma conta.",
       "alreadyHere.how": [
         "Entre com este endereço. Se você esqueceu sua senha, defina uma nova em ⟨a⟩/forgot."
       ],
       "alreadyHere.then": "Se não foi você, nada mudou e não é preciso fazer nada.",
       "alreadyHere.signIn": "Entrar",
-      "choosePassword.subject": "Confirme seu e-mail no Tuff",
-      "choosePassword.what": "Boas-vindas ao Tuff. Confirme seu e-mail e escolha uma senha para concluir o cadastro.",
-      "choosePassword.then": "O link expira em 24 horas. Se você não criou uma conta no Tuff, ignore este e-mail. Nada acontece até o link ser usado.",
+      "choosePassword.subject": "Confirme seu e-mail no Recipe Room",
+      "choosePassword.what": "Boas-vindas ao Recipe Room. Confirme seu e-mail e escolha uma senha para concluir o cadastro.",
+      "choosePassword.then": "O link expira em 24 horas. Se você não criou uma conta no Recipe Room, ignore este e-mail. Nada acontece até o link ser usado.",
       "choosePassword.confirm": "Escolher uma senha",
-      "resetLink.subject": "Defina uma nova senha para o Tuff",
-      "resetLink.what": "Alguém pediu para definir uma nova senha para sua conta do Tuff.",
+      "resetLink.subject": "Defina uma nova senha para o Recipe Room",
+      "resetLink.what": "Alguém pediu para definir uma nova senha para sua conta do Recipe Room.",
       "resetLink.then": "O link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.",
       "resetLink.set": "Definir uma nova senha",
-      "passwordReset.subject": "A senha do seu Tuff foi redefinida",
-      "passwordReset.reset": "A senha da sua conta do Tuff acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.",
-      "passwordReset.set": "Uma senha acabou de ser definida para sua conta do Tuff. A sessão foi encerrada em todos os dispositivos.",
+      "passwordReset.subject": "A senha do seu Recipe Room foi redefinida",
+      "passwordReset.reset": "A senha da sua conta do Recipe Room acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.",
+      "passwordReset.set": "Uma senha acabou de ser definida para sua conta do Recipe Room. A sessão foi encerrada em todos os dispositivos.",
       "passwordReset.thenSupport": [
         "Se não foi você, redefina sua senha de novo e escreva para ⟨a⟩."
       ],
       "passwordReset.thenOwner": "Se não foi você, redefina sua senha de novo e avise o proprietário deste servidor.",
       "passwordReset.again": "Redefinir senha",
-      "setupTest.subject": "Um e-mail de teste do Tuff",
-      "setupTest.line": "O envio de e-mails do seu servidor Tuff funciona. Você enviou este e-mail pela tela de configuração.",
-      "setupTest.open": "Abrir o Tuff",
-      "instanceTest.subject": "Um e-mail de teste do Tuff",
-      "instanceTest.line": "O envio de e-mails do seu servidor Tuff funciona. Você pediu este e-mail nas configurações do servidor.",
-      "instanceTest.open": "Abrir o Tuff",
-      "handOver.open": "Abrir o Tuff",
+      "setupTest.subject": "Um e-mail de teste do Recipe Room",
+      "setupTest.line": "O envio de e-mails do seu servidor Recipe Room funciona. Você enviou este e-mail pela tela de configuração.",
+      "setupTest.open": "Abrir o Recipe Room",
+      "instanceTest.subject": "Um e-mail de teste do Recipe Room",
+      "instanceTest.line": "O envio de e-mails do seu servidor Recipe Room funciona. Você pediu este e-mail nas configurações do servidor.",
+      "instanceTest.open": "Abrir o Recipe Room",
+      "handOver.open": "Abrir o Recipe Room",
       "handOver.yours": "seu espaço de trabalho",
       "handOver.them": "essa pessoa",
-      "handOver.gaveSubject": "Você transferiu um espaço de trabalho no Tuff",
+      "handOver.gaveSubject": "Você transferiu um espaço de trabalho no Recipe Room",
       "handOver.gave": [
         "Você tornou ⟨a⟩ proprietário de “⟨b⟩”. Agora você é membro, em todos os projetos que podia abrir."
       ],
       "handOver.gaveThen": "Se não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.",
-      "handOver.tookSubject": "Você é proprietário de um espaço de trabalho no Tuff",
+      "handOver.tookSubject": "Você é proprietário de um espaço de trabalho no Recipe Room",
       "handOver.took": [
         "Agora você é proprietário de “⟨a⟩”: das pessoas e de todos os projetos dele."
       ],
-      "workspaceDeleted.open": "Abrir o Tuff",
-      "workspaceDeleted.subject": "Um espaço de trabalho foi excluído no Tuff",
-      "workspaceDeleted.mineSubject": "Você excluiu um espaço de trabalho no Tuff",
+      "workspaceDeleted.open": "Abrir o Recipe Room",
+      "workspaceDeleted.subject": "Um espaço de trabalho foi excluído no Recipe Room",
+      "workspaceDeleted.mineSubject": "Você excluiu um espaço de trabalho no Recipe Room",
       "workspaceDeleted.gone": [
         "Ana excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.",
         "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto."
@@ -1646,41 +1646,41 @@
       "why.something": "Sem título",
       "signIn.newSignIn": "Novo login",
       "signIn.unknownDevice": "Dispositivo desconhecido",
-      "signIn.app": "App do Tuff",
+      "signIn.app": "App do Recipe Room",
       "signIn.on": [
         "⟨a⟩ no ⟨b⟩"
       ],
-      "signIn.subject": "Novo login na sua conta do Tuff",
+      "signIn.subject": "Novo login na sua conta do Recipe Room",
       "signIn.what": [
-        "Sua conta do Tuff foi acessada em ⟨a⟩, ⟨b⟩."
+        "Sua conta do Recipe Room foi acessada em ⟨a⟩, ⟨b⟩."
       ],
       "signIn.then": "Se foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.",
       "signIn.review": "Ver dispositivos",
       "calendarLink.madeLine": "Um link privado para suas tarefas e eventos foi criado. Não foi você? Desative-o em Configurações › Calendário.",
       "calendarLink.unreadLine": "Nenhum calendário o leu em 90 dias, então ele foi desativado. Gere um novo link em Configurações › Calendário.",
       "calendarLink.signedOutLine": "Sair de todos os dispositivos o desativou. Gere um novo link em Configurações › Calendário.",
-      "calendarLink.madeSubject": "Um link de calendário foi criado para sua conta Tuff",
-      "calendarLink.madeWhat": "Um link de calendário privado para suas tarefas e eventos do Tuff acabou de ser criado. Qualquer pessoa com o link pode ver os títulos e as datas deles.",
+      "calendarLink.madeSubject": "Um link de calendário foi criado para sua conta Recipe Room",
+      "calendarLink.madeWhat": "Um link de calendário privado para suas tarefas e eventos do Recipe Room acabou de ser criado. Qualquer pessoa com o link pode ver os títulos e as datas deles.",
       "calendarLink.madeThen": "Se não foi você, desative-o em Configurações › Calendário e saia dos seus outros dispositivos.",
-      "calendarLink.stoppedSubject": "Seu link de calendário do Tuff foi desativado",
-      "calendarLink.stoppedUnread": "Nenhum calendário leu seu link de calendário do Tuff em 90 dias, então ele foi desativado. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.",
-      "calendarLink.stoppedSignedOut": "Sair de todos os dispositivos também desativou seu link de calendário do Tuff. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.",
+      "calendarLink.stoppedSubject": "Seu link de calendário do Recipe Room foi desativado",
+      "calendarLink.stoppedUnread": "Nenhum calendário leu seu link de calendário do Recipe Room em 90 dias, então ele foi desativado. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.",
+      "calendarLink.stoppedSignedOut": "Sair de todos os dispositivos também desativou seu link de calendário do Recipe Room. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.",
       "calendarLink.stoppedThen": "Para vê-los no seu calendário de novo, gere um novo link em Configurações › Calendário e assine-o.",
       "calendarLink.open": "Abrir configurações do calendário",
       "agentGone.expired": [
         "⟨a⟩ foi desconectado: não foi usado por cerca de 90 dias. Conecte-o de novo."
       ],
       "agentGone.reused": [
-        "⟨a⟩ foi desconectado: o acesso dele foi usado duas vezes, então o Tuff o encerrou por segurança. Conecte-o de novo."
+        "⟨a⟩ foi desconectado: o acesso dele foi usado duas vezes, então o Recipe Room o encerrou por segurança. Conecte-o de novo."
       ],
       "agentGone.unlinked": [
         "⟨a⟩ foi desconectado: a pessoa que o conectou não o gerencia mais. Conecte-o de novo."
       ],
       "digest.subject": [
-        "Um item está esperando por você no Tuff",
-        "2 itens estão esperando por você no Tuff",
-        "5 itens estão esperando por você no Tuff",
-        "21 itens estão esperando por você no Tuff"
+        "Um item está esperando por você no Recipe Room",
+        "2 itens estão esperando por você no Recipe Room",
+        "5 itens estão esperando por você no Recipe Room",
+        "21 itens estão esperando por você no Recipe Room"
       ],
       "digest.subjectBranded": [
         "Um item está esperando por você",
@@ -1692,18 +1692,18 @@
         "Olá, ⟨a⟩, isto é o que você ainda não leu."
       ],
       "digest.more": [
-        "E mais 1 em Tuff.",
+        "E mais 1 em Recipe Room.",
         "E mais 3 em Acme."
       ],
       "digest.stop": "Parar de receber estes e-mails",
       "digest.colon": ":",
       "digest.daily": "Um e-mail por dia com o que você ainda não leu.",
-      "invite.subject": "Convite para participar de um espaço de trabalho no Tuff",
+      "invite.subject": "Convite para participar de um espaço de trabalho no Recipe Room",
       "invite.subjectBranded": "Convite para participar de um espaço de trabalho",
       "invite.someone": "Alguém",
       "invite.theirs": "o espaço de trabalho dele",
       "invite.invited": [
-        "⟨a⟩ convidou você para participar de “⟨b⟩” no Tuff."
+        "⟨a⟩ convidou você para participar de “⟨b⟩” no Recipe Room."
       ],
       "invite.invitedBranded": [
         "⟨a⟩ convidou você para participar de “⟨b⟩”."
@@ -1720,7 +1720,7 @@
         "O convite expira em 21 dias."
       ],
       "invite.join": "Aceitar o convite",
-      "invite.sentWith": "Enviado com o Tuff.",
+      "invite.sentWith": "Enviado com o Recipe Room.",
       "feedback.subject": "Confirme seu pedido",
       "feedback.asked": [
         "Alguém usando este endereço enviou um pedido na página de feedback de ⟨a⟩."
@@ -1754,7 +1754,7 @@
       },
       "newSignIn.devices": [
         "Chrome no Mac",
-        "App do Tuff no iPhone",
+        "App do Recipe Room no iPhone",
         "Dispositivo desconhecido",
         "Dispositivo desconhecido"
       ]

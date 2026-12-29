@@ -504,11 +504,13 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
   )
   await leaksNothing(resend.raw, 'PUT /api/instance/mail (resend)')
   const asked: { auth: string; from: string }[] = []
+  let given: unknown
   const realFetch = globalThis.fetch
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     if (String(url).startsWith('https://api.resend.com/')) {
       const h = new Headers(init?.headers)
-      asked.push({ auth: h.get('authorization') ?? '', from: JSON.parse(String(init?.body)).from })
+      given = JSON.parse(String(init?.body))
+      asked.push({ auth: h.get('authorization') ?? '', from: (given as { from: string }).from })
       return new Response('{}', { status: 200 })
     }
     return realFetch(url, init)
@@ -518,10 +520,24 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
     assert.equal(letter.status, 200)
     assert.deepEqual(letter.body, { sent: true, mail: true })
     await leaksNothing(letter.raw, 'POST /api/instance/test-letter')
+    /* What Resend is given: one person, both parts as they were made, and
+       a subject of one line, as an SMTP server is. */
+    const body = { to: 'ana@example.com', text: 'Ana’s\ntext', html: '<p>“Ana”</p>' }
+    const headers = { 'List-Unsubscribe': '<https://tuff.example.com/off>' }
+    assert.equal(await send({ ...body, subject: 'Your export of A\r\nBcc: x is ready', replyTo: 'bea@example.com', headers }), true)
+    assert.deepEqual(given, {
+      ...body,
+      to: ['ana@example.com'],
+      from: 'Tuff <tuff@example.com>',
+      subject: 'Your export of A Bcc: x is ready',
+      reply_to: 'bea@example.com',
+      headers,
+    })
   } finally {
     globalThis.fetch = realFetch
   }
-  assert.deepEqual(asked, [{ auth: `Bearer ${RESEND_KEY}`, from: 'Tuff <tuff@example.com>' }])
+  const once = { auth: `Bearer ${RESEND_KEY}`, from: 'Tuff <tuff@example.com>' }
+  assert.deepEqual(asked, [once, once])
 
   /* Read by another process — the worker — as the database has it. */
   forgetSavedMail()

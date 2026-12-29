@@ -47,7 +47,7 @@ export const FORWARDING = [
 export const onlyLocalhost: MiddlewareHandler = async (c, next) => {
   if (!env.tryLocalhost) return next()
   if (loopbackHost(c.req.header('host')) && !FORWARDING.some((h) => c.req.header(h) !== undefined)) return next()
-  return c.text(`This Tuff is for trying on one computer. Open it at ${env.appUrl}.`, 421)
+  return c.text(`This Recipe Room is for trying on one computer. Open it at ${env.appUrl}.`, 421)
 }
 
 /**

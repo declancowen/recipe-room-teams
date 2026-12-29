@@ -311,8 +311,8 @@ test('an invitation reads as a note from the person who sent it', async () => {
   assert.equal((mail.html.match(/<a /g) ?? []).length, 1, 'one link')
   assert.doesNotMatch(mail.html, /<img|<table|background|border-radius/, 'no layout, no button, no image')
 
-  assert.equal(fromPerson('Ana Lee', 'Tuff <hello@usetuff.com>'), '"Ana Lee via Tuff" <hello@usetuff.com>')
-  assert.equal(fromPerson('"Tuff" <x@evil.com>', 'Tuff <hello@usetuff.com>'), '"Tuff x evil.com via Tuff" <hello@usetuff.com>')
+  assert.equal(fromPerson('Ana Lee', 'Tuff <hello@usetuff.com>'), '"Ana Lee via Recipe Room" <hello@usetuff.com>')
+  assert.equal(fromPerson('"Tuff" <x@evil.com>', 'Tuff <hello@usetuff.com>'), '"Tuff x evil.com via Recipe Room" <hello@usetuff.com>')
   assert.equal(fromPerson('  ', 'Tuff <hello@usetuff.com>'), 'Tuff <hello@usetuff.com>')
 })
 

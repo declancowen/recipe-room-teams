@@ -584,19 +584,19 @@ test('a link made is told: a note in that workspace’s bell, pushed, and a lett
   await makeLink(s.token)
   /* Told after the answer, which waits on no mail server. */
   await until('the note', async () => (await notesOf(s.ctx.actorId)).length === 1)
-  await until('the letter', () => lettersTo(email, 'A calendar link was made for your Tuff account').length === 1)
+  await until('the letter', () => lettersTo(email, 'A calendar link was made for your Recipe Room account').length === 1)
   const notes = await notesOf(s.ctx.actorId)
   assert.deepEqual(
     notes.map((n) => [n.workspace_id, n.reason, n.kind]),
     [[s.workspaceId, 'calendar_link_made', 'made']],
   )
   assert.match(notes[0]!.what, /Turn it off in Settings › Calendar/)
-  const letters = lettersTo(email, 'A calendar link was made for your Tuff account')
+  const letters = lettersTo(email, 'A calendar link was made for your Recipe Room account')
   assert.equal(letters.length, 1)
   assert.match(letters[0]!.text, /\/settings\/calendar/)
   /* The letter never carries the link itself. */
   const secret = (await makeLink(s.token)).split('/').pop()!.replace('.ics', '')
-  await until('the second letter', () => lettersTo(email, 'A calendar link was made for your Tuff account').length === 2)
+  await until('the second letter', () => lettersTo(email, 'A calendar link was made for your Recipe Room account').length === 2)
   assert.ok(!outbox.some((m) => m.to === email && m.text.includes(secret)))
   /* Turned off by the person: they are looking at it. */
   await until('the second note', async () => (await notesOf(s.ctx.actorId)).length === 2)
@@ -623,9 +623,12 @@ test('at most three letters an hour about calendar links; the notes go on', asyn
   const email = await addressOf(s.ctx.actorId)
   for (let i = 0; i < 5; i++) await makeLink(s.token)
   await until('every note', async () => (await notesOf(s.ctx.actorId)).length === 5)
-  await until('the letters', () => lettersTo(email, 'A calendar link was made for your Tuff account').length >= CALENDAR_LETTERS_AN_HOUR)
+  await until(
+    'the letters',
+    () => lettersTo(email, 'A calendar link was made for your Recipe Room account').length >= CALENDAR_LETTERS_AN_HOUR,
+  )
   await new Promise((r) => setTimeout(r, 300))
-  assert.equal(lettersTo(email, 'A calendar link was made for your Tuff account').length, CALENDAR_LETTERS_AN_HOUR)
+  assert.equal(lettersTo(email, 'A calendar link was made for your Recipe Room account').length, CALENDAR_LETTERS_AN_HOUR)
 })
 
 test('signing out of every device ends every calendar link of the person’s, in every workspace, and says so once', async () => {
@@ -660,8 +663,8 @@ test('signing out of every device ends every calendar link of the person’s, in
     ].sort(),
   )
   assert.match(stopped[0]!.what, /Signing out of every device turned it off/)
-  await until('the letter', () => lettersTo(email, 'Your Tuff calendar link stopped').length === 1)
-  const letters = lettersTo(email, 'Your Tuff calendar link stopped')
+  await until('the letter', () => lettersTo(email, 'Your Recipe Room calendar link stopped').length === 1)
+  const letters = lettersTo(email, 'Your Recipe Room calendar link stopped')
   assert.match(letters[0]!.text, /Signing out of every device also turned off/)
   /* In each workspace's audit log. */
   const audit = await asTableOwner()<{ workspace_id: string; meta: J }[]>`
@@ -729,12 +732,12 @@ test('a link no calendar read for ninety days is dead at once, then taken by the
     [[s.workspaceId, 'unread']],
   )
   assert.match(told.at(-1)!.what, /No calendar read it for 90 days/)
-  await until('the letter', () => lettersTo(email, 'Your Tuff calendar link stopped').length === 1)
+  await until('the letter', () => lettersTo(email, 'Your Recipe Room calendar link stopped').length === 1)
   assert.equal((await notesOf(s.ctx.actorId)).filter((n) => n.reason === 'calendar_link_stopped').length, 0)
   /* Once: the next sweep finds nothing of theirs. */
   await sweepCalendarLinks()
   assert.equal((await notesOf(s.sam.actorId)).filter((n) => n.reason === 'calendar_link_stopped').length, 1)
-  assert.equal(lettersTo(email, 'Your Tuff calendar link stopped').length, 1)
+  assert.equal(lettersTo(email, 'Your Recipe Room calendar link stopped').length, 1)
 })
 
 test('the bell counts the calendar notes, and the application cannot run the sweep', async () => {

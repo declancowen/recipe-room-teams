@@ -4,6 +4,7 @@ import { SENT } from '../src/sent/en.js'
 import { SENT_IN } from '../src/sent/index.js'
 import { letter, note } from '../src/mail.js'
 import { digestLetter } from '../src/digest.js'
+import { env } from '../src/env.js'
 import { HTML_LANG, TONGUES, type Tongue } from '../src/words.js'
 import { momentIn } from '../src/newSignIn.js'
 import { shortDay } from '../src/notify.js'
@@ -65,7 +66,7 @@ function written(words: Record<string, Group>, groupsOf: Record<string, Group>):
 }
 
 /* What must come through a translation as it is: the marks, numbers, links, addresses and the product's name. */
-const KEPT = /⟦[a-z0-9]+⟧|https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+|usetuff\.com|\/forgot|\bTuff\b|\b\d+\b/g
+const KEPT = /⟦[a-z0-9]+⟧|https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+|usetuff\.com|\/forgot|Recipe Room|\b\d+\b/g
 
 const english = new Map(written(SENT as never, SENT as never))
 
@@ -106,7 +107,8 @@ for (const t of OTHERS) {
 /* Brand and technical names that a language may keep in Latin letters,
    as the web's own words do. */
 const LATIN = new Set([
-  'Tuff',
+  'Recipe',
+  'Room',
   'Google',
   'Apple',
   'GitHub',
@@ -175,6 +177,74 @@ test('a letter is marked with its language, its HTML and its text saying the sam
     }
     assert.ok(n.text.includes(w.invite.join) && n.html.includes('https://usetuff.com/invite/x'), `${t}: the note's link`)
     assert.ok(d.text.includes(w.digest.stop) && d.html.includes('⟦t⟧'), `${t}: the digest`)
+  }
+})
+
+/* The one picture a letter has: beside the product's name, and never in a workspace's own letter or a note. */
+env.appUrl = 'https://usetuff.com'
+const MARK = '<img src="https://usetuff.com/icon-512.png" width="24" alt="" '
+
+/* What a reader sees of the HTML: no style, no tag, the entities read. */
+const seen = (html: string) =>
+  html
+    .replace(/<style>.*?<\/style>|<!--.*?-->/gs, '')
+    .replace(/<[^>]+>/g, '\n')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+
+test('a stranger’s text in any place of a letter, a note or a digest is words and never markup', () => {
+  const evil = `"><img src=x onerror=1> </td>&amp;'⟦x⟧$&`
+  const url = `https://usetuff.com/a?b="><script>'&c=1`
+  const href = 'https://usetuff.com/a?b=&quot;&gt;&lt;script&gt;&#39;&amp;c=1'
+  const item = { workspace: evil, title: evil, line: evil, url }
+  for (const t of TONGUES) {
+    for (const [m, times] of [
+      [letter([evil, evil], { label: evil, url }, t), 3],
+      [letter([`${evil} 123456`, evil], { label: evil, url }, t, '123456'), 3],
+      [note([evil], { label: evil, url }, [evil], t), 3],
+      [digestLetter(evil, [item], 3, url, t, evil), 6],
+    ] as const) {
+      assert.doesNotMatch(m.html.replace(MARK, ''), /<(img|script)|[^\w-]onerror=1(?!&gt;)/, `${t}: no tag of theirs`)
+      assert.equal(seen(m.html).split(evil).length - 1, times, `${t}: said as it was typed`)
+      for (const [, to] of m.html.matchAll(/ href="([^"]*)"/g)) assert.equal(to, href, `${t}: a link goes where it was made to`)
+    }
+  }
+})
+
+test('six digits from the inbox are set apart and still one run of digits, in every language', () => {
+  for (const t of TONGUES) {
+    const w = SENT_IN[t].mailCode
+    const m = letter([w.code('048392'), w.whoLeave], { label: w.open, url: 'https://usetuff.com' }, t, '048392')
+    assert.equal(m.html.match(/<strong[^>]*>048392<\/strong>/g)?.length, 1, t)
+    assert.ok(m.text.startsWith(w.code('048392')), `${t}: the text is as it was`)
+  }
+})
+
+test('a letter is whole without its style sheet, and fetches the mark and nothing else', () => {
+  for (const m of [
+    letter(['a', 'b'], { label: 'c', url: 'https://usetuff.com/x' }),
+    digestLetter('a', [{ workspace: 'w', title: 't', line: '', url: 'https://usetuff.com/x' }], 2, 'https://usetuff.com/off'),
+  ]) {
+    assert.equal(m.html.split(MARK).length, 2, 'the mark, once')
+    assert.doesNotMatch(m.html.replace(MARK, ''), /<img|<link|url\(|@import|@font-face/)
+    /* Whatever the dark sheet changes has its light colour written on it. */
+    for (const [tag] of m.html
+      .replace(/<style>.*?<\/style>/gs, '')
+      .matchAll(/<[^>]*class="(?:ink|soft|quiet|act-label|act|panel|ground)"[^>]*>/g))
+      assert.match(tag, /style="[^"]*(?:color|background):#/, tag)
+  }
+  /* A workspace that wears its own name is not under the product's mark, and a server mail clients cannot reach by https names none. */
+  const branded = digestLetter('a', [], 1, 'https://usetuff.com/off', 'en', 'Acme')
+  assert.doesNotMatch(branded.html, /<img|Recipe Room/)
+  env.appUrl = 'http://localhost:5180'
+  try {
+    const m = letter(['a'], { label: 'c', url: 'http://localhost:5180/x' })
+    assert.ok(!m.html.includes('<img') && m.html.includes('>Recipe Room<'), 'the name alone')
+  } finally {
+    env.appUrl = 'https://usetuff.com'
   }
 })
 

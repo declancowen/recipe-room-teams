@@ -3,10 +3,10 @@ import { keyFor, mac, rootSecret, same } from './auth/keys.js'
 import { asWorker } from './db.js'
 import { brandOf, type Brand } from './brand.js'
 import { about, type Due } from './push.js'
-import { send } from './mail.js'
+import { esc, footLink, frame, LOOK, PRODUCT, send } from './mail.js'
 import { LINES, remind, remindChosen, shortDay } from './notify.js'
 import { env } from './env.js'
-import { HTML_LANG, languageFor, type Tongue } from './words.js'
+import { languageFor, type Tongue } from './words.js'
 import { sentIn } from './sent/index.js'
 
 /**
@@ -85,16 +85,13 @@ export function digestOffValid(actorId: string, token: string): boolean {
   return /^[0-9a-f-]{36}$/i.test(actorId) && same(mac(rootSecret(), message, 'hex'), token)
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-
 type Item = { workspace: string; title: string; line: string; url: string }
 
 /**
  * The letter. `brand` is a branded workspace's name, when every note in it
  * is that workspace's (`brandOfDigest`): it heads the letter and signs it,
  * the subject says no product, and "more" is in the workspace. Without it,
- * the letter is Tuff's, as it always was.
+ * the letter is the product's.
  */
 export function digestLetter(
   name: string,
@@ -106,7 +103,7 @@ export function digestLetter(
 ): { subject: string; text: string; html: string } {
   const w = sentIn(language).digest
   const subject = (brand ? w.subjectBranded : w.subject)(items.length + more)
-  const signed = brand ?? 'Tuff'
+  const signed = brand ?? PRODUCT
   const groups = new Map<string, Item[]>()
   for (const i of items) groups.set(i.workspace, [...(groups.get(i.workspace) ?? []), i])
   const text = [
@@ -118,26 +115,18 @@ export function digestLetter(
     '',
     `— ${signed}`,
   ].join('\n')
-  const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
-<table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;padding:32px">
-<tr><td style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">${esc(signed)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;color:#3a3a3c;padding-bottom:8px">${esc(w.hi(name))}</td></tr>
-${[...groups]
-  .map(
-    ([ws, xs]) =>
-      `<tr><td style="font-size:12px;font-weight:600;color:#8e8e93;padding:16px 0 4px">${esc(ws)}</td></tr>` +
-      xs
-        .map(
-          (x) =>
-            `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e5ea"><a href="${esc(x.url)}" style="font-size:15px;color:#1d1d1f;text-decoration:none;font-weight:500">${esc(x.title)}</a><div style="font-size:13px;color:#8e8e93;padding-top:2px">${esc(x.line)}</div></td></tr>`,
-        )
-        .join(''),
-  )
-  .join('')}
-${more ? `<tr><td style="font-size:13px;color:#8e8e93;padding-top:12px">${esc(w.more(more, signed))}</td></tr>` : ''}
-<tr><td style="font-size:12px;color:#8e8e93;padding-top:24px">${esc(w.daily)} <a href="${esc(off)}" style="color:#8e8e93">${esc(w.stop)}</a>.</td></tr>
-</table></td></tr></table></body></html>`
+  /* Each note a row, the whole of it its link. */
+  const row = (x: Item) =>
+    `<tr><td class="line" style="border-top:1px solid #e9e7e2;padding:12px 0"><a href="${esc(x.url)}" style="display:block;text-decoration:none"><span ${LOOK.row()}>${esc(x.title)}</span>${x.line ? `<br><span ${LOOK.small()}>${esc(x.line)}</span>` : ''}</a></td></tr>`
+  const rows = [
+    `<tr><td ${LOOK.lead()}>${esc(w.hi(name))}</td></tr>`,
+    ...[...groups].flatMap(([ws, xs]) => [
+      `<tr><td ${LOOK.small('font-weight:600;padding:24px 0 8px')}>${esc(ws)}</td></tr>`,
+      ...xs.map(row),
+    ]),
+    ...(more ? [`<tr><td ${LOOK.body('padding:12px 0 0')}>${esc(w.more(more, signed))}</td></tr>`] : []),
+  ].join('\n')
+  const html = frame(brand, rows, `${esc(w.daily)} ${footLink(off, w.stop)}.`, language)
   return { subject, text, html }
 }
 

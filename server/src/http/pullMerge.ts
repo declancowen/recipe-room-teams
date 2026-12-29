@@ -274,7 +274,7 @@ async function ready(c: Ctx): Promise<{ ctx: AuthContext; found: Found; token: s
   if (!found) return c.json(missing, 404)
   if (!allowIn(ctx, 'pull.merge', found.project_id, { inProject: true })) return c.json(forbidden, 403)
   const token = await personToken(ctx.actorId)
-  if (!token) return c.json({ error: { code: 'link_github', message: 'Connect your GitHub to merge from Tuff.' } }, 409)
+  if (!token) return c.json({ error: { code: 'link_github', message: 'Connect your GitHub to merge from Recipe Room.' } }, 409)
   return { ctx, found, token }
 }
 
