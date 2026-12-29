@@ -82,7 +82,7 @@ The configured origin's main frame gets `window.tuffDesktop`: `version`,
 commands, closes the native window on the last tab, sets drag/no-drag regions and
 reserves controls with `env(titlebar-area-x/y/width/height)`. It calls `setChrome`
 on mount and theme changes. Both platforms enable a 44px overlay; macOS traffic
-lights are positioned at `(12, 13)`, Windows controls use the supplied colors.
+lights are positioned at `(12, 15)`, centred with the web controls; Windows controls use the supplied colors.
 The native controls and page tabs share the same 44px row, including when the
 window is narrower than the web app’s desktop breakpoint.
 

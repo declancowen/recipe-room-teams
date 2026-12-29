@@ -1,5 +1,28 @@
 # Fallow advisory assessment — 2026-12-28
 
+## Editor commands and native Mac follow-up — 2026-12-29
+
+Compared with `a0b59f3a1946157817ddac2b4cdf4d05106adde6`; installed Fallow
+4.1.0, policy unchanged. Full inventory: 4,430 findings (872 dead-code,
+431 duplication, 3,080 health) / 722 default error-severity findings, exit 1.
+Production dead-code: 1,012 / 788 default errors, exit 1. These inventories
+retain existing debt and are not passing repository-wide gates.
+
+Changed audit: exit 0 / `warn`; zero introduced dead code or duplication,
+one introduced static-estimated health candidate (`Editor.onBlur`) and nine
+worsened health candidates in the existing editor keyboard/focus owner.
+Full inventory increases by that one health candidate from the preceding
+4,429; full dead-code, duplication and production counts are unchanged.
+No suppression, analyzer config, threshold, baseline or dependency changed.
+Owner-local state handling and real browser/native behavior were reviewed;
+broader editor decomposition remains deferred. Reports with separate stderr:
+`/private/tmp/recipe-room-editor-fallow-{full,production,changed}.json`.
+Commands: `fallow --format json --quiet --explain`; `fallow dead-code
+--production --format json --quiet --explain`; `fallow audit --changed-since
+HEAD --format json --quiet --explain` (HEAD was the base SHA above).
+Exact production fingerprint, independent review and verification limits:
+`.reviews/editor-slash-commands.md`.
+
 ## Recipe Room live UI and agent follow-up — 2026-12-29
 
 Compared with `dbc42c4ff23271dae6db9855fd98b21554f248de`; installed Fallow

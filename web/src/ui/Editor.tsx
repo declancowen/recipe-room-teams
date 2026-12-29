@@ -169,13 +169,18 @@ export function Editor({
   const chosen = useRef<((b: Block) => void) | null>(null)
   const [typed, setTyped] = useState('')
   const [chose, setChose] = useState(0)
+  const list = useRef<HTMLDivElement | null>(null)
+  const add = useRef<HTMLButtonElement | null>(null)
+  /* Escape leaves a literal slash behind, rather than reopening its menu
+     when the same caret is observed again. A new trigger starts afresh. */
+  const dismissed = useRef<number | null>(null)
   /* Read inside `handleKeyDown`, which is made once and would otherwise
      close over the first render's values for ever. */
-  const live = useRef({ open: false, typed: '', chose: 0, files: true })
+  const live = useRef({ open: false, from: -1, typed: '', chose: 0, files: true })
   /* No project, no file: a file is a row in a project's Docs, and a body
      being written before its project is chosen has nowhere to put one.
      The block is not offered rather than refused. */
-  live.current = { open: menu !== null, typed, chose, files: Boolean(projectId) }
+  live.current = { open: menu !== null, from: menu?.from ?? -1, typed, chose, files: Boolean(projectId) }
   /* Read in the key handler, which is built once. */
   const toTitle = useRef(onUp)
   toTitle.current = onUp
@@ -212,8 +217,9 @@ export function Editor({
   const [found, setFound] = useState<Linkable[] | null>(null)
   const [sought, setSought] = useState(0)
   const seekShown = seeking !== null && found !== null && (found.length > 0 || seeking.menu)
-  const seeks = useRef({ open: false, found: [] as Linkable[], chose: 0, pick: (_t: Linkable) => {}, close: () => {} })
+  const seeks = useRef({ open: false, active: false, found: [] as Linkable[], chose: 0, pick: (_t: Linkable) => {}, close: () => {} })
   seeks.current.open = seekShown
+  seeks.current.active = seeking !== null
   seeks.current.found = found ?? []
   seeks.current.chose = sought
   /* Where the `#` the block menu wrote stands, and a `#` Escape closed —
@@ -416,6 +422,11 @@ export function Editor({
         }
         /* And what `#` is offering. */
         const seek = seeks.current
+        /* Escape also dismisses a lookup still loading or without rows. */
+        if (event.key === 'Escape' && seek.active) {
+          seek.close()
+          return true
+        }
         if (seek.open) {
           const n = seek.found.length
           if (event.key === 'ArrowDown' && n > 0) {
@@ -430,10 +441,6 @@ export function Editor({
             const t = seek.found[seek.chose] ?? seek.found[0]
             if (t) seek.pick(t)
             else seek.close()
-            return true
-          }
-          if (event.key === 'Escape') {
-            seek.close()
             return true
           }
         }
@@ -495,22 +502,37 @@ export function Editor({
           }
         }
         if (!now.open) return false
-        const list = offered(now.files, now.typed)
+        const blocks = offered(now.files, now.typed)
         if (event.key === 'Escape') {
+          dismissed.current = now.from >= 0 ? now.from : null
           setMenu(null)
           return true
         }
-        if (list.length === 0) return false
+        if (blocks.length === 0) return false
+        const choose = (at: number) => {
+          live.current.chose = at
+          setChose(at)
+        }
         if (event.key === 'ArrowDown') {
-          setChose((i) => (i + 1) % list.length)
+          choose((now.chose + 1) % blocks.length)
           return true
         }
         if (event.key === 'ArrowUp') {
-          setChose((i) => (i - 1 + list.length) % list.length)
+          choose((now.chose - 1 + blocks.length) % blocks.length)
+          return true
+        }
+        if (event.key === 'Home' || event.key === 'End') {
+          choose(event.key === 'Home' ? 0 : blocks.length - 1)
+          return true
+        }
+        if (event.key === 'PageDown' || event.key === 'PageUp') {
+          const row = list.current?.querySelector<HTMLElement>('[data-block]')
+          const page = Math.max(1, Math.floor((list.current?.clientHeight ?? 328) / (row?.offsetHeight || 32)))
+          choose(Math.max(0, Math.min(blocks.length - 1, now.chose + (event.key === 'PageDown' ? page : -page))))
           return true
         }
         if (event.key === 'Enter' || event.key === 'Tab') {
-          const block = list[now.chose] ?? list[0]
+          const block = blocks[now.chose] ?? blocks[0]
           if (block) chosen.current?.(block)
           return true
         }
@@ -533,10 +555,12 @@ export function Editor({
     },
     onSelectionUpdate: ({ editor: e }) => watch(e),
     onFocus: ({ editor: e }) => watch(e),
-    onBlur: ({ editor: e }) => {
-      setGutter(null)
+    onBlur: ({ editor: e, event }) => {
+      const target = event.relatedTarget as Node | null
+      if (target !== add.current) setGutter(null)
       setCalling(null)
       setSeeking(null)
+      if (target !== add.current && !list.current?.contains(target)) setMenu(null)
       /* Into the bar's own field is not away from the editor. */
       setTimeout(() => {
         if (!document.activeElement?.closest('[data-text-bar]')) setBar(null)
@@ -680,22 +704,31 @@ export function Editor({
     frame(e)
     ask(e)
     seek(e)
-    if (!empty) return setMenu(null)
+    if (!empty) {
+      dismissed.current = null
+      return setMenu(null)
+    }
     /* Nothing from the list inside a table: a table in a cell, or a
        heading, is something nobody meant. */
     if (tableAt(e) !== null) return setMenu(null)
     /* Nor in a toggle's one line, which takes words and nothing else. */
-    if ($from.parent.type.name === 'detailsSummary') return setMenu(null)
+    if ($from.parent.type.name === 'detailsSummary' || $from.parent.type.name === 'codeBlock') return setMenu(null)
     const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc')
     const said = /^\/([\p{L}\p{N} ]*)$/u.exec(before)
     if (!said) {
+      dismissed.current = null
+      /* The plus opens the menu without putting a slash into the body. */
+      if (live.current.open && live.current.from < 0 && before === '' && e.isFocused) return
       setMenu(null)
       return
     }
-    const box = e.view.coordsAtPos($from.pos - before.length)
-    setMenu({ at: { x: box.left, y: box.bottom, top: box.top }, from: $from.pos - before.length })
-    setTyped(said[1] ?? '')
-    setChose(0)
+    const from = $from.pos - before.length
+    if (dismissed.current === from) return setMenu(null)
+    const query = said[1] ?? ''
+    const box = e.view.coordsAtPos(from)
+    if (!live.current.open || live.current.from !== from || live.current.typed !== query) setChose(0)
+    setMenu({ at: { x: box.left, y: box.bottom, top: box.top }, from })
+    setTyped(query)
   }
 
   /**
@@ -870,7 +903,7 @@ export function Editor({
     const { $from, empty } = e.state.selection
     if (
       !e.isEditable ||
-      !e.isFocused ||
+      (!e.isFocused && document.activeElement !== add.current) ||
       !empty ||
       !$from.parent.isTextblock ||
       $from.parent.type.name === 'codeBlock' ||
@@ -971,7 +1004,6 @@ export function Editor({
    * reach. Whichever side has more room, held to that room and scrolled
    * inside it, with the chosen row kept in view as the arrows walk.
    */
-  const list = useRef<HTMLDivElement | null>(null)
   const tall = Math.min(shown.length * 32 + 8, 328)
   const below = menu ? window.innerHeight - menu.at.y - 14 : 0
   const over = menu ? menu.at.top - 14 : 0
@@ -1218,6 +1250,9 @@ export function Editor({
   return (
     <div
       className="relative flex flex-col gap-2"
+      /* The dialog sees logical picker ownership before Escape dismisses
+         it, even when a slash filter has no rendered result rows. */
+      data-editor-menu={editable && (menu !== null || seeks.current.active || calls.current.open) ? '' : undefined}
       /* A press in the body starts a new choice: the bar goes, and comes
          back where the hand lets go. Presses on the bar itself arrive here
          too — React carries a portal's events through its tree — and are
@@ -1341,13 +1376,21 @@ export function Editor({
         gutter &&
         createPortal(
           <button
+            ref={add}
             type="button"
             data-testid="block-menu"
             aria-label={WRITING.addBlock}
+            title={`${WRITING.addBlock} (/)`}
+            aria-haspopup="listbox"
+            aria-expanded={menu !== null}
             onMouseDown={(e) => {
               e.preventDefault()
+            }}
+            onClick={() => {
               if (menu) return setMenu(null)
+              editor.view.focus()
               const box = editor.view.coordsAtPos(editor.state.selection.$from.pos)
+              dismissed.current = null
               setTyped('')
               setChose(0)
               setMenu({ at: { x: box.left, y: box.bottom, top: box.top }, from: -1 })
@@ -1387,9 +1430,11 @@ export function Editor({
             ref={list}
             data-testid="block-list"
             data-menu
-            className="fixed z-40 w-[260px] overflow-y-auto py-1"
+            role="listbox"
+            aria-label={WRITING.addBlock}
+            className="fixed z-[60] w-[260px] overflow-y-auto overscroll-contain py-1"
             style={{
-              left: menu.at.x,
+              left: Math.max(8, Math.min(menu.at.x, window.innerWidth - 268)),
               ...(up
                 ? { bottom: window.innerHeight - menu.at.top + 6, maxHeight: Math.min(328, over) }
                 : { top: menu.at.y + 6, maxHeight: Math.min(328, below) }),
@@ -1403,6 +1448,9 @@ export function Editor({
               <button
                 key={b.id}
                 type="button"
+                role="option"
+                aria-selected={i === chose}
+                tabIndex={-1}
                 data-block={b.id}
                 data-chosen={i === chose || undefined}
                 // Pressed rather than clicked: a click has already taken the
@@ -1411,7 +1459,10 @@ export function Editor({
                   e.preventDefault()
                   apply(b)
                 }}
-                onMouseEnter={() => setChose(i)}
+                onPointerMove={() => {
+                  live.current.chose = i
+                  setChose(i)
+                }}
                 className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
                 style={{
                   height: 'var(--row-h)',
@@ -1440,7 +1491,7 @@ export function Editor({
             <div
               data-mention-list
               data-menu
-              className="fixed z-40 w-[260px] overflow-y-auto py-1"
+              className="fixed z-[60] w-[260px] overflow-y-auto py-1"
               style={{
                 left: calling.at.x,
                 ...(above ? { bottom: window.innerHeight - calling.at.top + 6 } : { top: calling.at.y + 6 }),
@@ -1486,7 +1537,7 @@ export function Editor({
               ref={refList}
               data-ref-list
               data-menu
-              className="fixed z-40 w-[320px] overflow-y-auto py-1"
+              className="fixed z-[60] w-[320px] overflow-y-auto py-1"
               style={{
                 left: Math.max(8, Math.min(seeking.at.x, window.innerWidth - 328)),
                 ...(above

@@ -128,7 +128,10 @@ export function Dialog({
      */
     let menu = false
     const before = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') menu = Boolean(document.querySelector('[data-over], [data-testid="block-list"], [data-mention-list]'))
+      if (e.key === 'Escape')
+        menu = Boolean(
+          document.querySelector('[data-over], [data-editor-menu], [data-testid="block-list"], [data-mention-list], [data-ref-list]'),
+        )
     }
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || menu) return

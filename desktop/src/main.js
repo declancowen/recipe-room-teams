@@ -121,7 +121,8 @@ function makeWindow() {
     backgroundColor: chrome.color,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: chrome.color, symbolColor: chrome.ink, height: 44 },
-    ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 12, y: 13 } } : {}),
+    // The native buttons are 14px high; centre them in the same 44px strip as the web controls.
+    ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 12, y: 15 } } : {}),
     webPreferences: {
       preload: join(root, 'src/preload.cjs'),
       additionalArguments: [`--tuff-origin=${origin}`, `--tuff-version=${app.getVersion()}`],
