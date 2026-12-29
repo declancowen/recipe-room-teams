@@ -27,7 +27,7 @@ const project = {
   home: true,
   archived_at: null,
   sample: false,
-  can: ['task.create', 'content.create', 'project.update', 'activity.read', 'project.member.add'],
+  can: ['task.create', 'content.create', 'project.update', 'project.tools', 'activity.read', 'project.member.add'],
 }
 const list = { id: '44444444-4444-4444-8444-444444444444', name: 'To do', icon: 'circle', sort_key: 'a0' }
 const tasks = Array.from({ length: 60 }, (_, i) => ({
@@ -349,3 +349,49 @@ test('the edge probe detects a real 12px scrollbar width regression', async ({ p
   expect(spread(samples.map((s) => s.left))).toBeLessThanOrEqual(1)
   expect(fixture.errors).toEqual([])
 })
+
+for (const width of [1440, 1024, 768, 390]) {
+  test(`followup project and settings scroll ownership ${width}`, async ({ page }, info) => {
+    test.setTimeout(90000)
+    await page.setViewportSize({ width, height: 900 })
+    const fixture = await mockedWorkspace(page)
+    fixture.overflow()
+    await page.goto('/width/website/tasks?view=list')
+    await expect(page.locator('[data-task]').first()).toBeVisible()
+    await watchEdges(page, '[data-tool-body]')
+    const scrolls = []
+    for (const tool of ['files', 'posts', 'activity', 'settings', 'home', 'calendar', 'tasks']) {
+      if (width >= 1024) await page.getByTestId(`tab-${tool}`).click()
+      else await go(page, `/width/website/${tool}`)
+      await expect(page.locator('[data-tool-body]')).toBeVisible()
+      if (tool === 'settings') await expect(page.locator('[data-whole="project-settings"]')).toBeVisible()
+      await page.waitForTimeout(800)
+      scrolls.push(
+        await page.locator('[data-tool-body]').evaluate((body) => {
+          return [...body.querySelectorAll<HTMLElement>('*')]
+            .filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+            .map((el) => {
+              el.scrollTop = el.scrollHeight
+              return { cls: el.className, scroll: el.scrollTop, max: el.scrollHeight - el.clientHeight }
+            })
+        }),
+      )
+    }
+    const samples = await stopEdges(page)
+    for (const edge of ['left', 'right', 'paneRight', 'track'] as const)
+      expect(spread(samples.map((s) => s[edge])), edge).toBeLessThanOrEqual(1)
+    for (const path of ['/width/settings/preferences', '/width/instance']) {
+      await go(page, path)
+      await expect(page.locator(path.includes('instance') ? '[data-testid="instance"]' : '[data-whole="settings"]')).toBeVisible()
+      const scroller = page.locator('main [data-foot]').last()
+      await scroller.evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
+      const bounds = await scroller.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight }))
+      expect(Math.abs(bounds.top - bounds.max)).toBeLessThanOrEqual(1)
+      scrolls.push(bounds)
+    }
+    expect(fixture.errors).toEqual([])
+    await info.attach('project-edges', { body: JSON.stringify({ samples, scrolls }), contentType: 'application/json' })
+  })
+}

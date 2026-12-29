@@ -4,7 +4,15 @@
 
 - Branch: `t3/fix-remaining-right-edge-width-shifts`; base `b15180a1db51a44145081e3b8f7eaf62d6d729bc`.
 - Scope: the main app pane's scroll ownership, mounted temporal regressions, and this ledger. No backend, data, auth, palette, sidebar, deployment, or plugin change.
-- Review status: direct defect reproduced and scoped fix verified. Medium risk because the pane contains every workspace screen. Native Ardia/WebKit readback and the parent's combined-tree integration remain separate checks.
+- Review status: direct defect reproduced and scoped fix verified. Medium risk because the pane contains every workspace screen. Foreground Ardia readback and the parent's combined-tree integration remain separate checks.
+
+## Turn 2 — 2026-12-29, focused sibling and WebKit verification
+
+- No additional production change. The existing isolated API fixture now grants the project Settings door, and four durable tests exercise actual desktop project tab clicks (mounted route changes on narrow windows), Files, Announcements, Activity, Settings, Home, Calendar and Tasks at 1440/1024/768/390. Tool-body left/right and outer-track samples stay fixed. Settings and Instance retain their own scrollers and reach their maximum scroll position. The combined spec passes 9/9; the separate focused run passed 4/4 in 31.6 seconds.
+- Native macOS WKWebView was exercised using the installed Swift/AppKit/WebKit runtime, a nonpersistent data store, and an isolated static/API fixture on port 5194. CSS `overflow: clip` is supported. At all four widths the old outer `auto` track adds 12px while the corrected frame adds none: content right edges 1392→1404, 976→988, 728→740 and 350→362; left edges are unchanged. This counterfactual overrides only the outer overflow style in the same built app.
+- Native runtime limitation: its window was ordered behind the user's work and became occluded; requestAnimationFrame produced only the initial entrance-state sample in each variant. This directly checks the WebKit entrance geometry and scrollbar ownership, not foreground animation timing or the user's existing Ardia session. The complete frame-by-frame red/green proof remains Chromium with native scrollbars enabled. No system scrollbar/volume preference or human browser tab was changed.
+- Final Fallow full/changed reruns retain the exact counts and two test-fixture advisories recorded below. Full exits 1 with existing advisory findings; changed audit exits 0 with `warn`. No new production finding or policy change.
+- Added evidence: `/private/tmp/tuff-right-edge/final-tests.log`, `/private/tmp/tuff-right-edge/followup.log`, `/private/tmp/tuff-right-edge/webkit-edges.json`, `/private/tmp/tuff-right-edge/webkit.swift`, `/private/tmp/tuff-right-edge/webkit-server.mjs`, and final analyzer reports `fallow-final*.json`.
 
 ## Turn 1 — 2026-12-29
 
@@ -20,7 +28,7 @@ The owner correction makes `main` a non-scrolling animation frame with `overflow
 - Four real mounted journeys sample both content edges and the outer pane/track on every animation frame, across delayed one-to-60-row loading, Reports, Projects, People, Agents, Chats, and return navigation. One actual Reports sidebar click exercises the normal prefetch/navigation path; narrow direct route transitions exercise the mounted popstate path.
 - All four temporal regressions and the failure control pass after the fix. The one-to-60-row variant also scrolls its existing page scroller to the bottom and checks that the final row is inside that scroller's visible bounds, guarding against masking content through clipping.
 - Web build, web typecheck, scoped Biome and whitespace checks pass. The build retains its existing large-chunk advisory.
-- Additional diagnostic renders covered populated project list/board/calendar and empty Home/Files/Announcements/Activity at 1440/1024/768/390. Their existing full-pane and reading-measure distinctions are preserved. Those exploratory probes are not a claim of exhaustive functional coverage or native WebKit verification; representative project/Settings/Instance follow-up remains recorded separately when completed.
+- Additional diagnostic renders covered populated project list/board/calendar and empty Home/Files/Announcements/Activity at 1440/1024/768/390. Their existing full-pane and reading-measure distinctions are preserved. Those exploratory probes are not a claim of exhaustive functional coverage or native WebKit verification; the focused project/Settings/Instance follow-up is recorded in Turn 2.
 - Native app titlebar and full/side/centre semantics are untouched. No push, PR, deployment, or root-checkout edit was performed by this worker. Parent owns applying the fix to the running app and the user's live readback.
 
 ### Review passes
@@ -42,4 +50,4 @@ Fallow 4.1.0 full, production dead-code, and changed-since-base audit ran with J
 - `/private/tmp/tuff-right-edge/tests/`: Playwright attachments/traces on failure; final frame samples are attached to test results.
 - `/private/tmp/tuff-right-edge/fallow-{before,after,production,changed}.json`: analyzer inventories.
 
-Residual limits: native Ardia/WebKit has not yet been directly automated in this turn; OS/browser differences need the parent's live check. Optional integration/health endpoints in the fixture return 404 and cannot establish their functional correctness. The change is ready for the parent's scoped integration and live verification, not a declaration that the separately owned sidebar issue is fixed.
+Residual limits: the user's foreground Ardia session has not been directly automated by this worker; the bounded native WebKit evidence and its occlusion limitation are recorded in Turn 2. The parent owns the live check. Optional integration/health endpoints in the fixture return 404 and cannot establish their functional correctness. The change is ready for the parent's scoped integration and live verification, not a declaration that the separately owned sidebar issue is fixed.
