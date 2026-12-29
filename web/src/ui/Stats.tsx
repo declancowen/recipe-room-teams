@@ -223,7 +223,7 @@ export function Stats({ open, weeks, days = [] }: { open: Theirs[]; weeks: Week[
               </div>
             ))}
           </div>
-          <div className="grid gap-3 @3xl:grid-cols-2">
+          <div className={`grid gap-3 ${days.length > 0 && weeks.length > 0 ? '@3xl:grid-cols-2' : ''}`}>
             {days.length > 0 && <Grid days={days} />}
             {weeks.length > 0 && <Bars title={W.finishedByWeek} weeks={weeks} pick={(w) => w.done} said="finished" />}
           </div>

@@ -4,6 +4,7 @@ import { NOWHERE as W } from '../words/nowhere.js'
 import { watchSystem } from '../data/theme.js'
 import { AuthShell, primaryLook } from './Access.jsx'
 import { NewWorkspace } from './NewWorkspace.jsx'
+import { edition } from '../edition.jsx'
 import { YourData } from './account/yourData.jsx'
 import { Unconfirmed, type Waiting as Unanswered } from './Unconfirmed.jsx'
 
@@ -61,7 +62,7 @@ export function Nowhere() {
   if (!me) return null
   /* A Join answers a session and goes; every one left, this screen is next. */
   if (unanswered.length > 0) return <Unconfirmed waiting={unanswered} onDone={() => setUnanswered([])} />
-  const mayCreate = me.can.includes('workspace.create')
+  const mayCreate = edition.showWorkspaceCreation && me.can.includes('workspace.create')
   return (
     <div data-testid="nowhere" data-whole="nowhere">
       <AuthShell title={W.title}>

@@ -229,7 +229,8 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
   await them.getByTestId('leave-workspace').click()
   await them.getByTestId('leave-workspace-go').click()
   await expect(them.getByTestId('nowhere')).toBeVisible({ timeout: 20_000 })
-  await expect(them.getByTestId('nowhere-create')).toBeVisible()
+  await expect(them.getByTestId('nowhere-create')).toHaveCount(0)
+  await expect(them.getByTestId('nowhere')).toContainText('Ask someone to invite you to their workspace.')
   await expect(them.getByTestId('nowhere')).toContainText(`Signed in as ${email}`)
 
   /* Signed out and in again, it is where they land. */

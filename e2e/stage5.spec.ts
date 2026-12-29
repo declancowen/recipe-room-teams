@@ -11,6 +11,7 @@ test('a link can put somebody on one project, holding what it says', async ({ pa
   // leaves a window, and the window is long enough to use.
   const window = page.getByTestId('invite')
   await window.getByRole('checkbox', { name: 'Acme rebrand', exact: true }).check()
+  await window.getByTestId('invite-project-permissions').click()
   await expect(window.getByLabel('Create tasks')).toBeChecked()
   await window.getByLabel('Delete tasks').check()
   await page.getByTestId('invite-link').click()

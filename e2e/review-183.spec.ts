@@ -11,11 +11,12 @@ import { login, openProject } from './helpers.js'
  * `server/test/chosen-room.test.ts`.
  */
 
-test('“New workspace” is offered only to whoever may make one', async ({ page }) => {
+test('workspace creation stays hidden while the workspace switcher remains usable', async ({ page }) => {
   await login(page)
   const menu = page.getByTestId('workspace-menu').first()
   await menu.click()
-  await expect(page.getByTestId('workspace-new')).toBeVisible()
+  await expect(page.getByTestId('workspace-option').first()).toBeVisible()
+  await expect(page.getByTestId('workspace-new')).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   /* As a closed server answers a member: no `workspace.create`. */
@@ -29,6 +30,12 @@ test('“New workspace” is offered only to whoever may make one', async ({ pag
   await menu.click()
   await expect(page.getByTestId('workspace-option').first()).toBeVisible()
   await expect(page.getByTestId('workspace-new')).toHaveCount(0)
+})
+
+test('sign-in keeps password recovery and hides the workspace signup link', async ({ page }) => {
+  await page.goto('/signin')
+  await expect(page.getByTestId('to-forgot')).toBeVisible()
+  await expect(page.locator('a[href="/signup"]')).toHaveCount(0)
 })
 
 test('a channel nobody is in is offered to its project’s runner to open or delete', async ({ page }) => {

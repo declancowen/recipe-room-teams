@@ -16,7 +16,10 @@ const __basics_js = (() => {
  * not drag the runner's approvals and prompt-building in with it.
  */
 
-const DEFAULT_SERVER = 'https://usetuff.com'
+/* Raw source hooks carry no deployment assumption. Preparing a plugin bakes
+   its chosen origin into this value; an unprepared hook sends nothing until
+   the person has saved the token's server and explicitly selected it. */
+const DEFAULT_SERVER = null
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -1636,7 +1639,8 @@ function tokenOf(env, home, cli) {
 /**
  * The one server the agent's token may go to: the origin in
  * `~/.config/tuff/server`, which the connect window writes beside the token,
- * or usetuff.com when there is none. `TUFF_SERVER` says where the plugin's
+ * or the prepared plugin's origin when there is none. Raw source hooks
+ * have no default origin. `TUFF_SERVER` says where the plugin's
  * MCP server and the hook connect, and a project's own
  * a file of the hosted service can set it in its `env` — so it is never trusted
  * with the token by itself: the token goes only where the person's own
@@ -1690,7 +1694,7 @@ function tokenServer(home, platform = process.platform) {
 
 /**
  * Whether the token may go where the CLI would send it: every origin it
- * could be sent to — `TUFF_SERVER` (usetuff.com when unset), and the URL
+ * could be sent to — `TUFF_SERVER` (the prepared origin when unset), and the URL
  * Claude Code says it calls a `headersHelper` for
  * (`CLAUDE_CODE_MCP_SERVER_URL`), when it says one — is the one kept beside
  * the token (`tokenServer`).
@@ -1757,7 +1761,7 @@ function uploadTarget(env, home) {
   const server = serverOf(env.TUFF_SERVER)
   if (!server || server !== tokenServer(home) || !mayCarry(env, home))
     return {
-      why: `The token goes only to the server in ~/.config/tuff/server (${DEFAULT_SERVER} when there is none), and TUFF_SERVER names another. Nothing was sent.`,
+      why: 'The token goes only to the server in ~/.config/tuff/server. Configure the plugin for that same Recipe Room server before uploading. Nothing was sent.',
     }
   return { server, token }
 }
@@ -2342,7 +2346,7 @@ function headersHint(env, home, out) {
   if (!to || to === DEFAULT_SERVER) return null
   if (existsSync(join(configDir(home), 'server'))) return null
   /* Nothing here nudges trusting the origin: TUFF_SERVER may come from a project's own settings, which anybody who wrote the project chose. */
-  return `Recipe Room: no token sent to ${to}. The token goes only to the server in ~/.config/tuff/server, or ${DEFAULT_SERVER} when there is none. If ${to} is your own server, write its address there yourself. A project's settings can set TUFF_SERVER, so check where this one came from first.`
+  return `Recipe Room: no token sent to ${to}. The token goes only to the server in ~/.config/tuff/server. If ${to} is your own server, write its address there yourself. A project's settings can set TUFF_SERVER, so check where this one came from first.`
 }
 
 /**

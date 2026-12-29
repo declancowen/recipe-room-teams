@@ -64,7 +64,7 @@ export function EmailChips({
   }
   return (
     <div
-      className="flex min-h-11 flex-wrap items-center gap-1 rounded-[var(--r-row)] p-1 bg-sunken"
+      className="flex min-h-11 max-h-32 flex-wrap items-center gap-1 overflow-y-auto rounded-[var(--r-row)] p-1 bg-sunken"
       onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}
     >
       {emails.map((e) => (
@@ -218,7 +218,33 @@ export function joiningWith(settings: Record<string, unknown>, maySeeMembers?: b
   }
 }
 
-function Part({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
+function Part({
+  title,
+  hint,
+  children,
+  collapseId,
+}: {
+  title: string
+  hint?: React.ReactNode
+  children: React.ReactNode
+  collapseId?: string
+}) {
+  if (collapseId)
+    return (
+      <details className="group rounded-[var(--r-row)] border border-line p-3">
+        <summary
+          data-testid={collapseId}
+          className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-ink-2"
+        >
+          {title}
+          <Icon name="chevR" size={12} className="transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="flex flex-col gap-2 pt-3">
+          {hint && <span className="text-sm text-ink-3">{hint}</span>}
+          {children}
+        </div>
+      </details>
+    )
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
@@ -486,7 +512,7 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
         </Part>
 
         {onto.length > 0 && (
-          <Part title={W.permissions} hint={runsAll ? null : W.permissionsHint}>
+          <Part title={W.permissions} hint={runsAll ? null : W.permissionsHint} collapseId="invite-project-permissions">
             <div data-invite-rights>
               <Rows>
                 {RIGHTS.map(([right, label]) => {
@@ -511,76 +537,78 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
         {/* The person's own words, for the owner alone — the person's page's
             two groups, drawn with its rows. */}
         {byDefault && (
-          <div data-invite-person className="flex flex-col gap-5">
-            <Part title={APP.canCreate}>
-              <Rows>
-                {[
-                  <Allowed
-                    key="projects"
-                    testId="invite-may-create-projects"
-                    label={HEADS.projects}
-                    hint={shown('may_create_projects') ? APP.canProjects : APP.cantProjects}
-                    on={shown('may_create_projects')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_create_projects: on }))}
-                  />,
-                  <Allowed
-                    key="channels"
-                    testId="invite-may-create-channels"
-                    label={APP.channels}
-                    hint={shown('may_create_channels') ? APP.canChannels : APP.cantChannels}
-                    on={shown('may_create_channels')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_create_channels: on }))}
-                  />,
-                ]}
-              </Rows>
-            </Part>
-            <Part title={W.inTheWorkspace}>
-              <Rows>
-                {[
-                  <Allowed
-                    key="members"
-                    testId="invite-may-see-members"
-                    label={APP.membersPage}
-                    hint={shown('may_see_members') ? APP.canMembers : APP.cantMembers}
-                    on={shown('may_see_members')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_see_members: on }))}
-                  />,
-                  <Allowed
-                    key="reports"
-                    testId="invite-may-see-reports"
-                    label={APP.reportsPage}
-                    hint={shown('may_see_reports') ? APP.canReports : APP.cantReports}
-                    on={shown('may_see_reports')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_see_reports: on }))}
-                  />,
-                  <Allowed
-                    key="invites"
-                    testId="invite-may-invite-people"
-                    label={APP.invitePeople}
-                    hint={shown('may_invite_people') ? APP.canInvite : APP.cantInvite}
-                    on={shown('may_invite_people')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_invite_people: on }))}
-                  />,
-                  <Allowed
-                    key="agents"
-                    testId="invite-may-connect-agents"
-                    label={APP.connectAgents}
-                    hint={shown('may_connect_agents') ? APP.canAgents : APP.cantAgents}
-                    on={shown('may_connect_agents')}
-                    onChange={(on) => setSaid((s) => ({ ...s, may_connect_agents: on }))}
-                  />,
-                  <Allowed
-                    key="client"
-                    testId="invite-client"
-                    label={APP.client}
-                    hint={shown('client') ? APP.isClient : APP.notClient}
-                    on={shown('client')}
-                    onChange={(on) => setSaid((s) => ({ ...s, client: on }))}
-                  />,
-                ]}
-              </Rows>
-            </Part>
-          </div>
+          <Part title={W.inTheWorkspace} collapseId="invite-workspace-permissions">
+            <div data-invite-person className="flex flex-col gap-5">
+              <Part title={APP.canCreate}>
+                <Rows>
+                  {[
+                    <Allowed
+                      key="projects"
+                      testId="invite-may-create-projects"
+                      label={HEADS.projects}
+                      hint={shown('may_create_projects') ? APP.canProjects : APP.cantProjects}
+                      on={shown('may_create_projects')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_create_projects: on }))}
+                    />,
+                    <Allowed
+                      key="channels"
+                      testId="invite-may-create-channels"
+                      label={APP.channels}
+                      hint={shown('may_create_channels') ? APP.canChannels : APP.cantChannels}
+                      on={shown('may_create_channels')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_create_channels: on }))}
+                    />,
+                  ]}
+                </Rows>
+              </Part>
+              <Part title={W.inTheWorkspace}>
+                <Rows>
+                  {[
+                    <Allowed
+                      key="members"
+                      testId="invite-may-see-members"
+                      label={APP.membersPage}
+                      hint={shown('may_see_members') ? APP.canMembers : APP.cantMembers}
+                      on={shown('may_see_members')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_see_members: on }))}
+                    />,
+                    <Allowed
+                      key="reports"
+                      testId="invite-may-see-reports"
+                      label={APP.reportsPage}
+                      hint={shown('may_see_reports') ? APP.canReports : APP.cantReports}
+                      on={shown('may_see_reports')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_see_reports: on }))}
+                    />,
+                    <Allowed
+                      key="invites"
+                      testId="invite-may-invite-people"
+                      label={APP.invitePeople}
+                      hint={shown('may_invite_people') ? APP.canInvite : APP.cantInvite}
+                      on={shown('may_invite_people')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_invite_people: on }))}
+                    />,
+                    <Allowed
+                      key="agents"
+                      testId="invite-may-connect-agents"
+                      label={APP.connectAgents}
+                      hint={shown('may_connect_agents') ? APP.canAgents : APP.cantAgents}
+                      on={shown('may_connect_agents')}
+                      onChange={(on) => setSaid((s) => ({ ...s, may_connect_agents: on }))}
+                    />,
+                    <Allowed
+                      key="client"
+                      testId="invite-client"
+                      label={APP.client}
+                      hint={shown('client') ? APP.isClient : APP.notClient}
+                      on={shown('client')}
+                      onChange={(on) => setSaid((s) => ({ ...s, client: on }))}
+                    />,
+                  ]}
+                </Rows>
+              </Part>
+            </div>
+          </Part>
         )}
 
         {link && (

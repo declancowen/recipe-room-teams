@@ -9,6 +9,9 @@ MIT-licensed Heroicons bubble; each plugin includes Tailwind Labs' notice.
 There is no separate Recipe Room plugin repository or published npm artifact.
 The upstream `usetuff/tuff-plugin` marketplace and `@usetuff/runner` package do
 not install this fork. Use this source checkout and a prepared local marketplace.
+Unprepared source hooks have no default server and send no token. Preparation
+selects the deployment; the private server file still controls where its token
+may go, so an old credential is never silently moved to another server.
 
 ## Prepare for your server
 

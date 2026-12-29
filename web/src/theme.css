@@ -1541,9 +1541,10 @@ html:lang(ja) :is(h1, h2, h3) {
   --code-removed: #ffdcd7;
   --code-removed-ground: #67060c;
 
-  --accent: #e8ddc9;
-  --accent-soft: #353028;
-  --on-accent: #28241f;
+  /* A softly warm white, with less yellow than the original cream. */
+  --accent: #eeeae3;
+  --accent-soft: #34322e;
+  --on-accent: #282622;
   --due: #d8a443;
   --danger: #e57d70;
   --today: var(--accent);
@@ -2911,6 +2912,12 @@ html[data-follow] .prose-body .ProseMirror a {
   margin-inline: calc(-1 * var(--gutter));
   padding-inline-start: var(--gutter);
   padding-inline-end: max(var(--gutter), calc(100% - var(--reads, 800px) + var(--gutter)));
+}
+/* Prose and forms can keep their measure in the middle of the pane while
+   the scrolling surface still reaches both edges. Dense lists keep .reads'
+   shared starting gutter. */
+.reads.reads-centered {
+  padding-inline: max(var(--gutter), calc((100% - var(--reads, 800px)) / 2 + var(--gutter)));
 }
 /* In a project it is the pane itself that scrolls: up to the line over it
    and down to the foot, with the body's own margins inside. */

@@ -397,7 +397,7 @@ export function ProjectSettings({
      * is new: it is the same five sections in the vocabulary the rest of the
      * screens already use.
      */
-    <div data-foot className="reads min-h-0 flex-1 overflow-y-auto [--reads:680px]">
+    <div data-foot className="reads reads-centered min-h-0 flex-1 overflow-y-auto [--reads:680px]">
       {head}
       <div data-whole="project-settings" className="flex flex-col gap-8">
         <section className="flex flex-col gap-3">

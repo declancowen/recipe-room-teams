@@ -18,11 +18,9 @@ type Tab = 'people' | 'agents'
  * people and connecting an agent. Each tab is there only for whoever may do
  * it, and with one there are no tabs — nobody chooses between one thing.
  *
- * Both forms are held at once and laid over each other, the one not chosen
- * kept out of sight and out of reach. That keeps what was typed on one
- * while the other is looked at, and it keeps the window one height: it is
- * as tall as the taller of the two from its first frame, so a tab changed
- * never moves its edge or its buttons.
+ * Both forms stay mounted so switching tabs preserves what was typed.
+ * The inactive form takes no scroll space; the staged dialog itself keeps
+ * the window's height and buttons steady.
  *
  * Where the edition holds agents back (`edition.agentsLocked`), the agents
  * tab is there all the same, holding what the edition says instead of the
@@ -89,11 +87,13 @@ export function AddMembers({
     )
   }
 
-  const layer = (t: Tab, node: React.ReactNode) => (
+  const layer = (t: Tab, node: React.ReactNode, collapse = false) => (
     <div
       data-add-layer={t}
       className="[grid-area:1/1] min-w-0"
-      {...(t === tab ? {} : { inert: true, 'aria-hidden': true, style: { visibility: 'hidden' as const } })}
+      {...(t === tab
+        ? {}
+        : { inert: true, 'aria-hidden': true, ...(collapse ? { hidden: true } : { style: { visibility: 'hidden' as const } }) })}
     >
       {node}
     </div>
@@ -131,8 +131,8 @@ export function AddMembers({
       }
     >
       <div data-add-members className="grid">
-        {layer('people', invite.body)}
-        {layer('agents', agents.body)}
+        {layer('people', invite.body, true)}
+        {layer('agents', agents.body, true)}
       </div>
     </Dialog>
   )

@@ -213,7 +213,8 @@ test('an upload: a task’s project found by its handle, the file sent as a form
 
 test('the plugin’s upload: the token from its file alone, only where the token may go, never in a runner’s run', () => {
   const home = homeWithToken()
-  assert.deepEqual(uploadTarget({}, home), { server: 'https://usetuff.com', token: TOKEN })
+  assert.match(uploadTarget({}, home).why, /Nothing was sent/)
+  assert.match(uploadTarget({ TUFF_SERVER: 'https://usetuff.com' }, home).why, /Nothing was sent/)
   /* A project's settings can set TUFF_SERVER: it does not move the token. */
   assert.match(uploadTarget({ TUFF_SERVER: 'https://evil.example' }, home).why, /Nothing was sent/)
   const own = homeWithToken({ server: 'https://tuff.example.org' })
@@ -232,15 +233,15 @@ test('the plugin’s upload: the token from its file alone, only where the token
   /* A token a project's config could put in the shell's environment is never taken, by either CLI. */
   const variable = 'tok_project_injected_0123456789'
   assert.match(uploadTarget({ TUFF_AGENT_TOKEN: variable }, tmp()).why, /No Recipe Room token/)
-  assert.equal(uploadTarget({ TUFF_AGENT_TOKEN: variable }, home).token, TOKEN)
+  assert.equal(uploadTarget({ TUFF_AGENT_TOKEN: variable, TUFF_SERVER: 'https://tuff.example.org' }, own).token, TOKEN)
 })
 
 test('a session is told the upload command when it starts: fixed words and the hook’s own path', async () => {
-  const home = homeWithToken()
+  const home = homeWithToken({ server: 'https://room.example' })
   const cwd = tmp()
   const input = { session_id: '171a8715-ee65-4013-aceb-2d1f72202ca4', hook_event_name: 'SessionStart', cwd, source: 'startup' }
   const said = await handle(input, {
-    env: {},
+    env: { TUFF_SERVER: 'https://room.example' },
     home,
     argv: ['--cli=claude'],
     fetch: async () => ({ ok: true, status: 200, text: async () => '{}' }),

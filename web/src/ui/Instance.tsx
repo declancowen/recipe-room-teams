@@ -2,26 +2,22 @@ import { useEffect, useState } from 'react'
 import { api, Refused } from '../data/api.js'
 import { ahead, know, known } from '../data/ahead.js'
 import { INSTANCE as W } from '../words/instance.js'
-import { backupState, checkState, releaseLink, UPDATE_COMMAND, type ServerUpdate, type ServerVersion } from '../data/release.js'
-import { Button, Field, Hairline, InboxCode, Panel, SectionHead, Switch, quietLook } from './kit.jsx'
+import type { ServerVersion } from '../data/release.js'
+import { Button, Field, Hairline, InboxCode, Panel, SectionHead, Switch } from './kit.jsx'
 import { PasswordField } from './Access.jsx'
 import { Line } from './WorkspaceSettings.jsx'
 import { MailFields, mailSummary } from './MailSettings.jsx'
 import { draftOf, draftReady, inputOf, type MailDraft, type MailSetup } from '../data/mailSetup.js'
 import { MAIL_SETTINGS as M } from '../words/mailSettings.js'
-import { STAR } from '../words/star.js'
-import { REPO } from '../data/star.js'
-import { Icon } from './glyphs.jsx'
 import { Health } from './InstanceHealth.jsx'
 
 /**
  * Your own server's owner screen, `/:ws/instance`.
  *
- * Five things about the machine and nothing about a workspace: whether
+ * Four things about the machine and nothing about a workspace: whether
  * anybody may sign up, who owns the server, whether mail leaves it,
- * whether it is working (`InstanceHealth.tsx`), and which version
- * it runs — with a newer one when there is. At
- * its foot, a line asking for a star on GitHub.
+ * and whether it is working (`InstanceHealth.tsx`). Build and release
+ * metadata remain available to operators through the server API.
  * Drawn only for an owner; every answer behind it is the server's to
  * refuse, and on the service there is no such screen.
  */
@@ -58,19 +54,6 @@ export function Instance({ meId }: { meId: string }) {
     } catch {
       setWhole(was)
       setSignUpSaid(W.failed)
-    }
-  }
-
-  /* The notice after an update goes now, for every owner; the server's
-     answer replaces it, or it comes back. */
-  async function dismiss() {
-    if (!whole?.version?.updated) return
-    const was = whole
-    keep({ ...whole, version: { ...whole.version, updated: null } })
-    try {
-      keep(await api<Whole>('/instance/update', { method: 'DELETE' }))
-    } catch {
-      keep(was)
     }
   }
 
@@ -220,23 +203,6 @@ export function Instance({ meId }: { meId: string }) {
 
       {/* Whether the server is working. */}
       <Health />
-
-      {whole.version && <Version v={whole.version} onDismiss={() => void dismiss()} />}
-
-      {/* Always at the foot, and only a link: nothing asks GitHub anything. */}
-      <p className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-3" data-testid="instance-star">
-        <span>{STAR.said}</span>
-        <a
-          data-testid="instance-star-link"
-          href={REPO}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="inline-flex items-center gap-2 font-medium text-ink-2 hover:text-ink"
-        >
-          <Icon name="github" size={16} />
-          {STAR.star}
-        </a>
-      </p>
     </div>
   )
 }
@@ -400,127 +366,8 @@ function MailForm({ setup, onSaved }: { setup: MailSetup; onSaved: (w: Whole) =>
   )
 }
 
-/**
- * The version it runs, and a quiet row when a newer one is out: its
- * notes and the one command. A security release carries the same red dot
- * as the owner's face in the bar. When the daily check is off, one line
- * says so.
- */
-export function Version({ v, onDismiss }: { v: ServerVersion; onDismiss?: () => void }) {
-  const state = checkState(v)
-  const latest = v.latest
-  const notes = latest ? releaseLink(latest.url) : null
-  return (
-    <section className="mt-9 flex flex-col gap-3" data-testid="instance-version">
-      <SectionHead>{W.version}</SectionHead>
-      <Panel>
-        <Line
-          label={<span data-testid="instance-version-current">{W.running(v.current)}</span>}
-          hint={state === 'off' ? W.checkOff : state === 'unreleased' ? W.unreleased : W.checkOn}
-        />
-        {v.updated && <Updated u={v.updated} onDismiss={onDismiss} />}
-        {latest && (
-          <>
-            <Hairline inset={0} />
-            <div data-testid="instance-version-latest" data-security={latest.security ? 'yes' : 'no'}>
-              <Line
-                label={
-                  <span className="inline-flex items-center gap-2">
-                    {latest.security && <Dot label={W.securityUpdate} />}
-                    {W.isOut(latest.version)}
-                    {latest.security && <span className="text-ink-3">· {W.securityUpdate}</span>}
-                  </span>
-                }
-                hint={
-                  <span className="flex flex-wrap items-center gap-1">
-                    {W.howToUpdate}
-                    <code className="select-all text-ink-2">{UPDATE_COMMAND}</code>
-                  </span>
-                }
-              >
-                {notes && <NotesLink href={notes} testId="instance-version-notes" />}
-              </Line>
-            </div>
-          </>
-        )}
-      </Panel>
-    </section>
-  )
-}
-
-/** A release's notes on GitHub, as a quiet button that opens a new tab. */
-function NotesLink({ href, testId }: { href: string; testId: string }) {
-  return (
-    <a
-      data-control
-      data-testid={testId}
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="inline-flex shrink-0 items-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium transition-transform active:scale-[0.97]"
-      style={{ height: 'var(--control-h)', ...quietLook }}
-    >
-      {W.releaseNotes}
-    </a>
-  )
-}
-
-/**
- * The last update, until an owner dismisses it: the two versions, where
- * the backup taken before migrating is — or why there is none — and how
- * many database changes it made.
- */
-function Updated({ u, onDismiss }: { u: ServerUpdate; onDismiss?: (() => void) | undefined }) {
-  const notes = u.notes ? releaseLink(u.notes) : null
-  const backup = backupState(u)
-  return (
-    <>
-      <Hairline inset={0} />
-      <div data-testid="instance-version-updated" data-backup={backup}>
-        <Line
-          label={u.from && u.from !== u.to ? W.updatedFromTo(u.from, u.to) : W.updatedTo(u.to)}
-          hint={
-            backup === 'unchanged' ? (
-              W.noChanges
-            ) : (
-              <span className="flex flex-col gap-1">
-                <span>{W.changes(u.migrations)}</span>
-                {backup === 'taken' ? (
-                  <span className="flex flex-wrap items-center gap-1">
-                    {W.backupAt}
-                    <code className="select-all break-all text-ink-2" data-testid="instance-version-backup">
-                      {u.backup}
-                    </code>
-                  </span>
-                ) : (
-                  <span>
-                    {backup === 'skipped'
-                      ? W.backupSkipped
-                      : backup === 'not_a_volume'
-                        ? W.backupNotAVolume
-                        : backup === 'postgres_newer'
-                          ? W.backupPostgresNewer
-                          : W.noBackup}
-                  </span>
-                )}
-              </span>
-            )
-          }
-        >
-          {notes && <NotesLink href={notes} testId="instance-version-updated-notes" />}
-          {onDismiss && (
-            <Button data-testid="instance-version-dismiss" onClick={onDismiss}>
-              {W.dismiss}
-            </Button>
-          )}
-        </Line>
-      </div>
-    </>
-  )
-}
-
 /** The red dot of a security release: on the owner's face, on the door to
-    Server settings, and on the row that says which release. Eight pixels. */
+    Server settings. Eight pixels. */
 export function Dot({ label, style }: { label?: string; style?: React.CSSProperties }) {
   return (
     <span

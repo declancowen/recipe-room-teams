@@ -148,7 +148,9 @@ test('an agent is allowed, trades its code, uses the tools, and renews once', as
   })
   assert.equal(init.status, 200)
   // What it is told on connecting: links come from url, never made up.
-  const hello = (await json(init)).result as { instructions?: string; serverInfo?: { name: string; version: string } }
+  const hello = (await json(init)).result as { instructions?: string; serverInfo?: { name: string; title?: string; version: string } }
+  assert.equal(hello.serverInfo?.name, 'recipe-room')
+  assert.equal(hello.serverInfo?.title, 'Recipe Room')
   assert.match(hello.instructions ?? '', /Never build or guess an address/)
   // The release it says it is, the one /health reports — never a number of its own.
   const health = await json(await app.request('/health'))

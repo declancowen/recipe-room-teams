@@ -1,5 +1,19 @@
 # Fallow advisory assessment — 2026-12-28
 
+## Recipe Room live UI and agent follow-up — 2026-12-29
+
+Compared with `dbc42c4ff23271dae6db9855fd98b21554f248de`; installed Fallow
+4.1.0, unchanged policy. Final full inventory: 4,429 findings / 722 default
+errors. Production dead-code lens: 1,012 findings / 788 default errors. Both
+exit 1 with advisory debt. Changed audit exits 0 / `warn`: zero introduced
+dead code, duplication, complexity candidates, styling candidates, suppression
+violations or diff-risk findings; 11 inherited complexity scores worsen in
+the existing UI guards/layout owners and API fixture. These were reviewed;
+no analyzer baseline, suppression, threshold or configuration changed.
+Reports: `/private/tmp/recipe-room-followup-fallow-{full,production,changed}.json`
+with separate stderr. Scope, resolved findings and runtime evidence are in
+`.reviews/recipe-room-ui-integration-followup.md`.
+
 ## Combined Recipe Room integration — 2026-12-29
 
 Exact source tree `18fd35d86c67d4a68b6d5729058d9a0882fe8ec8`, compared with

@@ -13,6 +13,9 @@ export const edition: WebEdition = {
   beforeApp: async () => false,
   returnTo: () => null,
   cameFrom: () => null,
+  /* Recipe Room keeps creation available to administrators without advertising it in the app. */
+  showWorkspaceCreation: false,
+  showSlackImport: false,
   newWorkspaceCeiling: null,
   planOf: null,
   BarUpgrade: null,
@@ -33,6 +36,6 @@ export const edition: WebEdition = {
   desktop: null,
   help: false,
   legal: false,
-  /* Once, in the sidebar, a week after this browser first opened the server. */
-  star: true,
+  /* No repository promotion in the Recipe Room app. */
+  star: false,
 }

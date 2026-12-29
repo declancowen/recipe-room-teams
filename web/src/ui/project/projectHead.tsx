@@ -51,7 +51,7 @@ export function projectHead({
               {project.name}
             </h1>
           </div>
-          <div className="flex min-w-px items-center pr-[var(--gutter)]" style={{ boxShadow: 'inset 0 -1px 0 var(--line)' }}>
+          <div className="flex h-10 min-w-px items-center pr-[var(--gutter)]" style={{ boxShadow: 'inset 0 -1px 0 var(--line)' }}>
             <nav
               data-project-tabs
               aria-label={W.switchTab}
@@ -77,7 +77,7 @@ export function projectHead({
                 )
               })}
             </nav>
-            {tabsAction && <div className="ml-3 flex shrink-0 items-center py-2">{tabsAction}</div>}
+            {tabsAction && <div className="ml-3 flex shrink-0 items-center">{tabsAction}</div>}
           </div>
         </div>
       )}

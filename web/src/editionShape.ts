@@ -56,6 +56,10 @@ export type WebEdition = {
   returnTo(): string | null
   /** What a sign-up says of where it came from, sent with the form (`came_from`); null for nothing. */
   cameFrom(): Record<string, string> | null
+  /** Whether the UI offers workspace creation. This does not change server permissions or signup routes. */
+  showWorkspaceCreation: boolean
+  /** Whether chat empty states offer Slack import. The importer remains available to existing callers. */
+  showSlackImport: boolean
   /**
    * What a new workspace holds before it is upgraded, for inviting into it:
    * how many, the line past that with the way up, and what a refused

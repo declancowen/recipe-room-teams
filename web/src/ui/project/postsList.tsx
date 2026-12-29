@@ -64,7 +64,7 @@ export function postsList({
   return (
     shown === 'posts' &&
     !objectId && (
-      <div data-foot className="reads flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [--reads:750px]">
+      <div data-foot className="reads reads-centered flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [--reads:750px]">
         {/* A window with a title and the words, in the editor a task's
             description has — an announcement is what it says, and a one-line
             field made it a headline with nothing under it. */}

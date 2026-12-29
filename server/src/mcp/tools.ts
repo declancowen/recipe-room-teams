@@ -241,7 +241,10 @@ export function tuffServer(
      itself — its status, its spend. */
   { readOnly = false, trial = false }: { readOnly?: boolean; trial?: boolean } = {},
 ): McpServer {
-  const server = new McpServer({ name: 'tuff', version: VERSION }, { instructions: readOnly ? READ_ONLY_INSTRUCTIONS : INSTRUCTIONS })
+  const server = new McpServer(
+    { name: 'recipe-room', title: 'Recipe Room', version: VERSION },
+    { instructions: readOnly ? READ_ONLY_INSTRUCTIONS : INSTRUCTIONS },
+  )
   const call: Call = (path, init = {}) => {
     const at = calling.getStore()
     if (!at || at.said) return given(path, init)
@@ -2176,7 +2179,7 @@ export function tuffServer(
         ...(made.replaced.length ? { replaced: made.replaced } : {}),
         ...(made.held_by_domain
           ? {
-              why: 'This run has to ask, although this is allowed without asking: something in it came from the workspace’s own domain, not from usetuff.com. A person has to approve this one.',
+              why: 'This run has to ask, although this is allowed without asking: something in it came from the workspace’s own domain, rather than the server’s primary address. A person has to approve this one.',
             }
           : {}),
         url: await url(t.project_id, 'tasks', t.number),

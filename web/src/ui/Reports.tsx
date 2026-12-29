@@ -834,7 +834,7 @@ const Charts = memo(function Charts({
   return (
     <Lane id="charts" title={W.laneCharts}>
       <div className="@container flex flex-col gap-3">
-        <div className="grid gap-3 @4xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className={`grid gap-3 ${projects.length > 0 ? '@4xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : ''}`}>
           <Weeks weeks={weeks} startedOn={startedOn} />
           <Projects projects={projects} onProject={(id) => act.current.onProject(id)} />
         </div>

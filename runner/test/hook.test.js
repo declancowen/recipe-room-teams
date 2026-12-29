@@ -47,6 +47,8 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
     mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
     writeFileSync(join(home, '.config', 'tuff', 'hooks.json'), JSON.stringify({ send_steps: steps }))
   }
+  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  writeFileSync(join(home, '.config', 'tuff', 'server'), 'https://room.example', { mode: 0o600 })
   const calls = []
   const tuff = { answer, status, throws: null, raw: null }
   const fetch = async (url, init) => {
@@ -60,7 +62,7 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
   }
   let clock = Date.parse('2026-12-06T10:00:00Z')
   const ctx = (extra = {}) => ({
-    env: { TUFF_AGENT_TOKEN: TOKEN, ...extra.env },
+    env: { TUFF_AGENT_TOKEN: TOKEN, TUFF_SERVER: 'https://room.example', ...extra.env },
     home,
     argv: extra.argv ?? ['--cli=claude', '--mcp=plugin_tuff_tuff'],
     fetch,
@@ -168,7 +170,7 @@ test('after a Claude Code tool: its name and own description, what it did, the f
   for (const leak of [TOKEN.slice(4), 'curl', 'hunter2', 'all output', 'secretContent', '/etc/hosts', t.cwd])
     assert.ok(!all.includes(leak), leak)
   assert.ok(t.calls.every((x) => x.auth === `Bearer ${TOKEN}`))
-  assert.equal(t.calls[0].url, 'https://usetuff.com/api/hooks/steps')
+  assert.equal(t.calls[0].url, 'https://room.example/api/hooks/steps')
 })
 
 test('a tool that failed is an error step, and what it said is not sent', async () => {
@@ -452,7 +454,7 @@ test('before a tool: asks Recipe Room only when its last answer is older than tw
   assert.equal(await pre(), null)
   assert.equal(t.calls.length, 1)
   assert.equal(t.calls[0].method, 'GET')
-  assert.equal(t.calls[0].url, `https://usetuff.com/api/hooks/stop?session=${SESSION}`)
+  assert.equal(t.calls[0].url, `https://room.example/api/hooks/stop?session=${SESSION}`)
   t.tick(FRESH_MS - 1000)
   assert.equal(await pre(), null)
   assert.equal(t.calls.length, 1, 'a fresh answer is read from the file')
@@ -730,7 +732,7 @@ test('a subagent’s stop is its own: asked for by its key, and the turn the hoo
   const pre = (agent, tool_name, tool_use_id = 'p') =>
     handle(sub(t.cwd, agent, { hook_event_name: 'PreToolUse', tool_name, tool_input: {}, tool_use_id }), t.ctx())
   assert.equal((await pre(A, 'Bash')).hookSpecificOutput.permissionDecision, 'deny')
-  assert.equal(t.calls[0].url, `https://usetuff.com/api/hooks/stop?session=${SESSION}%3A${A}`)
+  assert.equal(t.calls[0].url, `https://room.example/api/hooks/stop?session=${SESSION}%3A${A}`)
   await pre(A, 'Read')
   /* The other subagent's count is its own. */
   assert.equal((await pre(B, 'Bash')).continue, undefined)
@@ -866,7 +868,7 @@ test('SessionStart says how many tasks have a scheduled run waiting, in fixed wo
   })
   assert.deepEqual(
     t.calls.map((c) => [c.method, c.url, c.auth]),
-    [['GET', 'https://usetuff.com/api/inbox?unread=1&limit=50', `Bearer ${TOKEN}`]],
+    [['GET', 'https://room.example/api/inbox?unread=1&limit=50', `Bearer ${TOKEN}`]],
   )
   assert.ok(!everything(out).includes(said))
 
@@ -956,7 +958,8 @@ test('the token: from ~/.config/tuff/token when it is the person’s own and nob
   assert.equal(tokenOf({ TUFF_AGENT_TOKEN: OTHER }, home, 'claude'), TOKEN, 'the file first, for Claude Code')
   assert.equal(tokenOf({ TUFF_AGENT_TOKEN: OTHER }, home, 'codex'), OTHER, 'the variable first, as Codex’s MCP server reads it')
   assert.equal(tokenOf({}, home, 'codex'), TOKEN)
-  assert.deepEqual(headers({ TUFF_AGENT_TOKEN: OTHER }, home), { Authorization: `Bearer ${TOKEN}` })
+  writeFileSync(join(dir, 'server'), 'https://room.example', { mode: 0o600 })
+  assert.deepEqual(headers({ TUFF_AGENT_TOKEN: OTHER, TUFF_SERVER: 'https://room.example' }, home), { Authorization: `Bearer ${TOKEN}` })
   /* In a runner's run, none: the token here is another agent's than the run's. */
   assert.deepEqual(headers({ TUFF_RUN_ID: 'run-1' }, home), {})
   assert.deepEqual(headers({ TUFF_RUN_ID: 'run-1', TUFF_AGENT_TOKEN: OTHER }, home), {})
@@ -976,13 +979,13 @@ test('the token: from ~/.config/tuff/token when it is the person’s own and nob
   writeFileSync(file, 'two words', { mode: 0o600 })
   assert.equal(tokenOf({}, home, 'claude'), '')
   writeFileSync(file, TOKEN, { mode: 0o600 })
-  /* And the hook speaks with it, no variable set. */
+  /* And the hook speaks with it, no token variable set. */
   const t = setup()
   mkdirSync(join(t.home, '.config', 'tuff'), { recursive: true })
   writeFileSync(join(t.home, '.config', 'tuff', 'token'), TOKEN, { mode: 0o600 })
   await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'x' }), {
     ...t.ctx(),
-    env: {},
+    env: { TUFF_SERVER: 'https://room.example' },
   })
   assert.equal(t.calls[0].auth, `Bearer ${TOKEN}`)
 })
@@ -993,9 +996,9 @@ test('on Windows the token and the server are read from the person’s own files
   mkdirSync(dir, { recursive: true })
   const token = join(dir, 'token')
   const server = join(dir, 'server')
-  /* None there: no token, and usetuff.com. */
+  /* None there: no token and no implicit deployment. */
   assert.equal(tokenFile(home, 'win32'), '')
-  assert.equal(tokenServer(home, 'win32'), 'https://usetuff.com')
+  assert.equal(tokenServer(home, 'win32'), null)
   /* Node says 0o666 for an ordinary file on Windows and 0o444 for a read-only one. */
   writeFileSync(token, `${TOKEN}\n`, { mode: 0o666 })
   writeFileSync(server, 'http://localhost:8080\n', { mode: 0o666 })
@@ -1061,21 +1064,14 @@ test('the sixth audit: the token goes only to the server kept beside it, whateve
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'token'), TOKEN, { mode: 0o600 })
   const auth = { Authorization: `Bearer ${TOKEN}` }
-  /* No file beside it: usetuff.com, and nowhere else. */
-  assert.equal(tokenServer(home), 'https://usetuff.com')
-  assert.deepEqual(headers({}, home), auth)
-  assert.deepEqual(headers({ TUFF_SERVER: 'https://usetuff.com/' }, home), auth)
-  for (const elsewhere of [
-    'https://evil.example',
-    'https://usetuff.com.evil.example',
-    'https://usetuff.com@evil.example',
-    'https://usetuff.com:8443',
-  ])
-    assert.deepEqual(headers({ TUFF_SERVER: elsewhere }, home), {}, elsewhere)
-  /* The URL Claude Code says it calls the helper for counts too. */
-  assert.deepEqual(headers({ CLAUDE_CODE_MCP_SERVER_URL: 'https://usetuff.com/mcp' }, home), auth)
-  assert.deepEqual(headers({ CLAUDE_CODE_MCP_SERVER_URL: 'https://evil.example/mcp' }, home), {})
-  /* A server of one's own, written beside the token: there, and not usetuff.com. */
+  /* A source hook without a saved origin never rebinds an old token to a
+     different deployment, including the former upstream default. */
+  assert.equal(tokenServer(home), null)
+  assert.deepEqual(headers({}, home), {})
+  assert.deepEqual(headers({ TUFF_SERVER: 'https://usetuff.com' }, home), {})
+  assert.deepEqual(headers({ TUFF_SERVER: 'https://teams.reciperoom.io' }, home), {})
+  assert.deepEqual(headers({ CLAUDE_CODE_MCP_SERVER_URL: 'https://usetuff.com/mcp' }, home), {})
+  /* A server explicitly chosen beside the token is its only destination. */
   const file = join(dir, 'server')
   writeFileSync(file, 'https://tuff.example.com\n', { mode: 0o600 })
   assert.deepEqual(headers({ TUFF_SERVER: 'https://tuff.example.com' }, home), auth)
@@ -1137,7 +1133,7 @@ test('the review of the sixth audit: the headers helper says on stderr why a ser
   assert.doesNotMatch(hint, /write https:\/\/tuff\.example\.com there/)
   assert.ok(!hint.includes(TOKEN))
   assert.equal(headersHint({}, home, headers({}, home)), null)
-  assert.equal(headersHint({ TUFF_SERVER: 'https://usetuff.com' }, home, headers({}, home)), null)
+  assert.match(headersHint({ TUFF_SERVER: 'https://usetuff.com' }, home, headers({}, home)), /no token sent/)
   assert.equal(headersHint({ ...env, TUFF_RUN_ID: 'r' }, home, {}), null)
   writeFileSync(join(dir, 'server'), 'https://other.example.com', { mode: 0o600 })
   assert.equal(headersHint(env, home, headers(env, home)), null, 'the file says otherwise: that was chosen')
@@ -1245,7 +1241,13 @@ test('the built hook as Claude Code’s headersHelper: the token from the file a
   const home = tmp()
   mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
   writeFileSync(join(home, '.config', 'tuff', 'token'), TOKEN, { mode: 0o600 })
-  assert.deepEqual(await helper({ HOME: home }), { code: 0, out: JSON.stringify({ Authorization: `Bearer ${TOKEN}` }) })
+  writeFileSync(join(home, '.config', 'tuff', 'server'), 'https://room.example', { mode: 0o600 })
+  assert.deepEqual(await helper({ HOME: home, TUFF_SERVER: 'https://room.example' }), {
+    code: 0,
+    out: JSON.stringify({ Authorization: `Bearer ${TOKEN}` }),
+  })
+  rmSync(join(home, '.config', 'tuff', 'server'))
+  assert.deepEqual(await helper({ HOME: home }), { code: 0, out: '{}' })
   assert.deepEqual(await helper({ HOME: tmp() }), { code: 0, out: '{}' })
   /* In a runner's run the plugin's server gets no token: the run has its own agent's server. */
   assert.deepEqual(await helper({ HOME: home, TUFF_RUN_ID: 'run-1' }), { code: 0, out: '{}' })

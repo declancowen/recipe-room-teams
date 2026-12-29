@@ -30,10 +30,12 @@ test('the owner says on an invitation what the person may, and their page says i
   await page.goto(`/${made.slug}/members`)
   await expect(page.getByTestId('members-add')).toBeVisible({ timeout: 20_000 })
 
-  // Opened whole, the owner's groups in it from its first frame.
+  // Opened whole, with advanced permissions folded until needed.
   const heights = await drawnWhole(page, '[data-dialog-panel]', () => page.getByTestId('members-add').click())
   expect(heights.length, `the window's heights: ${heights.join(', ')}`).toBe(1)
   const window = page.getByTestId('invite')
+  await expect(window.locator('[data-invite-person]')).not.toBeVisible()
+  await window.getByTestId('invite-workspace-permissions').click()
   await expect(window.locator('[data-invite-person]')).toBeVisible()
   for (const id of [
     'invite-may-create-projects',
@@ -55,6 +57,10 @@ test('the owner says on an invitation what the person may, and their page says i
   await setTo(window.getByTestId('invite-may-see-members'), true)
   await setTo(window.getByTestId('invite-may-see-reports'), false)
   await setTo(window.getByTestId('invite-may-invite-people'), true)
+  // Folding or switching tabs must not discard the chosen rights.
+  await window.getByTestId('invite-workspace-permissions').click()
+  await window.getByTestId('invite-workspace-permissions').click()
+  await expect(window.getByTestId('invite-may-see-reports')).toHaveAttribute('aria-checked', 'false')
   // The line under a switch says what it means now.
   await expect(window.locator('[data-invite-person]')).toContainText('Can’t open Reports.')
 

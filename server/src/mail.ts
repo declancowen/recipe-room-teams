@@ -622,7 +622,7 @@ export const LOOK = {
  * first face named is one it has not got, so it is told its own.
  */
 const FRAME_STYLE = `<style>@media (max-width:480px){.ground{background:#ffffff!important}.ground-pad{padding:24px 12px!important}.pad{padding:24px 20px!important}}</style>
-<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){.ground{background:#151514!important}.panel{background:#1d1d1c!important;border-color:#2c2b29!important}.line{border-color:#2c2b29!important}.ink{color:#eceae5!important}.soft{color:#b5b2ab!important}.quiet{color:#9a968f!important}.link{color:#e8ddc9!important}.act{background:#e8ddc9!important}.act-label{color:#28241f!important}}@media (max-width:480px) and (prefers-color-scheme:dark){.ground{background:#1d1d1c!important}}</style>
+<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){.ground{background:#151514!important}.panel{background:#1d1d1c!important;border-color:#2c2b29!important}.line{border-color:#2c2b29!important}.ink{color:#eceae5!important}.soft{color:#b5b2ab!important}.quiet{color:#9a968f!important}.link{color:#eeeae3!important}.act{background:#eeeae3!important}.act-label{color:#282622!important}}@media (max-width:480px) and (prefers-color-scheme:dark){.ground{background:#1d1d1c!important}}</style>
 <!--[if mso]><style>td,a,span,strong{font-family:'Segoe UI',Arial,sans-serif!important}</style><![endif]-->`
 
 /**

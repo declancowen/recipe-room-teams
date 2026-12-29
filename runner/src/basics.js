@@ -5,7 +5,10 @@
  * not drag the runner's approvals and prompt-building in with it.
  */
 
-export const DEFAULT_SERVER = 'https://usetuff.com'
+/* Raw source hooks carry no deployment assumption. Preparing a plugin bakes
+   its chosen origin into this value; an unprepared hook sends nothing until
+   the person has saved the token's server and explicitly selected it. */
+export const DEFAULT_SERVER = null
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

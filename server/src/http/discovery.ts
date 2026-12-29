@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono'
 import { edition } from '../edition.js'
 import { ABOUT, INSTRUCTIONS } from '../mcp/tools.js'
 import { origin } from '../publicUrl.js'
-import { ARD, ARD_BEFORE, CATALOG, CONTRACT, SKILL, SKILLS } from './published.js'
+import { ARD, ARD_BEFORE, CATALOG, CONTRACT, SKILL, SKILL_BEFORE, SKILLS } from './published.js'
 
 /**
  * Where an agent finds this server's API and its MCP server without being
@@ -86,7 +86,7 @@ export function skill(at: string): string {
     .join('\n')
   const paid = edition.plans ? ' Agents connect to a workspace on a paid plan; one on the free plan is refused.' : ''
   return `---
-name: tuff
+name: recipe-room
 description: Work in a Recipe Room workspace through its MCP server at ${at}/mcp — read and move tasks, write documents, post announcements and send messages. Use when asked about work, tasks, docs or chat kept in Recipe Room.
 ---
 
@@ -98,7 +98,7 @@ Recipe Room is a project manager for teams and their AI agents: projects hold ta
 
 The MCP server is \`${at}/mcp\`: Streamable HTTP, signed in with OAuth. A client finds who signs it in at \`${at}/.well-known/oauth-protected-resource\`, sends the person to Recipe Room to allow it, and gets a token. Nothing to copy or install.
 
-- Claude Code: \`claude mcp add --transport http tuff ${at}/mcp\`, then Authenticate in \`/mcp\`.
+- Claude Code: \`claude mcp add --transport http recipe-room ${at}/mcp\`, then Authenticate in \`/mcp\`.
 - Claude, ChatGPT and other clients: add \`${at}/mcp\` as a custom connector.
 
 The agent works as the person who connected it, with that person's rights, and the activity feed says so. It can never delete anything.${paid}
@@ -126,7 +126,7 @@ export function skillsIndex(at: string): object {
     $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
     skills: [
       {
-        name: 'tuff',
+        name: 'recipe-room',
         type: 'skill-md',
         description: `Connect to Recipe Room's MCP server at ${at}/mcp and work in a Recipe Room workspace: tasks, documents, announcements and chat.`,
         url: SKILL,
@@ -141,11 +141,13 @@ discovery.get(SKILLS, (c) => {
   return c.json(skillsIndex(origin(c)))
 })
 
-discovery.get(SKILL, (c) => {
-  kept(c)
-  c.header('content-type', 'text/markdown; charset=utf-8')
-  return c.body(skill(origin(c)))
-})
+for (const path of [SKILL, SKILL_BEFORE]) {
+  discovery.get(path, (c) => {
+    kept(c)
+    c.header('content-type', 'text/markdown; charset=utf-8')
+    return c.body(skill(origin(c)))
+  })
+}
 
 /* ------------------------------------------------- agentic resource discovery */
 
@@ -166,7 +168,7 @@ export function ardManifest(at: string): object {
         displayName: 'Recipe Room MCP server',
         type: 'application/mcp-server-card+json',
         data: {
-          name: 'tuff',
+          name: 'recipe-room',
           url: `${at}/mcp`,
           transport: 'streamable-http',
           authorization: `${at}/.well-known/oauth-protected-resource/mcp`,
@@ -182,7 +184,7 @@ export function ardManifest(at: string): object {
         ],
       },
       {
-        identifier: `urn:air:${host}:skill:tuff`,
+        identifier: `urn:air:${host}:skill:recipe-room`,
         displayName: 'Recipe Room skill',
         type: 'application/agent-skills+json',
         url: `${at}${SKILLS}`,

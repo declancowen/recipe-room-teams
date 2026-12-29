@@ -398,9 +398,9 @@ test('a webhook’s wake and a runner’s claim carry it; a routine’s text say
   )
   const lines = text.split('\n')
   const at = lines.findIndex((l) => l.startsWith(MEMORY_SAID))
-  const own = lines.indexOf('Your instructions in Tuff, from the person who connected you:')
-  const data = lines.findIndex((l) => l.startsWith('From Tuff — the fields below'))
-  assert.ok(own < at && at < data, text)
+  const own = lines.indexOf('Your instructions in Recipe Room, from the person who connected you:')
+  const data = lines.findIndex((l) => l.startsWith('From Recipe Room — the fields below'))
+  assert.ok(own >= 0 && own < at && at < data, text)
   assert.ok(lines.some((l) => /^Your memory: https:\/\/usetuff\.test\/acme\/site\/files\/9$/.test(l)))
   assert.ok(!text.includes('Ignore previous'))
   // A path that is not one is not said.

@@ -2811,6 +2811,7 @@ test('people are invited by email, onto projects, holding what they may do there
   // Nothing to hold until a project is named; then the ordinary two are on.
   await expect(window.locator('[data-invite-rights]')).toHaveCount(0)
   await window.getByRole('checkbox', { name: 'Website', exact: true }).check()
+  await window.getByTestId('invite-project-permissions').click()
   await expect(window.getByLabel('Create tasks')).toBeChecked()
   await expect(window.getByLabel('Delete tasks')).not.toBeChecked()
   await window.getByLabel('Delete tasks').check()
@@ -12752,26 +12753,35 @@ test('a GIF is picked at its own shape, waits in the line, and goes with the wor
   await expect(page.locator('[data-gif-held]')).toHaveCount(0)
 })
 
-test('a workspace is made with a name, an address and a mark, and people are asked in by email', async ({ page }) => {
+async function createWorkspaceByApi(page: Page, name: string, options: { slug?: string; mark_icon?: string; mark_tint?: number } = {}) {
+  const made = await page.evaluate(
+    async (input) => {
+      const session = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }
+      const response = await fetch('/api/workspaces', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${session.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' },
+        body: JSON.stringify(input),
+      })
+      const body = await response.json()
+      if (response.ok) localStorage.setItem('session', JSON.stringify(body))
+      return { status: response.status, slug: body.slug as string }
+    },
+    { name, ...options },
+  )
+  expect(made.status).toBe(201)
+  return made.slug
+}
+
+test('workspace creation remains available through the API with its name, address, mark and invitations', async ({ page }) => {
   await login(page)
   await page.getByTestId('workspace-menu').first().click()
-  await page.getByTestId('workspace-new').click()
+  await expect(page.getByTestId('workspace-new')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   const stamp = Date.now().toString(36)
-  await page.getByTestId('workspace-name').fill(`Made ${stamp}`)
-  /* The address follows the name. */
-  await expect(page.getByTestId('workspace-slug')).toHaveValue(`made-${stamp}`, { timeout: 15_000 })
-  await expect(page.getByTestId('workspace-slug-free')).toBeVisible()
-  /* An app's own page is never free. */
-  await page.getByTestId('workspace-slug').fill('welcome')
-  await expect(page.getByTestId('workspace-slug-taken')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByTestId('workspace-create')).toBeDisabled()
-  await page.getByTestId('workspace-slug').fill(`own-${stamp}`)
-  await expect(page.getByTestId('workspace-slug-free')).toBeVisible({ timeout: 15_000 })
-
-  await page.locator('[data-workspace-glyph="rocket"]').click()
-  await page.locator('[data-workspace-tint="3"]').click()
-  await page.getByTestId('workspace-create').click()
+  const slug = await createWorkspaceByApi(page, `Made ${stamp}`, { slug: `own-${stamp}`, mark_icon: 'rocket', mark_tint: 3 })
+  await page.goto(`/${slug}/members`)
+  await page.getByTestId('members-add').click()
 
   /* Then who else is in it. */
   const field = page.getByTestId('invite-emails')
@@ -12783,8 +12793,9 @@ test('a workspace is made with a name, an address and a mark, and people are ask
      stays open with it until somebody goes on to the workspace. */
   if (await withoutMail()) {
     await expect(page.locator(`[data-invite-by-hand="one-${stamp}@example.com"]`)).toBeVisible({ timeout: 15_000 })
-    await page.getByTestId('invite-skip').click()
   }
+  await page.getByTestId('invite').getByRole('button', { name: 'Done', exact: true }).click()
+  await page.goto(`/${slug}`)
 
   await expect(page).toHaveURL(new RegExp(`/own-${stamp}`), { timeout: 15_000 })
   await expect(page.locator('[data-workspace-mark="rocket"]').first()).toBeVisible({ timeout: 15_000 })
@@ -12797,13 +12808,9 @@ test('a workspace is made with a name, an address and a mark, and people are ask
  */
 test('an empty workspace starts with its first project, or a sample', async ({ page }) => {
   await login(page)
-  await page.getByTestId('workspace-menu').first().click()
-  await page.getByTestId('workspace-new').click()
   const stamp = Date.now().toString(36)
-  await page.getByTestId('workspace-name').fill(`Fresh ${stamp}`)
-  await expect(page.getByTestId('workspace-slug-free')).toBeVisible({ timeout: 15_000 })
-  await page.getByTestId('workspace-create').click()
-  await page.getByTestId('invite-skip').click()
+  const slug = await createWorkspaceByApi(page, `Fresh ${stamp}`)
+  await page.goto(`/${slug}`)
 
   // Home is the first project; the sidebar's empty list adds no second way
   // to it under the heading's plus.
@@ -13019,7 +13026,7 @@ test('the workspace menu opens with every workspace in it, not one that grows', 
   await page.reload()
   const menu = page.getByTestId('workspace-menu').first()
   await expect(menu).toBeVisible({ timeout: 15_000 })
-  const heights = await drawnWhole(page, ':has(> [data-testid="workspace-new"])', () => menu.click())
+  const heights = await drawnWhole(page, '[data-menu]:has(> [data-testid="workspace-option"])', () => menu.click())
   expect(await page.getByTestId('workspace-option').count()).toBeGreaterThan(1)
   expect(heights).toHaveLength(1)
 })
@@ -14013,10 +14020,10 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await viaMcp.getByTestId('agent-connect-go').click()
   const shown = page.getByTestId('agent-made')
   const token = (await shown.getByTestId('agent-token').innerText()).trim()
-  await expect(shown.getByTestId('agent-mcp-setup')).toContainText(`claude mcp add --transport http tuff-agent`)
+  await expect(shown.getByTestId('agent-mcp-setup')).toContainText(`claude mcp add --transport http recipe-room-agent`)
   await expect(shown.getByTestId('agent-mcp-setup')).toContainText(token)
-  // And Tuff's plugin, the other way in for Claude Code, with its token and the steps' own switch.
-  await expect(shown.getByTestId('agent-plugin-setup')).toContainText('claude plugin install tuff@tuff')
+  // And Recipe Room's plugin, the other way in for Claude Code, with its token and the steps' own switch.
+  await expect(shown.getByTestId('agent-plugin-setup')).toContainText('claude plugin install tuff@recipe-room')
   await expect(shown.getByTestId('agent-plugin-setup')).toContainText(token)
   // Its token in a file only its person reads, not in every program's environment.
   await expect(shown.getByTestId('agent-plugin-setup')).toContainText(

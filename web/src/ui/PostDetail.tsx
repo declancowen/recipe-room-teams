@@ -501,7 +501,7 @@ export function PostDetail({
       {/* Files held anywhere over it go into the body — `docs/specs/drop-files.md`. */}
       <div className="relative flex min-h-0 flex-1 flex-col" {...drop.handlers}>
         {drop.held && <DropHere bleed said={EDITOR.dropIntoPost} />}
-        <div data-foot className="reads at-measure min-h-0 flex-1 overflow-y-auto pt-4">
+        <div data-foot className="reads reads-centered at-measure min-h-0 flex-1 overflow-y-auto pt-4">
           {/* As wide as a task's column and a document's, so the three
             things a project opens stand in one column, at the
             reading measure. */}

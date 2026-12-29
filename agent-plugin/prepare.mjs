@@ -38,7 +38,7 @@ export function prepare({ server, out }) {
     // Bake the chosen server into both the hook default and its environment.
     // The existing token/server-file guard still decides whether to send a token.
     const raw = bundle()
-    const declaration = "const DEFAULT_SERVER = 'https://usetuff.com'"
+    const declaration = 'const DEFAULT_SERVER = null'
     if (!raw.includes(declaration)) throw new Error('Hook default changed; update the preparation step before installing.')
     const hook = raw.replace(declaration, `const DEFAULT_SERVER = ${JSON.stringify(origin.origin)}`).replace(
       '#!/usr/bin/env node\n', `#!/usr/bin/env node\nprocess.env.TUFF_SERVER = ${JSON.stringify(origin.origin)}\n`,

@@ -184,7 +184,7 @@ export function Activity({
 }
 
 /* The feed's column, narrower than the pane. */
-const FEED = 'reads flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [--reads:750px]'
+const FEED = 'reads reads-centered flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [--reads:750px]'
 
 const TOOL: Record<string, string> = { task: 'tasks', post: 'posts', file: 'files', event: 'events' }
 

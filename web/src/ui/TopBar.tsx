@@ -657,10 +657,10 @@ export function WorkspaceMenu({
               still said beside it, above. */}
           {/* Below the ones there are, past a line: these are places to go,
               and this is a thing to do. */}
-          {mayMake && <div className="my-1 bg-line" style={{ height: 1 }} />}
+          {edition.showWorkspaceCreation && mayMake && <div className="my-1 bg-line" style={{ height: 1 }} />}
           {/* A window, not a field in the menu: a name, an address and a
               mark are more than one word. */}
-          {mayMake && (
+          {edition.showWorkspaceCreation && mayMake && (
             <button
               data-row
               data-testid="workspace-new"

@@ -30,6 +30,15 @@ const project = {
   can: ['task.create', 'content.create', 'project.update', 'project.tools', 'activity.read', 'project.member.add'],
 }
 const list = { id: '44444444-4444-4444-8444-444444444444', name: 'To do', icon: 'circle', sort_key: 'a0' }
+const channel = { id: '66666666-6666-4666-8666-666666666666', project_id: project.id, name: 'website-main', channel: true }
+const direct = {
+  id: '77777777-7777-4777-8777-777777777777',
+  project_id: null,
+  name: null,
+  channel: false,
+  others: 'Chat Tester',
+  other_id: '88888888-8888-4888-8888-888888888888',
+}
 const tasks = Array.from({ length: 60 }, (_, i) => ({
   id: `55555555-5555-4555-8555-${String(i + 1).padStart(12, '0')}`,
   number: i + 1,
@@ -51,7 +60,7 @@ const tasks = Array.from({ length: 60 }, (_, i) => ({
   decided_at: '2026-12-29T10:00:00Z',
 }))
 
-async function mockedWorkspace(page: Page) {
+async function mockedWorkspace(page: Page, companions = false) {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.routeWebSocket('**/ws/**', (socket) => socket.close())
@@ -82,6 +91,7 @@ async function mockedWorkspace(page: Page) {
           settings: {},
           can: [
             'people.read',
+            'members.read',
             'people.invite',
             'people.role',
             'agent.connect',
@@ -110,10 +120,49 @@ async function mockedWorkspace(page: Page) {
         json = { people: [{ actor_id: actor.id, name: actor.name, role: 'owner', agent: false }] }
         break
       case `/people/${actor.id}`:
-        json = { projects: [project], open: tasks.slice(0, 1), weeks: [{ week: '2026-12-28', done: 2, said: 1 }], hours: [], days: [] }
+        json = {
+          projects: [project],
+          open: tasks.slice(0, 1),
+          weeks: [{ week: '2026-12-28', done: 2, said: 1 }],
+          hours: [],
+          days: companions ? [{ day: '2026-12-28', n: 1 }] : [],
+        }
         break
       case '/conversations':
-        json = { conversations: [] }
+        json = { conversations: [channel, direct] }
+        break
+      case `/conversations/${channel.id}/members`:
+      case `/conversations/${direct.id}/members`:
+        json = {
+          members: [
+            { actor_id: actor.id, name: actor.name, role: 'owner', agent: false },
+            { actor_id: direct.other_id, name: direct.others, role: 'member', agent: false },
+          ],
+          chosen: false,
+        }
+        break
+      case `/conversations/${channel.id}/messages`:
+      case `/conversations/${direct.id}/messages`:
+        json = {
+          messages:
+            long && !url.searchParams.has('thread')
+              ? tasks.map((task) => ({
+                  id: task.id,
+                  author_id: actor.id,
+                  author_name: actor.name,
+                  parent_id: null,
+                  body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: task.title }] }] },
+                  created_at: '2026-12-29T10:00:00Z',
+                  origin: 'web',
+                  edited_at: null,
+                }))
+              : [],
+          next_cursor: null,
+        }
+        break
+      case `/conversations/${channel.id}/read`:
+      case `/conversations/${direct.id}/read`:
+        json = {}
         break
       case '/inbox':
         json = { notifications: [], unread: { mentioned: '0', assigned: '0', subscribed: '0' } }
@@ -156,9 +205,9 @@ async function mockedWorkspace(page: Page) {
             },
             people: [],
             unassigned: { open: 0, overdue: 0, this_week: 0, later: 0, undated: 0 },
-            weeks: [],
+            weeks: [{ from: '2026-12-23', to: '2026-12-29', done: 0, added: 0 }],
             started_on: null,
-            projects: [],
+            projects: companions ? [{ id: project.id, name: project.name, key: project.key, total: 1, done: 0, late: 0 }] : [],
             days: [],
           },
         }
@@ -282,6 +331,183 @@ async function stopEdges(page: Page) {
 }
 
 const spread = (values: number[]) => Math.max(...values) - Math.min(...values)
+
+for (const width of [1440, 1024, 768, 390]) {
+  for (const companions of [false, true]) {
+    test(`progress cards fill their row with ${companions ? 'paired' : 'single'} charts at ${width}px`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 900 })
+      const fixture = await mockedWorkspace(page, companions)
+      await page.goto('/width/reports')
+      const weeks = page.locator('[data-report-card="weeks"]')
+      await expect(weeks).toBeVisible()
+      await expect(page.locator('[data-report-card="projects"]')).toHaveCount(companions ? 1 : 0)
+      await expect(weeks.locator('table tbody tr')).toHaveCount(1)
+      await weeks.locator('[data-weeks]').focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(weeks.locator('[data-report-tip]')).toContainText('0')
+      const reports = await page.locator('[data-report-lane="charts"]').evaluate((lane) => {
+        const box = (selector: string) => {
+          const rect = lane.querySelector(selector)?.getBoundingClientRect()
+          return rect ? { left: rect.left, right: rect.right, top: rect.top } : null
+        }
+        return {
+          weeks: box('[data-report-card="weeks"]')!,
+          projects: box('[data-report-card="projects"]'),
+          next: box('[data-report-card="next"]')!,
+        }
+      })
+      expect(Math.abs(reports.weeks.left - reports.next.left)).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs((reports.projects?.top === reports.weeks.top ? reports.projects.right : reports.weeks.right) - reports.next.right),
+      ).toBeLessThanOrEqual(1)
+
+      const personal = []
+      for (const path of ['/width', `/width/members/${actor.id}`]) {
+        await go(page, path)
+        const stats = page.locator('[data-person-stats]')
+        await expect(stats.locator('[data-bars]')).toBeVisible()
+        await expect(stats.locator('[data-person-grid]')).toHaveCount(companions ? 1 : 0)
+        personal.push(
+          await stats.evaluate((section) => {
+            const bars = section.querySelector('[data-bars]')!.getBoundingClientRect()
+            const grid = section.querySelector('[data-person-grid]')?.getBoundingClientRect()
+            const row = section.querySelector('[data-bars]')!.parentElement!.getBoundingClientRect()
+            return {
+              left: Math.min(bars.left, grid?.left ?? bars.left) - row.left,
+              right: row.right - Math.max(bars.right, grid?.right ?? bars.right),
+            }
+          }),
+        )
+      }
+      for (const bounds of personal) {
+        expect(Math.abs(bounds.left)).toBeLessThanOrEqual(1)
+        expect(Math.abs(bounds.right)).toBeLessThanOrEqual(1)
+      }
+      await info.attach('progress-card-edges', { body: JSON.stringify({ reports, personal }), contentType: 'application/json' })
+      expect(fixture.errors).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    })
+  }
+}
+
+for (const width of [2000, 1024, 390]) {
+  test(`reading content stays centred with pane-edge scrollers at ${width}px`, async ({ page }, info) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width, height: 1000 })
+    const fixture = await mockedWorkspace(page)
+    await page.goto('/width/website/tasks?view=list')
+    await expect(page.locator('[data-task]').first()).toBeVisible()
+    const tabsBefore = width >= 1024 ? await page.locator('[data-project-tabs]').boundingBox() : null
+    const reading = []
+    for (const [tool, content] of [
+      ['posts', '[data-empty="pinboard"]'],
+      ['settings', '[data-whole="project-settings"]'],
+      ['activity', '[data-empty="abacus"]'],
+    ]) {
+      await go(page, `/width/website/${tool}`)
+      const column = page.locator(content!)
+      await expect(column).toBeVisible()
+      const bounds = await column.evaluate((el) => {
+        const scroll = el.closest<HTMLElement>('.reads')!
+        const rect = scroll.getBoundingClientRect()
+        const body = el.getBoundingClientRect()
+        return {
+          centre: Math.abs((body.left + body.right) / 2 - (rect.left + scroll.clientWidth / 2)),
+          track: scroll.offsetWidth - scroll.clientWidth,
+        }
+      })
+      expect(bounds.centre).toBeLessThanOrEqual(1)
+      expect(bounds.track).toBe(12)
+      reading.push({ tool, ...bounds })
+      if (tabsBefore) {
+        const tabs = (await page.locator('[data-project-tabs]').boundingBox())!
+        expect(Math.abs(tabs.y - tabsBefore.y)).toBeLessThanOrEqual(1)
+        expect(Math.abs(tabs.height - tabsBefore.height)).toBeLessThanOrEqual(1)
+        if (tool === 'posts') {
+          const action = (await page.getByTestId('create-new-post').boundingBox())!
+          expect(action.y).toBeGreaterThanOrEqual(tabs.y)
+          expect(action.y + action.height).toBeLessThanOrEqual(tabs.y + tabs.height)
+        }
+      }
+    }
+    const chats = []
+    for (const path of [`/width/chat/${channel.id}`, `/width/chat/${direct.id}`, '/width/website/messages']) {
+      await go(page, path)
+      await expect(page.locator('[data-history] [data-empty="talk"]')).toBeVisible()
+      await expect(page.getByTestId('import-slack')).toHaveCount(0)
+      await expect(page.getByTestId('import-slack-help')).toHaveCount(0)
+      const bounds = await page.locator('[data-chat-frame]').evaluate((frame) => {
+        const scroll = frame.querySelector<HTMLElement>('[data-history]')!
+        const history = scroll.getBoundingClientRect()
+        const content = scroll.querySelector('[data-empty]')!.getBoundingClientRect()
+        const composer = frame.querySelector('[data-chat-composer]')!.getBoundingClientRect()
+        return {
+          centre: Math.abs((content.left + content.right) / 2 - (history.left + scroll.clientWidth / 2)),
+          aligned: Math.abs(content.left - composer.left) + Math.abs(content.right - composer.right),
+          track: scroll.offsetWidth - scroll.clientWidth,
+          width: composer.width,
+        }
+      })
+      expect(bounds.centre).toBeLessThanOrEqual(1)
+      expect(bounds.aligned).toBeLessThanOrEqual(1)
+      expect(bounds.track).toBe(12)
+      expect(bounds.width).toBeLessThanOrEqual(800)
+      chats.push({ path, ...bounds })
+    }
+    const line = page.locator('[data-chat-composer]').first().getByLabel('Message')
+    await line.fill('@Chat')
+    const mentions = page.locator('[data-mention-list]')
+    await expect(mentions).toBeVisible()
+    expect(
+      await mentions.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('[data-mention-list]') === el
+      }),
+    ).toBe(true)
+    await line.fill('')
+    fixture.overflow()
+    await page.reload()
+    await expect(page.locator('[data-history] [data-message]')).toHaveCount(60)
+    expect(await page.locator('[data-history]').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0)
+    if (width >= 1024) {
+      const message = page.locator('[data-history] [data-message]').last()
+      await message.hover()
+      await message.getByRole('button', { name: 'Reply in thread' }).click()
+      await expect(page.locator('[data-thread]')).toBeVisible()
+      if (width === 2000) {
+        const bounds = await page.locator('[data-history]').evaluate((scroll) => {
+          const history = scroll.getBoundingClientRect()
+          const column = scroll.lastElementChild!.getBoundingClientRect()
+          const composer = scroll.closest('[data-chat-frame]')!.querySelector('[data-chat-composer]')!.getBoundingClientRect()
+          return {
+            centre: Math.abs((column.left + column.right) / 2 - (history.left + scroll.clientWidth / 2)),
+            aligned: Math.abs(column.left - composer.left) + Math.abs(column.right - composer.right),
+          }
+        })
+        expect(bounds.centre).toBeLessThanOrEqual(1)
+        expect(bounds.aligned).toBeLessThanOrEqual(1)
+      }
+      await page.getByTestId('close-thread').click()
+      await expect(page.locator('[data-thread]')).toHaveCount(0)
+      await go(page, '/width')
+      await page.locator(`aside [data-order="${direct.id}"]`).click({ modifiers: ['Alt'] })
+      const beside = page.locator('[data-beside-panel]')
+      await expect(beside.locator('[data-chat-composer]')).toBeVisible()
+      expect(
+        await beside.locator('[data-history]').evaluate((scroll) => {
+          const content = scroll.lastElementChild!.getBoundingClientRect()
+          const composer = scroll.closest('[data-chat-frame]')!.querySelector('[data-chat-composer]')!.getBoundingClientRect()
+          return Math.abs(content.left - composer.left) + Math.abs(content.right - composer.right)
+        }),
+      ).toBeLessThanOrEqual(1)
+      await page.getByTestId('beside-close').click()
+      await expect(beside).toHaveCount(0)
+    }
+    expect(fixture.errors).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    await info.attach('reading-column-geometry', { body: JSON.stringify({ reading, chats }), contentType: 'application/json' })
+  })
+}
 
 for (const width of [1440, 1024, 768, 390]) {
   test(`content keeps both edges through navigation and delayed overflow at ${width}px`, async ({ page }, info) => {

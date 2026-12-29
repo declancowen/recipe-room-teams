@@ -331,9 +331,11 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           <a href="/forgot" data-testid="to-forgot" className="text-accent">
             {W.forgot}
           </a>
-          <a href="/signup" className="text-accent">
-            {W.createWorkspace}
-          </a>
+          {edition.showWorkspaceCreation && (
+            <a href="/signup" className="text-accent">
+              {W.createWorkspace}
+            </a>
+          )}
         </p>
       )}
     </AuthShell>

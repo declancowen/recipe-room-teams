@@ -1,6 +1,6 @@
 import { AgentMessagesThing } from './agentMessages.jsx'
 import { roomThing } from '../data/agentMessages.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { BAR, SAYS } from '../data/words.js'
 import { CHAT as W } from '../words/chat.js'
 import { Icon } from './glyphs.jsx'
@@ -230,6 +230,19 @@ export function Chat({
     setBeat,
   })
 
+  /* Match the history's native track without making the composer scroll
+     or clipping the mention and task menus that open above its line. */
+  useLayoutEffect(() => {
+    const history = sheet.current
+    const host = frame.current
+    if (!room || !history || !host) return
+    const measure = () => host.style.setProperty('--room-track', `${history.offsetWidth - history.clientWidth}px`)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(history)
+    return () => watch.disconnect()
+  }, [room, frame, sheet])
+
   /*
    * What was shared in the room, where a thread would stand — beside the
    * room, or over it where there is no beside. One of the two at a time: a
@@ -434,21 +447,6 @@ export function Chat({
       {controls}
     </div>
   )
-  /*
-   * The room and what stands beside it, widened at once rather than eased.
-   *
-   * The frame used to ease its width while the pane beside it grew from
-   * nothing, so the room kept its width — until the window was too narrow
-   * for both, and then the room's column changed width on every frame of
-   * the fifth of a second: each picture in it was laid out again each frame
-   * and stepped through its sizes as the panel shut. Now the frame takes
-   * its new width in one step and the room's pictures are laid out once;
-   * The room stays on its left edge; the pane slides in or out beside it.
-   * And it stays wide until the pane has gone, so on the way shut the room
-   * is not squeezed under a pane still leaving. `docs/specs/chat-threads.md`.
-   */
-  const wideFrame = Boolean((paneHead || sharedShown) && beside)
-  const held = wideFrame ? 'max-w-[calc(824px+var(--thread-w,360px))]' : 'max-w-[800px]'
   /* A thread or what was shared over the room on a narrow window: the
      room's head goes with the room. */
   const covered = Boolean(head || shared) && !beside
@@ -465,9 +463,9 @@ export function Chat({
           {headRow}
         </div>
       )}
-      {/* Keep the reading width while anchoring it to the room's own header.
-          Opening a thread adds room on the right without moving the feed. */}
-      <div data-chat-frame ref={frame} className={`flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'} ${held}`}>
+      {/* The frame owns the available room, including any thread beside it.
+          Its messages and composer keep their reading width in its centre. */}
+      <div data-chat-frame ref={frame} className={`flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'}`}>
         {/* The room. Kept, not unmounted, while a thread is over it on a narrow
         screen — coming back is to where it was read to. */}
         <div className={`min-w-px flex-1 flex-col ${covered ? 'hidden' : 'flex'}`}>

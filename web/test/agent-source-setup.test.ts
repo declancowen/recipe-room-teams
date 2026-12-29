@@ -5,7 +5,26 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { pluginSetup, runnerSetup } from '../src/data/agentSetup.js'
+import { mcpSetup, pluginSetup, runnerSetup } from '../src/data/agentSetup.js'
+
+test('manual MCP configurations name Recipe Room and use the selected server and token', () => {
+  const origin = 'https://room.example:8443'
+  const token = 'tok_manual_example'
+  const claude = mcpSetup(origin, 'claude', token)
+  assert.match(claude, /--transport http recipe-room-agent https:\/\/room\.example:8443\/mcp/)
+  assert.ok(claude.includes(`Authorization: Bearer ${token}`))
+  const codex = mcpSetup(origin, 'codex', token)
+  assert.match(codex, /\[mcp_servers\.recipe-room-agent\]/)
+  assert.ok(codex.includes('bearer_token_env_var = "RECIPE_ROOM_AGENT_TOKEN"'))
+  assert.ok(codex.includes(`export RECIPE_ROOM_AGENT_TOKEN="${token}"`))
+  const cursor = JSON.parse(mcpSetup(origin, 'cursor', token).replace('// ~/.cursor/mcp.json\n', ''))
+  assert.deepEqual(cursor.mcpServers['recipe-room-agent'], {
+    url: `${origin}/mcp`,
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  assert.ok(mcpSetup(origin, 'other', token).includes(`${origin}/mcp`))
+  for (const client of ['claude', 'codex', 'cursor', 'other'] as const) assert.ok(!mcpSetup(origin, client, token).includes('usetuff.com'))
+})
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'recipe-room-source-command-')),

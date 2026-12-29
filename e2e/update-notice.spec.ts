@@ -9,7 +9,8 @@ import { login } from './helpers.js'
  * no notice either, by rule. So the screen is given what a released
  * server of one's own tells its owner: `/api/me`'s real answer with
  * `instance` among `can` and a `server`, and `/api/instance` whole. What
- * is under test is the screen — the row, the dot and where they are —
+ * is under test is the retained security indicator and operational health;
+ * the inherited release panel is not part of the Recipe Room UI —
  * and the server's half is `server/test/updates.test.ts` and
  * `server/test/instance.test.ts`.
  */
@@ -49,9 +50,7 @@ async function asOwner(page: Page, server: { current: string; commit: string; ch
 
 const NOTES = 'https://github.com/usetuff/tuff/releases/tag/v1.3.0'
 
-test('a security release: a red dot on the owner’s face and on Server settings, and the row with its notes and the command', async ({
-  page,
-}) => {
+test('a security release keeps the owner indicator without an inherited release panel', async ({ page }) => {
   await asOwner(page, {
     current: '1.2.0',
     commit: 'abc1234',
@@ -70,24 +69,14 @@ test('a security release: a red dot on the owner’s face and on Server settings
   await expect(door.getByTestId('security-dot')).toBeVisible()
   await door.click()
 
-  const version = page.getByTestId('instance-version')
-  await expect(version).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByTestId('instance-version-current')).toHaveText('Version 1.2.0')
-  await expect(version).toContainText('Tuff checks for new versions once a day.')
-  const row = page.getByTestId('instance-version-latest')
-  await expect(row).toHaveAttribute('data-security', 'yes')
-  await expect(row).toContainText('Version 1.3.0 is out')
-  await expect(row).toContainText('Security update')
-  await expect(row.locator('code')).toHaveText('scripts/update.sh')
-  await expect(row.getByTestId('security-dot')).toBeVisible()
-  const notes = row.getByTestId('instance-version-notes')
-  await expect(notes).toHaveText('Release notes')
-  await expect(notes).toHaveAttribute('href', NOTES)
-  await expect(notes).toHaveAttribute('target', '_blank')
+  const instance = page.getByTestId('instance')
+  await expect(instance).toBeVisible({ timeout: 15_000 })
+  await expect(instance.getByTestId('instance-version')).toHaveCount(0)
+  await expect(instance.getByRole('link', { name: 'Release notes' })).toHaveCount(0)
   expect(page.url()).toMatch(/\/instance$/)
 })
 
-test('an ordinary release is a quiet row and no dot; a check turned off says so in one line', async ({ page }) => {
+test('an ordinary release has no security dot or inherited version panel', async ({ page }) => {
   await asOwner(page, {
     current: '1.2.0',
     commit: 'abc1234',
@@ -107,15 +96,12 @@ test('an ordinary release is a quiet row and no dot; a check turned off says so 
   await expect(page.getByTestId('nav-instance').getByTestId('security-dot')).toHaveCount(0)
   await page.getByTestId('nav-instance').click()
 
-  const row = page.getByTestId('instance-version-latest')
-  await expect(row).toBeVisible({ timeout: 15_000 })
-  await expect(row).toHaveAttribute('data-security', 'no')
-  await expect(row).toContainText('Version 1.2.1 is out')
-  await expect(row).not.toContainText('Security update')
-  await expect(page.getByTestId('instance-version')).toContainText('Checking for new versions is off.')
+  await expect(page.getByTestId('instance')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('instance-version')).toHaveCount(0)
+  await expect(page.getByText('Checking for new versions is off.')).toHaveCount(0)
 })
 
-test('nothing newer: the version alone, no row, no dot', async ({ page }) => {
+test('a current server has no inherited version panel or security dot', async ({ page }) => {
   await asOwner(page, { current: '1.3.0', commit: 'abc1234', check: true, latest: null })
   await login(page)
   const face = page.getByTestId('my-presence')
@@ -123,8 +109,8 @@ test('nothing newer: the version alone, no row, no dot', async ({ page }) => {
   await expect(face.getByTestId('security-dot')).toHaveCount(0)
   await face.click()
   await page.getByTestId('nav-instance').click()
-  await expect(page.getByTestId('instance-version-current')).toHaveText('Version 1.3.0', { timeout: 15_000 })
-  await expect(page.getByTestId('instance-version-latest')).toHaveCount(0)
+  await expect(page.getByTestId('instance')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('instance-version')).toHaveCount(0)
 })
 
 /*
@@ -146,16 +132,22 @@ const HEALTHY: Health = {
   database: { current: true },
 }
 
-async function healthSays(page: Page, answers: Health[]): Promise<string[]> {
+async function healthSays(page: Page, initial: Health) {
   const asked: string[] = []
+  let answer = initial
   await page.route(
     (u) => u.pathname === '/api/instance/health',
     (r) => {
       asked.push(r.request().url())
-      return r.fulfill({ json: answers[Math.min(asked.length - 1, answers.length - 1)] })
+      return r.fulfill({ json: answer })
     },
   )
-  return asked
+  return {
+    asked,
+    answerWith: (next: Health) => {
+      answer = next
+    },
+  }
 }
 
 async function openServerSettings(page: Page) {
@@ -169,7 +161,7 @@ async function openServerSettings(page: Page) {
 
 test('health: five rows, green where it works, and a red one says what to do', async ({ page }) => {
   await asOwner(page, { current: '1.3.0', commit: 'abc1234', check: true, latest: null })
-  const asked = await healthSays(page, [{ ...HEALTHY, app_url: 'other' }])
+  const { asked } = await healthSays(page, { ...HEALTHY, app_url: 'other' })
   await openServerSettings(page)
   const health = page.getByTestId('instance-health')
   await expect(health.locator('[data-testid^="instance-health-"][data-state]')).toHaveCount(5)
@@ -196,15 +188,12 @@ test('health: five rows, green where it works, and a red one says what to do', a
 
 test('health: a stopped worker, storage that will not save and a database behind are red; Check again asks again', async ({ page }) => {
   await asOwner(page, { current: '1.3.0', commit: 'abc1234', check: true, latest: null })
-  const asked = await healthSays(page, [
-    {
-      worker: { seen_at: ago(3 * 3600), cleared_at: ago(4 * 3600), alive: false, clearing: false },
-      storage: { kind: 'bucket', failed: 'write' },
-      app_url: 'same',
-      database: { current: false },
-    },
-    HEALTHY,
-  ])
+  const { asked, answerWith } = await healthSays(page, {
+    worker: { seen_at: ago(3 * 3600), cleared_at: ago(4 * 3600), alive: false, clearing: false },
+    storage: { kind: 'bucket', failed: 'write' },
+    app_url: 'same',
+    database: { current: false },
+  })
   await openServerSettings(page)
   const row = (id: string) => page.getByTestId(`instance-health-${id}`)
   await expect(row('worker')).toHaveAttribute('data-state', 'bad')
@@ -220,6 +209,9 @@ test('health: a stopped worker, storage that will not save and a database behind
   const again = page.getByTestId('instance-health-again')
   await expect(again).toBeEnabled({ timeout: 10_000 })
   const before = asked.length
+  /* Initial reads can repeat under React StrictMode; recovery happens only
+     when the operator asks again, not on an arbitrary second request. */
+  answerWith(HEALTHY)
   await again.click()
   await expect(row('worker')).toHaveAttribute('data-state', 'ok')
   await expect(row('storage')).toHaveAttribute('data-state', 'ok')
