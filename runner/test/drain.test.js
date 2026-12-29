@@ -9,7 +9,7 @@ import { aRun, alive, fakeTuff, RUN_ID, records, runnerFor, SESSION, slowStub, s
  * "A setting changed while a run goes".
  * Either the runner waits for its runs (`drain`), or, when it
  * cannot, it stops them and says why (`shutdown(step)`). Neither leaves a
- * run running on Tuff with no finish.
+ * run running on Recipe Room with no finish.
  */
 
 const RUN_2 = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f'
@@ -90,7 +90,7 @@ test('stopped because the settings changed: the run finishes as stopped, with a 
   assert.equal(finish.length, 1)
   assert.equal(finish[0].body.outcome, 'stopped')
   const said = tuff.of(/\/steps$/).find((c) => c.body.steps.some((s) => s.title === SETTINGS_CHANGED))
-  assert.ok(said, 'the step reached Tuff')
+  assert.ok(said, 'the step reached Recipe Room')
   assert.ok(said.at <= finish[0].at, 'before the finish')
   assert.equal(SETTINGS_CHANGED, 'Stopped: the agent settings changed')
   assert.ok(!alive(records(record)[0].pid))
@@ -112,7 +112,7 @@ test('a plain shutdown says no reason of its own', async (t) => {
 
 /*
  * Nothing starts once the way out has begun: a run handed over
- * and not started goes back to Tuff's queue, before the goodbye.
+ * and not started goes back to Recipe Room's queue, before the goodbye.
  */
 
 const takesBack = (path) => (/\/back$/.test(path) ? { status: 200, body: { became: 'queued' } } : null)
@@ -197,7 +197,7 @@ for (const way of ['shutdown', 'drain']) {
   })
 }
 
-test('a Tuff from before `back`: the run is finished as stopped rather than left going', async (t) => {
+test('a Recipe Room from before `back`: the run is finished as stopped rather than left going', async (t) => {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const slow = slowShell()

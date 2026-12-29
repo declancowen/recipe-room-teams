@@ -8,12 +8,12 @@ import { configPath, load, parseFlags, SettingsError, settingsFile } from './set
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
-export const HELP = `Tuff runner ${VERSION} — waits for work given to your Tuff agent and starts
+export const HELP = `Recipe Room runner ${VERSION} — waits for work given to your Recipe Room agent and starts
 a fresh Claude Code, Codex, Grok Build, Cursor, Antigravity or OpenCode
 process on this machine for each piece.
 
-  TUFF_TOKEN=tok_… npx -y @usetuff/runner
-  TUFF_TOKEN=tok_… npx -y @usetuff/runner install
+  TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js --server https://app.example.com
+  TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com
 
   tuff-runner [settings]            run in this terminal
   tuff-runner install [settings]    run at every sign-in (macOS, Linux)
@@ -24,11 +24,11 @@ process on this machine for each piece.
 
 Settings (flags win over ${configPath('~').replace(homedir(), '~')}):
   --token <token>       the agent's token — better in TUFF_TOKEN, off the command line
-  --server <address>    default https://usetuff.com
+  --server <address>    your Recipe Room origin (or TUFF_URL / settings file)
   --cli claude|codex|grok|cursor|opencode|agy  default claude
   --dir <folder>        where the agent works; default this folder
   --max <n>             runs at once, 1 to 8; default 8, and the agent's
-                        "How many at once" in Tuff caps it too
+                        "How many at once" in Recipe Room caps it too
   --preset careful      edits accepted, everything else asks (the default)
   --claude-path <path>  this copy of Claude Code, not the one found
   --codex-path <path>   this copy of Codex, not the one found
@@ -43,7 +43,7 @@ Only in the settings file:
   "preset": "trusted"   no questions at all — for a machine you are willing
                         to have the agent act freely on
   "send_output": true   send every thought and text whole, and each tool's
-                        output, to Tuff, cut to 4 KB
+                        output, to Recipe Room, cut to 4 KB
   "isolate_mcp": false  under trusted, let a run load your own MCP servers too
 `
 
@@ -53,7 +53,7 @@ export const TOKEN_HINT =
 
 /**
  * Run the command. Answers the exit code; the runner itself resolves it
- * when it is stopped with Ctrl-C or refused by Tuff.
+ * when it is stopped with Ctrl-C or refused by Recipe Room.
  */
 export async function main(args, { env = process.env, log = (l) => console.log(l), cwd = process.cwd(), deps = {}, onRunner } = {}) {
   let parsed

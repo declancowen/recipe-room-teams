@@ -199,12 +199,13 @@ self.addEventListener('push', (event) => {
   const said = String((self.navigator && self.navigator.language) || '').slice(0, 2).toLowerCase()
   /* And in Portuguese. */
   const body = { fr: 'Du nouveau pour vous', pt: 'Novidades para você' }[said] || 'Something for you'
-  let told = { title: 'Tuff', body, url: '/' }
+  let told = { title: 'Recipe Room', body, url: '/' }
   try {
     told = { ...told, ...event.data.json() }
   } catch (e) {
     /* keep the fallback */
   }
+  if (typeof told.title !== 'string' || !told.title.trim()) told.title = 'Recipe Room'
 
   event.waitUntil(
     Promise.all([
@@ -250,7 +251,7 @@ self.addEventListener('push', (event) => {
                button that opens it.
                Its word is here, as the fallback's is: a
                worker reaches no words of the page's. */
-            ...(joinable(keep.join) ? { actions: [{ action: 'join', title: fr ? 'Rejoindre' : 'Join' }] } : {}),
+            ...(joinable(keep.join) ? { actions: [{ action: 'join', title: said === 'fr' ? 'Rejoindre' : 'Join' }] } : {}),
             data: { url: keep.url || told.url, reason: keep.reason, title: keep.title, join: joinable(keep.join) ? keep.join : null },
           })
         }),

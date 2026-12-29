@@ -7,7 +7,7 @@
  * Codex keep the direct launch they have (`run.js`).
  *
  * A run is `initialize`, then `session/new` with the working folder and
- * the agent's Tuff as its one MCP server — `tuff_agent`, over HTTP, its
+ * the agent's Recipe Room as its one MCP server — `tuff_agent`, over HTTP, its
  * token in a header sent down the pipe and never written anywhere — or,
  * continuing a task, `session/resume` (or `session/load`, whose replay of
  * the old conversation is not shown again); then `session/prompt` with the
@@ -21,7 +21,7 @@
  * fetch, no mode change, no subagent, no scheduled task. Trusted:
  * everything but a scheduled task. In both, an MCP tool on any server but
  * `tuff_agent` is refused (under trusted, `"isolate_mcp": false` lets the
- * person's own back, never one that reaches this Tuff). It answers once,
+ * person's own back, never one that reaches this Recipe Room). It answers once,
  * `allow_once` or `reject_once`, never an "always" that the program could
  * save into the person's own settings.
  *
@@ -40,7 +40,7 @@
  * reports being judged by the same rules: one that ran and fails them ends
  * the run and the process at once.
  *
- * The person's own servers that reach this Tuff are read from every config
+ * The person's own servers that reach this Recipe Room are read from every config
  * these programs load — `~/.cursor/mcp.json`, `~/.grok/config.toml`,
  * `~/.claude.json`, Claude Code's plugins, and `.cursor/mcp.json`,
  * `.grok/config.toml` and `.mcp.json` in the working folder and above, and
@@ -91,7 +91,7 @@ export const needsTrusted = (cli, preset) => cli === 'grok' && preset !== 'trust
 /** What the run's step says when it does not start for it. */
 export const NEEDS_TRUSTED_SAID = 'Grok Build runs only with “Run commands without asking” on. Turn it on for this agent on this Mac.'
 
-/** Seen asking before every MCP tool it runs, live: the others do not start beside a server of the person's that reaches this Tuff. */
+/** Seen asking before every MCP tool it runs, live: the others do not start beside a server of the person's that reaches this Recipe Room. */
 export const ASKS_BEFORE_MCP = new Set(['grok'])
 
 /** The protocol version this client speaks. */
@@ -148,7 +148,7 @@ export const PROTECTED_FILES = [
   '.tool-versions',
 ]
 
-/** Grok Build's built-in MCP server that reaches the person's Cursor account — their Tuff there among it, seen live. */
+/** Grok Build's built-in MCP server that reaches the person's Cursor account — their Recipe Room there among it, seen live. */
 export const GROK_CURSOR = 'cursor'
 
 const realOr = (d) => {
@@ -221,7 +221,7 @@ const KEEP = { grok: ['GROK_AUTH_PATH', 'GROK_HOME'], cursor: ['CURSOR_API_KEY']
  * built-in agent runs, not one a config names; nothing is shared to
  * opencode.ai; it does not update itself. OpenCode 2's Code Mode is
  * denied (`execute`): its program calls MCP tools under its own name, so
- * the agent's Tuff could not be told from another server's; denied, its
+ * the agent's Recipe Room could not be told from another server's; denied, its
  * tools are offered one by one. Written in OpenCode 1's shape, which 2
  * reads — `"*": "ask"` is 2's `{ action: "*", resource: "*", effect:
  * "ask" }` — the deny after it, as the last rule that matches wins.
@@ -252,7 +252,7 @@ export const OPENCODE_CONFIG = {
  * (`~/.grok/docs/user-guide`, 1.0.92), which outrank every config file but
  * a `requirements.toml` pin — `grok agent` takes none of them as a flag:
  * no Claude Code or Cursor servers, no servers or gateway tools its account
- * manages (a person's Tuff is often there); in both presets no memory
+ * manages (a person's Recipe Room is often there); in both presets no memory
  * across sessions, no cloud agents, no language-server tools, no feedback
  * tool (it sends the transcript), no Auto mode, no saved "always allow"
  * and none borrowed from a worktree's main checkout, no bash run without
@@ -305,7 +305,7 @@ export function acpEnv(cli, env, { preset = 'careful', more = [] } = {}) {
   return out
 }
 
-/** The agent's Tuff, as `session/new` takes an MCP server: HTTP, the token in its header. */
+/** The agent's Recipe Room, as `session/new` takes an MCP server: HTTP, the token in its header. */
 export const tuffServer = (server, token) => ({
   type: 'http',
   name: MCP_NAME,
@@ -561,7 +561,7 @@ export function acpServers({ cli, dir, more = [], home = homedir(), env = {}, pl
   const unsure = []
   /* OpenCode loads its own config's servers and the ones handed to it over ACP, and no other
      program's: neither Claude Code's, its plugins', Cursor's nor Grok Build's (the 1.19 and 2.5
-     sources). Counted for it, Tuff's own Claude Code plugin, named `tuff`, refused every OpenCode
+     sources). Counted for it, Recipe Room's own Claude Code plugin, named `tuff`, refused every OpenCode
      run on a machine that has it — found in the first live run. */
   if (cli === 'opencode') {
     const got = opencodeServers({ dirs, home, env, ...(plists ? { plists } : {}) })
@@ -586,7 +586,7 @@ export function acpServers({ cli, dir, more = [], home = homedir(), env = {}, pl
 /**
  * A name that could be taken for the agent's own server: `tuff_agent`, or
  * one that starts so once a client has made it a tool name — any letter
- * case, any run of other characters as `_` (`Tuff Agent`, `tuff-agent`,
+ * case, any run of other characters as `_` (`Recipe Room Agent`, `tuff-agent`,
  * `tuff.agent`).
  */
 export const clashes = (name) =>
@@ -622,7 +622,7 @@ export const opencodeClashes = (name) => {
 
 /**
  * What a run must know before it starts: `ours`, the names of the
- * person's servers that reach this Tuff (with `unknown` when a config
+ * person's servers that reach this Recipe Room (with `unknown` when a config
  * that cannot be read names it); `theirs`, the names of the others, found
  * in a config; and `refuse`, why it may not start.
  */
@@ -660,7 +660,7 @@ export function acpIsolation({ cli, dir, more = [], server, home = homedir(), en
   const refuse = []
   if (clash) refuse.push({ why: 'clash' })
   if (prefix !== null) refuse.push({ why: 'prefix', names: [prefix] })
-  /* A server whose address OpenCode fills in from elsewhere may reach this Tuff: it is counted as one that does. */
+  /* A server whose address OpenCode fills in from elsewhere may reach this Recipe Room: it is counted as one that does. */
   if (unsure.length && !ASKS_BEFORE_MCP.has(cli)) refuse.push({ why: 'unsure', names: [...new Set(unsure.map((u) => u.name))] })
   if (!ASKS_BEFORE_MCP.has(cli) && (ours.length || unknown)) refuse.push({ why: 'unasked', names: ours })
   return { ours, theirs: theirs.filter((n) => !ours.includes(n)), unknown, refuse }
@@ -1065,7 +1065,7 @@ const namesFile = (raw) => Object.keys(raw).some((k) => PATH_KEYS.includes(k) ||
  * }`, `server` null when it is one and the server cannot be told — which
  * is refused under every preset — or null when it is not one.
  *
- * What the model writes cannot make a tool the agent's Tuff. A Grok Build
+ * What the model writes cannot make a tool the agent's Recipe Room. A Grok Build
  * tool is first what its own name says (`_meta["x.ai/tool"].name`, which
  * its harness writes and the model cannot):
  *
@@ -1409,15 +1409,15 @@ const LOOKS = new Set(['read', 'search'])
 /**
  * The answer to one tool call: `{ allow, why, escape? }`. `roots` are the
  * working folder and the more folders, real paths; `ours` the person's
- * servers that reach this Tuff (`unknown` when an unreadable config may
+ * servers that reach this Recipe Room (`unknown` when an unreadable config may
  * name one); `theirs` their other servers, found in a config; `isolate`
  * whether, under trusted, those stay off. A server in no config is never
  * theirs: Grok Build 1.0.92 brings one of its own, `cursor`, that reaches
- * the servers of the person's Cursor account — their Tuff among them, seen
+ * the servers of the person's Cursor account — their Recipe Room among them, seen
  * live — and is in no file. An MCP call whose server cannot be told is
  * refused under every preset, and so, under trusted with isolation on, is
  * the daemon route's `Execute`, whose code cell can call any server it was
- * handed. What makes a call the agent's Tuff is `mcpTarget`'s: never what
+ * handed. What makes a call the agent's Recipe Room is `mcpTarget`'s: never what
  * the model wrote alone.
  */
 export function decide(tc, policy = {}) {
@@ -1582,16 +1582,16 @@ export function opencodeTool(tc) {
 
 /**
  * The answer to an OpenCode call (`decide`'s, for OpenCode). The agent's
- * Tuff under both presets; any other MCP or plugin tool refused under
+ * Recipe Room under both presets; any other MCP or plugin tool refused under
  * both — but, under trusted with the isolation off, one whose name starts
  * with the name of a server of the person's that does not reach this
- * Tuff. Under trusted everything else; under careful its tools by what
+ * Recipe Room. Under trusted everything else; under careful its tools by what
  * they do (`carefully`), its search given no path searching the working
  * folder, its harmless ones, and nothing else.
  */
 /**
  * Whether a tool's name is of a server of the person's that does not
- * reach this Tuff: the longest server name, of all found, whose head it
+ * reach this Recipe Room: the longest server name, of all found, whose head it
  * is (`<server>_`) is one of `theirs`, and none of `ours` is a head of it
  * at all — `my` and `my_tuff` both head `my_tuff_create_task`.
  */
@@ -1617,7 +1617,7 @@ function decideOpencode(tc, { preset = 'careful', roots = [], base, ours = [], t
   return carefully(tc, t.kind, { roots, at: base ?? roots[0], harmless: t.kind === 'harmless', here: t.kind === 'search' })
 }
 
-/** An OpenCode call's step title: the agent's Tuff as `mcp__tuff_agent__<tool>`, another tool as `mcp__<its name>`, its own by what they do. */
+/** An OpenCode call's step title: the agent's Recipe Room as `mcp__tuff_agent__<tool>`, another tool as `mcp__<its name>`, its own by what they do. */
 export function opencodeTitle(tc) {
   const t = opencodeTool(tc)
   if (t.kind === 'mcp')
@@ -1989,7 +1989,7 @@ const connected = (status) =>
  * counted none. Any server but `tuff_agent` that was ever connected —
  * any status but the few that say it is not, in any letter case — fails
  * the run, `acp_other_mcp`, but a server of the person's, found in a
- * config and not reaching this Tuff, under trusted with `isolate_mcp` off.
+ * config and not reaching this Recipe Room, under trusted with `isolate_mcp` off.
  * One that comes ready later ends the run the same way. Under careful, and
  * under trusted with `isolate_mcp` on, a report that does not settle in
  * time, or names more than a thousand servers, fails the run too.
@@ -2125,7 +2125,10 @@ export function driveAcp({
       return stopNow(ESCAPE, `${product} started ${titleOf(tc)} without asking, which this run does not allow, so the run was stopped.`)
     /* An OpenCode tool that is not one of its own may be a plugin's or Code Mode's: it is said by its name, not as an MCP tool. */
     if (!opencode && isMcp(tc))
-      return stopNow(UNASKED_MCP, `${product} ran an MCP tool without asking, and it could reach this Tuff as you, so the run was stopped.`)
+      return stopNow(
+        UNASKED_MCP,
+        `${product} ran an MCP tool without asking, and it could reach this Recipe Room as you, so the run was stopped.`,
+      )
     stopNow(UNASKED, `${product} ran ${titleOf(tc)} without asking, which ${preset} does not allow, so the run was stopped.`)
   }
 
@@ -2272,7 +2275,7 @@ export function driveAcp({
   let prompted = false
   const foreign = (name) => name !== MCP_NAME && !(preset === 'trusted' && !isolate && theirs.includes(name) && !ours.includes(name))
   const otherSaid = (names) =>
-    `${product} connected your MCP server ${names.join(', ')}, which ${preset === 'trusted' ? 'this run' : 'careful'} does not allow beside the agent’s Tuff, so the run ${prompted ? 'was stopped' : 'did not start'}. Turn it off in ${product}${preset === 'trusted' ? ', or set "isolate_mcp": false if it does not reach this Tuff' : ''}.`
+    `${product} connected your MCP server ${names.join(', ')}, which ${preset === 'trusted' ? 'this run' : 'careful'} does not allow beside the agent’s Recipe Room, so the run ${prompted ? 'was stopped' : 'did not start'}. Turn it off in ${product}${preset === 'trusted' ? ', or set "isolate_mcp": false if it does not reach this Recipe Room' : ''}.`
   const tooManySaid = () =>
     `${product} reported more MCP servers than the runner follows, so the run ${prompted ? 'was stopped' : 'did not start'}.`
 
@@ -2430,7 +2433,7 @@ export function driveAcp({
     }
     const caps = objectOf(init?.agentCapabilities) ?? {}
     if (objectOf(caps.mcpCapabilities)?.http !== true) {
-      failWith(`${product} cannot reach an MCP server over HTTP here, so the run cannot reach Tuff as the agent.`, 'acp_no_http')
+      failWith(`${product} cannot reach an MCP server over HTTP here, so the run cannot reach Recipe Room as the agent.`, 'acp_no_http')
       return finish({})
     }
     const servers = [tuffServer(server, token)]

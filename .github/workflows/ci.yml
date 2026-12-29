@@ -74,6 +74,8 @@ jobs:
             .services.worker.pull_policy == "build"'
       - name: Fork install and update regressions
         run: pnpm test:install
+      - name: Fork plugin preparation
+        run: pnpm test:plugins
       - name: Types
         run: pnpm typecheck
       - name: The permission matrix

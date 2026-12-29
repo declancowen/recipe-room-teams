@@ -31,7 +31,7 @@ export const THOUGHT_MAX = 120
 export const DETAIL_MAX = 4096
 /** The line a detail ends with when it was cut. */
 export const CUT_NOTE = '\n… cut'
-/** The steps one run holds while Tuff cannot be reached, as many as the server keeps. */
+/** The steps one run holds while Recipe Room cannot be reached, as many as the server keeps. */
 export const KEPT_MAX = 2000
 export const TOO_OLD = 'claude_code_version_too_old'
 

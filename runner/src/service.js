@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { configPath, PATH_KEYS, readFile } from './settings.js'
 
@@ -124,21 +124,9 @@ export const EX_CONFIG = 78
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const quoteUnit = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%')}"`
 
-/**
- * What the service runs. Started through `npx`, this file sits in npx's
- * cache, which is cleared now and then, so the service asks npx for this
- * same version again; installed any other way, it runs this file.
- */
-export function command({
-  node = process.execPath,
-  script = fileURLToPath(new URL('../bin/runner.js', import.meta.url)),
-  version,
-  config,
-}) {
-  const npx = join(dirname(node), 'npx')
-  const fromNpx = script.includes(`${sep}_npx${sep}`) && existsSync(npx)
-  const args = fromNpx ? [npx, '-y', `@usetuff/runner@${version}`] : [node, script]
-  return [...args, '--config', config]
+/** The service keeps running this exact fork source, never a registry package. */
+export function command({ node = process.execPath, script = fileURLToPath(new URL('../bin/runner.js', import.meta.url)), config }) {
+  return [node, script, '--config', config]
 }
 
 /* A service starts with almost nothing on its PATH; node's own folder is
@@ -185,7 +173,7 @@ ${args.map((a) => `    <string>${xml(a)}</string>`).join('\n')}
 
 export function unit({ args, home, node, name = null }) {
   return `[Unit]
-Description=Tuff runner${name ? ` (${name})` : ''} — takes your Tuff agent's work and runs it here
+Description=Recipe Room runner${name ? ` (${name})` : ''} — takes your Recipe Room agent's work and runs it here
 After=network-online.target
 
 [Service]
@@ -268,7 +256,9 @@ export function install({
   log,
 }) {
   if (platform !== 'darwin' && platform !== 'linux') {
-    log('Running as a service is for macOS and Linux for now. On Windows, start it in a terminal: npx -y @usetuff/runner')
+    log(
+      'Running as a service is for macOS and Linux for now. On Windows, start this checkout in a terminal: node runner/bin/runner.js --server <your-origin>',
+    )
     return 1
   }
   const svc = serviceFor({ home, file: settings.file })

@@ -4,6 +4,7 @@ import { AGENTS as W } from '../words/agents.js'
 import { ago } from './taskDetail/runs.jsx'
 import { edition } from '../edition.jsx'
 import { Button } from './kit.jsx'
+import { runnerSetup } from '../data/agentSetup.js'
 import { cliName } from '../data/clis.js'
 import { installHelp, offeredNames, reinstall } from './agentCli.js'
 
@@ -23,8 +24,7 @@ export { cliName }
  * With `install`, the runner writes the token to a file only its owner can
  * read and starts at every sign-in.
  */
-export const runnerCommand = (token?: string, install = false) =>
-  `TUFF_TOKEN=${token ?? '<token>'} npx -y @usetuff/runner${install ? ' install' : ''} --server ${location.origin}`
+export const runnerCommand = (token?: string, install = false) => runnerSetup(location.origin, token, install)
 
 /** How a CLI too old to run is brought up to date. */
 const UPDATE: Record<string, string> = { claude: 'claude update', codex: 'npm install -g @openai/codex@latest' }

@@ -179,7 +179,9 @@ test('the claim opens only the runner’s own kinds: anything else it says is dr
   assert.deepEqual(allowedKinds(null), [])
   assert.deepEqual(allowedKinds([{ toString: () => 'git.push' }]), [])
   const settings = JSON.parse(
-    hookSettings('/var/folders/x/T/tuff-runner-a/run.sock', { node: '/Applications/Tuff.app/Contents/Frameworks/Tuff Helper' }),
+    hookSettings('/var/folders/x/T/tuff-runner-a/run.sock', {
+      node: '/Applications/Recipe Room.app/Contents/Frameworks/Recipe Room Helper',
+    }),
   )
   assert.equal(settings.hooks.PreToolUse[0].matcher, '*', 'every tool, one Claude Code adds later among them')
   assert.equal(settings.disableAllHooks, false, 'a project saying hooks off loses to the flag’s settings')
@@ -187,7 +189,7 @@ test('the claim opens only the runner’s own kinds: anything else it says is dr
   assert.equal(hook.timeout, 10)
   /* The socket is the hook's one word from outside, and it is quoted: the run's kinds are the runner's, never on the line. */
   assert.match(hook.command, /^\/bin\/sh -c '.*' tuff-guard '\/var\/folders\/x\/T\/tuff-runner-a\/run\.sock'$/)
-  assert.doesNotMatch(hook.command, /ELECTRON_RUN_AS_NODE|Tuff Helper|--allowed/)
+  assert.doesNotMatch(hook.command, /ELECTRON_RUN_AS_NODE|Recipe Room Helper|--allowed/)
   assert.match(hookCommand("/tmp/o'neil/run.sock"), / tuff-guard '\/tmp\/o'\\''neil\/run\.sock'$/)
 })
 
@@ -485,7 +487,7 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
     ]) {
       const r = await call(c)
       assert.equal(r.code, 2, c)
-      assert.match(r.err, /Refused by the Tuff runner/, c)
+      assert.match(r.err, /Refused by the Recipe Room runner/, c)
       /* The reason reaches the model: it names the program by its path, the way that is let by. */
       assert.ok(r.err.includes(`run ${room.program} <file> --task <handle>`), c)
     }
@@ -511,7 +513,7 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
     ]) {
       const r = await call(c)
       assert.equal(r.code, 2, c)
-      assert.match(r.err, /Refused by the Tuff runner/, c)
+      assert.match(r.err, /Refused by the Recipe Room runner/, c)
     }
     /* The upload by its path, written out as the prompt says it: a program like any other. */
     for (const c of [
@@ -718,7 +720,7 @@ test('the fourth review: through the hook, home is known, every cd is followed, 
     for (const c of refusedLines) {
       const r = await call(c)
       assert.equal(r.code, 2, c)
-      assert.match(r.err, /Refused by the Tuff runner/, c)
+      assert.match(r.err, /Refused by the Recipe Room runner/, c)
     }
     /* 3: the token's files read after a cd, and by their names from a folder nobody here knows. */
     for (const c of [
@@ -944,7 +946,7 @@ test('the fifth review: through the hook, a path is followed as the disk does, a
     ]) {
       const r = await call(at(c))
       assert.equal(r.code, 2, at(c))
-      assert.match(r.err, /Refused by the Tuff runner/, c)
+      assert.match(r.err, /Refused by the Recipe Room runner/, c)
     }
     /* 4: into the room by a link to the folder beside it and `..`. */
     const beside = mkdtempSync(join(tmpdir(), 'tuff-beside-'))
@@ -3550,6 +3552,66 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
 })
 
+test('Recipe Room and every legacy app store stay protected across platform paths, with ordinary siblings readable', async () => {
+  const names = ['Recipe Room', 'Recipe Room Dev', 'Tuff', 'Tuff Dev', 'Tuff Desktop', 'Tuff Desktop Dev']
+  for (const name of names) {
+    const paths = [
+      `/Users/fixture/Library/Application Support/${name}`,
+      `/home/fixture/.config/${name}`,
+      `C:/Users/fixture/AppData/Roaming/${name}`,
+      `C:/Users/fixture/AppData/Local/${name}`,
+    ]
+    for (const path of paths) {
+      for (const allowed of [[], ALL])
+        assert.ok(refused(`grep -ra session '${path}'`, allowed, { cwd: '/work' }).includes('token.read'), path)
+      assert.ok(namesGuarded(`cat '${path}/state'`, [], '/work'), path)
+    }
+  }
+  for (const path of [
+    '/Users/fixture/Library/Application Support/Recipe Room/state',
+    '/home/fixture/.config/Recipe Room/state',
+    'C:/Users/fixture/AppData/Roaming/Recipe Room/state',
+  ]) {
+    for (const tool_name of ['Read', 'Grep']) {
+      const call = { tool_name, tool_input: tool_name === 'Read' ? { file_path: path } : { path, pattern: 'session' }, cwd: '/work' }
+      assert.match((await judged(call, { allowed: ALL, guarded: [], home: '/home/fixture' })).deny, /signed-in session/)
+    }
+  }
+  for (const [tool_name, tool_input] of [
+    ['Read', { file_path: 'state' }],
+    ['Grep', { pattern: 'session' }],
+  ]) {
+    assert.match(
+      (
+        await judged(
+          { tool_name, tool_input, cwd: '/Users/fixture/Library/Application Support/Recipe Room' },
+          { guarded: [], home: '/home/fixture' },
+        )
+      ).deny,
+      /signed-in session/,
+    )
+  }
+  const win = { platform: 'win32', home: 'C:\\Users\\fixture' }
+  assert.ok(namesGuarded("cat 'C:\\Users\\fixture\\AppData\\Roaming\\Recipe Room\\state'", [], 'C:\\work', false, win))
+  assert.ok(refused('grep -ra session "/USERS/fixture/LIBRARY/APPLICATION SUPPORT/RECIPE ROOM"', ALL).includes('token.read'))
+  for (const path of [
+    '/work/Recipe Room/README.md',
+    '/Users/fixture/Library/Application Support/Recipe Room Notes/readme.md',
+    '/home/fixture/.config/Recipe Room-tool/readme.md',
+    'C:/Users/fixture/AppData/Roaming/Recipe Room Notes/readme.md',
+  ]) {
+    assert.ok(!refused(`cat '${path}'`, [], { cwd: '/work' }).includes('token.read'), path)
+    assert.deepEqual(
+      await judged({ tool_name: 'Read', tool_input: { file_path: path }, cwd: '/work' }, { guarded: [], home: '/home/fixture' }),
+      { allow: true },
+    )
+  }
+  assert.deepEqual(
+    await judged({ tool_name: 'Read', tool_input: { file_path: '/work/README.md' }, cwd: '/work' }, { trial: true, guarded: [] }),
+    { allow: true },
+  )
+})
+
 test('The git switch’s re-review (F2): a git older than 2.38 is said to be, read from git itself', () => {
   const said = (out) => () => out
   assert.deepEqual(gitVersionOf({ PATH: '/x' }, said('git version 2.34.1\n')), { major: 2, minor: 34, said: '2.34.1' })
@@ -3751,7 +3813,7 @@ test('The guard: other branches go, and a push deletes nothing', () => {
  */
 test('on Windows the person’s home is guarded by every name Git Bash and Windows have for it', () => {
   const home = 'C:\\Users\\Ann Lee'
-  const guarded = ['C:\\Program Files\\Tuff\\runner\\src', 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp\\tuff-runner-1']
+  const guarded = ['C:\\Program Files\\Recipe Room\\runner\\src', 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp\\tuff-runner-1']
   const at = { home, platform: 'win32', tmp: 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp' }
   const homes = [
     'C:\\Users\\Ann Lee',
@@ -3790,8 +3852,8 @@ test('on Windows the person’s home is guarded by every name Git Bash and Windo
   assert.equal(guardsPath('\\Users\\Ann Lee\\.claude.json', guarded, home, 'win32'), true)
   /* The guard's own folders, however they are written. */
   for (const p of [
-    'C:\\Program Files\\Tuff\\runner\\src\\guard.js',
-    '/c/Program Files/Tuff/runner/src/guard.js',
+    'C:\\Program Files\\Recipe Room\\runner\\src\\guard.js',
+    '/c/Program Files/Recipe Room/runner/src/guard.js',
     '/c/users/ann lee/appdata/local/temp/tuff-runner-1/guard.sock',
   ]) {
     assert.equal(guardsPath(p, guarded, home, 'win32'), true, p)

@@ -99,11 +99,11 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
 
   const s = {
     file,
-    server: values.server ?? f.server ?? DEFAULT_SERVER,
+    server: values.server ?? env.TUFF_URL ?? f.server ?? null,
     token: values.token ?? env.TUFF_TOKEN ?? f.token ?? null,
     cli: values.cli ?? f.cli ?? 'claude',
     dir: values.dir ?? f.dir ?? cwd,
-    /* As many at once as Tuff lets this agent take — its "How many at
+    /* As many at once as Recipe Room lets this agent take — its "How many at
        once", which the server holds its claims to — unless this machine
        says fewer. One at a time made a long conversation hold a task back. */
     max: values.max ?? f.max ?? MAX_RUNS,
@@ -130,6 +130,8 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
     experimental_cursor: f.experimental_cursor === true,
   }
 
+  if (!s.server) throw new SettingsError('No server. Set TUFF_URL, --server or the settings file server to your Recipe Room origin.')
+
   let url
   try {
     url = new URL(String(s.server))
@@ -144,7 +146,7 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
   s.server = url.origin
 
   if (typeof s.token !== 'string' || !s.token.trim()) {
-    throw new SettingsError(`No token. Set TUFF_TOKEN, or put "token" in ${file}. The agent's page in Tuff gives it.`)
+    throw new SettingsError(`No token. Set TUFF_TOKEN, or put "token" in ${file}. The agent's page in Recipe Room gives it.`)
   }
   s.token = s.token.trim()
 

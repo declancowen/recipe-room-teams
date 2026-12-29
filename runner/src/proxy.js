@@ -1,5 +1,5 @@
 /**
- * The agent's Tuff for one run of Antigravity, through the runner, so its
+ * The agent's Recipe Room for one run of Antigravity, through the runner, so its
  * token is never on disk. Antigravity reads an MCP server only from a
  * config file, and a header there cannot name an environment variable, so
  * before 0.5.0 the token was written into the run folder's
@@ -45,7 +45,7 @@ const HOP = new Set([
   'te',
   'trailer',
   'upgrade',
-  /* A sign-in Tuff asks for is not Antigravity's to start: the token is the runner's, and a refusal fails the run. */
+  /* A sign-in Recipe Room asks for is not Antigravity's to start: the token is the runner's, and a refusal fails the run. */
   'www-authenticate',
 ])
 
@@ -121,8 +121,8 @@ const WORDS_MAX = 64 * 1024
 /* How many calls are judged, and uploads sent, at once; past that, a refusal. */
 const JUDGED_AT_ONCE = 16
 const SENT_AT_ONCE = 4
-const NO_RULES = 'Refused by the Tuff runner: its guard for this run is not ready, so this call could not be checked.'
-const BUSY = 'Refused by the Tuff runner: too many calls at once to check. Try again.'
+const NO_RULES = 'Refused by the Recipe Room runner: its guard for this run is not ready, so this call could not be checked.'
+const BUSY = 'Refused by the Recipe Room runner: too many calls at once to check. Try again.'
 
 /* POSIX sh's own quoting: the one character it cannot hold inside single quotes, closed around. */
 const shq = (s) => `'${String(s).replaceAll("'", `'\\''`)}'`
@@ -140,7 +140,7 @@ const shq = (s) => `'${String(s).replaceAll("'", `'\\''`)}'`
 export function uploadScript(socket) {
   return [
     '#!/bin/sh',
-    '# A file from the disk into Tuff, for one run of Tuff’s runner.',
+    '# A file from the disk into Recipe Room, for one run of Recipe Room’s runner.',
     '# The runner reads the file, checks it and sends it with the agent’s token: this only hands it the words.',
     'c=',
     'for x in /usr/bin/curl /bin/curl; do if [ -x "$x" ]; then c=$x; break; fi; done',
@@ -153,9 +153,9 @@ export function uploadScript(socket) {
     'case $a in',
     '  "ok "*) printf "%s\\n" "${a#ok }"; exit 0 ;;',
     '  "no "*) printf "%s\\n" "${a#no }" >&2; exit 1 ;;',
-    '  "") echo "Could not reach the Tuff runner for this run. If commands here have no network, use upload_file instead." >&2; exit 1 ;;',
+    '  "") echo "Could not reach the Recipe Room runner for this run. If commands here have no network, use upload_file instead." >&2; exit 1 ;;',
     'esac',
-    'echo "The Tuff runner gave an answer that could not be read." >&2',
+    'echo "The Recipe Room runner gave an answer that could not be read." >&2',
     'exit 1',
     '',
   ].join('\n')
@@ -280,7 +280,7 @@ function served(handle) {
  *   from the opened file, links followed, no larger than the ceiling
  *   (`readUpload`) — finds the task's project and sends it with `token` to
  *   `server`, and answers `ok <the line the program prints>` or
- *   `no <the refusal>`. Nothing reaches Tuff before every check has
+ *   `no <the refusal>`. Nothing reaches Recipe Room before every check has
  *   passed, and nothing the token could read beyond the new file's id
  *   comes back.
  *
@@ -415,7 +415,7 @@ export function runRoom({
         const words =
           e instanceof Refused
             ? e.message
-            : `Could not reach Tuff (${e?.cause?.code ?? e?.code ?? e?.message ?? 'error'}). Try again, or use upload_file instead.`
+            : `Could not reach Recipe Room (${e?.cause?.code ?? e?.code ?? e?.message ?? 'error'}). Try again, or use upload_file instead.`
         return answer(res, `no ${words.replace(/[\r\n]+/g, ' ')}`)
       } finally {
         sending--

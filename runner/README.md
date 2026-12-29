@@ -1,4 +1,4 @@
-# @usetuff/runner
+# Recipe Room runner
 
 Runs your Recipe Room agent on your own machine. It waits for
 work given to the agent — a task assigned to it, a mention, an answer to its
@@ -6,14 +6,22 @@ question — and starts a fresh Claude Code, Codex, Grok Build, Cursor, Antigrav
 OpenCode process for each piece. The runner itself has no model in it and spends no tokens while
 it waits.
 
-The published `@usetuff/runner` is an upstream integration. Its legacy default
-server is the upstream service; always pass `TUFF_URL` for this fork. The app's
-connection screen includes that URL in its command. Package names and technical
-configuration IDs stay compatible.
+Run the checked-in source from [declancowen/tuff](https://github.com/declancowen/tuff).
+No fork npm package is published. The retained package name `@usetuff/runner` is
+a compatibility identifier; `npx @usetuff/runner` downloads upstream code.
 
+```sh
+git clone --branch main https://github.com/declancowen/tuff.git
+cd tuff
+TUFF_TOKEN=tok_… node runner/bin/runner.js --server https://app.example.com
 ```
-TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner
-```
+
+Use your own origin. `--server`, `TUFF_URL` or a saved `server` is required; an
+unconfigured fork runner never connects to the upstream hosted service. The
+app's connection screen supplies source-checkout commands and the actual origin.
+Update the clean checkout with `git pull --ff-only origin main` and restart the
+runner. Installed services retain the exact local Node and source paths, so keep
+that checkout in place and reinstall the service after moving it.
 
 The token goes in `TUFF_TOKEN` rather than `--token`: other programs on the
 machine can read a command line, and your shell keeps it in its history.
@@ -129,7 +137,7 @@ Flags, or `~/.config/tuff/runner.json`. Flags win.
 | Flag | In the file | Default | |
 |---|---|---|---|
 | `--token` | `token` | `TUFF_TOKEN` | The agent's token. Better in `TUFF_TOKEN` or the file. |
-| `--server` | `server` | `https://usetuff.com` | Legacy upstream default. Set `TUFF_URL` or `--server` to your Recipe Room deployment. |
+| `--server` / `TUFF_URL` | `server` | Required | Your Recipe Room origin; flags override the environment, then the file. |
 | `--cli` | `cli` | `claude` | `claude`, `codex`, `grok`, `cursor`, `opencode` or `agy`. |
 | `--dir` | `dir` | this folder | Where the agent works. |
 | `--max` | `max` | `8` | Runs at once on this machine, up to 8. The agent's *How many at once* in Recipe Room caps it too, so by default that setting decides. |
@@ -596,7 +604,7 @@ Codex refuses to work outside a git repository; point `--dir` at one.
 ## As a service
 
 ```
-TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner install --dir ~/code/our-app
+TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com --dir ~/code/our-app
 ```
 
 writes your settings to `~/.config/tuff/runner.json` (created readable by
@@ -608,7 +616,7 @@ macOS (`~/Library/LaunchAgents/com.usetuff.runner.plist`, log in
 is not written into the service.
 
 ```
-npx -y @usetuff/runner uninstall
+node /path/to/tuff/runner/bin/runner.js uninstall
 ```
 
 takes it away. Windows is not supported as a service yet; run it in a
@@ -620,8 +628,8 @@ Each agent has its own settings file, and each settings file installed is
 a service of its own:
 
 ```
-TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner install --config ~/.config/tuff/runner-codex.json --cli codex
-npx -y @usetuff/runner uninstall --config ~/.config/tuff/runner-codex.json
+TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com --config ~/.config/tuff/runner-codex.json --cli codex
+node /path/to/tuff/runner/bin/runner.js uninstall --config ~/.config/tuff/runner-codex.json
 ```
 
 The default file keeps the names above. Any other is named after the file,
@@ -663,7 +671,9 @@ runs' processes at once and exits without reporting.
 If the runner says Recipe Room refused the token, either the token is wrong or the
 agent is not set to be reached by a runner on its page.
 
-## Changes
+## Upstream runner history
+
+The historical notes below describe the upstream package before this fork.
 
 - **0.9.1** — A runner that is stopping or draining starts nothing: a run
   it was handed and had not started goes back in the queue. A message

@@ -11,8 +11,8 @@
  * guard. The hook is on every tool, and a command is judged whichever one
  * carries it (`commandOf`): `Monitor` as `Bash`, `PowerShell` where it is
  * plain (`pwsh.js`), an MCP server's tool with a `command` too, and a tool of Claude Code's this file
- * does not know that carries one is refused. Anything else — reading,
- * searching, a subagent started, Tuff's own tools — is let by.
+ * does not know that carries one is refused. Native Read/Grep paths use the
+ * same session-store policy. Other non-command tools are let by.
  *
  * The runner judges, in its own process (`judge`), and the hook only
  * carries Claude Code's JSON to it over the run's socket (`hookCommand` in
@@ -59,16 +59,16 @@ export const LIMIT_MS = 6000
 export const MOST = 4 * 1024 * 1024
 /** What the agent is told when a trial run tries to run a command or write a file. */
 export const TRIAL_REFUSED =
-  'Refused by the Tuff runner: this is a trial run, so nothing is run or written. Say what you would do instead, in your final message.'
+  'Refused by the Recipe Room runner: this is a trial run, so nothing is run or written. Say what you would do instead, in your final message.'
 /** What the agent is told when the call itself could not be read. */
-export const UNREADABLE = 'Refused by the Tuff runner: the command could not be read.'
+export const UNREADABLE = 'Refused by the Recipe Room runner: the command could not be read.'
 /** What the agent is told when a tool the guard does not know carries a command. */
 export const UNKNOWN_TOOL =
-  'Refused by the Tuff runner: its guard does not know this tool, and it runs a command. Run the command with Bash instead.'
+  'Refused by the Recipe Room runner: its guard does not know this tool, and it runs a command. Run the command with Bash instead.'
 
 /** What the agent is told of a PowerShell line that is not plain (`pwsh.js`). */
 export const PWSH_UNREAD =
-  'Refused by the Tuff runner: a command the guard cannot read. It reads PowerShell only as plain commands: no blocks, brackets, backticks, aliases or lines run as code. Write it as a plain command, or run it with Bash.'
+  'Refused by the Recipe Room runner: a command the guard cannot read. It reads PowerShell only as plain commands: no blocks, brackets, backticks, aliases or lines run as code. Write it as a plain command, or run it with Bash.'
 
 /* The fields a tool gives a command in. */
 const CARRIES = ['command', 'cmd', 'commands']
@@ -228,11 +228,19 @@ export function judge(
   } catch {}
   if (!call || typeof call !== 'object' || typeof call.tool_name !== 'string') return Promise.resolve({ deny: UNREADABLE })
   const writes = WRITES.includes(call.tool_name)
-  const command = writes || NAMES_ONE.has(call.tool_name) ? null : commandOf(call, trial === true, repo)
+  // Native readers carry a path rather than a shell command. Judge that path
+  // through the same session-store policy without executing a command.
+  const reading = call.tool_name === 'Read' || call.tool_name === 'Grep'
+  const readPath = call.tool_input?.file_path ?? call.tool_input?.path ?? (call.tool_name === 'Grep' ? '.' : null)
+  const readCommand =
+    typeof readPath === 'string' && readPath.length <= 4096
+      ? `${call.tool_name === 'Grep' ? 'grep -r' : 'cat'} -- ${quoted(readPath)}`
+      : null
+  const command = writes || NAMES_ONE.has(call.tool_name) ? null : reading ? readCommand : commandOf(call, trial === true, repo)
   /* A trial run: every command and every file
      written refused, before anything else is read — whatever a deny rule
      or the CLI's mode would have said. */
-  if (trial === true && (writes || SHELL_TOOLS.includes(call.tool_name) || command !== null))
+  if (trial === true && (writes || SHELL_TOOLS.includes(call.tool_name) || (!reading && command !== null)))
     return Promise.resolve({ deny: TRIAL_REFUSED })
   const kinds = allowedKinds(allowed)
   const branches = (Array.isArray(defaults) ? defaults : []).filter((b) => typeof b === 'string' && /^[A-Za-z0-9._/-]{1,100}$/.test(b))
@@ -256,7 +264,8 @@ export function judge(
   }
   if (command === null) return Promise.resolve({ allow: true })
   /* A tool of Claude Code's own that is new here: what it does with a command is not known, so it runs none. */
-  if (!SHELL_TOOLS.includes(call.tool_name) && !call.tool_name.startsWith('mcp__')) return Promise.resolve({ deny: UNKNOWN_TOOL })
+  if (!reading && !SHELL_TOOLS.includes(call.tool_name) && !call.tool_name.startsWith('mcp__'))
+    return Promise.resolve({ deny: UNKNOWN_TOOL })
   if (command === undefined) return Promise.resolve({ deny: UNREADABLE })
   if (command === NOT_PLAIN) return Promise.resolve({ deny: PWSH_UNREAD })
   /* The folder Claude Code runs the command in: another repository's folder, and a relative path, are read against it. */
@@ -277,7 +286,7 @@ export function judge(
 
 /* The run's upload as the refusal says it: by its path, written out, the only way the judge reads it. */
 export const uploadSaid = (program) =>
-  `To put a file into Tuff, run ${uploadWord(program)} <file> --task <handle>, with the program's path written out as it is here: the runner reads no variable as a program.`
+  `To put a file into Recipe Room, run ${uploadWord(program)} <file> --task <handle>, with the program's path written out as it is here: the runner reads no variable as a program.`
 
 /* The person's aliases as plain data a worker can be handed, or none. */
 function plain(aliases) {

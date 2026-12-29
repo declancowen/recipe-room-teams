@@ -28,7 +28,9 @@ npm run icons                          # macOS: sips + iconutil
 `CHROMIUM_PATH=/absolute/path/to/chromium pnpm icons` can use an existing local
 browser. Generation never fetches a new icon or font. It writes theme-adaptive
 SVGs, PNGs at 192/512/1024, favicon, iOS full-bleed icon, splash images, all launch
-images and the generated React `BrandMark`. The desktop generator uses the 1024px
+images and the generated React `BrandMark`. The same generation step refreshes all three agent-plugin icons and their MIT
+notices. Plugin metadata and preparation are documented in
+[the source guide](../agent-plugin/README.md). The desktop generator uses the 1024px
 source to produce actual 16–1024px ICNS resources and a PNG-compressed 256px ICO.
 `web/scripts/icon.mjs` remains a compatibility entry point to this generator.
 

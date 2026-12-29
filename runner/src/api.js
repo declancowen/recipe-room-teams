@@ -1,13 +1,13 @@
 /**
- * The calls to Tuff: hello, claim, steps, finish, and bye on the way out.
+ * The calls to Recipe Room: hello, claim, steps, finish, and bye on the way out.
  * JSON both ways, the agent's token on every one; `docs/api.md` is the contract.
  */
 
 export class AuthError extends Error {
   constructor(status) {
     super(
-      'Tuff refused the token. Either it is wrong, or this agent is not set to be reached by a runner — ' +
-        'on the agent’s page in Tuff, under “How it’s reached”, choose Runner.',
+      'Recipe Room refused the token. Either it is wrong, or this agent is not set to be reached by a runner — ' +
+        'on the agent’s page in Recipe Room, under “How it’s reached”, choose Runner.',
     )
     this.name = 'AuthError'
     this.status = status

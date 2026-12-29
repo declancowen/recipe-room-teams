@@ -10,7 +10,7 @@ function home(file) {
   const h = tmp()
   if (file) {
     mkdirSync(join(h, '.config', 'tuff'), { recursive: true })
-    writeFileSync(configPath(h), JSON.stringify(file))
+    writeFileSync(configPath(h), JSON.stringify({ server: 'https://recipe-room.example', ...file }))
   }
   return h
 }
@@ -21,7 +21,7 @@ test('defaults, the file, TUFF_TOKEN and flags, each over the one before', () =>
   const h = home({ token: 'from_file', cli: 'codex', max: 2 })
   const cwd = tmp()
   const s = load({ values: {}, env: {}, home: h, cwd })
-  assert.equal(s.server, 'https://usetuff.com')
+  assert.equal(s.server, 'https://recipe-room.example')
   assert.equal(s.token, 'from_file')
   assert.equal(s.cli, 'codex')
   assert.equal(s.max, 2)
@@ -58,7 +58,7 @@ test('what is refused, and said so', () => {
   const l =
     (v, env = { TUFF_TOKEN: 't' }) =>
     () =>
-      load({ values: v, env, home: h, cwd: h })
+      load({ values: { server: 'https://recipe-room.example', ...v }, env, home: h, cwd: h })
   assert.throws(l({}, {}), /No token/)
   assert.throws(l(flags('--server', 'http://usetuff.com')), /https/)
   assert.throws(l(flags('--server', 'not a url')), /not an address/)
@@ -87,7 +87,10 @@ test('--help, --version and a wrong command', async () => {
   assert.equal(await main(['--version'], { log }), 0)
   assert.match(out.pop(), /^\d+\.\d+\.\d+$/)
   assert.equal(await main(['--help'], { log }), 0)
-  assert.match(out.pop(), /TUFF_TOKEN=tok_… npx -y @usetuff\/runner\n.*npx -y @usetuff\/runner install/)
+  const help = out.pop()
+  assert.match(help, /Recipe Room runner/)
+  assert.match(help, /node \/path\/to\/tuff\/runner\/bin\/runner[.]js/)
+  assert.ok(!help.includes('npx'))
   assert.equal(await main(['frobnicate'], { log, env: { HOME: tmp() } }), 2)
   assert.equal(await main(['--preset', 'trusted', '--token', 't'], { log, env: { HOME: tmp() } }), 78)
 })
@@ -116,4 +119,15 @@ test('a CLI path any user could change is refused: an open folder, an open file,
   writeFileSync(mine, '#!/bin/sh\n', { mode: 0o755 })
   assert.equal(load({ values: flags('--claude-path', mine), env: {}, home: h, cwd: h }).claude_path, mine)
   assert.equal(load({ values: flags('--grok-path', '/nowhere/grok'), env: {}, home: h, cwd: h }).grok_path, '/nowhere/grok')
+})
+
+test('runner requires an explicit server and respects flags, TUFF_URL and file in order', () => {
+  const h = home()
+  assert.throws(() => load({ env: { TUFF_TOKEN: 't' }, home: h, cwd: h }), /No server/)
+  assert.equal(load({ env: { TUFF_TOKEN: 't', TUFF_URL: 'https://room.example' }, home: h, cwd: h }).server, 'https://room.example')
+  assert.equal(
+    load({ values: { server: 'http://localhost:8787' }, env: { TUFF_TOKEN: 't', TUFF_URL: 'https://room.example' }, home: h, cwd: h })
+      .server,
+    'http://localhost:8787',
+  )
 })

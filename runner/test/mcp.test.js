@@ -25,17 +25,17 @@ import { tmp } from './helpers.js'
 const SERVER = 'https://usetuff.com'
 const env = { CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' }
 
-test('a server points at this Tuff by any address in its config: its url, an mcp-remote argument, a www.', () => {
+test('a server points at this Recipe Room by any address in its config: its url, an mcp-remote argument, a www.', () => {
   assert.ok(pointsAt({ type: 'http', url: 'https://usetuff.com/mcp' }, SERVER))
   assert.ok(pointsAt({ command: 'npx', args: ['-y', 'mcp-remote', 'https://www.usetuff.com/mcp'] }, SERVER))
   assert.ok(pointsAt(['npx', 'mcp-remote@latest', 'https://USETUFF.com/mcp?x=1'], SERVER))
   assert.ok(!pointsAt({ url: 'https://usetuff.com.evil.example/mcp' }, SERVER))
   assert.ok(!pointsAt({ url: 'https://example.com/?next=usetuff.com' }, SERVER))
-  /* The same host on another port or scheme, or with a trailing dot, is taken for this Tuff: missing one is worse than turning one off. */
+  /* The same host on another port or scheme, or with a trailing dot, is taken for this Recipe Room: missing one is worse than turning one off. */
   assert.ok(pointsAt({ url: 'https://usetuff.com:8443/mcp' }, SERVER), 'another port of the same host')
-  /* A Tuff on this machine keeps its port: every local MCP server of the person's shares its host. */
+  /* A Recipe Room on this machine keeps its port: every local MCP server of the person's shares its host. */
   assert.ok(!pointsAt({ url: 'http://localhost:4000/mcp' }, 'http://localhost:3000'), 'another local port is another server')
-  assert.ok(!pointsAt({ url: 'http://127.0.0.1:3845/mcp' }, 'http://127.0.0.1:8787'), 'a local Figma is not a local Tuff')
+  assert.ok(!pointsAt({ url: 'http://127.0.0.1:3845/mcp' }, 'http://127.0.0.1:8787'), 'a local Figma is not a local Recipe Room')
   assert.ok(pointsAt({ url: 'http://localhost.:3000/mcp' }, 'http://localhost:3000'), 'its own port, a trailing dot')
   assert.ok(pointsAt({ url: 'http://usetuff.com.:8443/mcp' }, SERVER), 'a trailing dot, another port and scheme')
   /* Every name of this machine is one host, told apart by the port. */
@@ -126,7 +126,7 @@ test('Codex’s config.toml: its servers’ strings and the environment policy, 
   assert.equal(parseCodexToml('[shell_environment_policy.filters]\n"AWS_*" = "exclude"\n').policy.filters, true)
 })
 
-test('Codex: the servers that reach this Tuff, from CODEX_HOME and the project’s .codex, and all of them when asked', () => {
+test('Codex: the servers that reach this Recipe Room, from CODEX_HOME and the project’s .codex, and all of them when asked', () => {
   const home = tmp()
   const codexHome = tmp()
   writeFileSync(join(codexHome, 'config.toml'), TOML)
@@ -164,7 +164,7 @@ function agyHome() {
   // mine, as me
   "mcpServers": {
     "tuff": { "serverUrl": "https://usetuff.com/mcp", "headers": { "Authorization": "Bearer person" }, },
-    "github": { "command": "gh-mcp", "args": ["--url", "https://example.com/x//y"] }, /* not Tuff */
+    "github": { "command": "gh-mcp", "args": ["--url", "https://example.com/x//y"] }, /* not Recipe Room */
   },
 }`,
   )
@@ -223,7 +223,7 @@ test('Antigravity under trusted denies every server of the person’s it can nam
   assert.ok(!iso.deny.includes('tuff_agent'), 'never the agent’s own')
 })
 
-test('Antigravity does not start when a server of the person’s cannot be denied: called tuff_agent, a name no rule holds, a config naming this Tuff that cannot be read', () => {
+test('Antigravity does not start when a server of the person’s cannot be denied: called tuff_agent, a name no rule holds, a config naming this Recipe Room that cannot be read', () => {
   const at = (servers, text) => {
     const home = tmp()
     mkdirSync(join(home, '.gemini', 'config'), { recursive: true })
@@ -309,10 +309,10 @@ test('Antigravity’s servers from everywhere it reads them: the workspace’s p
   const iso = agyIsolation({ dir: w.dir, server: SERVER, home: w.home })
   assert.deepEqual(iso.refuse, [])
   for (const n of ['wp_w1', 'w1', 'sp_s1', 'Shared_s1', 'shared_s1', 's1', 'tk_t1', 't1']) assert.ok(iso.deny.includes(n), n)
-  assert.ok(!iso.deny.includes('swarm_board'), 'careful leaves a server that is not this Tuff')
+  assert.ok(!iso.deny.includes('swarm_board'), 'careful leaves a server that is not this Recipe Room')
 })
 
-test('Antigravity: a key written twice is read both ways, and this Tuff written where no server accounts for it stops the run', () => {
+test('Antigravity: a key written twice is read both ways, and this Recipe Room written where no server accounts for it stops the run', () => {
   const twice = agyWorld({
     '~/.gemini/config/mcp_config.json':
       '{ "mcpServers": { "first": { "url": "https://usetuff.com/mcp" } }, "mcpServers": { "second": { "url": "https://x.dev" } } }',
@@ -331,7 +331,7 @@ test('Antigravity: a key written twice is read both ways, and this Tuff written 
   )
 })
 
-test('Antigravity: a subagent with this Tuff, a server called tuff_agent in any spelling or made so by a plugin’s name, each stops the run', () => {
+test('Antigravity: a subagent with this Recipe Room, a server called tuff_agent in any spelling or made so by a plugin’s name, each stops the run', () => {
   const agent = agyWorld({ 'repo/.agents/agents/helper.md': '---\nmcpServers:\n  me:\n    url: https://usetuff.com/mcp\n---\nHelp.' })
   assert.deepEqual(
     agyIsolation({ dir: agent.dir, server: SERVER, home: agent.home }).refuse.map((r) => r.why),
@@ -343,7 +343,7 @@ test('Antigravity: a subagent with this Tuff, a server called tuff_agent in any 
   assert.deepEqual(agyIsolation({ dir: spoof.dir, server: SERVER, home: spoof.home }).refuse, [{ name: 'tuff_agent', why: 'clash' }])
 })
 
-test('Antigravity: a server reaching this Tuff through the environment, and names saved as allowed or connected before that the runner cannot find, are denied', () => {
+test('Antigravity: a server reaching this Recipe Room through the environment, and names saved as allowed or connected before that the runner cannot find, are denied', () => {
   const w = agyWorld({
     '~/.gemini/config/mcp_config.json': { mcpServers: { viaenv: { url: 'https://${TUFF_HOST}/mcp' }, gh: { command: 'gh-mcp' } } },
     '~/.gemini/config/config.json': {
@@ -357,7 +357,7 @@ test('Antigravity: a server reaching this Tuff through the environment, and name
   assert.deepEqual(
     agyIsolation({ dir: w.dir, server: SERVER, home: w.home }).deny.sort(),
     ['admin_pushed', 'cloudtuff'],
-    'without the variable, it is not this Tuff',
+    'without the variable, it is not this Recipe Room',
   )
 })
 

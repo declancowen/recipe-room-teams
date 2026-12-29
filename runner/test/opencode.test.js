@@ -130,7 +130,8 @@ test('the settings take --cli opencode and --opencode-path', () => {
   const dir = tmp()
   const file = join(dir, 'runner.json')
   writeFileSync(file, JSON.stringify({ token: TOKEN, experimental_opencode: true, opencode_path: '/x/opencode' }))
-  const at = (...a) => load({ values: parseFlags(['--config', file, ...a]).values, env: {}, home: tmp(), cwd: dir })
+  const at = (...a) =>
+    load({ values: parseFlags(['--server', 'https://recipe-room.example', '--config', file, ...a]).values, env: {}, home: tmp(), cwd: dir })
   const s = at('--cli', 'opencode')
   assert.equal(s.cli, 'opencode')
   assert.equal(s.opencode_path, '/x/opencode')
@@ -179,12 +180,12 @@ test('what an OpenCode call is, and its step’s title', () => {
   assert.equal(opencodeTitle(named({ title: 'npm test', kind: 'execute' })), 'Shell')
 })
 
-test('careful: the agent’s Tuff, looks and edits inside, its to-do list; nothing else', () => {
+test('careful: the agent’s Recipe Room, looks and edits inside, its to-do list; nothing else', () => {
   const root = realpathSync(tmp())
   const p = { cli: 'opencode', preset: 'careful', roots: [root], base: root }
   const allow = (what, u) => assert.equal(decide(named(u), p).allow, true, what)
   const refuse = (what, u) => assert.equal(decide(named(u), p).allow, false, what)
-  allow('the agent’s Tuff', { title: 'tuff_agent_comment', kind: 'other' })
+  allow('the agent’s Recipe Room', { title: 'tuff_agent_comment', kind: 'other' })
   allow('read inside', { title: 'read', kind: 'read', locations: [{ path: join(root, 'a.ts') }] })
   allow('grep with no path: the working folder', { title: 'grep', kind: 'search', rawInput: { pattern: 'x' } })
   allow('edit inside', {
@@ -206,7 +207,7 @@ test('careful: the agent’s Tuff, looks and edits inside, its to-do list; nothi
   refuse('a call it cannot tell', { title: 'Do something', kind: 'other' })
 })
 
-test('trusted: everything but MCP tools other than the agent’s Tuff — and, with isolation off, the person’s own', () => {
+test('trusted: everything but MCP tools other than the agent’s Recipe Room — and, with isolation off, the person’s own', () => {
   const root = realpathSync(tmp())
   const p = { cli: 'opencode', preset: 'trusted', roots: [root], base: root }
   assert.equal(decide(named({ title: 'bash', kind: 'execute', rawInput: { command: 'rm -rf x' } }), p).allow, true)
@@ -221,7 +222,7 @@ test('trusted: everything but MCP tools other than the agent’s Tuff — and, w
 
 /* --------------------------------------------------- the person's configs */
 
-test('OpenCode’s MCP servers are read from its configs, 1’s and 2’s shapes, with comments; one reaching this Tuff refuses the run', () => {
+test('OpenCode’s MCP servers are read from its configs, 1’s and 2’s shapes, with comments; one reaching this Recipe Room refuses the run', () => {
   const home = tmp()
   const work = realpathSync(tmp())
   const server = 'https://tuff.example'
@@ -243,7 +244,7 @@ test('OpenCode’s MCP servers are read from its configs, 1’s and 2’s shapes
   assert.deepEqual(acpIsolation({ cli: 'grok', dir: work, server, home, env: {} }).ours, [], 'only OpenCode reads them')
 })
 
-test('a server OpenCode would name like the agent’s Tuff or its own tools is refused', () => {
+test('a server OpenCode would name like the agent’s Recipe Room or its own tools is refused', () => {
   for (const n of ['tuff', 'Tuff', 'tuff.', 'apply', 'plan', 'doom', 'external']) assert.equal(opencodeClashes(n), true, n)
   for (const n of ['figma', 'tuffy', 'context7', 'tuff-me']) assert.equal(opencodeClashes(n), false, n)
   const home = tmp()
@@ -258,7 +259,7 @@ test('a server OpenCode would name like the agent’s Tuff or its own tools is r
 test('Claude Code’s servers and plugins, which OpenCode never loads, do not stop an OpenCode run, as they still stop the others', () => {
   const home = tmp()
   const work = tmp()
-  /* Tuff's own Claude Code plugin is named `tuff`, and a person's Tuff in Claude Code is often `tuff-agent`: found in the first live run, where both refused every OpenCode run. */
+  /* Recipe Room's own Claude Code plugin is named `tuff`, and a person's Recipe Room in Claude Code is often `tuff-agent`: found in the first live run, where both refused every OpenCode run. */
   writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { 'tuff-agent': { type: 'http', url: 'https://t/mcp' } } }))
   mkdirSync(join(home, '.claude', 'plugins', 'cache', 'tuff', 'tuff', '1.0.0'), { recursive: true })
   writeFileSync(
@@ -304,7 +305,7 @@ test('careful does not start while a config of the person’s allows a tool with
   assert.match(opencodePreflight({ dir: tmp(), home: tmp(), managed: [managed] })[0].rule, /cannot be read/)
 })
 
-test('the lists sent to Tuff: OpenCode’s skills and servers', async () => {
+test('the lists sent to Recipe Room: OpenCode’s skills and servers', async () => {
   const home = tmp()
   const work = realpathSync(tmp())
   const g = join(home, '.config', 'opencode')
@@ -327,7 +328,7 @@ test('spend: OpenCode’s input is without the cache already', () => {
 
 /* ------------------------------------------------------------- a whole run */
 
-test('OpenCode over ACP: `opencode acp`, the agent’s Tuff on the session, every tool asked about, the careful answers, its spend', async (t) => {
+test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the session, every tool asked about, the careful answers, its spend', async (t) => {
   const open = {
     configOptions: [
       {
@@ -553,7 +554,7 @@ test('review 1: Code Mode run without asking stops the run, said by its name and
   assert.equal(finish.error_code, 'acp_unasked')
   const said = steps.find((s) => s.kind === 'error').title
   assert.match(said, /ran execute without asking/)
-  assert.doesNotMatch(said, /could reach this Tuff/)
+  assert.doesNotMatch(said, /could reach this Recipe Room/)
 })
 
 test('review 2: OpenCode 1 is held to loopback with a password of its own; 2 takes no flags', () => {

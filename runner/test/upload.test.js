@@ -1,8 +1,8 @@
 /**
- * A file from the agent's disk into Tuff — `src/upload.js`, the hook's
+ * A file from the agent's disk into Recipe Room — `src/upload.js`, the hook's
  * `--upload`, and the runner's socket for a run (`src/proxy.js`,
  * `runRoom`). Nothing leaves the machine:
- * Tuff is a fake on localhost.
+ * Recipe Room is a fake on localhost.
  */
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
@@ -28,7 +28,7 @@ const DECOY = '01a25609-8456-76ab-82ae-477cb5d05777'
 const FILE = '01a25609-8456-76ab-82ae-477cb5d05999'
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
-/** A fake Tuff: answers the three requests an upload makes as fully as Tuff does, and keeps what it was sent. */
+/** A fake Recipe Room: answers the three requests an upload makes as fully as Recipe Room does, and keeps what it was sent. */
 async function fakeTuff() {
   const got = []
   const srv = createServer((req, res) => {
@@ -74,7 +74,7 @@ async function fakeTuff() {
   }
 }
 
-/** A home with the agent's token in it, as Tuff's plugin keeps it. */
+/** A home with the agent's token in it, as Recipe Room's plugin keeps it. */
 function homeWithToken({ server = null } = {}) {
   const home = tmp()
   mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
@@ -134,7 +134,7 @@ test('it reads a regular file in the working folder, and refuses a link, a folde
   const twin = join(dir, 'twin.png')
   linkSync(shot, twin)
   refusedWith(() => readUpload(twin, { home, root: dir }), /another name/)
-  /* The token itself, from a working folder that holds Tuff's own. */
+  /* The token itself, from a working folder that holds Recipe Room's own. */
   const config = join(home, '.config')
   refusedWith(() => readUpload('tuff/token', { home, cwd: config }), /config\/tuff/)
   refusedWith(() => readUpload(join(dir, 'missing.png'), { home, root: dir }), /no such file/)
@@ -228,10 +228,10 @@ test('the plugin’s upload: the token from its file alone, only where the token
     /with \/tmp\/tuff-runner-x\/tuff-upload <file>/,
   )
   assert.deepEqual(headers({ TUFF_RUN_ID: '' }, home), {})
-  assert.match(uploadTarget({}, tmp()).why, /No Tuff token/)
+  assert.match(uploadTarget({}, tmp()).why, /No Recipe Room token/)
   /* A token a project's config could put in the shell's environment is never taken, by either CLI. */
   const variable = 'tok_project_injected_0123456789'
-  assert.match(uploadTarget({ TUFF_AGENT_TOKEN: variable }, tmp()).why, /No Tuff token/)
+  assert.match(uploadTarget({ TUFF_AGENT_TOKEN: variable }, tmp()).why, /No Recipe Room token/)
   assert.equal(uploadTarget({ TUFF_AGENT_TOKEN: variable }, home).token, TOKEN)
 })
 
@@ -251,7 +251,7 @@ test('a session is told the upload command when it starts: fixed words and the h
   assert.match(ctx.additionalContext, /Only a file inside the working folder/)
   assert.equal(ctx.additionalContext, uploadSaid())
   assert.match(uploadSaid("/Users/o'neil/.claude/plugins/hook.mjs"), /node '\/Users\/o'\\''neil\/\.claude\/plugins\/hook\.mjs' --upload/)
-  /* Not a session of Tuff's agent: nothing said. */
+  /* Not a session of Recipe Room's agent: nothing said. */
   assert.equal(await handle(input, { env: {}, home: tmp(), argv: ['--cli=claude'] }), null)
   assert.equal(await handle(input, { env: { TUFF_RUN_ID: 'r' }, home, argv: ['--cli=claude'] }), null)
   assert.equal(await handle(input, { env: { TUFF_RUN_ID: '' }, home, argv: ['--cli=claude'] }), null, 'empty is still a run')
@@ -393,7 +393,7 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
     const words = await program(room, ['--name', 'x.png', 'shot.png'], { cwd: work })
     assert.equal(words.code, 1)
     assert.match(words.stderr, /--task or --project/)
-    assert.deepEqual(tuff.got, [], 'nothing went on to Tuff')
+    assert.deepEqual(tuff.got, [], 'nothing went on to Recipe Room')
 
     /* Each socket its one request, by POST: anything else is 404 and reaches nobody. */
     for (const [socketPath, method, path] of [
@@ -426,6 +426,6 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
   writeFileSync(room.program, uploadScript(room.uploadSocket), { mode: 0o500 })
   const gone = await program(room, ['shot.png', '--project', PROJECT], { cwd: work })
   assert.equal(gone.code, 1)
-  assert.match(gone.stderr, /Could not reach the Tuff runner/)
+  assert.match(gone.stderr, /Could not reach the Recipe Room runner/)
   rmSync(room.dir, { recursive: true, force: true })
 })

@@ -25,7 +25,7 @@ export const CLAUDE_MIN = '2.1.300'
 
 /**
  * The oldest Antigravity a run is given to: the one its way of keeping
- * the person's Tuff out was tried against live — a deny rule in
+ * the person's Recipe Room out was tried against live — a deny rule in
  * `--settings` holding under `--dangerously-skip-permissions`, over a
  * saved "always allow" and in a subagent; a workspace folder's
  * `.agents/mcp_config.json` read from an `--add-dir` folder; the run's
@@ -114,7 +114,7 @@ export function compareVersions(a, b) {
 /**
  * The CLIs whose isolation hangs on the version: one that says no version
  * it can be held to is taken for too old, since which it is cannot be
- * known. Claude Code's oldest is about the models, not keeping Tuff out,
+ * known. Claude Code's oldest is about the models, not keeping Recipe Room out,
  * and a `--version` that timed out is not a reason to stop its runs.
  */
 const NEEDS_VERSION = ['agy']

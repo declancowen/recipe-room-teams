@@ -1,5 +1,5 @@
 /**
- * The CLI hooks of Tuff's plugin (`src/hook.js`).
+ * The CLI hooks of Recipe Room's plugin (`src/hook.js`).
  * The inputs are the shapes Claude Code 2.1.337 and Codex 0.172.0 were seen
  * handing their hooks (the spec's "What the CLIs hand a hook"), trimmed.
  */
@@ -39,7 +39,7 @@ const SESSION = '171a8715-ee65-4013-aceb-2d1f72202ca4'
 const CODEX_SESSION = '01a24ad3-9037-7d11-b727-2834b9bd1600'
 const STOP = { stop: true, by_name: 'Yuri', at: '2026-12-06T10:00:00Z', words: 'Yuri asked you to stop. Comment what you did.' }
 
-/** A home with the person's choice about steps, and a fake Tuff that answers as told and keeps what it was sent. */
+/** A home with the person's choice about steps, and a fake Recipe Room that answers as told and keeps what it was sent. */
 function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
   const home = tmp()
   const cwd = tmp()
@@ -238,7 +238,7 @@ test('steps off — the default — sends no steps, but still binds, ends and as
   }
 })
 
-test('bind: only Tuff’s own set_status with a task — not another server’s set_status — and doing null ends the session’s run', async () => {
+test('bind: only Recipe Room’s own set_status with a task — not another server’s set_status — and doing null ends the session’s run', async () => {
   const t = setup()
   const post = (tool_name, tool_input, extra = {}) =>
     handle(claude(t.cwd, { hook_event_name: 'PostToolUse', tool_name, tool_input, tool_response: [], tool_use_id: 'x' }), t.ctx(extra))
@@ -445,7 +445,7 @@ test('SessionEnd says the end', async () => {
   assert.deepEqual(t.posts()[0].steps, [])
 })
 
-test('before a tool: asks Tuff only when its last answer is older than twenty seconds', async () => {
+test('before a tool: asks Recipe Room only when its last answer is older than twenty seconds', async () => {
   const t = setup()
   const pre = (tool_name = 'Bash') =>
     handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name, tool_input: { command: 'ls' }, tool_use_id: 'p' }), t.ctx())
@@ -461,7 +461,7 @@ test('before a tool: asks Tuff only when its last answer is older than twenty se
   assert.equal(t.calls.length, 2)
 })
 
-test('Claude Code after a Stop: every tool refused but Tuff’s report tools and ToolSearch; the turn ends after the report, or the third refusal', async () => {
+test('Claude Code after a Stop: every tool refused but Recipe Room’s report tools and ToolSearch; the turn ends after the report, or the third refusal', async () => {
   const t = setup({ answer: STOP })
   const pre = (tool_name, tool_use_id = 'p') =>
     handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name, tool_input: {}, tool_use_id }), t.ctx())
@@ -472,7 +472,7 @@ test('Claude Code after a Stop: every tool refused but Tuff’s report tools and
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: STOP_WORDS },
   })
   assert.equal(await pre('ToolSearch'), null)
-  /* Another server's comment is not Tuff's: refused, the second time, and the turn goes on. */
+  /* Another server's comment is not Recipe Room's: refused, the second time, and the turn goes on. */
   const second = await pre('mcp__linear__comment')
   assert.equal(second.hookSpecificOutput.permissionDecision, 'deny')
   assert.equal(second.continue, undefined)
@@ -492,7 +492,10 @@ test('Claude Code after a Stop: every tool refused but Tuff’s report tools and
     t.ctx(),
   )
   assert.deepEqual(after, { continue: false, stopReason: STOP_WORDS })
-  assert.ok(!everything(t.calls.map((c) => [c.url, c.body])).includes('what I did'), 'the report itself is Tuff’s through MCP, not a step')
+  assert.ok(
+    !everything(t.calls.map((c) => [c.url, c.body])).includes('what I did'),
+    'the report itself is Recipe Room’s through MCP, not a step',
+  )
 })
 
 test('the set_status that first hears of the stop is not the report: the agent still gets to say where it got to', async () => {
@@ -559,7 +562,7 @@ test('a stop lifted starts the count over', async () => {
   assert.equal((await pre()).continue, undefined, 'one refusal since, not three')
 })
 
-test('Tuff down, slow, failing or answering nonsense: every call goes through, and the last good answer stands', async () => {
+test('Recipe Room down, slow, failing or answering nonsense: every call goes through, and the last good answer stands', async () => {
   for (const fault of ['throws', 'status', 'garbage', 'shape']) {
     const t = setup()
     if (fault === 'throws') t.tuff.throws = new Error('ECONNREFUSED')
@@ -858,7 +861,7 @@ test('SessionStart says how many tasks have a scheduled run waiting, in fixed wo
   assert.deepEqual(out, {
     hookSpecificOutput: {
       hookEventName: 'SessionStart',
-      additionalContext: `${uploadSaid()}\nTuff: 2 of your tasks have a scheduled run waiting. Call my_tasks, do each one's work again now, then mark_read its note_id.`,
+      additionalContext: `${uploadSaid()}\nRecipe Room: 2 of your tasks have a scheduled run waiting. Call my_tasks, do each one's work again now, then mark_read its note_id.`,
     },
   })
   assert.deepEqual(
@@ -871,11 +874,11 @@ test('SessionStart says how many tasks have a scheduled run waiting, in fixed wo
   const one = await handle(codex(t.cwd, { hook_event_name: 'SessionStart', source: 'startup' }), t.ctx({ argv: CODEX }))
   assert.equal(
     one.hookSpecificOutput.additionalContext,
-    `${uploadSaid()}\nTuff: 1 of your tasks has a scheduled run waiting. Call my_tasks, do its work again now, then mark_read its note_id.`,
+    `${uploadSaid()}\nRecipe Room: 1 of your tasks has a scheduled run waiting. Call my_tasks, do its work again now, then mark_read its note_id.`,
   )
 })
 
-test('SessionStart says only the upload command with no scheduled run waiting, when Tuff cannot be read and to a subagent, and nothing once the token was refused', async () => {
+test('SessionStart says only the upload command with no scheduled run waiting, when Recipe Room cannot be read and to a subagent, and nothing once the token was refused', async () => {
   const t = setup({
     answer: { notifications: [{ kind: 'mention', object_type: 'task', object_id: '0b6f3f9e-4c2a-4f7e-9d1a-2a7c5e8b9f01' }] },
   })
@@ -930,7 +933,7 @@ test('a held stop is not lifted by the answer to a call that bound the session e
   await handle(claude(t.cwd, { hook_event_name: 'PostToolUse', ...setStatus('ABC-10'), tool_use_id: 'e' }), t.ctx())
   assert.equal(await pre('f'), null)
   assert.equal(gets(), 3)
-  /* And Tuff unreachable then: the held stop stands rather than lapsing. */
+  /* And Recipe Room unreachable then: the held stop stands rather than lapsing. */
   const u = setup({ answer: STOP })
   const upre = (tool_use_id) =>
     handle(claude(u.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id }), u.ctx())
@@ -1176,7 +1179,7 @@ function run(file, input, env) {
   })
 }
 
-test('the built hook as the CLI runs it: refuses on a stop, and exits 0 saying nothing when it cannot reach Tuff or read its input', {
+test('the built hook as the CLI runs it: refuses on a stop, and exits 0 saying nothing when it cannot reach Recipe Room or read its input', {
   skip: !plugin && 'no agent-plugin beside the runner',
 }, async () => {
   const file = join(PLUGIN, 'claude', 'hook.mjs')

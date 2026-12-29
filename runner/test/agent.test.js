@@ -13,7 +13,7 @@ import { aRun, fakeTuff, records, runnerFor, stub, tmp, until } from './helpers.
 
 const SERVER = 'https://usetuff.com'
 const SESSION_ID = '7f9f9a2e-1b3c-4c7a-9b0e-1234567890ab'
-const base = { prompt: 'Tuff sent you work.', preset: 'careful', server: SERVER }
+const base = { prompt: 'Recipe Room sent you work.', preset: 'careful', server: SERVER }
 
 const RESULT = [{ type: 'result', subtype: 'success', is_error: false, usage: { input_tokens: 1, output_tokens: 1 } }]
 const CODEX_DONE = [{ type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 1 } }]
@@ -54,14 +54,14 @@ test('the model and thinking become one argument each — Claude Code’s --mode
   }
 })
 
-test('Codex’s highest effort is its own max: Tuff’s four words pass through as they are', () => {
+test('Codex’s highest effort is its own max: Recipe Room’s four words pass through as they are', () => {
   /* Codex's ReasoningEffort has none, minimal, low, medium, high, xhigh,
      max and ultra (codex-rs/protocol/src/openai_models.rs), and its config
      reference lists max among them: max is not lowered to xhigh. */
   for (const level of ['low', 'medium', 'high', 'max']) {
     assert.ok(argv('codex', { ...base, effort: level }).includes(`model_reasoning_effort="${level}"`), level)
   }
-  assert.ok(!argv('codex', { ...base, effort: 'xhigh' }).some((a) => a.includes('reasoning')), 'only Tuff’s four words')
+  assert.ok(!argv('codex', { ...base, effort: 'xhigh' }).some((a) => a.includes('reasoning')), 'only Recipe Room’s four words')
 })
 
 test('Antigravity: -p and stream-json, its folder and settings as one argument each, careful as accept-edits, trusted as its own flag', () => {
@@ -449,7 +449,7 @@ test('the lists never hold a hello up: read in the background, at most every few
   assert.equal(reads, 2)
 })
 
-test('Grok Build’s and Cursor’s lists: their own skills and MCP servers, a server reaching this Tuff marked', async () => {
+test('Grok Build’s and Cursor’s lists: their own skills and MCP servers, a server reaching this Recipe Room marked', async () => {
   const home = tmp()
   const work = tmp()
   mkdirSync(join(home, '.grok', 'skills', 'ship'), { recursive: true })

@@ -133,6 +133,14 @@ worker at the same commit and configure your services and secrets yourself.
 The vendor's native mobile apps are not this fork. Install this web app from your
 browser on phones and computers.
 
+## Agents from this fork
+
+The app's plugin and runner commands clone this repository and use its source.
+Plugins are prepared for your server and installed from a local marketplace;
+runner services retain that same checkout. No Recipe Room npm package or separate
+plugin repository is assumed. See [plugin setup](agent-plugin/README.md) and
+[runner setup](runner/README.md).
+
 ## Development
 
 Use Node.js 22 or newer, pnpm 9 and a local Postgres 17 (Docker is supported):

@@ -1270,7 +1270,7 @@ function globsToken(v) {
   return hosts && globPart(dir, 'gh') && (fold(dir) === 'gh' || /hosts/.test(fold(last)) || fold(c.at(-3) ?? '') === '.config')
 }
 /*
- * Where a browser or Tuff's own app keeps a signed-in session: the
+ * Where a browser or Recipe Room's own app keeps a signed-in session: the
  * desktop app's data, every browser's profile
  * folder, and their Local Storage, IndexedDB and cookies wherever they
  * are. A session there is the person's, refresh token and all — read by
@@ -1278,7 +1278,7 @@ function globsToken(v) {
  *). Compared after `fold`, so in lower case.
  */
 const APP_STORE =
-  /(^|\/)(library\/application support\/(tuff( dev)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium))(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+  /(^|\/)(library\/application support\/(tuff( desktop)?( dev)?|recipe room( dev)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( desktop)?( dev)?|recipe room( dev)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|appdata\/(roaming|local)\/(tuff( desktop)?( dev)?|recipe room( dev)?)|\.mozilla|snap\/(firefox|chromium))(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
 /* And a folder that holds them, read whole: `grep -ra … ~/Library`. */
 const STORES_WHOLE = /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support)?|\.config|snap)\/?$/
 /* gh's own folder, and a home folder or `~/.config` read whole by a program that goes into folders. */
@@ -3274,7 +3274,7 @@ export const NEVER = {
     'a command the guard cannot read (worked out as the shell runs it, read from standard input, or made from another program’s output)',
   'branch.default': 'deleting the repository’s default branch',
   'token.read':
-    'reading a GitHub token, a stored password or a signed-in session (gh auth token, git credential fill, the keychain, a browser’s or Tuff’s own data)',
+    'reading a GitHub token, a stored password or a signed-in session (gh auth token, git credential fill, the keychain, a browser’s or Recipe Room’s own data)',
 }
 
 /*
@@ -3350,9 +3350,9 @@ export function refused(command, allowed = [], opts = {}) {
 export function refusal(kinds) {
   const never = kinds.filter((k) => k in NEVER)
   if (never.length)
-    return `Refused by the Tuff runner: ${never.map((x) => NEVER[x]).join(' and ')} is not something a run does, approved or not. Ask a person to do it.`
+    return `Refused by the Recipe Room runner: ${never.map((x) => NEVER[x]).join(' and ')} is not something a run does, approved or not. Ask a person to do it.`
   const k = kinds[0]
-  return `Refused by the Tuff runner: ${kinds.map((x) => KINDS[x]).join(' and ')} needs a person's approval. Ask with the tuff_agent tool ask_approval (kind ${k}), then end your turn; the run after it is approved may do it once.`
+  return `Refused by the Recipe Room runner: ${kinds.map((x) => KINDS[x]).join(' and ')} needs a person's approval. Ask with the tuff_agent tool ask_approval (kind ${k}), then end your turn; the run after it is approved may do it once.`
 }
 
 /* ------------------------------------------------------- Claude Code's own */
@@ -4376,7 +4376,7 @@ export function namesGuarded(
             return true
           for (const q of [normal(raw), realGlob(raw)].filter(Boolean)) {
             if (TOKEN_FILE.test(fold(q)) || globsToken(q) || (!lists && GH_FOLDER.test(fold(q)))) return true
-            /* A browser's or Tuff's own signed-in session (`APP_STORE`), or a folder holding them read whole. */
+            /* A browser's or Recipe Room's own signed-in session (`APP_STORE`), or a folder holding them read whole. */
             if (!lists && APP_STORE.test(fold(q))) return true
             if (deep && STORES_WHOLE.test(fold(q).replace(/\/+$/, ''))) return true
           }
@@ -4999,7 +4999,7 @@ function unglob(path) {
 
 /** What the agent is told when a guarded file is refused. */
 export const GUARDED =
-  'Refused by the Tuff runner: this file keeps the run’s approvals in place (Claude Code’s settings or hooks, git’s config, the runner’s guard), and no run changes it. Ask a person if it needs changing.'
+  'Refused by the Recipe Room runner: this file keeps the run’s approvals in place (Claude Code’s settings or hooks, git’s config, the runner’s guard), and no run changes it. Ask a person if it needs changing.'
 
 /**
  * The settings Claude Code is started with (`--settings`, as a JSON string,
@@ -5057,10 +5057,10 @@ export const HOOK_TIMEOUT_S = 10
 const GUARD_SH = [
   'c=',
   'for x in /usr/bin/curl /bin/curl; do if [ -x "$x" ]; then c=$x; break; fi; done',
-  'if [ -z "$c" ]; then echo "Refused by the Tuff runner: curl is not installed, so this call could not be checked." >&2; exit 2; fi',
+  'if [ -z "$c" ]; then echo "Refused by the Recipe Room runner: curl is not installed, so this call could not be checked." >&2; exit 2; fi',
   'a=$("$c" -q -s -f --noproxy "*" --connect-timeout 2 --max-time 8 --unix-socket "$1" -H "Content-Type: application/json" -H "Expect:" --data-binary @- http://tuff-runner/guard 2>/dev/null) || a=',
-  'case $a in allow) exit 0 ;; "deny "*) printf "%s\\n" "${a#deny }" >&2; exit 2 ;; "") echo "Refused by the Tuff runner: its guard did not answer, so this call could not be checked." >&2; exit 2 ;; esac',
-  'echo "Refused by the Tuff runner: its guard gave an answer that could not be read." >&2',
+  'case $a in allow) exit 0 ;; "deny "*) printf "%s\\n" "${a#deny }" >&2; exit 2 ;; "") echo "Refused by the Recipe Room runner: its guard did not answer, so this call could not be checked." >&2; exit 2 ;; esac',
+  'echo "Refused by the Recipe Room runner: its guard gave an answer that could not be read." >&2',
   'exit 2',
 ].join('; ')
 
@@ -5443,7 +5443,7 @@ export function promptLine(allowed = [], unheld = false, { hooked = false } = {}
    */
   if (unheld === true)
     return [
-      `In this run pushing, merging a pull request and deleting a branch need no approval: a person turned that on for you on your page in Tuff. ${hooked ? 'Deleting the default branch is still refused.' : 'Do not delete the default branch.'}`,
+      `In this run pushing, merging a pull request and deleting a branch need no approval: a person turned that on for you on your page in Recipe Room. ${hooked ? 'Deleting the default branch is still refused.' : 'Do not delete the default branch.'}`,
     ]
   const open = allowedKinds(allowed)
   const shut = HELD.filter((k) => !open.includes(k))

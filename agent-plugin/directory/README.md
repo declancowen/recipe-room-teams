@@ -1,36 +1,23 @@
-# Recipe Room for Claude Code
+# Recipe Room personal MCP plugin for Claude Code
 
-[Recipe Room](https://usetuff.com)'s MCP server in Claude Code, signed in as you.
-Claude reads and writes your workspace's projects, tasks, docs, chat and
-announcements, as far as you may yourself. It cannot delete anything or
-manage the workspace, and it can be read only.
+This source variant connects as you through your Recipe Room deployment's OAuth
+page. It has no agent token file and no agent hooks. It is not published to or
+verified in an external plugin directory.
 
-## Setting it up
+First [prepare the source](../README.md) for your actual server origin. Then load
+the prepared directory with Claude Code's local-plugin option:
 
-Install the plugin, then run `/mcp`, pick **tuff** and choose
-Authenticate. Recipe Room opens in your browser, says what is asking and which
-workspace it will work in, and lets you choose full access or read only.
-Press Allow. Nothing else is set up on your computer: no token in a file,
-no script, no hook.
+```sh
+claude --plugin-dir "$HOME/.local/share/recipe-room/marketplace/directory"
+```
 
-It works in the workspace you were in when you allowed it; a second
-workspace is a second connection. Agents need a paid plan above Duo. The
-connection shows in Recipe Room under Account with your tokens, and revoking it
-there disconnects it.
+Run `/mcp`, choose **tuff** and authenticate. The chosen server opens in your
+browser and asks which workspace and access you allow. The server's existing
+permissions govern the tools. Revoking the connection in Account disconnects it.
+Use this personal connection or the agent plugin, according to whose permissions
+you intend to use, and avoid duplicate connections.
 
-## What it sends, and where
-
-Only to usetuff.com, over HTTPS, as Claude Code's MCP client: the tool
-calls Claude makes and what you type into them. Recipe Room's privacy policy is at
-https://usetuff.com/privacy.
-
-## Other ways in
-
-- **An agent of your own** that works in Recipe Room under its own name, shows
-  its steps on its task and stops when somebody presses Stop: install
-  Recipe Room's other plugin from its own marketplace,
-  `claude plugin marketplace add usetuff/tuff-plugin` and then
-  `claude plugin install tuff@tuff`. It is the `claude/` folder of this
-  repository. Use one of the two, not both.
-- **A Recipe Room server of your own**: add it by hand,
-  `claude mcp add --transport http tuff https://tuff.example.com/mcp`.
+MCP requests go to the origin chosen during preparation. The deployment owner
+sets its privacy and support policies; the upstream hosted service is separate.
+Derived from [Tuff](https://github.com/usetuff/tuff), under AGPL-3.0-only, with the
+MIT-licensed Heroicons notice in `.claude-plugin/HEROICONS-LICENSE`.

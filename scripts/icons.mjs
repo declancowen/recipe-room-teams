@@ -3,7 +3,7 @@
  * No network, font or image dependency is used during generation.
  */
 import { chromium } from '@playwright/test'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const source = readFileSync('web/public/brand/chat-bubble-bottom-center.svg', 'utf8')
 const path = source.match(/<path[^>]*\bd="([^"]+)"[^>]*\/>/)?.[1]
@@ -68,6 +68,11 @@ try {
     writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'))
   }
   for (const size of [192, 512, 1024]) await bake(svg(), size, .1, `web/public/icon-${size}.png`)
+  for (const folder of ['agent-plugin/claude/.claude-plugin', 'agent-plugin/codex/assets', 'agent-plugin/directory/.claude-plugin']) {
+    mkdirSync(folder, { recursive: true })
+    copyFileSync('web/public/icon-512.png', `${folder}/icon.png`)
+    copyFileSync('web/public/brand/HEROICONS-LICENSE', `${folder}/HEROICONS-LICENSE`)
+  }
   await bake(svg({ square: true }), 180, 0, 'web/public/apple-touch-icon.png')
   await bake(svg(), 64, 0, 'web/public/favicon.png')
   await bake(svg({ tile: false }), 240, 0, 'web/src/splash.png')

@@ -43,52 +43,40 @@ export TUFF_AGENT_TOKEN="${token}"`
 Header: Authorization: Bearer ${token}`
 }
 
+/** A dedicated checkout of the fork, used by both plugin and runner commands. */
+const SOURCE_CHECKOUT = `mkdir -p "$HOME/.local/share/recipe-room" &&
+if [ -e "$HOME/.local/share/recipe-room/source" ]; then
+  [ "$(git -C "$HOME/.local/share/recipe-room/source" remote get-url origin)" = "https://github.com/declancowen/tuff.git" ] &&
+  [ "$(git -C "$HOME/.local/share/recipe-room/source" branch --show-current)" = "main" ] &&
+  [ -z "$(git -C "$HOME/.local/share/recipe-room/source" status --porcelain)" ] &&
+  git -C "$HOME/.local/share/recipe-room/source" pull --ff-only origin main
+else
+  git clone --branch main https://github.com/declancowen/tuff.git "$HOME/.local/share/recipe-room/source"
+fi`
+
 /**
- * Recipe Room's plugin, the other way in for Claude Code and Codex — the same MCP
- * server, with its hooks: the agent's steps on its task, and a Stop that
- * holds. Installed from the public
- * repository, whose root is a marketplace for both. In place of the server
- * above, not beside it: two of Recipe Room's servers would give the agent every
- * tool twice. Codex's plugin can name no server but usetuff.com — its
- * config expands no variables there — so another origin is not offered it.
- *
- * Claude Code's plugin reads the token from a file only the person may
- * read, for its MCP server too (`headersHelper`), so it is not in the
- * environment of every program the shell starts. Codex's MCP server reads
- * a token only from a variable, so there it is one, and the window says
- * what that means (`AGENTS.codexEnvLine`).
- *
- * The file is removed before it is written: `umask` sets the mode of a new
- * file only, so an old one readable by others would keep its mode, and the
- * hook would then refuse it without a word; and a shell with `noclobber`
- * set would refuse to write over it. `rm -f` and the subshell read the
- * same in bash and zsh.
- *
- * Beside it goes the server the token is for, `~/.config/tuff/server`:
- * the plugin gives the token to that origin alone, whatever `TUFF_SERVER`
- * says, since a project's own Claude Code settings can set that variable
- * (the weekly audit of 6 December 2026).
+ * Install the source bundle, configured for this server, through a local
+ * marketplace. The chosen origin is baked into MCP and hooks; the token's
+ * server file remains the authority for where headers may be sent.
+ * Keep tuff as the tool/plugin ID so existing guards recognize its tools.
  */
 export function pluginSetup(origin: string, client: AgentClient, token = '<token>'): string | null {
-  const ours = origin === 'https://usetuff.com'
-  const server = ours ? '' : `\nexport TUFF_SERVER="${origin}"`
-  if (client === 'claude') {
-    return `mkdir -p ~/.config/tuff && rm -f ~/.config/tuff/token && (umask 077 && printf '%s' '${token}' > ~/.config/tuff/token) && rm -f ~/.config/tuff/server && (umask 077 && printf '%s' '${origin}' > ~/.config/tuff/server)${
-      ours ? '' : `\n# once, where your shell sets its variables (~/.zshrc, ~/.bashrc)${server}`
-    }
+  if (client !== 'claude' && client !== 'codex') return null
+  const credentials =
+    client === 'claude'
+      ? `mkdir -p ~/.config/tuff && rm -f ~/.config/tuff/token && (umask 077 && printf '%s' '${token}' > ~/.config/tuff/token)`
+      : `export TUFF_AGENT_TOKEN="${token}" && mkdir -p ~/.config/tuff`
+  return `${SOURCE_CHECKOUT} &&
+node "$HOME/.local/share/recipe-room/source/agent-plugin/prepare.mjs" --server '${origin}' --out "$HOME/.local/share/recipe-room/marketplace" &&
+${credentials} &&
+rm -f ~/.config/tuff/server && (umask 077 && printf '%s' '${origin}' > ~/.config/tuff/server) &&
+${client} plugin marketplace add "$HOME/.local/share/recipe-room/marketplace" &&
+${client} plugin ${client === 'claude' ? 'install' : 'add'} tuff@recipe-room${client === 'codex' ? '\n# then trust its hooks in Codex: /hooks' : ''}`
+}
 
-claude plugin marketplace add usetuff/tuff-plugin
-claude plugin install tuff@tuff`
-  }
-  if (client === 'codex' && ours) {
-    return `# once, where your shell sets its variables (~/.zshrc, ~/.bashrc)
-export TUFF_AGENT_TOKEN="${token}"
-
-codex plugin marketplace add usetuff/tuff-plugin
-codex plugin add tuff@tuff
-# then trust its hooks in Codex: /hooks`
-  }
-  return null
+/** Run this fork's local runner, including its service installer, at the chosen origin. */
+export function runnerSetup(origin: string, token = '<token>', install = false): string {
+  return `${SOURCE_CHECKOUT} &&\nTUFF_TOKEN='${token}' node "$HOME/.local/share/recipe-room/source/runner/bin/runner.js"${install ? ' install' : ''} --server '${origin}'`
 }
 
 /** What turns the steps on, on the machine alone — the server cannot (`agent-hooks.md`, "Installing it"). */

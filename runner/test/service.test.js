@@ -16,7 +16,7 @@ function setup(platform) {
   const ran = []
   const exec = (cmd, args) => ran.push([cmd, ...args])
   const deps = { service: { platform, exec, uid: 501, node: '/usr/local/bin/node', script: '/opt/tuff/bin/runner.js' } }
-  const go = (args) => main(args, { env: { HOME: home }, log: (l) => out.push(l), cwd: dir, deps })
+  const go = (args) => main(args, { env: { HOME: home, TUFF_URL: 'https://recipe-room.example' }, log: (l) => out.push(l), cwd: dir, deps })
   return { home, dir, out, ran, go, deps }
 }
 
@@ -35,7 +35,7 @@ test('install on macOS writes a launchd agent and a settings file only this user
   assert.ok(!plist.includes('tuff_secret'), 'the token is not in the plist')
 
   const settings = JSON.parse(readFileSync(configPath(home), 'utf8'))
-  assert.deepEqual(settings, { server: 'https://usetuff.com', token: 'tuff_secret', cli: 'codex', dir, max: 2 })
+  assert.deepEqual(settings, { server: 'https://recipe-room.example', token: 'tuff_secret', cli: 'codex', dir, max: 2 })
   assert.equal(statSync(configPath(home)).mode & 0o777, 0o600)
   assert.deepEqual(ran, [
     ['launchctl', 'bootout', `gui/501/${LABEL}`],
@@ -125,7 +125,7 @@ test('install writes the settings as a new 600 file renamed into place, and repl
   symlinkSync(elsewhere, configPath(home))
   assert.equal(await go(['install']), 78, 'no token yet')
   out.length = 0
-  const env = { HOME: home, TUFF_TOKEN: 'tuff_from_env' }
+  const env = { HOME: home, TUFF_URL: 'https://recipe-room.example', TUFF_TOKEN: 'tuff_from_env' }
   assert.equal(await main(['install'], { env, log: (l) => out.push(l), cwd: home, deps: setup('darwin').deps }), 0)
   assert.ok(!lstatSync(configPath(home)).isSymbolicLink(), 'the link is replaced')
   assert.equal(readFileSync(elsewhere, 'utf8'), '{"keep": true}\n', 'and what it pointed at is untouched')
@@ -181,22 +181,10 @@ test('Windows is said not to be supported yet', async () => {
   assert.deepEqual(ran, [])
 })
 
-test('started through npx, the service asks npx for the same version rather than a cache path', () => {
+test('a service retains its exact source path even when launched from a package cache', () => {
   const node = process.execPath
-  const args = command({
-    node,
-    script: '/Users/x/.npm/_npx/abc/node_modules/@usetuff/runner/bin/runner.js',
-    version: '0.1.0',
-    config: '/c.json',
-  })
-  const npxBeside = existsSync(join(node, '..', 'npx'))
-  if (npxBeside) assert.deepEqual(args.slice(1), ['-y', '@usetuff/runner@0.1.0', '--config', '/c.json'])
-  assert.deepEqual(command({ node, script: '/opt/r/bin/runner.js', version: '0.1.0', config: '/c.json' }), [
-    node,
-    '/opt/r/bin/runner.js',
-    '--config',
-    '/c.json',
-  ])
+  const script = '/Users/x/.npm/_npx/abc/node_modules/@usetuff/runner/bin/runner.js'
+  assert.deepEqual(command({ node, script, version: '0.1.0', config: '/c.json' }), [node, script, '--config', '/c.json'])
 })
 
 test('the default settings file keeps its names; any other file is a service named after itself', () => {
@@ -281,7 +269,7 @@ test('on Linux each settings file is its own unit, its log under its own name', 
   const p = join(home, '.config', 'systemd', 'user', 'tuff-runner-runner-codex.service')
   const u = readFileSync(p, 'utf8')
   assert.ok(u.includes(`"--config" "${join(dir, 'runner-codex.json')}"`))
-  assert.match(u, /^Description=Tuff runner \(runner-codex\) — /m)
+  assert.match(u, /^Description=Recipe Room runner \(runner-codex\) — /m)
   assert.ok(existsSync(unitPath(home)))
   assert.deepEqual(ran, [
     ['systemctl', '--user', 'daemon-reload'],

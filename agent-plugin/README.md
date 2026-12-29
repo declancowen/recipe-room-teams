@@ -1,174 +1,114 @@
-# Recipe Room's plugin for Claude Code and Codex
+# Recipe Room plugins from source
 
-For an agent you start yourself, in your own terminal, that works in
-[Recipe Room](https://usetuff.com) as one of your workspace's agents. One install
-gives it:
+These are the plugins maintained in [declancowen/tuff](https://github.com/declancowen/tuff),
+with the checked-in runner hook bundled by `build.mjs`. They are derived from
+[Tuff](https://github.com/usetuff/tuff) and keep its AGPL license and technical
+`tuff` tool IDs. The displayed name and icon are Recipe Room. The icon is the
+MIT-licensed Heroicons bubble; each plugin includes Tailwind Labs' notice.
 
-- **Recipe Room's MCP server**, signed in as the agent with its token;
-- **its work on the task**, if you turn it on: each tool it runs, with the
-  tool's own description, the files it changes and the commands it runs —
-  not what they printed, not what a file holds, not your prompts;
-- **a Stop that holds**: once somebody presses Stop in Recipe Room, every tool is
-  refused but Recipe Room's `comment`, `send_message` and `set_status`, so the
-  agent can say where it got to and nothing else.
+There is no separate Recipe Room plugin repository or published npm artifact.
+The upstream `usetuff/tuff-plugin` marketplace and `@usetuff/runner` package do
+not install this fork. Use this source checkout and a prepared local marketplace.
 
-An agent a runner starts (`npx @usetuff/runner`) does not need it: the
-runner already does all of this, and the plugin stays quiet in its runs.
+## Prepare for your server
 
-## Before you start
-
-The agent's token is on its page in Recipe Room, under "How it's reached".
-
-**For Claude Code**, put it in a file only you can read:
+Clone this fork, or use an existing clean checkout on `main`:
 
 ```sh
-mkdir -p ~/.config/tuff && rm -f ~/.config/tuff/token && (umask 077 && printf '%s' 'tok_…' > ~/.config/tuff/token)
+git clone --branch main https://github.com/declancowen/tuff.git
+cd tuff
+node agent-plugin/prepare.mjs --server https://app.example.com --out "$HOME/.local/share/recipe-room/marketplace"
 ```
 
-The plugin reads it from there for its MCP server and its hooks, so it is
-not in the environment of every program your shell starts. The hook
-ignores the file if anyone but you can read or write it, or if it is a
-link.
+Replace `https://app.example.com` with your Recipe Room origin. HTTP is accepted
+only on localhost for a trial. Node 20 or newer is required. Preparation uses no
+network and reads no credentials. It copies the manifests, licensed icon and
+current hook source, sets all three MCP URLs to your origin, and bakes that same
+origin into the agent hooks. The checked-in `.mcp.json` files use a reserved
+`.invalid` placeholder and are templates, not an installable hosted service.
 
-**On Windows**, in PowerShell:
+Re-preparing replaces only a directory previously created by this tool, or an
+empty directory. It refuses unrelated directories and symbolic-link outputs.
+Do not edit generated files; change this source and prepare again.
 
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\tuff" | Out-Null
-Set-Content -NoNewline "$env:USERPROFILE\.config\tuff\token" 'tok_…'
-```
+## Claude Code: an agent
 
-Use `Set-Content` as above: `>` and `Out-File` in Windows PowerShell write
-UTF-16, which the plugin can't read.
-
-Windows has no `chmod 600`. Your profile folder is already closed to other
-accounts, so the plugin reads the file there as long as it is a plain file,
-not a link, and `.config` is a folder in your profile rather than a link to
-another drive or a shared folder.
-
-The token goes to usetuff.com and nowhere else. For a Recipe Room server of your
-own, write its address beside the token, and set `TUFF_SERVER` to the same
-address (below):
+Copy the token shown on the agent's connection screen to a private file, and
+write the same server origin beside it:
 
 ```sh
-rm -f ~/.config/tuff/server && (umask 077 && printf '%s' 'https://tuff.example.com' > ~/.config/tuff/server)
+mkdir -p ~/.config/tuff
+rm -f ~/.config/tuff/token ~/.config/tuff/server
+(umask 077 && printf '%s' 'tok_…' > ~/.config/tuff/token && printf '%s' 'https://app.example.com' > ~/.config/tuff/server)
+claude plugin marketplace add "$HOME/.local/share/recipe-room/marketplace"
+claude plugin install tuff@recipe-room
 ```
 
-On Windows: `Set-Content -NoNewline "$env:USERPROFILE\.config\tuff\server" 'https://tuff.example.com'`.
+Use the generated command in the app to include the actual token and origin.
+Claude's MCP connection reads its token through `hook.mjs --headers`. The token
+is sent only when the private server file agrees with the prepared origin and
+any MCP URL Claude reports. Existing permission and ownership checks remain.
+No `TUFF_SERVER` export is needed for a prepared plugin.
 
-The plugin sends the token only to the server in that file, whatever
-`TUFF_SERVER` says, because a project's own Claude Code settings can set
-that variable.
+## Codex: an agent
 
-**For Codex**, whose MCP server reads a token only from a variable, put
-it where your shell sets its variables (`~/.zshrc`, `~/.bashrc`) —
-every program your shell starts can read it there:
+Prepare the same local marketplace, write its origin to `~/.config/tuff/server`,
+and set the token where you start Codex:
 
 ```sh
-export TUFF_AGENT_TOKEN=tok_…
+export TUFF_AGENT_TOKEN='tok_…'
+codex plugin marketplace add "$HOME/.local/share/recipe-room/marketplace"
+codex plugin add tuff@recipe-room
 ```
 
-For Claude Code, use the file. The plugin's hooks read `TUFF_AGENT_TOKEN`
-too, but Claude Code may not pass it to the plugin's MCP server, which then
-shows "Needs authentication".
-Your own Recipe Room server, if you run one: `export TUFF_SERVER=https://tuff.example.com`,
-with the same address in `~/.config/tuff/server`.
+Then read and trust the hooks in `/hooks`. Codex's MCP URL is a literal chosen by
+preparation, so it works with a self-hosted origin without URL-variable support.
+The token environment variable is readable by programs your shell starts.
+Do not configure the same MCP connection twice: remove the manual connection or
+use it instead of this plugin. The plugin ID remains `tuff`, and its MCP server
+ID remains `tuff`, so existing tool guards recognize them.
 
-**One Recipe Room per agent.** If Recipe Room is already connected to Claude Code or
-Codex another way — a server added by hand (`claude mcp add`, an
-`[mcp_servers]` entry), or the Recipe Room connector from claude.ai — remove it or
-turn it off (`/mcp` in Claude Code) before you use the plugin. Otherwise
-the model sees two sets of Recipe Room's tools, may pick the other one, and works
-under that connection's name: its tasks, its changes, and no steps or Stop.
+## Personal OAuth connection
 
-## Claude Code
+The prepared `directory/` folder is a separate Claude plugin signed in as a
+person, without agent hooks. It is not claimed to be listed in an external plugin
+directory. See [its instructions](directory/README.md). Choose that connection
+or the agent plugin, according to whose permissions the work should use.
 
-```sh
-claude plugin marketplace add usetuff/tuff-plugin
-claude plugin install tuff@tuff
-```
+## Steps, Stop and uploads
 
-Its MCP server is `tuff`, and its tools reach the agent as
-`mcp__plugin_tuff_tuff__…`.
-
-Only Recipe Room's MCP server, signed in as you through Recipe Room's own sign-in page,
-with no token and no hooks, is the plugin in `directory/`: the one
-Anthropic's plugin directory lists. Use one of the two, not both.
-
-## Codex
-
-```sh
-codex plugin marketplace add usetuff/tuff-plugin
-codex plugin add tuff@tuff
-```
-
-Then open `/hooks` in Codex and trust the plugin's hooks: Codex runs a hook
-only once you have read it, and again after it changes. Its MCP server is
-`tuff` (`mcp__tuff__…`), on usetuff.com; for your own server, connect Codex
-to it by hand and wire the hooks as below.
-
-## Showing its work
-
-Off until you say so, on this machine — the server cannot turn it on:
+The agent plugins report status and Stop checks. Detailed steps stay off until
+the person enables them locally:
 
 ```sh
 mkdir -p ~/.config/tuff && echo '{ "send_steps": true }' > ~/.config/tuff/hooks.json
 ```
 
-Off, the plugin still gives the agent Recipe Room's server and the Stop, and
-still tells Recipe Room which task the session is on and the tokens it used.
+Stop permits only the existing reporting tools. If the service cannot be
+reached, existing fail-open hook behavior is unchanged. A runner-started process
+already has its own hooks; these plugins stay quiet there.
 
-## Putting a file into Recipe Room
-
-A screenshot or a build in the folder the agent works in goes straight to
-Recipe Room, never through the conversation:
+To upload a file from the working folder, use the prepared plugin's own hook:
 
 ```sh
-node "<path to the plugin's hook.mjs>" --upload shot.png --task ACM-12
+node "$HOME/.local/share/recipe-room/marketplace/claude/hook.mjs" --upload shot.png --task ACM-12
 ```
 
-`--project <id>` in place of `--task`, `--doc <id>` to put it in a
-document, `--folder <id>` for a folder, `--name` for another name. It
-prints the file's id, to pass in `attachments` or write as
-`![name](file:<id>)`. The agent is told the exact command when a session
-starts. It takes only a file inside the folder it runs in, judged by
-where any link on the way leads, and not when that folder is your home
-folder. It sends only with the token in `~/.config/tuff/token` (never one
-from the environment), only to the server in `~/.config/tuff/server`
-(usetuff.com when there is none), and only a regular file of at most
-50 MB: not a link, nothing in `~/.config/tuff`.
-In Codex's sandbox, where a command has no network, the agent uses
-`upload_file` instead.
+It reads the private token file, checks the saved server, permits only regular
+files within the working folder, and enforces the existing size limit. Codex
+can use `upload_file` when its sandbox cannot reach the network.
 
-## Wiring the hooks by hand
+## Update and verify
 
-Any setup that runs Claude Code's or Codex's hooks can run the same
-program: `node hook.mjs --cli=claude` or `--cli=codex`, on `SessionStart`,
-`PreToolUse`, `PostToolUse` (and Claude Code's `PostToolUseFailure`),
-`Stop`, `SubagentStop` and `SessionEnd`, with the token in `~/.config/tuff/token`
-or `TUFF_AGENT_TOKEN`. Say the name you gave
-Recipe Room's MCP server in `TUFF_MCP_NAME` (`TUFF_MCP_NAME=tuff-agent`), so the
-hook tells Recipe Room's `set_status` from another server's.
-
-## What it keeps on the machine
-
-One small file per session in `~/.config/tuff/hooks/` (readable by you
-alone, cleared after a week): Recipe Room's last answer, so the hook before a tool
-asks nothing over the network unless that answer is older than twenty
-seconds, and where it got to in the session's transcript. If Recipe Room cannot be
-reached, the hook lets every call through and drops the steps.
-
-## For whoever changes it
-
-`claude/hook.mjs` and `codex/hook.mjs` are built from the runner's
-`runner/src/hook.js` and the modules it imports — one piece of cleaning
-code for the runner and the plugin. After a change there:
+Update your clean fork checkout with `git pull --ff-only origin main`, run the
+same preparation command, then refresh the local marketplace in your CLI and
+restart/reload the plugin. Keep the source checkout for source-based runner
+services; see [runner setup](../runner/README.md).
 
 ```sh
-node agent-plugin/build.mjs
+node agent-plugin/build.mjs --check
+node --test agent-plugin/test/*.test.mjs
+npm test --prefix runner
 ```
 
-`runner/test/hook.test.js` fails while a built copy is out of date.
-
-This repository is published from `agent-plugin/` in
-[this fork](https://github.com/declancowen/tuff), where the runner and its
-tests live: change it there, not here.
+The full app and upstream copyright/history remain governed by [AGPL](../LICENSE).

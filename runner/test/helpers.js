@@ -1,4 +1,4 @@
-/* A fake Tuff on localhost and stub CLIs in a temp folder. No real
+/* A fake Recipe Room on localhost and stub CLIs in a temp folder. No real
    `claude` or `codex` is ever started, and nothing leaves the machine. */
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -193,7 +193,7 @@ export const alive = (pid) => {
 }
 
 /**
- * A fake Tuff. `runs` are handed out by claim, one each; `handle(path,
+ * A fake Recipe Room. `runs` are handed out by claim, one each; `handle(path,
  * body, calls)` may answer any call first with `{ status, body }`.
  */
 export async function fakeTuff({ runs = [], handle = () => null, hold = 80 } = {}) {

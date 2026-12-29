@@ -82,7 +82,7 @@ export const machineName = () => hostname().split('.')[0] || 'this machine'
 
 /**
  * Build a runner on checked settings. `start()` resolves with the exit code
- * when it ends — 0 after `shutdown()`, 78 when Tuff refuses the token.
+ * when it ends — 0 after `shutdown()`, 78 when Recipe Room refuses the token.
  */
 export function createRunner(settings, deps = {}) {
   const {
@@ -281,7 +281,7 @@ export function createRunner(settings, deps = {}) {
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Object.fromEntries(Object.entries(x).filter(([c]) => knows(c)))]))
         : v
     /* Which runs take a message now, and the messages their CLIs took
-       since the last hello Tuff answered — "A message while it works". A
+       since the last hello Recipe Room answered — "A message while it works". A
        server from before them is said hello to without (`older`). */
     const took = [...runs.values()].flatMap((r) => r.took?.() ?? []).slice(0, 50)
     const body = () => ({
@@ -317,7 +317,7 @@ export function createRunner(settings, deps = {}) {
         asking.catch(() => {}).finally(() => helloing.delete(asking))
         res = await asking
       }
-      if (res.status >= 400) throw new Error(`Tuff answered ${res.status}`)
+      if (res.status >= 400) throw new Error(`Recipe Room answered ${res.status}`)
       if (helloFailing) log('Back on air.')
       helloFailing = false
       if (!onAir) {
@@ -336,11 +336,11 @@ export function createRunner(settings, deps = {}) {
           r.stop('stopped')
         }
       }
-      /* The agent's switch, as Tuff has it now: turned off, a run going without asking is held again (`holdAgain`). */
+      /* The agent's switch, as Recipe Room has it now: turned off, a run going without asking is held again (`holdAgain`). */
       if (res.body?.git_without_asking === false) for (const r of runs.values()) r.holdAgain?.()
       /* Messages handed to a run that takes them: each written to its CLI
          once (`give`), as data; one for a run not here, or one it can no
-         longer take, is left — Tuff queues it when the run finishes. */
+         longer take, is left — Recipe Room queues it when the run finishes. */
       for (const m of Array.isArray(res.body?.messages) ? res.body.messages.slice(0, 20) : []) {
         if (!m || typeof m !== 'object' || !isUuid(m.run_id)) continue
         runs.get(m.run_id)?.give?.(m)
@@ -374,14 +374,14 @@ export function createRunner(settings, deps = {}) {
   }
 
   /*
-   * A run Tuff handed over that will not be started here, because the
-   * runner is on its way out: back to Tuff's queue, for another runner or
+   * A run Recipe Room handed over that will not be started here, because the
+   * runner is on its way out: back to Recipe Room's queue, for another runner or
    * this one started again. Asked once and never again: an answer lost on
    * the way may be of a run already back and taken by somebody else, and a
    * second ask would take it from them. A run that no answer came for is
-   * named by no hello, and Tuff closes it.
+   * named by no hello, and Recipe Room closes it.
    *
-   * A Tuff from before `back` says 404: the run is still this one's, and it
+   * A Recipe Room from before `back` says 404: the run is still this one's, and it
    * is finished as stopped rather than left going.
    */
   async function giveBack(run) {
@@ -389,12 +389,12 @@ export function createRunner(settings, deps = {}) {
     const once = (what, body) =>
       call(`/api/runner/runs/${run.id}/${what}`, body, { timeoutMs: timings.byeTimeout }).catch(() => ({ status: 0 }))
     const res = await once('back', {})
-    if (res.status === 200) log(`Gave ${flat(name, 200)} back to Tuff: it had not started here.`)
+    if (res.status === 200) log(`Gave ${flat(name, 200)} back to Recipe Room: it had not started here.`)
     else if (res.status === 404) await once('finish', { outcome: 'stopped' })
   }
 
   /**
-   * One claim, to its end: `{ res }`, or `{ failed }` when Tuff did not
+   * One claim, to its end: `{ res }`, or `{ failed }` when Recipe Room did not
    * answer; with `r` and `pick` when a run was started. Whether the runner
    * is on its way out is asked after the last wait, and between that and
    * the start nothing waits — so a run is either among `runs`, where the
@@ -409,8 +409,8 @@ export function createRunner(settings, deps = {}) {
       res = await call(
         '/api/runner/claim',
         (older && !OLDER_CLIS.includes(settings.cli)) || (newerUnknown && NEWER_CLIS.includes(settings.cli))
-          ? { machine, cli_version: cli?.version ?? null }:
-          /* `trial`: the CLIs it starts a trial in — a server hands a trial only to a claim that names its CLI. */
+          ? { machine, cli_version: cli?.version ?? null }
+          : /* `trial`: the CLIs it starts a trial in — a server hands a trial only to a claim that names its CLI. */
             { machine, cli: settings.cli, cli_version: cli?.version ?? null, trial: TRIAL_CLIS },
         { signal: c.signal, timeoutMs: timings.claimTimeout },
       )
@@ -422,7 +422,7 @@ export function createRunner(settings, deps = {}) {
     const run = res.status === 200 ? res.body?.run : null
     if (!run) return { res }
     if (!isUuid(run.id)) {
-      log('Tuff sent a run without a proper id; it was left alone.')
+      log('Recipe Room sent a run without a proper id; it was left alone.')
       return { res, odd: true }
     }
     if (runs.has(run.id)) return { res, odd: true }
@@ -480,9 +480,9 @@ export function createRunner(settings, deps = {}) {
         continue
       }
       if (closing) return
-      // Tuff holds at most eight claims open for one agent: a ninth is
+      // Recipe Room holds at most eight claims open for one agent: a ninth is
       // told to wait. That is another runner on the same token, not a
-      // fault — said once, and waited out at Tuff's pace.
+      // fault — said once, and waited out at Recipe Room's pace.
       if (res.status === 429) {
         if (!crowded) log("Another runner is already taking this agent's work. Run one runner per agent.")
         crowded = true
@@ -493,7 +493,7 @@ export function createRunner(settings, deps = {}) {
       crowded = false
       if (res.status !== 200 && res.status !== 204) {
         const wait = backoff(failures++)
-        log(`Tuff answered ${res.status}. Trying again in ${Math.ceil(wait / 1000)} s.`)
+        log(`Recipe Room answered ${res.status}. Trying again in ${Math.ceil(wait / 1000)} s.`)
         await nap(wait)
         continue
       }
@@ -526,11 +526,11 @@ export function createRunner(settings, deps = {}) {
   }
 
   /*
-   * Tuff told the runner is gone, so the agent's page reads Not connected
+   * Recipe Room told the runner is gone, so the agent's page reads Not connected
    * and its dot goes grey now rather than in ninety seconds and five
    * minutes. Once, after the hellos on their way, and never holding the
    * exit longer than `byeTimeout`; nothing it answers matters. Not for a
-   * token Tuff refused — it would be refused again.
+   * token Recipe Room refused — it would be refused again.
    */
   async function bye() {
     if (exitCode !== 0) return
@@ -591,7 +591,7 @@ export function createRunner(settings, deps = {}) {
   }
 
   async function start() {
-    log(`Tuff runner ${version} · ${machine} · ${settings.server}`)
+    log(`Recipe Room runner ${version} · ${machine} · ${settings.server}`)
     log(
       `Working in ${settings.dir} · ${settings.preset}${settings.send_output ? ' · sending tool output' : ''}${settings.max > 1 ? ` · up to ${settings.max} at once` : ''}`,
     )

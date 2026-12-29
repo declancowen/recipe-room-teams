@@ -406,7 +406,7 @@ test('a branch deleted by an MCP tool is the one it names, in the repository it 
   await refuses('mcp__work__delete_file', { ...here, path: 'a' }, /kind git\.push/)
   await refuses('mcp__work__merge_pull_request', {}, /kind github\.merge/)
   await refuses('mcp__git__git_push', {}, /kind git\.push/)
-  /* A database's branch, a phone's files, a file of Tuff's. */
+  /* A database's branch, a phone's files, a file of Recipe Room's. */
   await lets('mcp__supabase__delete_branch', { branch_id: 'x' })
   await lets('mcp__supabase__delete_branch', { project_id: 'p', name: 'x' })
   await lets('mcp__neon__delete_branch', { projectId: 'p', branchId: 'main' })

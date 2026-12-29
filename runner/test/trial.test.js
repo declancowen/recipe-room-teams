@@ -115,7 +115,7 @@ test('the prompt of a trial says so first, and has no upload and no approvals', 
   assert.ok(p.startsWith(TRIAL_WHY), p)
   assert.match(p, /describe step by step what you would do/)
   assert.ok(!p.includes('tuff-upload'))
-  assert.ok(!/approv/i.test(p.split('From Tuff')[0]))
+  assert.ok(!/approv/i.test(p.split('From Recipe Room')[0]))
   assert.match(p, /\nTask: ACM-41 — Fix the login\n/)
 })
 
@@ -202,7 +202,7 @@ test('a trial run: plan mode, the trial’s own token and never the agent’s, n
   for (const tool of TRIAL_DENIED) assert.ok(deny.split(/[=,]/).includes(tool), tool)
   /* git push stays refused: the claim's approval is not a trial's. */
   assert.ok(deny.includes('Bash(git push:*)'))
-  /* The CLI's Tuff is the trial's token, which only reads. */
+  /* The CLI's Recipe Room is the trial's token, which only reads. */
   assert.deepEqual(r.mcp.body.mcpServers.tuff_agent.headers, { Authorization: `Bearer ${TRIAL_TOKEN}` })
   assert.ok(!JSON.stringify(r).includes(TOKEN), 'the agent’s own token is nowhere the CLI can see')
   const first = records(record).find((x) => x.stdin)?.stdin

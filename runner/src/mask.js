@@ -1,5 +1,5 @@
 /**
- * Strings that look like secrets, masked in everything a run sends to Tuff:
+ * Strings that look like secrets, masked in everything a run sends to Recipe Room:
  * a step's title and its detail. A model narrates what it reads — a `.env`
  * it opened, a key it found in a config — and whatever reaches a step is
  * read by everybody who can see the task. This is a net under the rule
@@ -17,7 +17,7 @@ export const NOT_SENT = 'Not sent: a secrets file'
 const PEM = /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?(?:-----END [A-Z0-9 ]+-----|$)/g
 
 /* Keys by their prefix: Anthropic and OpenAI, GitHub's tokens, Slack's,
-   AWS's access key ids, Tuff's own, GitLab's, Stripe's keys and webhook
+   AWS's access key ids, Recipe Room's own, GitLab's, Stripe's keys and webhook
    secrets, Google's API keys, npm's, Hugging Face's, SendGrid's, and
    anything JWT-shaped. Each with enough after the prefix that a word like
    `sk-learn`, `tuff_agent` or `hf_hub` is left alone. */

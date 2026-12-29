@@ -99,18 +99,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * child alone; the runner's own environment is never changed.
  *
  * Claude Code also loads the connectors of the claude.ai account it is
- * signed in with, and a Tuff connector there is Tuff signed in as the
+ * signed in with, and a Recipe Room connector there is Recipe Room signed in as the
  * person. `ENABLE_CLAUDEAI_MCP_SERVERS=false` turns them all off for the
  * run — the switch Claude Code reads for that, and sets itself on the
  * processes it sandboxes; the local config cannot say which connector is
- * Tuff, so none comes.
+ * Recipe Room, so none comes.
  *
  * Antigravity is given neither: its MCP config cannot read a header from
  * the environment (tried in 1.5.18: `${VAR}` reaches the server as
  * written), so its token stays in the runner, which forwards (`proxy.js`), and nothing of
- * Tuff's is in its environment.
+ * Recipe Room's is in its environment.
  *
- * Every CLI is given the run's id as `TUFF_RUN_ID`: Tuff's plugin for
+ * Every CLI is given the run's id as `TUFF_RUN_ID`: Recipe Room's plugin for
  * Claude Code and Codex, when the person installed it, runs hooks after
  * every tool that send the steps of a session started by hand
  * (`hook.js`), and a hook that sees the
@@ -119,7 +119,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * started is dropped, so it names this run and no other.
  *
  * And the run's upload, when it has one (`runRoom`): `TUFF_UPLOAD`, the
- * program that puts a file from the disk into Tuff through the run's
+ * program that puts a file from the disk into Recipe Room through the run's
  * socket — the token stays in the runner. An
  * inherited one is dropped as the run's id is: it would name another
  * run's; and so is `TUFF_UPLOAD_SOCKET`, which a runner before 0.7.1 set.
@@ -301,11 +301,11 @@ export function runRoot({ platform = process.platform, env = process.env, home =
 }
 
 /**
- * Claude Code's MCP config for one run: the agent's Tuff, in a file only
+ * Claude Code's MCP config for one run: the agent's Recipe Room, in a file only
  * this user can read, in a folder of its own. The token is written into
  * it: Claude Code documents `${VAR}` in `.mcp.json` and not in a file
  * given with `--mcp-config`, and a token that failed to expand would be a
- * run that cannot reach Tuff.
+ * run that cannot reach Recipe Room.
  */
 export function writeMcpConfig(server, token, { root = runRoot() } = {}) {
   const dir = mkdtempSync(join(root, PREFIX))
@@ -327,7 +327,7 @@ export function writeMcpConfig(server, token, { root = runRoot() } = {}) {
  * Antigravity's folder for one run, private to this user:
  *
  *   tuff-runner-XXXXXX/                 0700
- *     workspace/.agents/mcp_config.json 0600  the agent's Tuff: an address on this machine
+ *     workspace/.agents/mcp_config.json 0600  the agent's Recipe Room: an address on this machine
  *     settings.json                     0600  the run's permission rules
  *
  * `workspace` is given to the run as one more folder (`--add-dir`), and
@@ -531,22 +531,24 @@ export function guardPaths(folders, platform = process.platform) {
 }
 
 /* Why a run of Antigravity does not start, on the terminal (with the
-   file, which stays here) and in the step Tuff shows. */
+   file, which stays here) and in the step Recipe Room shows. */
 export const AGY_TUFF_SERVER = 'agy_tuff_server'
 /* Why one was ended while it went: its config, or what an agent or git starts from, changed (`watchAgy`). */
 export const AGY_CHANGED = 'agy_config_changed'
 const AGY_REFUSED = {
   clash: (r) =>
-    `Antigravity has an MCP server of yours called ${r.name ?? MCP_NAME}, which it would take for ${MCP_NAME}, the name the agent's own Tuff takes for a run. Rename it.`,
-  name: (r) => `Your Antigravity MCP server ${r.name} reaches this Tuff as you, and no rule can name it. Remove it, or point it elsewhere.`,
-  unreadable: (r) => `${r.file} names this Tuff and cannot be read. Fix it, or remove that server.`,
-  hidden: (r) => `${r.file} names this Tuff somewhere other than a server the runner can turn off. Remove it, or point it elsewhere.`,
-  agent: (r) => `${r.file} gives an Antigravity subagent a server that reaches this Tuff. Remove it, or point it elsewhere.`,
-  unread: () => 'The Antigravity MCP config could not be read, so a server of yours that reaches this Tuff could not be turned off.',
+    `Antigravity has an MCP server of yours called ${r.name ?? MCP_NAME}, which it would take for ${MCP_NAME}, the name the agent's own Recipe Room takes for a run. Rename it.`,
+  name: (r) =>
+    `Your Antigravity MCP server ${r.name} reaches this Recipe Room as you, and no rule can name it. Remove it, or point it elsewhere.`,
+  unreadable: (r) => `${r.file} names this Recipe Room and cannot be read. Fix it, or remove that server.`,
+  hidden: (r) =>
+    `${r.file} names this Recipe Room somewhere other than a server the runner can turn off. Remove it, or point it elsewhere.`,
+  agent: (r) => `${r.file} gives an Antigravity subagent a server that reaches this Recipe Room. Remove it, or point it elsewhere.`,
+  unread: () => 'The Antigravity MCP config could not be read, so a server of yours that reaches this Recipe Room could not be turned off.',
   capped: (r) =>
-    `There is more Antigravity config than the runner reads (${r.file}), so a server of yours that reaches this Tuff could not be ruled out.`,
+    `There is more Antigravity config than the runner reads (${r.file}), so a server of yours that reaches this Recipe Room could not be ruled out.`,
   wildcard: () =>
-    'Antigravity is set to allow MCP servers by a wildcard without asking (mcp(*) in a saved grant), so one that reaches this Tuff could not be ruled out. Remove that grant, or turn on Run commands without asking for the agent.',
+    'Antigravity is set to allow MCP servers by a wildcard without asking (mcp(*) in a saved grant), so one that reaches this Recipe Room could not be ruled out. Remove that grant, or turn on Run commands without asking for the agent.',
   settings: (r) => `${r.file} cannot be read, so your own Antigravity rules would be lost for the run. Fix it.`,
   changed: () =>
     'The Antigravity config changed while the run went, so the run was ended before Antigravity could start anything new from it.',
@@ -578,23 +580,24 @@ export const TRIAL_NO_TOKEN = 'trial_no_token'
 export const ACP_TUFF_SERVER = 'acp_tuff_server'
 const ACP_REFUSED = {
   clash: () =>
-    `You have an MCP server called ${MCP_NAME}, or a name a CLI would make ${MCP_NAME}, the name the agent's own Tuff takes for a run. Rename it.`,
+    `You have an MCP server called ${MCP_NAME}, or a name a CLI would make ${MCP_NAME}, the name the agent's own Recipe Room takes for a run. Rename it.`,
   prefix: (product, r) =>
-    `You have an MCP server called ${flat(r.names[0], 60) ?? 'tuff'}, and ${product} would name its tools like its own or like the agent's own Tuff's. Rename it.`,
+    `You have an MCP server called ${flat(r.names[0], 60) ?? 'tuff'}, and ${product} would name its tools like its own or like the agent's own Recipe Room's. Rename it.`,
   unsure: (product, r) =>
-    `Your MCP server ${r.names.join(', ')} takes its address or command from {env:…} or {file:…}, so whether it reaches this Tuff cannot be told. Write it out, or remove it.`,
+    `Your MCP server ${r.names.join(', ')} takes its address or command from {env:…} or {file:…}, so whether it reaches this Recipe Room cannot be told. Write it out, or remove it.`,
   unasked: (product, r) =>
-    `${product} was not seen asking before it runs an MCP tool, and your MCP server ${r.names.length ? r.names.join(', ') : 'in a config that cannot be read'} reaches this Tuff as you. Remove it, or point it elsewhere.`,
-  unread: () => 'The MCP configs on this machine could not be read, so a server of yours that reaches this Tuff could not be ruled out.',
+    `${product} was not seen asking before it runs an MCP tool, and your MCP server ${r.names.length ? r.names.join(', ') : 'in a config that cannot be read'} reaches this Recipe Room as you. Remove it, or point it elsewhere.`,
+  unread: () =>
+    'The MCP configs on this machine could not be read, so a server of yours that reaches this Recipe Room could not be ruled out.',
 }
 const AGY_SAID = {
   ...AGY_REFUSED,
-  unreadable: () => 'An Antigravity MCP config on this machine names this Tuff and cannot be read. Fix it, or remove that server.',
+  unreadable: () => 'An Antigravity MCP config on this machine names this Recipe Room and cannot be read. Fix it, or remove that server.',
   hidden: () =>
-    'An Antigravity config on this machine names this Tuff somewhere the runner cannot turn off. Remove it, or point it elsewhere.',
-  agent: () => 'An Antigravity subagent on this machine has a server that reaches this Tuff. Remove it, or point it elsewhere.',
+    'An Antigravity config on this machine names this Recipe Room somewhere the runner cannot turn off. Remove it, or point it elsewhere.',
+  agent: () => 'An Antigravity subagent on this machine has a server that reaches this Recipe Room. Remove it, or point it elsewhere.',
   capped: () =>
-    'There is more Antigravity config on this machine than the runner reads, so a server that reaches this Tuff could not be ruled out.',
+    'There is more Antigravity config on this machine than the runner reads, so a server that reaches this Recipe Room could not be ruled out.',
   settings: () => 'The Antigravity settings file on this machine cannot be read, so its own rules would be lost for the run. Fix it.',
 }
 
@@ -684,7 +687,7 @@ export const TAKES_MESSAGES = ['claude']
  * Start a run. `cli` is what discovery took (`{ path, version }`), or null
  * with `missing` saying why it cannot start; `agent` is the claim's
  * checked runtime settings; `call` is the API client. Answers `{ id, stop,
- * done }`, where `done` resolves when the run has been finished on Tuff
+ * done }`, where `done` resolves when the run has been finished on Recipe Room
  * (or was closed there first).
  */
 export function startRun({
@@ -741,7 +744,7 @@ export function startRun({
   const input = TAKES_MESSAGES.includes(settings.cli) && !acp && Boolean(cli) && !missing
   /* The messages written and not echoed yet, the prompt first; whether the
      CLI echoes them at all, which its echo of the prompt says; and the
-     messages it took, to tell Tuff in the next hello or the finish. */
+     messages it took, to tell Recipe Room in the next hello or the finish. */
   const awaiting = []
   let echoes = false
   /* Whether the CLI has begun to answer. Until then it has echoed nothing
@@ -764,7 +767,7 @@ export function startRun({
     echoes = true
     if (a.id) {
       tookIds.add(a.id)
-      /* A message of Tuff's taken in after a turn ended: the turn for it is starting. */
+      /* A message of Recipe Room's taken in after a turn ended: the turn for it is starting. */
       clearTimeout(idleTimer)
       idleTimer = null
     }
@@ -961,7 +964,7 @@ export function startRun({
     /* The more folders the Mac app gave, checked again now. */
     const dirs = checkDirs(settings.add_dirs, { dir: settings.dir })
     for (const r of dirs.refused) log(`  Not giving the agent ${r.dir}: ${r.why}`)
-    /* The person's own servers that reach this Tuff, cut off for the run;
+    /* The person's own servers that reach this Recipe Room, cut off for the run;
        under trusted, unless the settings file says `"isolate_mcp": false`,
        every server of theirs, since nothing asks before a tool is used. */
     /* A trial too, under either preset: a server of theirs could post or push for it. */
@@ -980,7 +983,7 @@ export function startRun({
       cut = isolation(settings.cli, { dir: settings.dir, server: settings.server, env, home: env.HOME || homedir(), all })
     } catch {}
     const strict = settings.cli === 'claude' && (all || cut.clash)
-    if (cut.cut.length && !strict) log(`  Not for this run: ${cut.cut.join(', ')} — it reaches Tuff as you`)
+    if (cut.cut.length && !strict) log(`  Not for this run: ${cut.cut.join(', ')} — it reaches Recipe Room as you`)
     if (cut.clash && !all) log(`  Your own server is called ${MCP_NAME}; this run loads none of your servers`)
     return argv(settings.cli, {
       prompt: prompt(run, settings.server, { upload: uploadTold(), hooked: settings.cli === 'claude' }),
@@ -1004,11 +1007,11 @@ export function startRun({
     })
   }
 
-  /* Antigravity: the person's servers that reach this Tuff denied by
+  /* Antigravity: the person's servers that reach this Recipe Room denied by
      name for the run (`agyIsolation`), and the agent's own in a workspace
      folder of the run's, through the runner's forwarder (`proxy.js`). Where
      one cannot be denied — a server of theirs called `tuff_agent`, a name
-     no rule can hold, a config that names this Tuff and cannot be read,
+     no rule can hold, a config that names this Recipe Room and cannot be read,
      more config than the runner reads, the config not read at all — the
      run does not start: nothing is written and nothing is spawned. What
      was read is fingerprinted before it is read the last time, and looked
@@ -1050,7 +1053,7 @@ export function startRun({
       return null
     }
     if (iso.deny.length && !all)
-      log(`  Not for this run: ${iso.deny.join(', ')} — it reaches Tuff as you, or it is set up where the runner cannot see`)
+      log(`  Not for this run: ${iso.deny.join(', ')} — it reaches Recipe Room as you, or it is set up where the runner cannot see`)
     if (iso.skipped.length) log(`  Could not turn off ${iso.skipped.join(', ')} for this run: no rule can name it`)
     const rules = agySettings({ deny: iso.deny, preset: settings.preset, home })
     /* Careful: the agent's file tools write nothing an agent or git starts
@@ -1148,7 +1151,7 @@ export function startRun({
     )
   }
 
-  /* Over ACP: the person's servers that reach this Tuff, read now, so a
+  /* Over ACP: the person's servers that reach this Recipe Room, read now, so a
      tool of theirs run without asking stops the run; where the program
      was not seen asking, or one is called `tuff_agent`, it does not start. */
   function prepareAcp(more) {
@@ -1200,7 +1203,7 @@ export function startRun({
         return null
       }
     }
-    if (iso.ours.length) log(`  Refused for this run: any tool of ${iso.ours.join(', ')} — it reaches Tuff as you`)
+    if (iso.ours.length) log(`  Refused for this run: any tool of ${iso.ours.join(', ')} — it reaches Recipe Room as you`)
     acpMore = more
     return acpArgv(settings.cli, {
       model: agent?.model,
@@ -1224,7 +1227,7 @@ export function startRun({
             more: acpMore,
             allowed,
             runId: id,
-            /* A trial puts nothing into Tuff: no upload program in its environment. */
+            /* A trial puts nothing into Recipe Room: no upload program in its environment. */
             upload: trial ? null : upload,
           }),
           stdio: [acp || input ? 'pipe' : 'ignore', 'pipe', 'pipe'],
@@ -1262,9 +1265,9 @@ export function startRun({
 
   /**
    * A message somebody wrote to the agent in the room, handed to this run
-   * by Tuff: written to the CLI's input as the next user message, once.
+   * by Recipe Room: written to the CLI's input as the next user message, once.
    * Answers whether it was. Only while the input is open; a message that
-   * comes after goes back to Tuff's queue when the run finishes.
+   * comes after goes back to Recipe Room's queue when the run finishes.
    */
   function give(m) {
     /* A trial takes no message: it would be spent on a run that may answer nothing. */
@@ -1288,7 +1291,7 @@ export function startRun({
   }
 
   /*
-   * What it took, for Tuff: echoed; or written, when the CLI answers and
+   * What it took, for Recipe Room: echoed; or written, when the CLI answers and
    * echoes nothing — a message handed over before it has answered anything
    * is not said yet, or one still starting would be said to have read it,
    * and lose it if the run then failed — or when the run ended well (`all`). A message written and
@@ -1403,7 +1406,7 @@ export function startRun({
           return
         }
         if (res.status === 409) {
-          log(`${name} was closed on Tuff — stopping it`)
+          log(`${name} was closed on Recipe Room — stopping it`)
           stop('closed')
           return
         }
@@ -1682,7 +1685,7 @@ export function startRun({
         errorCode = seen.isError || seen.failed ? 'cli_error' : 'cli_exit'
         if (!seen.result) {
           /* What it said on its standard error carries paths and user
-             names: it stays on this terminal, and Tuff is told only how
+             names: it stays on this terminal, and Recipe Room is told only how
              it ended. */
           const last = stderrTail
             .split('\n')
@@ -1718,7 +1721,7 @@ export function startRun({
 
     for (let tries = 0; tries < 4; tries++) {
       try {
-        /* What the CLI took and no hello has said yet: what it never had goes back to Tuff's queue. */
+        /* What the CLI took and no hello has said yet: what it never had goes back to Recipe Room's queue. */
         const ids = taken(outcome === 'done')
         const res = await call(`/api/runner/runs/${id}/finish`, ids.length ? { ...body, took: ids.slice(0, 50) } : body)
         if (res.status < 500) break
@@ -1751,7 +1754,7 @@ export function startRun({
     give,
     holdAgain,
     took: taken,
-    /** Tuff heard these: they are not said again. */
+    /** Recipe Room heard these: they are not said again. */
     told(ids) {
       for (const i of ids) {
         tookIds.delete(i)

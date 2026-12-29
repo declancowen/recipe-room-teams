@@ -2,7 +2,7 @@
   "mcpServers": {
     "tuff": {
       "type": "http",
-      "url": "${TUFF_SERVER:-https://usetuff.com}/mcp",
+      "url": "https://configure-recipe-room.invalid/mcp",
       "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/hook.mjs\" --headers"
     }
   }

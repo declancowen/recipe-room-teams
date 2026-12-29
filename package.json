@@ -8,6 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "test:plugins": "node --test agent-plugin/test/*.test.mjs",
     "test:install": "node --test scripts/install.test.mjs",
     "icons": "node scripts/icons.mjs",
     "generate": "pnpm --filter @tracker/shared-schema generate",
