@@ -741,7 +741,10 @@ export function App() {
            own, and they carry the mark: faded from here, the sheets would
            fade with their contents. `docs/specs/arrival.md`. */
                 data-panel={wide && (onProject || view === 'members' || view === 'settings') ? undefined : ''}
-                className="flex min-w-0 flex-1 flex-col overflow-y-auto"
+                /* Pages own their scrolling. This frame clips their entrance
+                   motion: a full-height page translated down by page-in must
+                   not create a second scrollbar and narrow the whole sheet. */
+                className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip"
                 /* The one sheet everything is on, under the bar and beside the
            sidebar: a line along both and a round corner where they meet. */
                 style={
