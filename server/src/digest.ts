@@ -115,16 +115,20 @@ export function digestLetter(
     '',
     `— ${signed}`,
   ].join('\n')
-  /* Each note a row, the whole of it its link. */
+  /* Each note a row, the whole of it its link, drawn as the app's
+     Notifications draw it: what was done, then to what. */
+  const line = 'border-top:1px solid #e9e7e2'
   const row = (x: Item) =>
-    `<tr><td class="line" style="border-top:1px solid #e9e7e2;padding:12px 0"><a href="${esc(x.url)}" style="display:block;text-decoration:none"><span ${LOOK.row()}>${esc(x.title)}</span>${x.line ? `<br><span ${LOOK.small()}>${esc(x.line)}</span>` : ''}</a></td></tr>`
+    `<tr><td class="line" style="${line};padding:0"><a href="${esc(x.url)}" style="display:block;padding:12px 20px;text-decoration:none">${x.line ? `<span ${LOOK.what()}>${esc(x.line)}</span><br>` : ''}<span ${LOOK.row()}>${esc(x.title)}</span></a></td></tr>`
   const rows = [
-    `<tr><td ${LOOK.lead()}>${esc(w.hi(name))}</td></tr>`,
+    `<tr><td ${LOOK.lead('padding:20px')}>${esc(w.hi(name))}</td></tr>`,
     ...[...groups].flatMap(([ws, xs]) => [
-      `<tr><td ${LOOK.small('font-weight:600;padding:24px 0 8px')}>${esc(ws)}</td></tr>`,
+      `<tr><td class="line" style="${line};padding:10px 20px"><span ${LOOK.head()}>${esc(ws)}</span></td></tr>`,
       ...xs.map(row),
     ]),
-    ...(more ? [`<tr><td ${LOOK.body('padding:12px 0 0')}>${esc(w.more(more, signed))}</td></tr>`] : []),
+    ...(more
+      ? [`<tr><td class="line" style="${line};padding:12px 20px"><span ${LOOK.what()}>${esc(w.more(more, signed))}</span></td></tr>`]
+      : []),
   ].join('\n')
   const html = frame(brand, rows, `${esc(w.daily)} ${footLink(off, w.stop)}.`, language)
   return { subject, text, html }

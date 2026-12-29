@@ -265,6 +265,7 @@ test('the digest’s page goes out with its own guard rails', async () => {
     assert.ok(r.text.startsWith('<!doctype html>'))
     const csp = r.headers.get('content-security-policy') ?? ''
     assert.match(csp, /default-src 'none'/, path)
+    assert.match(csp, /font-src 'self'/, `${path}: the app’s typeface, from here alone`)
     assert.match(csp, /frame-ancestors 'none'/, path)
     assert.match(csp, /form-action 'self'/, path)
     assert.ok(!/script-src/.test(csp), 'no script at all')

@@ -182,7 +182,7 @@ test('a letter is marked with its language, its HTML and its text saying the sam
 
 /* The one picture a letter has: beside the product's name, and never in a workspace's own letter or a note. */
 env.appUrl = 'https://usetuff.com'
-const MARK = '<img src="https://usetuff.com/icon-512.png" width="24" alt="" '
+const MARK = '<img src="https://usetuff.com/icon-512.png" width="22" alt="" '
 
 /* What a reader sees of the HTML: no style, no tag, the entities read. */
 const seen = (html: string) =>
@@ -223,18 +223,23 @@ test('six digits from the inbox are set apart and still one run of digits, in ev
   }
 })
 
-test('a letter is whole without its style sheet, and fetches the mark and nothing else', () => {
+test('a letter is whole without its style sheet, and fetches the app’s mark and typeface and nothing else', () => {
   for (const m of [
     letter(['a', 'b'], { label: 'c', url: 'https://usetuff.com/x' }),
     digestLetter('a', [{ workspace: 'w', title: 't', line: '', url: 'https://usetuff.com/x' }], 2, 'https://usetuff.com/off'),
   ]) {
     assert.equal(m.html.split(MARK).length, 2, 'the mark, once')
-    assert.doesNotMatch(m.html.replace(MARK, ''), /<img|<link|url\(|@import|@font-face/)
+    /* The same addresses for everybody, whoever the letter is to. */
+    assert.deepEqual(
+      [...m.html.matchAll(/url\('([^']*)'\)/g)].map((u) => u[1]),
+      ['latin', 'latin-ext', 'cyrillic'].map((f) => `https://usetuff.com/fonts/geist-${f}-wght-normal.woff2`),
+    )
+    assert.doesNotMatch(m.html.replace(MARK, '').replace(/url\('[^']*'\)/g, ''), /<img|<link|url\(|@import/)
     /* Whatever the dark sheet changes has its light colour written on it. */
     for (const [tag] of m.html
       .replace(/<style>.*?<\/style>/gs, '')
-      .matchAll(/<[^>]*class="(?:ink|soft|quiet|act-label|act|panel|ground)"[^>]*>/g))
-      assert.match(tag, /style="[^"]*(?:color|background):#/, tag)
+      .matchAll(/<[^>]*class="(?:ink|soft|quiet|link|act-label|act|panel|line|ground)"[^>]*>/g))
+      assert.match(tag, /style="[^"]*(?:color:|background:|border-top:1px solid )#/, tag)
   }
   /* A workspace that wears its own name is not under the product's mark, and a server mail clients cannot reach by https names none. */
   const branded = digestLetter('a', [], 1, 'https://usetuff.com/off', 'en', 'Acme')
@@ -242,7 +247,7 @@ test('a letter is whole without its style sheet, and fetches the mark and nothin
   env.appUrl = 'http://localhost:5180'
   try {
     const m = letter(['a'], { label: 'c', url: 'http://localhost:5180/x' })
-    assert.ok(!m.html.includes('<img') && m.html.includes('>Recipe Room<'), 'the name alone')
+    assert.ok(!/<img|url\(/.test(m.html) && m.html.includes('>Recipe Room<'), 'the name alone')
   } finally {
     env.appUrl = 'https://usetuff.com'
   }

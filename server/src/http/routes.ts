@@ -19,7 +19,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { API_VERSION, MAX_FILE_BYTES, MarkIcon, MarkTint, WorkspaceSettings } from '@tracker/shared-schema'
 import { asAuth, asAuthActor, authSql, bounded, sql, withActor } from '../db.js'
 import { digestOffValid } from '../digest.js'
-import { frame, LOOK, PRODUCT } from '../mail.js'
+import { PRODUCT, SANS } from '../mail.js'
 import { env } from '../env.js'
 import { COMMIT, VERSION } from '../version.js'
 import { chose } from '../presence.js'
@@ -398,33 +398,45 @@ app.use('/api/*', async (c, next) => {
  * Unsubscribe (a POST, RFC 8058), does it. It acted on the GET, and a mail
  * scanner that opens every link turned people's digests off for them.
  */
-/* On the letters' own paper, under the name and no picture: this page fetches nothing. */
-const digestPage = (said: string, button?: string) =>
-  frame(
-    PRODUCT,
-    `<tr><td ${LOOK.body()}>${said}</td></tr>` +
-      (button
-        ? `<tr><td ${LOOK.body('padding:24px 0 0')}><form method="post" style="margin:0"><button type="submit" class="act act-label" style="font:inherit;font-size:15px;line-height:20px;font-weight:500;background:#302d28;color:#fffaf2;border:0;border-radius:8px;padding:12px 20px;cursor:pointer">${button}</button></form></td></tr>`
-        : ''),
-    '',
-    'en',
-  ).replace('<head>', `<head><title>${PRODUCT}</title>`)
+/*
+ * Drawn as the app's own sign-in screens are (`AuthShell` in
+ * `web/src/ui/Access.tsx`): the mark, a title, a line, one button, in the
+ * palette of `theme.css`. Written out here because the page runs no script.
+ * The mark is Heroicons' chat-bubble-bottom-center (MIT), as `BrandMark` is.
+ */
+const DIGEST_STYLE = `@font-face{font-family:'Geist';src:url('/fonts/geist-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--canvas:#f4f3f0;--ink:#1d1c1a;--ink-2:#57544e;--accent:#302d28;--on-accent:#fffaf2}
+@media (max-width:1023px){:root{--canvas:#ffffff}}
+@media (prefers-color-scheme:dark){:root{--canvas:#151514;--ink:#eceae5;--ink-2:#b5b2ab;--accent:#e8ddc9;--on-accent:#28241f}}
+@media (max-width:1023px) and (prefers-color-scheme:dark){:root{--canvas:#1d1d1c}}
+body{margin:0;padding:max(64px,calc(50dvh - 300px)) 16px 64px;background:var(--canvas);color:var(--ink-2);font:14.5px/1.5 ${SANS};font-feature-settings:'ss01','cv11';text-align:center;-webkit-font-smoothing:antialiased}
+main{max-width:400px;margin:0 auto}
+svg{display:block;margin:0 auto 48px;stroke:var(--accent)}
+h1{margin:0;color:var(--ink);font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-0.02em}
+p{margin:20px 0 0}
+button{width:100%;height:44px;margin-top:20px;border:0;border-radius:6px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:500;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`
+const digestPage = (title: string, { then, button }: { then?: string; button?: string } = {}) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${PRODUCT}</title><style>${DIGEST_STYLE}</style></head><body><main>` +
+  '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.068.157 2.148.279 3.238.364.466.037.893.281 1.153.671L12 21l2.652-3.978c.26-.39.687-.634 1.153-.67 1.09-.086 2.17-.208 3.238-.365 1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg>' +
+  `<h1>${title}</h1>${then ? `<p>${then}</p>` : ''}${button ? `<form method="post"><button type="submit">${button}</button></form>` : ''}</main></body></html>`
 
 const digestOwner = (c: { req: { query: (k: string) => string | undefined } }) => {
   const u = c.req.query('u') ?? ''
   const t = c.req.query('t') ?? ''
   return /^[0-9a-f-]{36}$/i.test(u) && digestOffValid(u, t) ? u : null
 }
-const DIGEST_BAD = 'This link isn’t valid. You can turn these emails off under Notifications in your account.'
+const DIGEST_BAD = digestPage('This link isn’t valid.', { then: 'You can turn these emails off under Notifications in your account.' })
 
 /*
  * The page's own guard rails. Registered here, before the app's guard in
  * `main.ts`, so that guard never reaches it (the weekly audit): no script
- * at all, inline styles, a form that posts only to itself, never framed,
+ * at all, inline styles, the app's own typeface, a form that posts only to itself, never framed,
  * and no referrer, since the address carries the link's signature.
  */
 const DIGEST_HEADERS: Record<string, string> = {
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  'content-security-policy':
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'x-frame-options': 'DENY',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -439,15 +451,17 @@ app.use('/digest/*', async (c, next) => {
 
 app.get('/digest/off', (c) =>
   digestOwner(c)
-    ? c.html(digestPage('Stop the emails about what you haven’t read on Recipe Room?', 'Stop these emails'))
-    : c.html(digestPage(DIGEST_BAD), 400),
+    ? c.html(digestPage('Stop the emails about what you haven’t read on Recipe Room?', { button: 'Stop these emails' }))
+    : c.html(DIGEST_BAD, 400),
 )
 
 app.post('/digest/off', async (c) => {
   const u = digestOwner(c)
-  if (!u) return c.html(digestPage(DIGEST_BAD), 400)
+  if (!u) return c.html(DIGEST_BAD, 400)
   await asAuth((tx) => tx`select digest_off(${u})`)
-  return c.html(digestPage('You won’t get these emails any more. You can turn them back on under Notifications in your account.'))
+  return c.html(
+    digestPage('You won’t get these emails any more.', { then: 'You can turn them back on under Notifications in your account.' }),
+  )
 })
 
 app.get('/health', async (c) => {

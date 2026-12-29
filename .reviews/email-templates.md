@@ -55,8 +55,51 @@ Not emails of their own: assigned tasks, comments, mentions, chat, announcements
 
 ## Review status
 
-- Turns: 1. Open: 3, none of them a blocker for this change. Resolved: 7. Accepted: 2.
+- Turns: 2. Open: 4, none of them a blocker for this change. Resolved: 10. Accepted: 3.
 - Risk: medium. Sign-in depends on these letters, and error translations are matched by exact English text.
+
+## Turn 2 — 2026-12-29: the app's own design
+
+Asked: the letters should look like the app as it is now, not only share its colours. Compared with the app running from `b15180a1`, measured element by element in Chromium.
+
+### Findings
+
+- **B2-01 — resolved.** Turn 1 matched the palette and little else. Different from the app, and corrected:
+
+  | | Turn 1 | The app, and now the letters |
+  |---|---|---|
+  | Typeface | System font | Geist, from the app's own `/fonts` |
+  | Title / text / small print | 17 / 15 / 13 px | 19 semibold / 14.5 / 12.5 px |
+  | Button | Left, 8 px corners | Full 400 px column, 44 px tall, 6 px corners |
+  | Card corners | 12 px | 10 px |
+  | Small links | Grey | The accent: charcoal, or cream in dark |
+  | Digest rows | Title, then what happened; short lines | What happened, then its title; lines edge to edge, as in Notifications |
+  | Phone background | Warm grey | The card's own colour, as in the app |
+
+- **B2-02 — resolved.** The page behind "Stop these emails" looked like a letter. It is now drawn as the sign-in screen: the bubble, a 32 px title, one full-width button. Same words, form and POST. Its policy gained `font-src 'self'` and nothing else. This replaces what B1-05 says of its look.
+- **B2-03 — resolved.** `<strong>` in the title made the six digits heavier than any weight the app uses. Fixed at 600.
+- **S2-04 — accepted.** A letter now asks for the app's typeface as well as its icon, where the mail client allows it. The four addresses are the same for everybody, so they do not say who opened what; the server does see that something was opened, as it already did for the icon. A test names the four and allows no other. None is asked for over plain `http`. This replaces "one thing" in S1-06.
+- **O2-05 — open, low, not in this patch.** The app shows `/forgot`, `/reset`, `/verify`, `/signup`, setup, join and connect in dark whatever theme was chosen (`data-theme` is set in `Access.tsx`, `SignUp.tsx`, `Setup.tsx`, `Join.tsx`, `Connect.tsx`). A light letter's button opens a dark page.
+
+### Where a letter still differs from the app
+
+- It keeps a card, a small icon with the name, and a left-aligned 19 px title. The sign-in screen has a bare 56 px bubble and a centred 32 px title; a letter's title is a whole sentence, and Gmail and Outlook do not draw inline SVG.
+- Links are underlined; the app's are not. In a letter, colour alone would not mark them.
+- The digest has no avatars, times or unread shading.
+- The invitation stays a plain note (F1-11).
+- Gmail and Outlook do not load web fonts and show a system font. Clients that ignore the dark setting show the light letter or darken it themselves.
+- The "Stop these emails" page follows the device's theme. It runs no script, so it cannot read the one chosen in the app.
+
+### Validation
+
+- App against letters and page: 132 of 132 measured properties the same, light and dark (colours, sizes, weights, line heights, corners, button, typeface).
+- Pictures: 1,686 renders (37 letters, 16 languages, 320, 375 and 720 px, light and dark), no problems. Lowest contrast 5.07:1 light and 6.21:1 dark; the button is 13.19:1 and 11.46:1.
+- Whole server suite: 2,261 tests, 2,259 pass, 1 fail, 1 skipped (it needs a real S3 bucket). The failure, in `jump-to-date.test.ts`, was the throwaway Postgres refusing a connection ("remaining connection slots are reserved") while other checks used it. That file alone passes, five runs of five.
+- Applied to `b15180a1`: the patch goes on cleanly, typecheck passes, and the 130 tests that cover it pass.
+- Letters' snapshot rewritten on purpose: only `html` changed, no subject and no plain text.
+- Typecheck and Biome are clean on every file changed here. Fallow 4.1.0 still reports 725 error-severity findings, the recorded inventory.
+- Pictures side by side: `/private/tmp/tuff-email-previews/compare/`. Not part of the commit.
+- Still true from Turn 1: no email was sent, and nothing was opened in real Gmail, Outlook or Apple Mail.
 
 ## Turn 1 — 2026-12-29
 

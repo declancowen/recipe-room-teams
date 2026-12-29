@@ -588,37 +588,60 @@ async function sendSmtp(mail: Mail, smtp: SmtpWay): Promise<boolean> {
 export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+/** The app's own face and what it falls back to: `--font-sans` in `theme.css`. */
+export const SANS = "'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',sans-serif"
 
 /**
- * How a letter's words look: the app's own light palette (`theme.css`),
- * written on the element, because a client may drop a `<style>`. `class`
- * is what `FRAME_STYLE` takes to the dark one, where a client asks.
+ * How a letter's words look: the app's own light palette and type
+ * (`theme.css`), written on the element, because a client may drop a
+ * `<style>`. `class` is what `FRAME_STYLE` takes to the dark one, where a
+ * client asks.
  */
 const look = (kind: 'ink' | 'soft' | 'quiet', size: string, more = '') =>
   `class="${kind}" style="font-family:${SANS};font-size:${size};color:${{ ink: '#1d1c1a', soft: '#57544e', quiet: '#6b6760' }[kind]};word-break:break-word;${more}"`
 export const LOOK = {
-  /** What the letter is about: its first line. */
-  lead: (more?: string) => look('ink', '17px;line-height:26px', more),
-  /** The rest of what it says. */
-  body: (more?: string) => look('soft', '15px;line-height:24px', more),
-  /** A row's name, in a list. */
-  row: (more?: string) => look('ink', '15px;line-height:22px;font-weight:500', more),
+  /** What the letter is about, a whole sentence: as the app draws a task's or a post's title. */
+  lead: (more?: string) => look('ink', '19px;line-height:25px;font-weight:600;letter-spacing:-0.012em', more),
+  /** The rest of what it says: the words on the app's sign-in screens. */
+  body: (more?: string) => look('soft', '14.5px;line-height:22px', more),
+  /** A row in a list, as in the app's Notifications: who did what, over the name of the thing. */
+  what: (more?: string) => look('soft', '13.5px;line-height:21px', more),
+  row: (more?: string) => look('ink', '13.5px;line-height:21px;font-weight:500', more),
+  /** A name over what is under it: a group of rows, a workspace. */
+  head: (more?: string) => look('ink', '12.5px;line-height:19px;font-weight:600', more),
   /** What stands under or beside something else. */
-  small: (more?: string) => look('quiet', '13px;line-height:20px', more),
+  small: (more?: string) => look('quiet', '12.5px;line-height:19px', more),
 }
 
 /*
- * Two sheets, since Gmail drops a whole one over a rule it cannot read: the
- * phone's margins, and the dark palette for the clients that ask for it
- * (Apple's, Thunderbird). The others show the light one or darken it
- * themselves, and nothing here depends on either.
+ * Separate sheets, since Gmail drops a whole one over a rule it cannot
+ * read: the phone, where the app's ground is its sheet's own colour, and
+ * the dark palette for the clients that ask for it (Apple's, Thunderbird).
+ * The others show the light one or darken it themselves, and nothing here
+ * depends on either. Outlook on Windows sets a letter in Times when the
+ * first face named is one it has not got, so it is told its own.
  */
-const FRAME_STYLE = `<style>@media (max-width:480px){.ground-pad{padding:24px 12px!important}.panel{padding:24px 20px!important}}</style>
-<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){.ground{background:#151514!important}.panel{background:#1d1d1c!important;border-color:#2c2b29!important}.line{border-color:#2c2b29!important}.ink{color:#eceae5!important}.soft{color:#b5b2ab!important}.quiet{color:#9a968f!important}.act{background:#e8ddc9!important}.act-label{color:#28241f!important}}</style>`
+const FRAME_STYLE = `<style>@media (max-width:480px){.ground{background:#ffffff!important}.ground-pad{padding:24px 12px!important}.pad{padding:24px 20px!important}}</style>
+<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){.ground{background:#151514!important}.panel{background:#1d1d1c!important;border-color:#2c2b29!important}.line{border-color:#2c2b29!important}.ink{color:#eceae5!important}.soft{color:#b5b2ab!important}.quiet{color:#9a968f!important}.link{color:#e8ddc9!important}.act{background:#e8ddc9!important}.act-label{color:#28241f!important}}@media (max-width:480px) and (prefers-color-scheme:dark){.ground{background:#1d1d1c!important}}</style>
+<!--[if mso]><style>td,a,span,strong{font-family:'Segoe UI',Arial,sans-serif!important}</style><![endif]-->`
 
 /**
- * The product's mark and name, or a branded workspace's name alone.
+ * The app's own typeface, from the app's own `/fonts`, for the clients that
+ * load one: Apple's and Thunderbird. The others read the faces after it.
+ * Like the mark, the same addresses for everybody, and only from a server
+ * with `https`.
+ */
+const face = () => {
+  if (!env.appUrl.startsWith('https://')) return ''
+  const from = (file: string, range = '') =>
+    `@font-face{font-family:'Geist';src:url('${encodeURI(env.appUrl).replace(/'/g, '%27')}/fonts/geist-${file}-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap;${range}}`
+  return `<!--[if !mso]><!--><style>${from('latin')}${from('latin-ext', 'unicode-range:U+100-24F,U+1E00-1EFF,U+20A0-20CF')}${from('cyrillic', 'unicode-range:U+400-4FF,U+2116')}body{-webkit-font-smoothing:antialiased;font-feature-settings:'ss01','cv11'}</style><!--<![endif]-->\n`
+}
+
+/**
+ * The product's mark and name, or a branded workspace's name alone, as the
+ * app's sidebar heads itself: a small tile and a name. (The icon has a
+ * margin of its own, so its tile is eighteen pixels of the twenty-two.)
  *
  * The mark is the one picture a letter has: the app's own icon,
  * `web/public/icon-512.png`, at the same address for everybody, so it says
@@ -629,35 +652,37 @@ const FRAME_STYLE = `<style>@media (max-width:480px){.ground-pad{padding:24px 12
  */
 const heading = (brand: string | null) =>
   brand === null && env.appUrl.startsWith('https://')
-    ? `<img src="${esc(env.appUrl)}/icon-512.png" width="24" alt="" style="border:0;vertical-align:middle;margin-right:8px"><span style="vertical-align:middle">${PRODUCT}</span>`
+    ? `<img src="${esc(env.appUrl)}/icon-512.png" width="22" alt="" style="border:0;vertical-align:middle;margin-right:6px"><span style="vertical-align:middle">${PRODUCT}</span>`
     : esc(brand ?? PRODUCT)
 
 /**
  * The paper every letter but an invitation is on: whose it is above, one
  * panel, and the small print below. `rows` and `foot` are HTML, made of
- * `esc`'d words; `brand` is a name, and is escaped here. The fixed width
- * in the comments is Outlook's, which knows no `max-width`.
+ * `esc`'d words, and a row keeps its own margins, so a line between two can
+ * run from edge to edge; `brand` is a name, and is escaped here. The panel
+ * is the app's card, and holds the 400 pixels its sign-in screens are wide.
+ * The fixed width in the comments is Outlook's, which knows no `max-width`.
  */
 export function frame(brand: string | null, rows: string, foot: string, language: Tongue): string {
   return `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-${FRAME_STYLE}</head><body class="ground" style="margin:0;padding:0;background:#f4f3f0">
+${face()}${FRAME_STYLE}</head><body class="ground" style="margin:0;padding:0;background:#f4f3f0;-webkit-text-size-adjust:100%">
 <table role="presentation" class="ground" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f3f0" style="background:#f4f3f0"><tr><td class="ground-pad" align="center" style="padding:40px 16px">
-<!--[if mso]><table role="presentation" width="520" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:520px;table-layout:fixed;text-align:left">
-<tr><td ${LOOK.row('font-weight:600;padding:0 4px 12px')}>${heading(brand)}</td></tr>
-<tr><td class="panel" bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e7e2;border-radius:12px;padding:32px">
+<!--[if mso]><table role="presentation" width="466" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:466px;table-layout:fixed;text-align:left">
+<tr><td ${LOOK.head('font-size:13.5px;line-height:20px;padding:0 2px 12px')}>${heading(brand)}</td></tr>
+<tr><td class="panel" bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e9e7e2;border-radius:10px;padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">
 ${rows}
 </table></td></tr>
-<tr><td ${LOOK.small('padding:16px 4px 0')}>${foot}</td></tr>
+<tr><td ${LOOK.small('padding:16px 2px 0')}>${foot}</td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`
 }
 
-/** A link in the small print, in its colour; `break-all` for an address with no space to break at. */
+/** A link in the small print, in the app's accent; `break-all` for an address with no space to break at. */
 export const footLink = (url: string, label: string, more = '') =>
-  `<a href="${esc(url)}" class="quiet" style="color:#6b6760;text-decoration:underline;${more}">${esc(label)}</a>`
+  `<a href="${esc(url)}" class="link" style="color:#302d28;text-decoration:underline;${more}">${esc(label)}</a>`
 
 /**
  * A message with one button, plain enough to read as text too.
@@ -679,10 +704,12 @@ export function letter(
   const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', `— ${PRODUCT}`].join('\n')
   const shown = (l: string) =>
     code
-      ? esc(l).replace(esc(code), '<strong style="font-size:20px;font-weight:600;letter-spacing:2px;white-space:nowrap">$&</strong>')
+      ? esc(l).replace(esc(code), '<strong style="font-size:23px;font-weight:600;letter-spacing:2px;white-space:nowrap">$&</strong>')
       : esc(l)
-  const rows = `${lines.map((l, i) => `<tr><td ${(i === 0 ? LOOK.lead : LOOK.body)('padding:0 0 12px')}>${shown(l)}</td></tr>`).join('\n')}
-<tr><td style="padding:12px 0 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="act" bgcolor="#302d28" style="background:#302d28;border-radius:8px;mso-padding-alt:12px 20px"><a href="${esc(button.url)}" class="act-label" style="display:inline-block;padding:12px 20px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:500;color:#fffaf2;text-decoration:none">${esc(button.label)}</a></td></tr></table></td></tr>`
+  const rows = `<tr><td class="pad" style="padding:32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">
+${lines.map((l, i) => `<tr><td ${(i === 0 ? LOOK.lead : LOOK.body)('padding:0 0 12px')}>${shown(l)}</td></tr>`).join('\n')}
+<tr><td style="padding:8px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="act" align="center" bgcolor="#302d28" style="background:#302d28;border-radius:6px;mso-padding-alt:12px 20px"><a href="${esc(button.url)}" class="act-label" style="display:block;padding:12px 20px;font-family:${SANS};font-size:14.5px;line-height:20px;font-weight:500;color:#fffaf2;text-align:center;text-decoration:none">${esc(button.label)}</a></td></tr></table></td></tr>
+</table></td></tr>`
   return { text, html: frame(null, rows, `${esc(w.fallback)}<br>${footLink(button.url, button.url, 'word-break:break-all')}`, language) }
 }
 
@@ -705,7 +732,7 @@ export function note(
   const text = [...before, `${link.label}${sentIn(language).letter.noteColon} ${link.url}`, ...after].join('\n\n')
   const p = (inner: string) => `<p style="margin:0 0 16px">${inner}</p>`
   const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body>
-<div style="font-family:${SANS};font-size:15px;line-height:24px;word-break:break-word">
+<div style="font-family:${SANS};font-size:14.5px;line-height:22px;word-break:break-word">
 ${[...before.map((l) => p(esc(l))), p(`<a href="${esc(link.url)}">${esc(link.label)}</a>`), ...after.map((l) => p(esc(l)))].join('\n')}
 </div></body></html>`
   return { text, html }
