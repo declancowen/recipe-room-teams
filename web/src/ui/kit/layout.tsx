@@ -131,7 +131,7 @@ export function useWidth(key: string, initial: number, min: number, max: number)
  * Fifty-two: a 32px tile with ten either side, which puts its glyph within a
  * pixel of where the open column has it.
  */
-export const SHUT = 52
+const SHUT = 52
 
 /**
  * How long a column takes to change state — the sidebar shutting to its
@@ -139,6 +139,18 @@ export const SHUT = 52
  * (`--ease-out`), so two columns moving at once move as one thing.
  */
 export const COLUMN_MS = 200
+
+/**
+ * How wide the sidebar is on its way, and what carries it there.
+ *
+ * Worked out from `--shut` and the width it has open (`--side-w`), not a
+ * transition of its own: dragged open by a hand that goes on moving, a
+ * width in transition was sent somewhere new on every move and began again,
+ * so the column stood at 52 until the travel was over and then jumped to
+ * the hand. `docs/specs/collapsed-sidebar.md`, "Shutting moves".
+ */
+export const SIDE_WIDTH = `calc(var(--side-w) - (var(--side-w) - ${SHUT}px) * var(--shut))`
+export const SIDE_TRAVEL = `--shut ${COLUMN_MS}ms var(--ease-out)`
 
 export function useColumn(key: string, initial: number, min: number, max: number) {
   const { width, set, initial: start } = useWidth(key, initial, min, max)

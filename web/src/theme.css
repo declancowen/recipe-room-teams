@@ -5286,8 +5286,8 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
  * "Shutting moves".
  *
  * One number says how far it has got: 0 open, 1 its glyphs. The column's own
- * `transition` carries it beside the width, on one curve, and everything in
- * the column that differs between the two is worked out from it here — so
+ * `transition` carries it, its width is worked out from it (`SIDE_WIDTH`),
+ * and so is everything in the column that differs between the two — so
  * there is nothing left to change when the travel ends, and a second press
  * halfway turns all of it round from where it is. Asked for less motion, or
  * told by a key, the number arrives at once, and so does the rest.
@@ -5412,10 +5412,11 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
 }
 
 /* A sentence, and the card at the foot, keep their own width and close
-   upwards. Where a browser cannot say part of `auto`, they fade and go. */
+   upwards. Where a browser cannot say part of a height it works out itself,
+   they fade and go. */
 [data-side-column][data-moving] .side-foot {
   width: calc(100% + var(--give));
-  height: calc-size(auto, size * (1 - var(--shut)));
+  height: calc-size(max-content, size * (1 - var(--shut)));
   overflow: clip;
 }
 

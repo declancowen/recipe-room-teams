@@ -350,7 +350,7 @@ export function App() {
       actorId={me.actor.id}
       projects={projects}
       shut={wide ? column.shut : !drawer}
-      column={wide ? column.width : 0}
+      column={wide ? column.full : 0}
       moving={wide && column.moving}
       onSidebar={toggleSidebar}
       onMake={() => setMaking(true)}

@@ -123,9 +123,12 @@ Enter on it, changes the column without travel; reduced motion gets none.
 names to glyphs, and wherever that frame was put it was seen: under a column
 still moving, or — held back until it had stopped — with the names hanging
 in a 52px column and then everything jumping to its tile. So nothing changes
-shape. One number, `--shut`, goes from 0 to 1 beside the width, on the same
-curve, and whatever differs between the two states is worked out from it:
+shape. One number, `--shut`, goes from 0 to 1, and whatever differs between
+the two states is worked out from it:
 
+- the column's width, and where the tabs above it begin, so a hand still
+  dragging when the column opens moves where it is going and does not start
+  it again — it stood at 52 until the hand was still, and then jumped;
 - a row is as wide as the column all the way down to its tile, and its glyph
   stays where it is and grows its step;
 - a name keeps the width it was laid out at and is cut by its row, and has

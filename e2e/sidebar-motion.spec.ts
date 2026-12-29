@@ -203,6 +203,65 @@ test('pressed again on its way, the column turns round from where it is', async 
   expect((await stopped(page)).width).toBe(52)
 })
 
+test('dragged open by a hand that goes on moving, the column follows it and is not held at the rail', async ({ page }) => {
+  await page.clock.install()
+  await ready(page, 1440)
+  await page.getByTestId('tabs-sidebar').click()
+  expect((await stopped(page)).width).toBe(52)
+  /* A move is drawn in a task after its own, so this one takes several: the
+     page's clock is held, and the travel is not said to be over between them. */
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+  const path = await page.evaluate(async () => {
+    const column = document.querySelector('[data-side-column]')!
+    const edge = column.querySelector<HTMLElement>('[data-resizer]')!
+    edge.setPointerCapture = () => {}
+    const hand = async (type: string, x: number) => {
+      edge.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: 300 }))
+      for (let i = 0; i < 3; i++) {
+        await new Promise((done) => {
+          const next = new MessageChannel()
+          next.port1.onmessage = done
+          next.port2.postMessage(0)
+        })
+      }
+    }
+    const tabs = () => document.querySelector('[data-testid="tabs-sidebar"]')!.parentElement!
+    await hand('pointerdown', 52)
+    await hand('pointermove', 192)
+    const out: { shot: Shot; tab: number; ran: number[] }[] = []
+    for (let i = 1; i <= 10; i++) {
+      window.sideways.to(i * 18)
+      for (const a of tabs().getAnimations()) {
+        a.pause()
+        a.currentTime = i * 18
+      }
+      await hand('pointermove', 192 + i * 10)
+      out.push({
+        shot: window.sideways.shot(),
+        tab: tabs().getBoundingClientRect().right,
+        /* A travel begun again by the move would have run for nothing. */
+        ran: [...column.getAnimations(), ...tabs().getAnimations()].map((a) => Number(a.currentTime)),
+      })
+    }
+    window.sideways.go()
+    for (const a of tabs().getAnimations()) a.play()
+    await hand('pointerup', 292)
+    return out
+  })
+  await page.clock.resume()
+  for (const [i, p] of path.entries()) {
+    expect(p.ran.length).toBeGreaterThan(1)
+    for (const ran of p.ran) expect(ran).toBe((i + 1) * 18)
+    whole(p.shot)
+    if (i) expect(p.shot.width).toBeGreaterThan(path[i - 1]!.shot.width)
+    // The tabs begin where the column ends, all the way.
+    if (p.shot.width > 140) expect(Math.abs(p.tab - p.shot.width)).toBeLessThan(1)
+  }
+  // Under the hand by the end of it, and there when it lets go.
+  expect(292 - path[path.length - 1]!.shot.width).toBeLessThan(1)
+  expect((await stopped(page)).width).toBe(292)
+})
+
 test('shut, no name or heading is left to press, every glyph is, and it is shut again after a reload', async ({ page }) => {
   await ready(page, 1440)
   /* Out of reach from the press on, while it can still be seen going. */

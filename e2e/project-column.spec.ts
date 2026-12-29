@@ -179,7 +179,7 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
    * to 52 in one frame, because a drag is a held hand and a held hand had
    * the travel off.
    *
-   * Asked of the browser as a travel of the width towards 52, not counted
+   * Asked of the browser as a travel, `--shut` in transition, not counted
    * in frames: two frames inside two hundred milliseconds is what a laptop
    * draws, and a machine running the whole suite drew one or none — a
    * starved browser, not a jump. A width with the travel off
@@ -189,7 +189,7 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
     const w = window as unknown as { travelled: string[] }
     w.travelled = []
     document.querySelector('aside')!.addEventListener('transitionrun', (e) => {
-      if (e.target === e.currentTarget && e.propertyName === 'width') w.travelled.push((e.currentTarget as HTMLElement).style.width)
+      if (e.target === e.currentTarget) w.travelled.push(e.propertyName)
     })
   })
   await page.mouse.move(h.x + h.width / 2, h.y + 200)
@@ -198,7 +198,7 @@ test('with the sidebar shut too, the tools are glyphs under the project and the 
   await page.mouse.up()
   await expect(column).toHaveAttribute('data-shut', '')
   await expect(column).not.toHaveAttribute('data-moving', '')
-  await expect.poll(() => page.evaluate(() => (window as unknown as { travelled: string[] }).travelled)).toContain('52px')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { travelled: string[] }).travelled)).toContain('--shut')
 
   // Glyphs under the project's tile, smaller than the places above them.
   const tile = page.locator('aside [data-fold-tools] [data-side-tool]').first()

@@ -7,7 +7,7 @@ import { TOP_BAR as W } from '../words/topBar.js'
 import { Glass } from './Glass.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
 import { type Marked, markOf, ProjectMark } from './icons.jsx'
-import { COLUMN_MS, inWindow, Over, SHUT } from './kit.jsx'
+import { inWindow, Over, SIDE_TRAVEL, SIDE_WIDTH } from './kit.jsx'
 
 /** What the desktop app's window hands the page — `desktop/README.md`. */
 type Shell = {
@@ -83,7 +83,7 @@ export function WindowTabs({
   actorId: string
   projects: (Marked & { id: string; name: string })[]
   shut: boolean
-  /** The column's width, for the tabs to begin where the work does. */
+  /** The column's width open, for the tabs to begin where the work does; none, and there is no column. */
   column?: number
   /** The column travelling between open and shut, and the tabs with it. */
   moving?: boolean
@@ -266,9 +266,14 @@ export function WindowTabs({
         className="flex shrink-0 items-center gap-1"
         style={
           {
-            width: column > SHUT ? `calc(${column}px - var(--strip-l))` : 'auto',
-            interpolateSize: 'allow-keywords',
-            transition: moving ? `width ${COLUMN_MS}ms var(--ease-out)` : undefined,
+            /* The column's own width on its way, and never less than what
+               stands here: the tabs keep to the column's edge until it goes
+               in under these. */
+            '--side-w': `${column}px`,
+            '--shut': shut ? 1 : 0,
+            width: column ? `calc(${SIDE_WIDTH} - var(--strip-l))` : 'auto',
+            minWidth: 'max-content',
+            transition: moving ? SIDE_TRAVEL : undefined,
           } as React.CSSProperties
         }
       >

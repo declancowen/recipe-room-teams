@@ -10,7 +10,7 @@ import { SIDEBAR as W } from '../words/sidebar.js'
 import { CHAT } from '../words/chat.js'
 import { Glass } from './Glass.jsx'
 import { NewButton } from './New.jsx'
-import { Avatar, Badge, COLUMN_MS, Fluid, Over, Resizer, Row } from './kit.jsx'
+import { Avatar, Badge, COLUMN_MS, Fluid, Over, Resizer, Row, SIDE_TRAVEL, SIDE_WIDTH } from './kit.jsx'
 import { foldSlot, rail, tuck, useFold } from './project/fold.js'
 import { FoldToggle } from './project/foldToggle.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
@@ -306,6 +306,8 @@ export function Sidebar({
   /* Whether the open project's tools are folded under its row. */
   const { folded, resting: toolsAway, tucked } = useFold()
   const toolsHere = folded && !tucked
+  /* The project whose own row folds its tools: the open one, away from its home. */
+  const foldingRow = wide && folded && view === 'projects' && !toolsAway ? project : null
   useEffect(() => rail(wide && shut), [wide, shut])
   /*
    * Shut and there, as against on its way: what only one of the two states
@@ -395,7 +397,7 @@ export function Sidebar({
       data-shut={wide && shut ? '' : undefined}
       data-moving={wide && moving ? '' : undefined}
       style={{
-        width: wide ? width : 288,
+        width: wide ? SIDE_WIDTH : 288,
         ['--side-w' as string]: wide ? `${full}px` : undefined,
         /*
          * The width travels when it is a state change and jumps when it is
@@ -414,11 +416,11 @@ export function Sidebar({
          * folding into this one, so two columns moving at once read as one
          * movement. `docs/specs/collapsed-sidebar.md`, "Shutting moves".
          *
-         * And everything in it with the width: `--shut` goes from 0 to 1 on
-         * the same line, and the rows, the names and the headings are worked
-         * out from it — `theme.css`.
+         * What travels is one number, `--shut`, from 0 to 1. The width is
+         * worked out from it, and so are the rows, the names and the
+         * headings — `theme.css`.
          */
-        transition: moving ? `width ${COLUMN_MS}ms var(--ease-out), --shut ${COLUMN_MS}ms var(--ease-out)` : 'none',
+        transition: moving ? SIDE_TRAVEL : 'none',
         /*
          * On the ground, not a sheet on it.
          *
@@ -615,9 +617,7 @@ export function Sidebar({
                 column in and out, drawn while the pointer is on the row or
                 the press has the keyboard — the project it belongs to,
                 rather than the bar. */}
-              <div
-                className={`group/fold relative flex flex-col ${wide && !closed && folded && view === 'projects' && project === p.id && !toolsAway ? '[&_[data-name]]:pr-12' : ''}`}
-              >
+              <div className={`group/fold relative flex flex-col ${!closed && foldingRow === p.id ? '[&_[data-name]]:pr-12' : ''}`}>
                 <Item
                   id={p.id}
                   kind="project"
@@ -630,9 +630,9 @@ export function Sidebar({
                      home no tool is lit, and the row is where you are. */
                   on={view === 'projects' && project === p.id && (!(wide && toolsHere) || onHome)}
                   to={{ view: 'projects', projectId: p.id }}
-                  expanded={wide && folded && view === 'projects' && project === p.id && !toolsAway ? !tucked : undefined}
+                  expanded={foldingRow === p.id ? !tucked : undefined}
                   onClick={() => {
-                    if (wide && folded && view === 'projects' && project === p.id && !toolsAway) tuck()
+                    if (foldingRow === p.id) tuck()
                     else leaving(onProject)(p.id)
                   }}
                   onNear={() => onProjectNear(p.id)}
@@ -689,7 +689,7 @@ export function Sidebar({
               )}
               {/* Shut, the row has no room for the press: it ends the tools,
                   and its line opens and closes with the column. */}
-              {wide && (shut || moving) && folded && view === 'projects' && project === p.id && !toolsAway && (
+              {(shut || moving) && foldingRow === p.id && (
                 <span inert={!shut || undefined} className="side-pull flex shrink-0">
                   <FoldToggle />
                 </span>
