@@ -1,6 +1,6 @@
 import { AgentMessagesThing } from './agentMessages.jsx'
 import { roomThing } from '../data/agentMessages.js'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BAR, SAYS } from '../data/words.js'
 import { CHAT as W } from '../words/chat.js'
 import { Icon } from './glyphs.jsx'
@@ -443,35 +443,12 @@ export function Chat({
    * the fifth of a second: each picture in it was laid out again each frame
    * and stepped through its sizes as the panel shut. Now the frame takes
    * its new width in one step and the room's pictures are laid out once;
-   * what moves is drawn with transform — the room sliding from where it
-   * stood to where it now stands, the pane sliding in or out beside it.
+   * The room stays on its left edge; the pane slides in or out beside it.
    * And it stays wide until the pane has gone, so on the way shut the room
    * is not squeezed under a pane still leaving. `docs/specs/chat-threads.md`.
    */
   const wideFrame = Boolean((paneHead || sharedShown) && beside)
   const held = wideFrame ? 'max-w-[calc(824px+var(--thread-w,360px))]' : 'max-w-[800px]'
-  const roomColumn = useRef<HTMLDivElement>(null)
-  const wasWide = useRef(wideFrame)
-  const paneWidth = useThreadWidth()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the frame changing width is what slides the room; the pane's width is read as it is then
-  useLayoutEffect(() => {
-    if (wasWide.current === wideFrame) return
-    wasWide.current = wideFrame
-    const column = roomColumn.current
-    const host = frame.current?.parentElement
-    if (!column || !host || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
-    /* Where it stood, worked out rather than remembered: the frame is
-       centred in its host, so its left edge moved by half of what its
-       width did. */
-    const pad = getComputedStyle(host)
-    const inner = host.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)
-    const half = (Math.min(inner, 824 + paneWidth) - Math.min(inner, 800)) / 2
-    if (half < 1) return
-    column.animate([{ transform: `translateX(${wideFrame ? half : -half}px)` }, { transform: 'translateX(0)' }], {
-      duration: 200,
-      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-    })
-  }, [wideFrame])
   /* A thread or what was shared over the room on a narrow window: the
      room's head goes with the room. */
   const covered = Boolean(head || shared) && !beside
@@ -488,19 +465,12 @@ export function Chat({
           {headRow}
         </div>
       )}
-      {/*
-       * A reading column down the middle of the screen.
-       *
-       * A line of chat is one sentence, and at 1200px a sentence runs the width
-       * of the window and the eye loses the start of the next one. Centred
-       * rather than left-aligned: a room is the only tool here that is read
-       * rather than scanned, and a column of text with the whole window to one
-       * side of it reads as a thing that failed to fill its space.
-       */}
-      <div ref={frame} className={`mx-auto flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'} ${held}`}>
+      {/* Keep the reading width while anchoring it to the room's own header.
+          Opening a thread adds room on the right without moving the feed. */}
+      <div data-chat-frame ref={frame} className={`flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'} ${held}`}>
         {/* The room. Kept, not unmounted, while a thread is over it on a narrow
         screen — coming back is to where it was read to. */}
-        <div ref={roomColumn} className={`min-w-px flex-1 flex-col ${covered ? 'hidden' : 'flex'}`}>
+        <div className={`min-w-px flex-1 flex-col ${covered ? 'hidden' : 'flex'}`}>
           {conversationId && room && (
             <Toolbar>
               {onBack && (
@@ -634,7 +604,7 @@ export function Chat({
 /*
  * The thread, or what was shared, beside the room: laid out at its width
  * at once, sliding a little in from the right and fading up as the room
- * slides to make way, and back out the way it came — transform and
+ * stays anchored, and back out the way it came — transform and
  * opacity only, so nothing in the room is laid out more than once. Over
  * the room on a narrow window it is simply there. `docs/specs/chat-threads.md`.
  */

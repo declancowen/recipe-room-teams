@@ -187,7 +187,6 @@ export function Project({
     shown,
     resting,
     restMoving,
-    held,
     objectHead,
     taskIn,
     waiting,
@@ -423,48 +422,11 @@ export function Project({
         <ToolbarSlot value={slot}>
           <div
             data-tool-body
-            /* Twelve at the head. The title and the controls ride on this too,
-           which is why the number is here rather than on the list — they
-           are one block and it is the block being placed.
-           
-           It was nothing for a moment, which put the sheet level with the
-           Tasks tab in the column beside it and pressed it against the
-           title above. Level with a thing in another column is worth less
-           than room between two things in this one. */
-            /*
-             * The same gutter on both sides, now that nothing is reserved.
-             *
-             * This used to be the gutter minus twelve. The pane inside reserved
-             * twelve down its right for the scrollbar whether or not it was
-             * scrolling, the sheet was painted inside that reservation, and so
-             * the list stopped twelve short of where the bar above it ended
-             * while its left edge sat where it should. Paying the reservation
-             * back here put the two sides level again.
-             *
-             * `scrollbar-gutter` is gone — `theme.css` says why, and the short
-             * of it is that a thumb which is transparent until the pointer
-             * arrives takes no space to reserve against. With the reservation
-             * went the reason for the compensation, and a compensation left
-             * behind is an error of exactly the size it used to fix: the sheet
-             * now reached twelve *past* the bar.
-             */
-            /*
-             * No gutter on a phone: the sheet is the margin.
-             *
-             * The gutter is the inset from a column's edge to what is in it,
-             * which is right where the column has room either side. On 390 it
-             * stacked on the shell's own twelve and put the card at 28 — the
-             * list reading as a narrow strip down the middle with two margins
-             * nobody asked for. The shell's inset is the only one a phone
-             * needs.
-             */
-            /* No padding of its own on a phone, on any side. The shell's
-           twelve is the whole margin there — the sides were dropped when
-           the card was put at twelve, and the foot kept a twenty-four that
-           sat under it and read as the list stopping short of the screen.
-           The chat's foot is its typing slot's twenty and four more: the
-           twenty-four under the line to write on read as a gap. */
-            className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${shown === 'messages' || shown === 'home' ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)] ${held}`}
+            /* Every tool starts at the pane gutter. Scrolling pages extend
+               back to the sheet edges and restore that gutter internally;
+               dense task views retain their own scrollbars. Chat's composer
+               supplies its own foot, while other tools keep space below. */
+            className={`flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${shown === 'messages' || shown === 'home' ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)]`}
           >
             {/* Tasks and the Calendar are one screen drawn two ways, so going
                 from one tab to the other keeps what was read. */}

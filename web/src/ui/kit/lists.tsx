@@ -329,7 +329,7 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
  *
  * `flush` where the work runs to the pane's edges — a list, a board, a
  * calendar: the head pays the gutter itself and a line across the pane ends
- * it. Without it the page is a centred column, which has its own padding.
+ * it. Without it the page's container supplies its own padding.
  */
 export function PageHead({
   title,
@@ -348,7 +348,11 @@ export function PageHead({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex w-full min-w-px shrink-0 flex-col">
+    <div
+      data-page-head
+      data-steady={flush || undefined}
+      className={`flex w-full min-w-px shrink-0 flex-col ${flush ? 'overflow-hidden' : ''}`}
+    >
       <div className={`flex items-start gap-3 pt-5 pb-3 ${flush ? 'px-[var(--gutter)]' : ''}`}>
         <div className="min-w-px flex-1">
           <h1

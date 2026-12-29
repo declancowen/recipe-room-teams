@@ -768,11 +768,11 @@ export function App() {
                     /* Your own server's. Drawn when its
                answer is in, so it opens whole. */
                     <div className="flex h-full flex-col pt-7 max-sm:pt-3">
-                      <div className="mx-auto w-full max-w-[calc(800px+2*var(--gutter))] px-[var(--gutter)]">
+                      <div data-steady className="w-full overflow-hidden px-[var(--gutter)]">
                         <PageTitle>{INSTANCE.title}</PageTitle>
                       </div>
                       <div data-steady data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-5 pb-16">
-                        <div className="mx-auto w-full max-w-[800px]">{instanceWhole && <Instance meId={me.actor.id} />}</div>
+                        <div className="w-full max-w-[800px]">{instanceWhole && <Instance meId={me.actor.id} />}</div>
                       </div>
                     </div>
                   ) : (
@@ -969,7 +969,7 @@ export function App() {
                   /* Said plainly to somebody who followed a link here, as Settings
              says it: the screen is the owner's in this workspace. */
                   <div className="flex h-full flex-col px-[var(--gutter)] pt-7 max-sm:pt-3">
-                    <div className="mx-auto w-full max-w-[800px]">
+                    <div className="w-full max-w-[800px]">
                       <PageTitle>{PLACES.members}</PageTitle>
                       <div data-members-closed className="pt-5">
                         <Empty>{W.ownerOnlyMembers}</Empty>

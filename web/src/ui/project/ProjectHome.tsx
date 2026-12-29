@@ -120,7 +120,7 @@ export function ProjectHome({
   return (
     <div
       data-testid="project-home"
-      className="-mb-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-4 pb-6 max-sm:-mb-[var(--gutter)]"
+      className="-mx-[var(--gutter)] -mb-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[var(--gutter)] pt-4 pb-6 max-sm:-mb-[var(--gutter)]"
       data-foot
     >
       {/* What the project is, under its name, and the doors no card is. */}

@@ -690,7 +690,7 @@ export function AgentPage({
   if (!work) return null
 
   return (
-    <div data-agent-open={agent.actor_id} className="mx-auto w-full max-w-[860px]">
+    <div data-agent-open={agent.actor_id} data-surface-content className="w-full">
       <button
         data-testid="agent-back"
         onClick={onBack}

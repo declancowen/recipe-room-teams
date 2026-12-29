@@ -1750,49 +1750,17 @@ html:lang(ja) :is(h1, h2, h3) {
   }
 }
 
-/*
- * No reserved gutter any more: the bar is an overlay again.
- *
- * `scrollbar-gutter: stable` was bought against a real jump — the gutter
- * appeared the moment a pane had one row too many and went when it had one
- * too few, and everything in it moved sideways. The price was ten pixels
- * down the right of every pane, scrolling or not, and the sheet inside being
- * inset from them: measured, a band's shade ended at 1247 where the panel
- * went on to 1259, so every heading had a strip of plain ground beside it.
- * A seam between two groups that stops short of the edge is a seam with a
- * gap in it.
- *
- * What makes it affordable is the change above. A thumb that is transparent
- * until the pointer is in the pane takes no space while nobody is pointing
- * at it, so there is nothing to reserve against: the width does not change
- * when a row arrives, because the bar was never in the flow to begin with.
- * `overlay` says exactly that, and `auto` is the fallback where it is not
- * understood — the jump it leaves is the one case this had, on a browser
- * that is not the one this product is drawn on.
- *
- * The cost is that a drawn bar now sits over the right end of the rows,
- * which is where a task's number and the faces are. It is there only while
- * the pointer is in that pane, and translucent — and the alternative was
- * ten pixels missing from every band, always, for everyone.
- */
+/* Dense task views can draw their own scrollbar; page scrollers reserve
+   one trailing track so their content width is stable on every route. */
 [data-reads-down] {
   scrollbar-gutter: auto;
 }
 
-/*
- * Except a column held in the middle of its pane — My Tasks, Settings.
- *
- * There the bar's ten pixels are not taken from a band that runs to the
- * edge: the column is centred in the pane, so a bar arriving with one row
- * too many narrowed the pane and moved the whole column five pixels left,
- * and a tab with twenty rows beside one with seventeen jumped as you went
- * between them. Reserved on both sides, the middle stays where it is, and
- * nothing reaches the edge for the gutter to cut short. A utility class did
- * this and lost: this file is not in a layer, so the rule above won.
- */
-[data-reads-down][data-steady],
+[data-foot],
 [data-steady] {
-  scrollbar-gutter: stable both-edges;
+  /* Reserve the same trailing track on short and long pages. A matching
+     track on the left moved centred pages away from their own headings. */
+  scrollbar-gutter: stable;
 }
 
 /*
@@ -2936,20 +2904,13 @@ html[data-follow] .prose-body .ProseMirror a {
   pointer-events: none !important;
 }
 
-/*
- * A column read at the chat's measure, scrolled at the window's edge.
- *
- * The tools other than Tasks are eight hundred wide, and held to that by a
- * width their scrollbar sat at the edge of — in the middle of the screen,
- * where a thumb reads as a rule down the page. Held by padding instead, the
- * scroller is the full width and its thumb is at the edge; the words stand
- * in the same column. `docs/specs/tool-bar.md`.
- */
-/* Out over the gutter too, so the thumb is at the sheet's own edge rather
-   than a gutter in from it; the words keep their column. */
+/* Reading columns start on the pane's shared gutter. Extra room stays at
+   the end, so changing tools never recentres the words. Their scroller
+   still reaches the sheet's edge and each tool keeps its reading measure. */
 .reads {
   margin-inline: calc(-1 * var(--gutter));
-  padding-inline: max(var(--gutter), calc((100% - var(--reads, 800px)) / 2 + var(--gutter)));
+  padding-inline-start: var(--gutter);
+  padding-inline-end: max(var(--gutter), calc(100% - var(--reads, 800px) + var(--gutter)));
 }
 /* In a project it is the pane itself that scrolls: up to the line over it
    and down to the foot, with the body's own margins inside. */
@@ -2994,7 +2955,7 @@ html[data-follow] .prose-body .ProseMirror a {
  * stepped through its sizes. Now the frame and the pane take their widths
  * at once, and what moves is drawn with transform and opacity — the pane
  * sliding sixteen in from the right and fading up, back out the same way
- * when it shuts, while the room slides from where it stood (`Chat.tsx`).
+ * when it shuts. The room stays anchored to the pane's left gutter.
  * `.thread-ease` is the project's bar on a phone-width tool, which still
  * follows a thread's width the old way.
  */

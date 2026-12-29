@@ -379,16 +379,14 @@ export function SettingsScreen({
           </div>
         )}
       </nav>
-      {/* The section, at the measure the people's pages read at; its
-          scrollbar's gutter kept, so a long section and a short one stand
-          on the same edge. */}
+      {/* Keep forms at a reading width, starting at the section's gutter. */}
       <div
         data-steady
         data-foot
         className={`min-w-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-[22px] pb-16 max-lg:pt-5 ${section ? '' : 'max-sm:hidden'}`}
         style={chrome}
       >
-        <div className="mx-auto w-full max-w-[760px]">
+        <div className="w-full max-w-[760px]">
           {showing && (
             <div key={showing} data-whole="settings" data-section={showing}>
               <PageTitle>{sectionName(showing)}</PageTitle>

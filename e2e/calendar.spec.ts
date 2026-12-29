@@ -174,25 +174,26 @@ test('the calendar opens whole on this month; a drag moves both dates in one req
   expect(heights.length, `drawn in pieces: ${heights.join(' → ')}`).toBe(1)
   await expect(page).toHaveURL(new RegExp(`/${s.slug}/calendar$`))
 
-  /* Six weeks, today among them on Apple's red mark — its number, white on
-     the system red, round, 24 across; a span is a bar, a due date alone a diamond. */
+  /* Six weeks, today among them on the theme's mark with its paired ink,
+     round, 24 across; a span is a bar, a due date alone a diamond. */
   await expect.poll(() => weeksInView(page)).toBe(6)
   await expect(page.locator(`[data-cal-day="${s.today}"][data-today]`)).toBeVisible()
   const mark = page.locator(`[data-cal-day="${s.today}"] [data-today-mark]`)
   await expect(mark).toHaveText(String(Number(s.today.slice(8))))
   const looks = await mark.evaluate((el) => {
     const cs = getComputedStyle(el)
-    const red = getComputedStyle(document.documentElement).getPropertyValue('--today').trim()
     const probe = document.createElement('span')
-    probe.style.color = red
+    probe.style.color = 'var(--today)'
     document.body.append(probe)
     const want = getComputedStyle(probe).color
+    probe.style.color = 'var(--on-today)'
+    const wantFg = getComputedStyle(probe).color
     probe.remove()
     const r = el.getBoundingClientRect()
-    return { bg: cs.backgroundColor, want, fg: cs.color, w: r.width, h: r.height, radius: cs.borderRadius }
+    return { bg: cs.backgroundColor, want, fg: cs.color, wantFg, w: r.width, h: r.height, radius: cs.borderRadius }
   })
   expect(looks.bg).toBe(looks.want)
-  expect(looks.fg).toBe('rgb(255, 255, 255)')
+  expect(looks.fg).toBe(looks.wantFg)
   expect([looks.w, looks.h]).toEqual([24, 24])
   /* Only today wears it. */
   await expect(page.locator('[data-today-mark]')).toHaveCount(1)

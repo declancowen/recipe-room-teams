@@ -531,7 +531,7 @@ export function MyTasks({
     return (
       <div className="flex h-full min-h-0 min-w-0 flex-col">
         {head}
-        <div className="flex min-h-0 flex-1 flex-col px-[var(--gutter)] pt-3 pb-6">
+        <div data-steady className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--gutter)] pt-3 pb-6">
           <MyCalendar tab={calTab} onOpen={openTask} />
         </div>
       </div>

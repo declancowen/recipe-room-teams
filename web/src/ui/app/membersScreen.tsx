@@ -105,7 +105,7 @@ export function membersScreen({
             />
           )
         ) : (
-          <div className="mx-auto w-full max-w-[1160px]">
+          <div data-surface-content className="w-full">
             <Person
               who={people.find((p) => p.actor_id === beneath.actorId) ?? null}
               meId={me.actor.id}
@@ -146,8 +146,8 @@ export function membersScreen({
   const add = mayAdd[tab] ? tab : mayAdd.people ? 'people' : mayAdd.agents ? 'agents' : null
   const away = !add && doorsAway(me).invite
   return (
-    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)] sm:[scrollbar-gutter:stable]!">
-      <div data-members-column className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)]">
+      <div data-members-column data-surface-content className="flex w-full flex-col gap-4">
         <PageHead
           title={PLACES.members}
           under={

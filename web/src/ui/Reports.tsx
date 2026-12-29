@@ -454,14 +454,12 @@ export function Reports({
         data-reads-down
         data-foot
         /* `relative`: whatever in it is positioned is placed in it, so the
-           window never grows past the screen and scrolls the panel away.
-           And its gutter kept with nothing to scroll, so a short list and
-           the dashboard put the column at the same x. */
-        className="relative min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-6 sm:[scrollbar-gutter:stable]!"
+           window never grows past the screen and scrolls the panel away. */
+        className="relative min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-6"
         onScroll={(e) => scrolled.set(here, e.currentTarget.scrollTop)}
         onPointerLeave={() => setAt(-1)}
       >
-        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+        <div data-surface-content className="flex w-full flex-col gap-4">
           <PageHead
             /* The same word the column says to get here. */
             title={PLACES.reports}

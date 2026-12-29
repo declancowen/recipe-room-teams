@@ -215,29 +215,6 @@ export function useProjectFrame({
     return () => window.removeEventListener('keydown', onKey)
   }, [onNavigate])
 
-  /*
-   * The measure the pane is held to, and the tool that is not.
-   *
-   * Tasks takes the width. The board has to — columns of cards are not
-   * lines of text, and held to 1200 a board of five lists showed three on a
-   * screen with room for six — and the list cannot be held while the board
-   * is not, because they are two views of one screen: switching between
-   * them moved everything sideways, which is a jump in the middle of a
-   * gesture that is supposed to change only how the work is drawn.
-   *
-   * So the exception is the screen, not the view. What is left under the
-   * measure is the tools that are columns of words — a document, an
-   * announcement, the settings — and an open task, which holds itself to
-   * the same 1200 from inside `TaskDetail` because it is a screen within
-   * this one.
-   */
-  /* The column of work runs the full width so its scrollbar is at the
-     window's edge rather than in the middle of the screen; what scrolls in
-     it is held to the measure by `.reads`, padding rather than a width. A
-     room centres itself. */
-  /* The home's cards run three across, held to 1200. */
-  const homeHeld = 'max-w-[calc(1200px+2*var(--gutter))]'
-  const held = shown === 'messages' ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : shown === 'home' ? homeHeld : ''
   /* The device's default. A phone has room for the page alone; temporary
      side-peek expansion stays inside Tasks. */
   const taskIn: TaskIn = phone ? 'full' : (readTaskIn() ?? (wide ? 'side' : 'full'))
@@ -336,7 +313,6 @@ export function useProjectFrame({
     shown,
     resting,
     restMoving,
-    held,
     objectHead,
     taskIn,
     waiting,

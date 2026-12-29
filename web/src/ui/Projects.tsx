@@ -165,8 +165,8 @@ export function Projects({
 
   return (
     <div className="flex h-full flex-col">
-      <div data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-10 sm:[scrollbar-gutter:stable]!">
-        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-4">
+      <div data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pb-10">
+        <div data-surface-content className="flex w-full flex-col gap-4">
           <PageHead
             title={HEADS.projects}
             under={loaded && projects.length > 0 && APP.nProjects(projects.length)}

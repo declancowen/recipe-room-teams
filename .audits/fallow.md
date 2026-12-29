@@ -1,5 +1,17 @@
 # Fallow advisory assessment — 2026-12-28
 
+
+## Pane-alignment follow-up — 2026-12-29
+
+Base `33986f577e3f75d00060a0b56a6baf6ceebe5fe9`, current reviewed layout source/test tree on `main`; Fallow 4.1.0. Full inventory, production dead-code and changed-file audit were rerun with JSON stdout and separate stderr/exit files under `/private/tmp/tuff-layout-fallow-{full,production,changed}`. No dependency, analyzer policy, CI gate, baseline, threshold or suppression was added or changed. This repository still has no configured Fallow gate.
+
+- Full inventory: 4,428 findings, down from 4,431; 725 default error-severity findings, unchanged. Duplication: 433 groups, 15,229 lines, 4.62% (previously 434 groups). Cognitive candidates 667→666 and static-estimated CRAP candidates 2,007→2,006. These are advisory inventories, not measured runtime coverage or a clean repo gate.
+- Full dead-code candidates remain 876, with zero new rule/path/symbol identities. Production dead-code remains 1,011, a distinct test-excluding lens; its default error-severity count is 791. Both full and production commands exit 1 because existing findings remain.
+- `audit --changed-since 33986f577e3f75d00060a0b56a6baf6ceebe5fe9`: exits 0 with verdict `warn`. Attribution reports zero introduced dead-code, complexity, duplication, styling or diff-risk findings; it retains 9 dead-code, 157 complexity, 19 duplication and 252 styling candidates from changed files. Four worsened health warnings come from the small full/side/centre presentation class choices in TaskDetail and its frame renderer. Those choices belong to the existing presentation owner and have mounted variant coverage; broader controller decomposition remains deferred. No suppression was used.
+- The former centered Project width owner and chat centering-compensation effect were removed. No production helper/export was added for tests. Existing large TaskDetail/App/agent controllers, public-entry candidates and CSS inventory remain accepted advisory debt for a separately scoped maintenance pass; revisit if those owners acquire new behavior or analyzer policy is adopted.
+
+Commands: `fallow --format json --quiet --explain`; `fallow dead-code --production --format json --quiet --explain`; `fallow audit --changed-since <base> --format json --quiet --explain`. The default full command includes full dead-code, duplication and health results. Layout behavior and exact source identity are recorded in `.reviews/ui-reskin.md`.
+
 Warm-neutral palette follow-up after `e4ffa206`: full inventory and every rule count remain unchanged at 4,431 findings, 725 default error-severity findings and 434 duplication groups. Palette tokens, theme-derived interaction colours and two foreground corrections introduce no new analyzer entry points or policy. Report: `/private/tmp/tuff-neutral-accent-fallow.json`; rendered contrast/state evidence is in `.reviews/ui-reskin.md`.
 
 Follow-up after `9e06f2bd`: project-row toggle ownership was moved into Sidebar and the unused `isFolded` accessor was removed. The refreshed full inventory has 4,431 findings, default error-severity count 725, 434 duplicate groups and no new dead-code candidates against the recorded reskin inventory. Only static-estimated CRAP candidates change, 2,006→2,007. Report: `/private/tmp/tuff-project-row-fallow.json`. No configuration or policy changed; focused UI verification is recorded in `.reviews/ui-reskin.md`.

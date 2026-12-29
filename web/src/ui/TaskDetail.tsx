@@ -149,7 +149,7 @@ const FRAME: Record<TaskIn, string> = {
   full: 'relative flex min-h-0 flex-1 flex-col',
 }
 const ROOM: Record<TaskIn, string> = {
-  side: 'px-6 pt-5',
+  side: 'px-[var(--gutter)] pt-5',
   centre: 'px-12 pt-7',
   full: 'pt-4 -mx-[var(--gutter)] px-[var(--gutter)]',
 }
@@ -1039,7 +1039,10 @@ export function TaskDetail({
         {how === 'full' ? (
           <Toolbar>{head}</Toolbar>
         ) : (
-          <div data-task-head className="flex h-12 shrink-0 items-center border-b border-line pr-2.5 pl-6">
+          <div
+            data-task-head
+            className={`flex h-12 shrink-0 items-center border-b border-line pr-2.5 ${how === 'side' ? 'pl-[var(--gutter)]' : 'pl-6'}`}
+          >
             {head}
           </div>
         )}
@@ -1481,11 +1484,10 @@ export function TaskDetail({
     <>
       {drop.held && <DropHere bleed={how === 'full'} said={EDITOR.dropIntoDescription} />}
       {/* Out to the box's edges, padded back in: the scrollbar belongs at the
-          edge of what scrolls. A block, with the task centred in it by its
-          margins, so it ends with the `[data-foot]` every other screen's
-          scroller ends with. */}
+          edge of what scrolls. The full page shares the tools' content origin;
+          peeks keep their column within their own frame. */}
       <div ref={shell} data-foot className={`min-h-0 flex-1 overflow-y-auto ${ROOM[how]}`}>
-        <div data-task-body data-task-column className="mx-auto flex w-full max-w-[884px] flex-col gap-6">
+        <div data-task-body data-task-column className={`flex w-full max-w-[884px] flex-col gap-6 ${how === 'full' ? '' : 'mx-auto'}`}>
           <div className="flex shrink-0 flex-col gap-4">
             {/*
             As many lines as the title takes.

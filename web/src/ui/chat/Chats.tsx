@@ -95,8 +95,8 @@ export function Chats({
   }
   const all = rooms.length + left.length
   return (
-    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)] sm:[scrollbar-gutter:stable]!">
-      <div data-chats-page className="mx-auto flex min-h-full w-full max-w-[1160px] flex-col gap-4">
+    <div data-foot className="h-full overflow-y-auto px-[var(--gutter)] pb-[var(--gutter)]">
+      <div data-chats-page data-surface-content className="flex min-h-full w-full flex-col gap-4">
         <PageHead
           title={W.head}
           under={
