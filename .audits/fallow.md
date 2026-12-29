@@ -1,5 +1,35 @@
 # Fallow advisory assessment — 2026-12-28
 
+## Combined Recipe Room integration — 2026-12-29
+
+Exact source tree `18fd35d86c67d4a68b6d5729058d9a0882fe8ec8`, compared with
+last pushed `ba6d4e0ae762df1d26593b661333fde587ff5310`; Fallow 4.1.0. The
+subsequent changes are documentation and one example-email comment. No analyzer
+policy, dependency, suppression, baseline or threshold changed.
+
+- Full JSON inventory: 4,434 findings, including 873 dead-code candidates,
+  431 duplication groups and 3,083 health findings. The default severity gate
+  reports 723 error-severity findings and exits 1; existing advisory debt is
+  not a passing repository-wide gate.
+- Production dead-code lens: 1,013 findings, exit 1. This excludes test entry
+  points and is deliberately separate from the full inventory.
+- Changed-since-base audit: `warn`, exit 0; zero introduced dead-code or
+  duplication findings, 28 introduced complexity advisories, 31 worsened
+  complexity advisories and eight introduced CSS selector-complexity advisories.
+  Existing controller complexity, the bounded auth/native/plugin operations,
+  the test fixtures and sidebar state selectors were inspected in the
+  independent integration review. No new structural blocker was identified;
+  the advisories remain visible and were not suppressed.
+
+Commands: `fallow --format json --quiet --explain`; `fallow dead-code
+--production --format json --quiet --explain`; `fallow audit --changed-since
+ba6d4e0ae762df1d26593b661333fde587ff5310 --format json --quiet --explain`.
+JSON, stderr and exits are separate under
+`/private/tmp/recipe-room-final-fallow-{full,production,changed}`. These counts
+describe this integrated checkout; worktree-specific historical inventories
+below are not directly interchangeable. Functional and rendered evidence is
+recorded in `.reviews/recipe-room-integration.md`.
+
 
 ## Pane-alignment follow-up — 2026-12-29
 
