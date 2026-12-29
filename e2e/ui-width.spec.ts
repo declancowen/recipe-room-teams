@@ -398,6 +398,7 @@ for (const width of [2000, 1024, 390]) {
     await page.goto('/width/website/tasks?view=list')
     await expect(page.locator('[data-task]').first()).toBeVisible()
     const tabsBefore = width >= 1024 ? await page.locator('[data-project-tabs]').boundingBox() : null
+    const underlineBefore = width >= 1024 ? await page.locator('[data-project-tabs] [data-tab-line]').boundingBox() : null
     const reading = []
     for (const [tool, content] of [
       ['posts', '[data-empty="pinboard"]'],
@@ -423,10 +424,13 @@ for (const width of [2000, 1024, 390]) {
         const tabs = (await page.locator('[data-project-tabs]').boundingBox())!
         expect(Math.abs(tabs.y - tabsBefore.y)).toBeLessThanOrEqual(1)
         expect(Math.abs(tabs.height - tabsBefore.height)).toBeLessThanOrEqual(1)
+        const underline = (await page.locator('[data-project-tabs] [data-tab-line]').boundingBox())!
+        expect(Math.abs(underline.y - underlineBefore!.y)).toBeLessThanOrEqual(1)
+        expect(Math.abs(underline.height - underlineBefore!.height)).toBeLessThanOrEqual(1)
         if (tool === 'posts') {
           const action = (await page.getByTestId('create-new-post').boundingBox())!
           expect(action.y).toBeGreaterThanOrEqual(tabs.y)
-          expect(action.y + action.height).toBeLessThanOrEqual(tabs.y + tabs.height)
+          expect(tabs.y + tabs.height - action.y - action.height).toBeGreaterThanOrEqual(8)
         }
       }
     }

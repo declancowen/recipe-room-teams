@@ -108,6 +108,17 @@ with active preserved-API/first-project coverage; no skip-risk finding remains.
 
 ## Operational evidence and limits
 
+### Final announcement-button spacing follow-up
+
+After `fc99f870`, the user requested more clearance below New announcement.
+The only product delta lifts the existing action wrapper 4px with
+`-translate-y-1`; its flow position, 40px row and tab underline are unchanged.
+Root reviewed the two-file delta. Two focused browser cases pass at 1024 and
+2000, requiring at least 8px lower clearance and identical tab/underline
+geometry across Tasks, Announcements, Settings and Activity. Scoped Biome
+and whitespace checks pass. Prior runtime and integration proofs remain
+applicable; this changes no event, payload, permission or server code.
+
 Recipe Room exists as an unlimited workspace for `declan@reciperoom.io`,
 workspace owner and server administrator. Resend confirmed the setup email
 delivered, and its password ticket was used. The temporary operator session

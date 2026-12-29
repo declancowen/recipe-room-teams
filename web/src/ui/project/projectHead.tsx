@@ -77,7 +77,7 @@ export function projectHead({
                 )
               })}
             </nav>
-            {tabsAction && <div className="ml-3 flex shrink-0 items-center">{tabsAction}</div>}
+            {tabsAction && <div className="ml-3 flex shrink-0 -translate-y-1 items-center">{tabsAction}</div>}
           </div>
         </div>
       )}
