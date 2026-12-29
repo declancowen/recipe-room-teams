@@ -1,4 +1,4 @@
-# Running Tuff on your own server
+# Running Recipe Room on your own server
 
 The README has the short version. This is everything else: each setting,
 versions and updates, building from source, checking the image's
@@ -11,14 +11,13 @@ line, push notifications, and signing in with other accounts.
 scripts/setup.sh --try
 ```
 
-This is Tuff for one computer, to see what it is before you set up a
+This is Recipe Room for one computer, to see what it is before you set up a
 server. It needs Docker, `openssl` and `curl`, and:
 
 1. finds a free port from 8080 up — one where nothing answers on
    `127.0.0.1` or `::1`;
 2. makes the passwords and a setup token, in `.env.try`;
-3. downloads the release's image, or builds this checkout when there is
-   none (between releases, version `0.0.0`), and says which first;
+3. builds this checkout of the fork for both app and worker;
 4. starts Postgres, the app and the worker from `docker-compose.try.yml`,
    with no Caddy and no TLS, the app published on `127.0.0.1` only;
 5. waits until `/health` answers, prints the setup link
@@ -46,30 +45,18 @@ unless `APP_URL` is `http://localhost:<port>` or `http://127.0.0.1:<port>`,
 and answers only requests addressed to `localhost` or `127.0.0.1` that no
 proxy or tunnel says it forwarded. Mail can
 be set up on the setup screen as on a server; signing in with Google, Apple
-or GitHub needs a server's address and HTTPS. To run Tuff for a team, set
+or GitHub needs a server's address and HTTPS. To run Recipe Room for a team, set
 up a server as below.
 
 ## On Railway
 
-<a href="https://railway.com/deploy/tuff?referralCode=ncZYV6"><img alt="Deploy on Railway" src="readme/button-railway.png" height="44"></a>
-
-The template makes four things on your Railway account: **tuff**, the app,
-on an address Railway gives it; **worker**, from the same image; Railway's
-**Postgres**; and a **Bucket** for uploaded files. Each secret is generated
-for your deploy, and nothing is asked. The first deploy builds the image
-from this repository, which takes about three minutes.
-
-1. When the deploy is green, open the **tuff** service → **Deploy Logs** and
-   find `Nobody owns this server yet. Open this link …`. That link is your
-   setup link, and works once (see [The first opening](#the-first-opening)).
-2. Set up email there, or skip it and do it later in Server settings.
-3. Turn on backups for the **Postgres** service in Railway. Tuff takes no
-   dumps of its own there (see [Backups](#backups)).
-
-A domain of your own goes on the **tuff** service (Settings → Networking).
-Then set `APP_URL` on it to `https://` and that domain, so links and email
-use it. Keep the app at one replica: realtime updates expect a single
-container.
+The upstream one-click template does not deploy this fork. Use the supported
+Docker route in the [README](../README.md), or configure Railway yourself with
+`https://github.com/declancowen/tuff` as the source for both app and worker at
+one commit. Build its Dockerfile for both, override the worker command with
+`node --conditions=compiled server/dist/worker.js`, and provide Postgres 17,
+private storage, the database role URLs, `APP_URL` and secrets. Configure platform
+backups. No fork Railway template or account has been provisioned.
 
 ## What runs
 
@@ -78,7 +65,7 @@ container.
 | Service    | What it does |
 | ---------- | ------------ |
 | `postgres` | The database, on the `pgdata-prod` volume. Not published on any port. |
-| `app`      | The API and the web app, on port 8787 inside the network. Migrates the database when it starts, after backing it up to the `db-backups` volume ([Backups](#backups)). Runs `ghcr.io/usetuff/tuff:$TUFF_VERSION`. |
+| `app`      | The API and the web app, on port 8787 inside the network. Migrates the database when it starts, after backing it up to the `db-backups` volume ([Backups](#backups)). Runs the source image `recipe-room:$GIT_SHA`, built from this checkout. |
 | `worker`   | The same image, running the background work: mail, digests, webhooks, push, and the clear-out that really deletes what was deleted. |
 | `caddy`    | HTTPS, and the only thing reachable from outside. |
 
@@ -139,9 +126,10 @@ in it reaches the app and the worker. After a change, run
 | Variable | Meaning |
 | -------- | ------- |
 | `COMPOSE_FILE` | `docker-compose.prod.yml`, so that a plain `docker compose` uses it. Add `:docker-compose.build.yml` to build from source (below). |
-| `TUFF_VERSION` | The release that runs, like `1.0.0`. `setup.sh` writes this checkout's version; `scripts/update.sh` changes it. |
-| `DOMAIN` | The name Caddy serves and gets a certificate for, like `tuff.example.com`. `localhost` gets a certificate of Caddy's own; to try Tuff on your computer, [`setup.sh --try`](#try-it-on-your-computer) is simpler. |
-| `APP_URL` | **Required.** The address people open, like `https://tuff.example.com`; the server refuses to start without it. Links in emails — a password reset among them — are made from it and never from the request's `Host`, which whoever sends the request writes. Links in emails and the sign-in providers' redirects use it, and so do what has no request to read an address from: Slack's messages (Slack stays off without it) and the link previewer, which tells the sites it reads `TuffBot/1.0 (+APP_URL)`. Include the port if it is not 443. |
+| `TUFF_VERSION` | Informational source version. It never selects an upstream image. |
+| `GIT_SHA` | Full source commit; setup/update write it. For manual builds, pass `GIT_SHA=$(git rev-parse HEAD)`. |
+| `DOMAIN` | The name Caddy serves and gets a certificate for, like `app.example.com`. `localhost` gets a certificate of Caddy's own; to try Recipe Room on your computer, [`setup.sh --try`](#try-it-on-your-computer) is simpler. |
+| `APP_URL` | **Required.** The address people open, like `https://app.example.com`; the server refuses to start without it. Links in emails — a password reset among them — are made from it and never from the request's `Host`, which whoever sends the request writes. Links in emails and the sign-in providers' redirects use it, and so do what has no request to read an address from: Slack's messages (Slack stays off without it) and the link previewer, which tells the sites it reads `TuffBot/1.0 (+APP_URL)`. Include the port if it is not 443. |
 | `POSTGRES_PASSWORD` | Password of `tracker`, the database owner. |
 | `APP_DB_PASSWORD` | Password of `tracker_app`. |
 | `WORKER_DB_PASSWORD` | Password of `tracker_worker`. |
@@ -173,7 +161,7 @@ ports are Traefik's, and these four name its side:
 | `TRAEFIK_NETWORK` | `traefik` | The external Docker network Traefik is on. The app joins it. |
 | `TRAEFIK_ENTRYPOINT` | `websecure` | Traefik's HTTPS entrypoint. |
 | `TRAEFIK_CERTRESOLVER` | `letsencrypt` | The certificate resolver that gets the certificate for `DOMAIN`. |
-| `TRAEFIK_ROUTER` | `tuff` | The name of Tuff's router, middlewares and service in Traefik. Another one for a second Tuff on the same Traefik. |
+| `TRAEFIK_ROUTER` | `tuff` | The name of Recipe Room's router, middlewares and service in Traefik. Another one for a second Recipe Room on the same Traefik. |
 
 ### Mail
 
@@ -185,7 +173,7 @@ again: the screen says only that one is saved, and keeps it while the
 server and user stay the same. The app and the worker both send with what
 is saved, the worker within thirty seconds of a change.
 
-A mail server saved there must be at a **public address**. Tuff looks the
+A mail server saved there must be at a **public address**. Recipe Room looks the
 name up when it is saved and again for every email, refuses it if any of
 its addresses is private, loopback, link-local, carrier-grade NAT
 (100.64.0.0/10) or an IPv6 unique local address, and connects to the
@@ -203,7 +191,7 @@ change them.
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
 | `SMTP_URL` | none | Your SMTP server: `smtps://user:password@host:465` for TLS, or `smtp://user:password@host:587` for STARTTLS, which is then required. Percent-encode `@`, `:` and `/` in the user and password. Nothing after the port. |
-| `MAIL_FROM` | none | Who emails are from: `tuff@example.com` or `Tuff <tuff@example.com>`. Required whenever mail is set up, with `SMTP_URL` or `RESEND_API_KEY`: without it the app and the worker refuse to start. There is no default sender. |
+| `MAIL_FROM` | none | Who emails are from: `tuff@example.com` or `Recipe Room <tuff@example.com>`. Required whenever mail is set up, with `SMTP_URL` or `RESEND_API_KEY`: without it the app and the worker refuse to start. There is no default sender. |
 | `RESEND_API_KEY` | none | Send through [Resend](https://resend.com) instead. Used only when `SMTP_URL` is not set. |
 | `SMTP_ALLOW_PRIVATE` | off | `1` lets a mail server saved in Server settings be at a private address — a relay of your own, like a `postfix` container. Never link-local or a cloud's metadata address. |
 | `CODE_HOSTS_ALLOW_PRIVATE` | off | `1` lets a project connect to a GitLab or Gitea of your own at a private address, over https or plain http. Never link-local or a cloud's metadata address, and never plain http to a public one. |
@@ -290,7 +278,7 @@ the database, the private half encrypted like the other secrets there (under
 `ENCRYPTION_KEY` when it is set; `reseal` moves it with the rest). The app
 and the worker use the same pair, and it is never made again. Without
 `VAPID_SUBJECT` the push services are given the server's own address, the
-origin of `APP_URL` (`https://tuff.example.com`), and nobody's email. Only
+origin of `APP_URL` (`https://app.example.com`), and nobody's email. Only
 when `APP_URL` is not `https:` — trying it on localhost — is it `mailto:`
 the address mail is sent from (`MAIL_FROM` when `.env` sends mail, else
 the sender saved in Server settings), never a person's own; with neither,
@@ -348,7 +336,7 @@ sign-up on.
 
 ### Signing in with your own provider
 
-Tuff can sign people in through the identity provider your company runs —
+Recipe Room can sign people in through the identity provider your company runs —
 Keycloak, Pocket-ID, Authentik, Zitadel, Okta, Entra ID or any other that
 speaks OpenID Connect. One provider for the whole server. It is on when the
 first three values are set.
@@ -359,10 +347,10 @@ first three values are set.
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | A confidential client made in the provider. Redirect URI: `APP_URL/auth/oauth/oidc/callback`. |
 | `OIDC_NAME` | What the button says: `Keycloak` makes it *Continue with Keycloak*. Plain text on one line, at most 40 characters. Without it, *Continue with SSO*. |
 
-Tuff reads `OIDC_ISSUER/.well-known/openid-configuration` and keeps it for
+Recipe Room reads `OIDC_ISSUER/.well-known/openid-configuration` and keeps it for
 an hour. The `issuer` in it must be `OIDC_ISSUER` exactly (a trailing slash
 aside), and the issuer and every address in it must be https. Plain http
-works only when `APP_URL` is `http://localhost`, for trying Tuff next to a
+works only when `APP_URL` is `http://localhost`, for trying Recipe Room next to a
 local provider. The client has to allow the scopes `openid email profile`
 and PKCE.
 
@@ -388,8 +376,8 @@ their email, or turn on "Verify email" so a changed email is unverified
 until its owner confirms it.
 
 A provider account with no email can't sign in. Changing your
-email in Tuff unlinks the provider. Signing out of Tuff doesn't sign out of
-the provider, and Tuff doesn't read groups or roles from it.
+email in Recipe Room unlinks the provider. Signing out of Recipe Room doesn't sign out of
+the provider, and Recipe Room doesn't read groups or roles from it.
 
 ### GitHub and Slack in projects
 
@@ -415,8 +403,8 @@ make yourself. Without them, Settings says they are not set up here.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | Cloudflare Turnstile keys. A project's public feedback page refuses every message without them. |
 | `ORIGIN_SECRET` | none | Only if Cloudflare is in front: see the proxy notes below. |
 | `PROXY_HOPS` | `2` | How many entries at the end of `X-Forwarded-For` your own proxies write. `1` behind a single proxy that appends (nginx with `$proxy_add_x_forwarded_for`, an AWS load balancer). See [Behind a proxy of your own](#behind-a-proxy-of-your-own). |
-| `TUFF_IMAGE` | `ghcr.io/usetuff/tuff` | Where the image is pulled from, for a registry of your own that mirrors it. |
-| `TRY_LOCALHOST` | off | Only for [trying Tuff on your computer](#try-it-on-your-computer), which sets it. Never on a server: with any `APP_URL` but `http://localhost` or `http://127.0.0.1` the app refuses to start. |
+| `TUFF_IMAGE` | Unused by this fork | The supported compose route builds this checkout; it never infers a registry image. |
+| `TRY_LOCALHOST` | off | Only for [trying Recipe Room on your computer](#try-it-on-your-computer), which sets it. Never on a server: with any `APP_URL` but `http://localhost` or `http://127.0.0.1` the app refuses to start. |
 | `UPDATE_CHECK` | on | `off` stops the daily request for the latest release — see [Hearing of a new version](#hearing-of-a-new-version). |
 | `BACKUP_RETENTION_DAYS` | `30` | How long the backups taken before migrating are kept. At least 1; empty or not a number is the default. See [Backups](#backups). |
 | `SKIP_PRE_MIGRATION_BACKUP` | off | `1` migrates without backing up first. Only if you have backups of your own. |
@@ -439,7 +427,7 @@ Everything else goes out only once you set it up:
 
 | Where | When | What goes there |
 | ----- | ---- | --------------- |
-| `api.resend.com` | `RESEND_API_KEY` is set | The emails Tuff sends. With `SMTP_URL`, they go to your SMTP server instead. |
+| `api.resend.com` | `RESEND_API_KEY` is set | The emails Recipe Room sends. With `SMTP_URL`, they go to your SMTP server instead. |
 | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` | Google sign-in is set up | Signing in, and fetching Google's keys to check it. |
 | `appleid.apple.com` | Apple sign-in is set up | Signing in, and fetching Apple's keys to check it. |
 | `github.com`, `api.github.com` | GitHub sign-in or the GitHub App is set up | Signing in, and a linked repository's issues and pull requests. |
@@ -475,7 +463,7 @@ outside address appears in the code and is not named here.
 ## Behind Traefik
 
 If the machine already runs Traefik on ports 80 and 443 and it gets the
-certificates for your other services, Tuff can stand behind it instead of
+certificates for your other services, Recipe Room can stand behind it instead of
 Caddy. Caddy stays the default; `docker-compose.traefik.yml` is added on
 top of `docker-compose.prod.yml`, leaves Caddy out, and labels the app
 for Traefik's Docker provider.
@@ -483,7 +471,7 @@ for Traefik's Docker provider.
 When setting up:
 
 ```sh
-PROXY=traefik scripts/setup.sh tuff.example.com you@example.com
+PROXY=traefik scripts/setup.sh app.example.com you@example.com
 docker compose up -d
 ```
 
@@ -509,7 +497,7 @@ What Traefik needs on its side:
   ```
 
   and attach Traefik's container to it. The database and the worker stay
-  on Tuff's own network, unreachable from Traefik.
+  on Recipe Room's own network, unreachable from Traefik.
 - **An HTTPS entrypoint** (`TRAEFIK_ENTRYPOINT`) on 443, and a redirect
   from plain HTTP on your HTTP entrypoint, if Traefik does not already
   redirect everything.
@@ -519,7 +507,7 @@ What Traefik needs on its side:
 - **Its forwarded headers left as they are**: no `forwardedHeaders.insecure`,
   and nothing the internet can reach in `forwardedHeaders.trustedIPs`. Then
   Traefik writes the address that connected to it as `X-Forwarded-For`,
-  and Tuff's limits count people rather than whatever a client wrote
+  and Recipe Room's limits count people rather than whatever a client wrote
   (below). With Cloudflare in front of Traefik and its ranges in
   `trustedIPs`, keep `PROXY_HOPS` at its default.
 
@@ -551,15 +539,15 @@ Caddy:
 
 Never publish port 8787 to the internet without a proxy.
 
-**How Tuff finds a person's IP.** Sign-in attempts, sign-ups and the API
-are limited per IP. Tuff reads the IP from `X-Forwarded-For`: the entry
+**How Recipe Room finds a person's IP.** Sign-in attempts, sign-ups and the API
+are limited per IP. Recipe Room reads the IP from `X-Forwarded-For`: the entry
 `PROXY_HOPS` places from the end — **the second-to-last** by default — or
 the only entry when there are fewer. The default is right when the one
-proxy in front of Tuff **replaces** the header with the address that
+proxy in front of Recipe Room **replaces** the header with the address that
 connected to it, and on Railway, whose proxy writes two entries. It is
 wrong when a proxy **appends** to whatever the request already carried:
 then a client that sends its own `X-Forwarded-For: anything` chooses the
-address Tuff sees, and gets a fresh allowance on every request. Either make
+address Recipe Room sees, and gets a fresh allowance on every request. Either make
 the proxy replace the header, or set `PROXY_HOPS` to the number of entries
 your proxies add.
 
@@ -578,13 +566,13 @@ your proxies add.
 - **An AWS Application Load Balancer** appends by default: `PROXY_HOPS=1`
   with it alone in front.
 - **Two proxies** (a load balancer, then nginx): the inner one should append
-  exactly once, so the header reaches Tuff as `…, client, load-balancer`;
+  exactly once, so the header reaches Recipe Room as `…, client, load-balancer`;
   the outer one may replace or append. That is the default, `2`. Each
   further proxy that appends adds one.
 - **No `X-Forwarded-For` at all**, as when port 8787 is open directly: every
   request looks like one person, and the limits are shared by everybody.
 
-**Cloudflare in front.** Tuff takes the person's IP from `CF-Connecting-IP`
+**Cloudflare in front.** Recipe Room takes the person's IP from `CF-Connecting-IP`
 in two cases:
 
 - the address it read from `X-Forwarded-For` (as above) is in Cloudflare's
@@ -599,7 +587,7 @@ Otherwise it uses `X-Forwarded-For` as above.
 ## The first opening
 
 `setup.sh` writes `SETUP_TOKEN` and ends by printing the setup link,
-`https://tuff.example.com/setup?token=…`. Open it once the stack is up:
+`https://app.example.com/setup?token=…`. Open it once the stack is up:
 
 1. **Email.** SMTP or Resend and the sender, with "Send a test email",
    which saves what you typed and sends one to the address under it. Or
@@ -671,146 +659,67 @@ When no mail is set up, nobody owns the server yet and there is no
 
 ## Versions and updates
 
-Tuff has numbered releases, `X.Y.Z`, following
-[semantic versioning](https://semver.org): a patch fixes things, a minor
-version adds features, and a major version may need you to do something,
-which [`CHANGELOG.md`](../CHANGELOG.md) and the release notes say. Every
-release is a tag here, a [GitHub release](https://github.com/usetuff/tuff/releases)
-and an image, `ghcr.io/usetuff/tuff:X.Y.Z`. `X.Y` and `latest` move to the
-newest release; `.env` pins an exact one in `TUFF_VERSION`, so nothing
-changes until you decide it should.
-
-The running version is in `/health`:
-
-```bash
-curl -s https://tuff.example.com/health    # {"ok":true,"version":"1.0.0","commit":"…",…}
-```
+This fork builds its own source, including on `main`. The inherited version
+number in `server/src/version.ts` is not evidence of a published fork image.
+`GIT_SHA` identifies the revision; `/health` reports its first seven characters.
+The app and worker use one local image, `recipe-room:<full-commit>`.
 
 ### Updating
 
-```bash
-git fetch --tags
-git checkout v1.2.0          # the release you are moving to
-scripts/update.sh 1.2.0
-```
-
-Without a version, `update.sh` takes the latest release; check out its tag
-first all the same.
-
-`update.sh`:
-
-1. finds the latest release on GitHub (no account needed), or takes the one
-   you name, and shows the changelog between yours and it;
-2. asks before going on (`--yes` skips the question, `--dry-run` stops here);
-3. pulls the new image while the old one keeps serving;
-4. sets `TUFF_VERSION` in `.env` and runs `docker compose up -d`;
-5. waits up to five minutes (`TUFF_UPDATE_WAIT`, in seconds) for the app to
-   be healthy and report the new version, and says which backup the
-   server took.
-
-The backup is the server's own: when the new version has migrations, the
-app backs the database up before applying any of them, and doesn't start
-if it can't ([Backups](#backups)). After the update, Server settings says
-which version you came from, where the backup is, and links to the release
-notes, until you dismiss it.
-
-If the app doesn't come up, `update.sh` prints the commands to go back to
-the version you had, with the database as it was: stop the app and the
-worker, put the old `TUFF_VERSION` back, restore the server's backup with
-`scripts/restore.sh` if the database was migrated, and start again. It
-reads whether anything was migrated from the database itself; when nothing
-was, the version is all there is to put back. While the app is still
-backing up or migrating, `update.sh` keeps waiting past its five minutes.
-
-**Checking out the tag is part of updating.** The image holds the app; the
-compose file, `Caddyfile` and the scripts come from this checkout, and the
-tag is where they match the image. `main` moves between releases and is not
-what a server should follow. A release that needs a change to them says so, and `update.sh` warns when the
-checkout is older than the release you're moving to.
-
-**Migrations only go forward.** The app migrates the database when it
-starts, and an older release can't run on a database a newer one has
-migrated. So `update.sh` refuses to move to an older release unless you pass
-`--force`, which is for after you've restored a backup taken on that
-release.
-
-Updating by hand is the same steps, and the server backs up the same way:
+From a clean checkout of this fork on `main`, after an off-machine backup:
 
 ```bash
-# set TUFF_VERSION=1.2.0 in .env
-docker compose pull
-docker compose up -d
+git remote get-url origin             # https://github.com/declancowen/tuff.git
+git fetch origin
+git merge --ff-only origin/main
+scripts/update.sh --dry-run
+scripts/update.sh --yes
 ```
 
-### Hearing of a new version
+The updater never checks out a tag or changes Git. It refuses a non-descendant
+source revision (downgrades/branch changes require manual recovery review), dirty source and
+version arguments that do not match the checkout. It builds both services from
+the same source while the old containers serve. A failed build changes no
+running container or `.env`. After a successful build it records `GIT_SHA`,
+`TUFF_VERSION` and the source compose files atomically, then starts the local
+image with `--no-build --pull never`. It verifies both the running version and
+commit, and that app and worker have identical image IDs. Custom compose
+overrides require manual review; the supported Traefik overlay is retained.
 
-Server settings shows the version you run. When a newer one is out, it
-says so there, with a link to the release notes and the command,
-`scripts/update.sh`. A security release also puts a red dot on your
-picture in the top bar, for the server's owners only, until the server
-runs that version.
+The app backs up before migrations and refuses to migrate if that backup fails.
+The updater waits past its ordinary five-minute deadline while the app reports
+a backup or migration in progress. `TUFF_UPDATE_WAIT` controls that deadline.
+If verification fails it prints log and recovery commands. **Migrations only
+move forward**: restore a pre-update dump with `scripts/restore.sh` before
+running older code. Keep previous images and off-machine backups until verified.
 
-To know, the worker makes **one request a day**:
-
-```
-GET https://api.github.com/repos/usetuff/tuff/releases/latest
-User-Agent: Tuff/1.2.0
-Accept: application/vnd.github+json
-```
-
-That is all it sends: no token, no address of your server, no count of
-anything, no identifier. GitHub sees the request itself — your server's IP
-address and the version in `User-Agent` — as it sees any request. The
-answer it keeps is the latest version, the link to its notes, when it was
-published and whether it is a security release. A request that fails or
-times out (ten seconds) is ignored, and tried again the next day. A build
-at `0.0.0`, which is not a release, never asks.
-
-To turn it off, put this in `.env` and restart:
+### Manual source builds
 
 ```bash
-UPDATE_CHECK=off
+GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 ```
 
-Nothing is sent from then on, and Server settings says that checking is
-off. You can still watch this repository for releases only (**Watch →
-Custom → Releases**).
+`docker-compose.prod.yml` itself builds this fork; the build overlay remains
+compatible with existing `.env` files. Do not run `docker compose pull` as an
+application update. It is source checkout plus rebuild that changes this app.
 
-### Checking the image
+### Hearing of a fork release
 
-Each release image is signed with [cosign](https://docs.sigstore.dev/)
-without a key: the signature's certificate says it was made by this
-repository's release workflow, at a release tag.
+Setup writes `UPDATE_CHECK=off`: source updates follow Git. If explicitly
+enabled, the worker queries only
+`https://api.github.com/repos/declancowen/tuff/releases/latest`, once daily,
+with `User-Agent: RecipeRoom/<version>`. It sends no token or server identifier.
+Failures or no published release produce no notice. Upstream cached release
+URLs are cleared by migration 532 and rejected by the server and web client.
+A post-update notes link is shown only for a release actually heard from this
+fork; a source build does not invent a release page from its inherited version.
 
-```bash
-cosign verify ghcr.io/usetuff/tuff:1.0.0 \
-  --certificate-identity-regexp '^https://github.com/usetuff/tuff/\.github/workflows/release\.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
-
-It also carries SLSA build provenance and an SPDX SBOM, attached by
-BuildKit, and a provenance attestation you can check with the GitHub CLI:
-
-```bash
-gh attestation verify oci://ghcr.io/usetuff/tuff:1.0.0 -R usetuff/tuff
-docker buildx imagetools inspect ghcr.io/usetuff/tuff:1.0.0 --format '{{ json .SBOM }}'
-```
-
-### Building from source
-
-To run your own changes, or a commit between releases, build the image
-from this checkout instead of pulling it. In `.env`:
-
-```bash
-COMPOSE_FILE=docker-compose.prod.yml:docker-compose.build.yml
-```
-
-then `docker compose up -d --build`. The first build takes a few minutes.
-To update, `git fetch --tags && git checkout v1.2.0` and
-`docker compose up -d --build` again; the app backs the database up before
-it migrates, as a released image does. `update.sh` refuses to run on a
-server built this way, since the version it would set isn't what you
-built.
+The release workflow is repository-aware and can publish fork-owned GHCR images
+when the owner deliberately cuts a valid tag. No published fork image, registry
+permission, signing verification or release service is claimed by this setup.
+If using a future artifact manually, verify its repository, digest, cosign
+certificate and provenance for `declancowen/tuff` before configuring it.
+The supported install/update route continues to build source.
 
 ## Backups
 
@@ -834,7 +743,7 @@ after an update, almost always — it backs the database up first, with
   empty — a full disk is the usual cause — no migration is applied, the app
   doesn't start, and its log (`docker compose logs app`) says why and what
   to do. The database is as it was, so going back to your old
-  `TUFF_VERSION` is safe. Compose stops the old container before it starts
+  source image is safe (set its `GIT_SHA` and use `--no-build --pull never`). Compose stops the old container before it starts
   the new one, so the server is down until you do one or the other; the
   app's restart policy keeps retrying, and each try applies nothing.
 - **When a backup can't be kept or made, the app migrates without one and
@@ -878,17 +787,18 @@ app and the worker, renames the database to
 with it. Nothing is dropped: if the restore fails, or you stop it with
 Ctrl-C, the database is renamed back. It works on the compose project
 `.env` names, whatever `COMPOSE_PROJECT_NAME` your shell has, and says
-which before it starts. Then put `TUFF_VERSION` in `.env` back to the version in the file's
-name (and check out its tag), and run `docker compose up -d`. Once you've
-checked everything is there, drop the old database with the command
-`restore.sh` prints:
+which before it starts. Select the fork source commit that ran when the backup
+was taken; the version in a dump name is not enough to identify a fork commit.
+Set `GIT_SHA` in `.env` to its full commit and reuse the retained image with
+`docker compose up -d --no-build --pull never`, or rebuild that exact source.
+Once verified, drop the old database with the command `restore.sh` prints:
 
 ```bash
 docker compose exec postgres dropdb -U tracker tracker_before_restore_20261120_103000
 ```
 
-`update.sh` prints the `restore.sh` command with the right file name when an
-update fails after migrating.
+`update.sh` prints recovery guidance if verification fails. The app log names
+the pre-migration dump; pass that filename to `scripts/restore.sh`.
 
 ### Whenever you like
 
@@ -907,15 +817,16 @@ docker compose cp app:/data/storage backups/tuff-files-$(date +%F)
 
 And `.env`, which holds the database passwords and the push key.
 
-To restore onto a new machine: copy `.env` across, set `TUFF_VERSION` in
-it to the release the backup was taken on, run `docker compose up -d` once
-so the database and its roles exist, then
+To restore onto a new machine: clone this fork, select the exact source commit
+from the backup's date and copy `.env` across. Set its `GIT_SHA` to that full
+commit, then run `docker compose up -d --build` once so the database and roles
+exist. Restore files and the dump, then restart the matching image:
 
 ```bash
 docker compose cp backups/tuff-files-2026-01-31/. app:/data/storage
 docker compose exec -u root app chown -R node:node /data/storage
 scripts/restore.sh backups/tuff-2026-01-31.dump
-docker compose up -d
+docker compose up -d --no-build --pull never
 ```
 
 `restore.sh` takes a file on this machine as well as a name in the
@@ -980,7 +891,7 @@ notifications on again.
 ```bash
 docker compose ps                 # all four should be running
 docker compose logs -f app worker
-curl -s https://tuff.example.com/health   # "version" is the running release
+curl -s https://app.example.com/health   # "version" is the running release
 ```
 
 Nothing watches the worker for you. If it stops, emails, notifications

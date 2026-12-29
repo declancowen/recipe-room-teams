@@ -1,5 +1,5 @@
 /**
- * Slack's Web API, read and written with the Tuff app's bot token.
+ * Slack's Web API, read and written with the Recipe Room app's bot token.
  *
  * Only `slack.com` is asked, and no redirect is followed with a token in
  * it. Every answer is Slack's `{ ok, error }`: a refusal comes back as a
@@ -392,7 +392,7 @@ export function previewOf(p: Preview): { blocks: unknown[] } {
   return {
     blocks: [
       { type: 'section', text: { type: 'mrkdwn', text, verbatim: true } },
-      { type: 'context', elements: [{ type: 'mrkdwn', text: `Tuff · ${e(p.project_name)}`, verbatim: true }] },
+      { type: 'context', elements: [{ type: 'mrkdwn', text: `Recipe Room · ${e(p.project_name)}`, verbatim: true }] },
     ],
   }
 }

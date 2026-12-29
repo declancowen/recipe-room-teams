@@ -4,7 +4,7 @@ import { andList, count } from './grammar.js'
 
 export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   line: 'Çalışma alanını dışa aktar',
-  hint: 'Her şeyi tek bir .zip dosyası olarak indirin. Tuff bunu burada veya kendi sunucunuzda içe aktarabilir.',
+  hint: 'Her şeyi tek bir .zip dosyası olarak indirin. Recipe Room bunu burada veya kendi sunucunuzda içe aktarabilir.',
   exportEllipsis: 'Dışa aktar…',
   title: 'Çalışma alanını dışa aktar',
   what: (projects: number, people: number) =>
@@ -25,8 +25,9 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
 }
 
 export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
-  title: 'Tuff dışa aktarımı',
-  where: 'Çalışma alanı dışa aktarılırken Tuff’un oluşturduğu .zip dosyasını seçin. İçe Aktar’a basana kadar hiçbir şey içe aktarılmaz.',
+  title: 'Recipe Room dışa aktarımı',
+  where:
+    'Çalışma alanı dışa aktarılırken Recipe Room’un oluşturduğu .zip dosyasını seçin. İçe Aktar’a basana kadar hiçbir şey içe aktarılmaz.',
   hint: 'Her proje görevleri, belgeleri, dosyaları, etkinlikleri, duyuruları ve sohbetiyle, aynı adreslerde ve aynı numaralarla gelir.',
   choose: 'Dosya seç',
   uploading: 'Yükleniyor…',

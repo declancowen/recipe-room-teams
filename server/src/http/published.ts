@@ -13,9 +13,9 @@
  * be the one that drifts.
  */
 export const CONTRACT = {
-  doc: 'https://github.com/usetuff/tuff/blob/main/docs/api.md',
-  mcpDoc: 'https://github.com/usetuff/tuff/blob/main/docs/api.md#mcp',
-  schema: 'https://raw.githubusercontent.com/usetuff/tuff/main/shared-schema/generated/api.schema.json',
+  doc: 'https://github.com/declancowen/tuff/blob/main/docs/api.md',
+  mcpDoc: 'https://github.com/declancowen/tuff/blob/main/docs/api.md#mcp',
+  schema: 'https://raw.githubusercontent.com/declancowen/tuff/main/shared-schema/generated/api.schema.json',
 }
 
 /** RFC 9727's place for the list of APIs. */

@@ -2,10 +2,10 @@ import type * as en from '../publicBoard.js'
 import type { Words } from '../../data/words.js'
 
 export const PUBLIC_BOARD: Words<typeof en.PUBLIC_BOARD> = {
-  notSharedTitle: '공유되지 않음 — Tuff',
+  notSharedTitle: '공유되지 않음 — Recipe Room',
   notShared: '공유되지 않은 보드예요.',
   notSharedBody: '링크가 꺼졌거나 프로젝트가 보관 또는 삭제되었을 수 있어요.',
-  lockedTitle: '비밀번호 필요 — Tuff',
+  lockedTitle: '비밀번호 필요 — Recipe Room',
   locked: '비밀번호를 입력하세요',
   lockedBody: '이 링크를 보낸 사람에게 비밀번호를 물어보세요.',
   password: '비밀번호',

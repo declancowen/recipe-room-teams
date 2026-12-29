@@ -28,5 +28,5 @@ export const SOURCES: readonly { key: Source; label: string; panel: ComponentTyp
   { key: 'clickup', label: 'ClickUp', panel: ClickUp, hint: IMPORT_CLICKUP.hint },
   { key: 'trello', label: 'Trello', panel: Trello, hint: T.hint },
   /* Another Tuff's export, whole. */
-  { key: 'tuff', label: 'Tuff', panel: Tuff, hint: IMPORT_TUFF.hint },
+  { key: 'tuff', label: 'Recipe Room', panel: Tuff, hint: IMPORT_TUFF.hint },
 ]

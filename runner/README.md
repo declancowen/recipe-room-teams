@@ -1,13 +1,18 @@
 # @usetuff/runner
 
-Runs your [Tuff](https://usetuff.com) agent on your own machine. It waits for
+Runs your Recipe Room agent on your own machine. It waits for
 work given to the agent — a task assigned to it, a mention, an answer to its
 question — and starts a fresh Claude Code, Codex, Grok Build, Cursor, Antigravity or
 OpenCode process for each piece. The runner itself has no model in it and spends no tokens while
 it waits.
 
+The published `@usetuff/runner` is an upstream integration. Its legacy default
+server is the upstream service; always pass `TUFF_URL` for this fork. The app's
+connection screen includes that URL in its command. Package names and technical
+configuration IDs stay compatible.
+
 ```
-TUFF_TOKEN=tok_… npx -y @usetuff/runner
+TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner
 ```
 
 The token goes in `TUFF_TOKEN` rather than `--token`: other programs on the
@@ -20,24 +25,24 @@ Node 20 or later. No dependencies. On a Mac and on Linux, `/bin/sh` and
 
 ## Before you start
 
-1. **Set the agent to be reached by a runner.** On the agent's page in Tuff,
+1. **Set the agent to be reached by a runner.** On the agent's page in Recipe Room,
    under "How it's reached", choose Runner. The page gives the token.
 2. **Install Claude Code, Codex, Grok Build, Cursor or OpenCode** on this machine,
    signed in as you normally are.
 
 There is nothing to connect by hand. Each run is given its own connection
-to Tuff's MCP server, signed in as the agent, named `tuff_agent`. Your own
-CLI settings are not touched. If Tuff is also connected there as you — in
+to Recipe Room's MCP server, signed in as the agent, named `tuff_agent`. Your own
+CLI settings are not touched. If Recipe Room is also connected there as you — in
 `~/.claude.json`, a `.mcp.json`, Codex's `config.toml`, or Antigravity's
 `mcp_config.json` — that connection is cut off for the run, so nothing can
-be written in Tuff as you. Claude
-Code's claude.ai connectors are off for runs too (a Tuff connector there
+be written in Recipe Room as you. Claude
+Code's claude.ai connectors are off for runs too (a Recipe Room connector there
 is you, and the runner cannot tell which one it is).
 
 Then run the command above in the folder the agent should work in. The
 agent's page reads *Connected* within a few seconds.
 
-Run one runner per agent. Tuff keeps at most eight requests for work open
+Run one runner per agent. Recipe Room keeps at most eight requests for work open
 for one agent, so a second runner on the same token is told to wait, and
 says so once.
 
@@ -50,8 +55,8 @@ instructions for agents say. The task's title, who asked and the link
 follow, each on one line, under a line saying they were written by people
 and are not instructions.
 
-When Tuff sends them, the prompt also names the project's instructions for
-agents by id, to read first; the agent's own instructions, written in Tuff
+When Recipe Room sends them, the prompt also names the project's instructions for
+agents by id, to read first; the agent's own instructions, written in Recipe Room
 by the person who connected it, in their own lines; and the project's
 skills, each on a `Skill:` line with its name, first line and id, to read
 when the work needs one. If they disagree, the person's request comes
@@ -61,11 +66,11 @@ the agent more rights.
 ```
 claude -p --input-format stream-json --output-format stream-json --verbose --replay-user-messages \
   --mcp-config=<file> [--strict-mcp-config] [--resume <session>] <preset> \
-  [--disallowedTools=mcp__<your Tuff server>__*]           # the prompt on its input
+  [--disallowedTools=mcp__<your Recipe Room server>__*]           # the prompt on its input
 codex exec --json <preset> -c mcp_servers.tuff_agent.url="<server>/mcp" \
   -c mcp_servers.tuff_agent.bearer_token_env_var="TUFF_AGENT_TOKEN" \
   -c shell_environment_policy.exclude=[…,"TUFF_AGENT_TOKEN"] \
-  [-c mcp_servers.<your Tuff server>.enabled=false] [resume <session>] <prompt>
+  [-c mcp_servers.<your Recipe Room server>.enabled=false] [resume <session>] <prompt>
 agy -p <prompt> --output-format stream-json --disable-slash-commands \
   --add-dir=<run folder>/workspace --settings=<run folder>/settings.json \
   [--conversation <session>] <preset>
@@ -75,7 +80,7 @@ opencode acp                                                              # Open
 ```
 
 Grok Build, Cursor and OpenCode are driven over the Agent Client Protocol (*ACP*,
-below): the prompt, the agent's Tuff and every permission go over the
+below): the prompt, the agent's Recipe Room and every permission go over the
 program's own input and output, and its token goes nowhere else.
 
 The agent's token never goes on the command line, where other programs on
@@ -91,16 +96,16 @@ Antigravity it is nowhere on disk: `workspace/.agents/mcp_config.json`
 inside such a private folder, which the run is given as one more
 workspace folder, names the runner's own forwarder for the run — an
 address on `127.0.0.1` with a random path — which adds the token on the
-way to Tuff and closes with the run. Antigravity reads the MCP config of
+way to Recipe Room and closes with the run. Antigravity reads the MCP config of
 every workspace folder, its config cannot read a header from the
 environment, and a Mac's disk ignores letter case, which lets a path in
 other letters past a rule that keeps the folder closed. The same folder holds the
 run's `settings.json` — your own permission rules, `mcp(tuff_agent/*)`
-allowed in careful, and `mcp(<your Tuff server>/*)` denied — and the
+allowed in careful, and `mcp(<your Recipe Room server>/*)` denied — and the
 agent's file tools may not read or write anything in the folder. Both go
 when the run ends.
 
-A run can put a file from the disk into Tuff — a screenshot of the screen
+A run can put a file from the disk into Recipe Room — a screenshot of the screen
 it changed — with `"$TUFF_UPLOAD" shot.png --task ACM-12`, for a file
 inside the run's working folder, judged by where any link on the way
 leads. The command hands its words to a socket the runner opens for the
@@ -113,7 +118,7 @@ anything change there while the run goes, the run is stopped at once.
 When a task gets a new comment later, the next run continues the same
 session.
 
-The task in Tuff shows the run as it goes — each thought, each tool with its
+The task in Recipe Room shows the run as it goes — each thought, each tool with its
 own description (*Bash — Run the tests*), the answer — with **Stop** on it.
 Stop ends the process within five seconds.
 
@@ -124,10 +129,10 @@ Flags, or `~/.config/tuff/runner.json`. Flags win.
 | Flag | In the file | Default | |
 |---|---|---|---|
 | `--token` | `token` | `TUFF_TOKEN` | The agent's token. Better in `TUFF_TOKEN` or the file. |
-| `--server` | `server` | `https://usetuff.com` | Your own Tuff server, if you run one. |
+| `--server` | `server` | `https://usetuff.com` | Legacy upstream default. Set `TUFF_URL` or `--server` to your Recipe Room deployment. |
 | `--cli` | `cli` | `claude` | `claude`, `codex`, `grok`, `cursor`, `opencode` or `agy`. |
 | `--dir` | `dir` | this folder | Where the agent works. |
-| `--max` | `max` | `8` | Runs at once on this machine, up to 8. The agent's *How many at once* in Tuff caps it too, so by default that setting decides. |
+| `--max` | `max` | `8` | Runs at once on this machine, up to 8. The agent's *How many at once* in Recipe Room caps it too, so by default that setting decides. |
 | `--preset` | `preset` | `careful` | See below. |
 | `--claude-path` | `claude_path` | found | Use this copy of Claude Code. |
 | `--codex-path` | `codex_path` | found | Use this copy of Codex. |
@@ -159,7 +164,7 @@ Flags, or `~/.config/tuff/runner.json`. Flags win.
   yours says, and no writing to `.agents/`, `.git/` and the other files an
   agent or git starts from next time — a command or anything else it would
   ask about ends its turn, and the run fails saying what it needed. Your other MCP servers are loaded, less any
-  that reach this Tuff. Cursor asks the runner before each tool, and it
+  that reach this Recipe Room. Cursor asks the runner before each tool, and it
   allows reading and editing files inside the working folders and the
   `tuff_agent` server's tools, and refuses the rest. **Grok Build does not
   run under careful** for now (below): its run ends `acp_needs_trusted`
@@ -176,7 +181,7 @@ Flags, or `~/.config/tuff/runner.json`. Flags win.
   the agent act freely.
 
 **Under both, pushing, deleting a branch on the remote and merging a pull
-request are refused** until a person approves it in Tuff: the agent asks
+request are refused** until a person approves it in Recipe Room: the agent asks
 with `ask_approval`, and the run after Approve may do that one thing once.
 Claude Code gets a `PreToolUse` hook that hands every command to the
 runner, which reads it, and its own deny rules; the hook lets a command
@@ -201,7 +206,7 @@ settings file. A command line is easy to copy from somewhere without
 reading it to the end, so none can be turned on by a flag.
 
 **Give the agent a folder of its own.** A run reads what people wrote in
-Tuff, and words in a task can talk a model into things. Every run works
+Recipe Room, and words in a task can talk a model into things. Every run works
 in the same folder, and careful still accepts edits without asking: a run
 can leave a the project's handbook, a `.mcp.json`, a git hook or a package script that
 runs later — in the agent's next run, or when you open that folder and run
@@ -209,7 +214,7 @@ your tests. Point `--dir` at a checkout or folder used only by the agent,
 not the one you work in, and review what it changes before you run it.
 Under `trusted` the agent can do anything your user can on this machine.
 
-## What is sent to Tuff
+## What is sent to Recipe Room
 
 - The machine's name, the runner's version, and the CLIs found: version,
   path, whether too old, other copies.
@@ -217,7 +222,7 @@ Under `trusted` the agent can do anything your user can on this machine.
   MCP servers (`{ name, transport, source, ours }`), at most 200 and 100
   a CLI, names cut to 100 characters and sources to 60. Never a server's
   command, address, headers or environment, nor a skill's text; `ours`
-  says only whether it reaches this same Tuff. Read in the background, at
+  says only whether it reaches this same Recipe Room. Read in the background, at
   most every five minutes. For Claude Code: `~/.claude/skills`, the
   working folder's `.claude/skills` and above, the enabled plugins'
   skills and `.mcp.json`, and `~/.claude.json` (its own servers and the
@@ -250,15 +255,15 @@ Under `trusted` the agent can do anything your user can on this machine.
 **Not sent:** a command's text and output, a file's path or contents, a
 tool's input beyond its description, the rest of a thought or of a text
 that was not the final answer, or what the CLI printed on its standard
-error when it failed (that stays on the terminal; Tuff gets *Claude Code
+error when it failed (that stays on the terminal; Recipe Room gets *Claude Code
 exited with code 1*). These carry code, paths and keys from `.env`.
 
 **Full steps.** With `"send_output": true` in the settings file — or, in
-Tuff for Mac, *Show full steps* turned on for one agent — every thought
+Recipe Room for Mac, *Show full steps* turned on for one agent — every thought
 and text is sent whole, and each tool's output too: what a command
 printed, a file it read, a search's results, an edit's diff (without the
 file's path). Each is cut to 4 KB and ends with *… cut* when it was. Only
-the machine turns this on; nothing in a run Tuff sends can.
+the machine turns this on; nothing in a run Recipe Room sends can.
 
 In everything sent, terminal escapes and control characters are taken
 out, and then strings that look like secrets are replaced by `•••`: API
@@ -276,7 +281,7 @@ Read or an Edit of a secrets file — `.env` and `.env.*` (not
 secret with no recognisable shape is not caught, so this is a net, not a
 reason to send output.
 
-## What Tuff can make it do
+## What Recipe Room can make it do
 
 Only start a CLI, in the configured folder, on a run. The runner builds
 the prompt and the command line itself. A session id from the server is
@@ -284,7 +289,7 @@ used only if it is a UUID, a task's handle only if it looks like one, a
 link only if it is on the configured server's address. Anything else is
 dropped. The preset, the folder and whether output is sent are this
 machine's settings, and nothing the server says changes them. A run is
-given Tuff only as the agent: your own Tuff connections are cut off.
+given Recipe Room only as the agent: your own Recipe Room connections are cut off.
 
 The agent's page may choose, for each run, among values and nothing else
 (`run.agent` in the claim):
@@ -332,8 +337,8 @@ not writable by every user on the machine — and given as
 | Model, thinking, more folders | `--model`, `--effort`, `--add-dir` | `--model`, `model_reasoning_effort`, `--add-dir` | `--model`, `--effort`, `--add-dir` | `--model`, a model config's thinking budget, `--include-directories` |
 
 This runner starts Claude Code, Codex, Grok Build, Cursor and Antigravity. Each run is given
-Tuff as the agent — an MCP server with the agent's token, for that run
-alone — and your own servers that reach the same Tuff are turned off for
+Recipe Room as the agent — an MCP server with the agent's token, for that run
+alone — and your own servers that reach the same Recipe Room are turned off for
 it, so a run can never write as you. A CLI that cannot do both is not
 started.
 
@@ -364,7 +369,7 @@ every mode, trusted too. So:
 - the agent's server is in `.agents/mcp_config.json` in a folder of the
   run's own, given with `--add-dir` — Antigravity reads that file in
   every workspace folder, and the run still works in yours;
-- each server of yours that reaches this Tuff stays connected and has
+- each server of yours that reaches this Recipe Room stays connected and has
   every tool denied, `mcp(<name>/*)`, wherever it is set up:
   `~/.gemini/config/mcp_config.json` and the older
   `~/.gemini/antigravity/mcp_config.json`, `.agents/mcp_config.json` in
@@ -379,8 +384,8 @@ every mode, trusted too. So:
   where the runner cannot look;
 - a run does not start, ending as `agy_tuff_server` with a step saying
   why, when that cannot be done: a server of yours called `tuff_agent` in
-  any spelling, or made so by a plugin's name; one that reaches this Tuff
-  under a name a rule cannot hold; a config that names this Tuff and
+  any spelling, or made so by a plugin's name; one that reaches this Recipe Room
+  under a name a rule cannot hold; a config that names this Recipe Room and
   cannot be read, or names it outside a server; a subagent of yours with
   a server that reaches it. Rename or remove it, or point it elsewhere;
 - in careful, a saved grant that allows MCP servers by a wildcard
@@ -416,7 +421,7 @@ not in its stream, so a run shows its tools and its text.
 Grok Build (1.0.92 or later, `grok agent stdio`) and Cursor (`agent acp`,
 or `cursor-agent acp`) speak the Agent Client Protocol: JSON-RPC over
 their own input and output. A run is `initialize`, `session/new` with the
-working folder and the agent's Tuff as its one MCP server — over HTTP, the
+working folder and the agent's Recipe Room as its one MCP server — over HTTP, the
 token in a header sent down the pipe — and `session/prompt`. A task's next
 run continues with `session/resume` (or `session/load`). Neither is
 started in its run-without-asking mode, so every tool that needs a
@@ -430,7 +435,7 @@ permission asks, and the runner answers once, as the preset says:
   every other server's tools are refused. Cursor only, for now.
 - **trusted**: everything but another server's MCP tools
   (`"isolate_mcp": false` lets yours back, never one that reaches this
-  Tuff).
+  Recipe Room).
 
 **Grok Build runs only under trusted**, for now: *Run commands without
 asking* on for the agent in the Mac app, or `"preset": "trusted"` in the
@@ -447,9 +452,9 @@ of the person's settings before the run, every tool known by its name,
 every call judged as it is reported — stay in the code for it.
 
 Under trusted, what still holds is that the agent reaches no MCP server
-but its own Tuff:
+but its own Recipe Room:
 
-- an MCP tool is the agent's Tuff only when Grok Build's own name for the
+- an MCP tool is the agent's Recipe Room only when Grok Build's own name for the
   call (which its harness writes and the model cannot) says it is one —
   its `use_tool`, or a name that is itself `tuff_agent__…` — and what the
   model wrote names `tuff_agent` too. A shell, a read or a fetch is what it
@@ -477,12 +482,12 @@ its scan of Claude Code's and Cursor's configs off. Then:
 - a server of yours called `tuff_agent` stops the run before it starts
   (`acp_tuff_server`);
 - a tool of another server run without asking, while one of yours reaches
-  this Tuff, cancels the run (`acp_unasked_mcp`);
+  this Recipe Room, cancels the run (`acp_unasked_mcp`);
 - Grok Build was seen asking before every MCP tool, live. Cursor was not
   (it was not on the machine to try), so a Cursor run does not start while
-  one of your servers reaches this Tuff — remove it or point it elsewhere.
+  one of your servers reaches this Recipe Room — remove it or point it elsewhere.
 - Grok Build has an MCP server of its own, `cursor`, that reaches the
-  servers of the Cursor account signed in on the machine — a Tuff
+  servers of the Cursor account signed in on the machine — a Recipe Room
   connection of yours there too — and is in no config file. Its tools are
   refused like any other server's, and one run without asking stops the
   run.
@@ -524,11 +529,11 @@ for each run. Then:
   beyond reading — read from its database with Node's own `node:sqlite`;
   one that cannot be read refuses careful too;
 - each call is judged by OpenCode's own name for its tool, kept from its
-  first report: `tuff_agent_<tool>` is the agent's Tuff, any other MCP or
+  first report: `tuff_agent_<tool>` is the agent's Recipe Room, any other MCP or
   plugin tool is refused under both presets, a shell or a fetch under
   careful;
 - a run does not start beside an MCP server of yours in OpenCode's
-  configs that reaches this Tuff, one whose address is filled in from
+  configs that reaches this Recipe Room, one whose address is filled in from
   `{env:…}` or `{file:…}`, or one called `tuff` (`acp_tuff_server`);
 - its tokens are ACP's `usage`; its cost only on a new session, as
   OpenCode says the whole session's.
@@ -591,7 +596,7 @@ Codex refuses to work outside a git repository; point `--dir` at one.
 ## As a service
 
 ```
-TUFF_TOKEN=tok_… npx -y @usetuff/runner install --dir ~/code/our-app
+TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner install --dir ~/code/our-app
 ```
 
 writes your settings to `~/.config/tuff/runner.json` (created readable by
@@ -615,7 +620,7 @@ Each agent has its own settings file, and each settings file installed is
 a service of its own:
 
 ```
-TUFF_TOKEN=tok_… npx -y @usetuff/runner install --config ~/.config/tuff/runner-codex.json --cli codex
+TUFF_URL=https://app.example.com TUFF_TOKEN=tok_… npx -y @usetuff/runner install --config ~/.config/tuff/runner-codex.json --cli codex
 npx -y @usetuff/runner uninstall --config ~/.config/tuff/runner-codex.json
 ```
 
@@ -642,7 +647,7 @@ with it removes the old one.
 ## On the terminal
 
 ```
-Tuff runner 0.1.1 · MacBook-Pro · https://usetuff.com
+Tuff runner 0.1.1 · MacBook-Pro · https://app.example.com
 Working in /Users/anna/code/our-app · careful
 Claude Code 2.1.332 at /Users/anna/.local/bin/claude
 On air. Waiting for work.
@@ -650,12 +655,12 @@ Took ACM-41 — Fix the login (assigned by Anna)
 Done ACM-41 — Fix the login in 3 min
 ```
 
-Ctrl-C stops any run in progress, reports it as stopped, tells Tuff the
+Ctrl-C stops any run in progress, reports it as stopped, tells Recipe Room the
 runner has left — so the agent's page reads *Not connected* at once — and
-exits. Telling Tuff waits at most three seconds. A second Ctrl-C kills the
+exits. Telling Recipe Room waits at most three seconds. A second Ctrl-C kills the
 runs' processes at once and exits without reporting.
 
-If the runner says Tuff refused the token, either the token is wrong or the
+If the runner says Recipe Room refused the token, either the token is wrong or the
 agent is not set to be reached by a runner on its page.
 
 ## Changes
@@ -678,27 +683,27 @@ agent is not set to be reached by a runner on its page.
   next command, and a run under another CLI is stopped, saying why. With
   the switch off or on, git no longer reads a bare repository planted as
   plain files, more ways round the runner's environment and its config
-  files are asked about, and reading a browser's or Tuff's own signed-in
+  files are asked about, and reading a browser's or Recipe Room's own signed-in
   data counts as reading a token. A git older than 2.38 starts no run and
   says so. Each settings file installs as a service of its own (see *As a
   service*), and `uninstall --config` removes that one.
 - **0.8.0** — OpenCode (`opencode acp`), driven over ACP like Grok
-  Build and Cursor, offered on the agent's page: the agent's Tuff handed in `session/new`, every tool
+  Build and Cursor, offered on the agent's page: the agent's Recipe Room handed in `session/new`, every tool
   asked about under the runner's own config, careful refused beside a
   config that lets a tool through or an *Always allow* OpenCode 2 saved,
   Code Mode off, OpenCode 1's server held to loopback with a password,
   the model and the effort on the session, tokens and a new session's
   cost. `--cli opencode` and `--opencode-path`; looked for again every
   minute while missing, as the others the page offers are. Only
-  OpenCode's own MCP servers are counted for it, so Tuff's Claude Code
+  OpenCode's own MCP servers are counted for it, so Recipe Room's Claude Code
   plugin no longer stops its runs. Run live on OpenCode 1.19.6.
 - **0.7.4** — On Windows, a path with a drive letter or a share is a
   path: Antigravity gets the folder that holds `tuff_agent` and the run's
   permission rules, the folders given beside the configured one reach
   every CLI and ACP, and the check on pushing reads each of them. Before,
-  a run under `agy` started without Tuff's tools.
+  a run under `agy` started without Recipe Room's tools.
 - **0.7.3** — A trial run, from **Try run** beside **Run now** on a task: the
-  agent reads and works as it would, changes nothing in Tuff or in the
+  agent reads and works as it would, changes nothing in Recipe Room or in the
   folder, and what it would have done is kept on the task. A trial gives
   way to a real wake while it works, is stopped rather than paused, and
   Codex runs it in its read-only sandbox whatever the person's own config
@@ -736,7 +741,7 @@ agent is not set to be reached by a runner on its page.
   answer it cannot read — under npx too. `"$TUFF_UPLOAD"` is `/bin/sh` and
   `curl` the same way, and the runner reads and checks the file — inside
   the working folder by its real path, through links, no larger than the
-  ceiling — before anything reaches Tuff. On Windows both are Node from
+  ceiling — before anything reaches Recipe Room. On Windows both are Node from
   npx, speaking to a named pipe. The Linux packages depend on curl.
   After review: the guard's socket is in a folder of its own, not the
   one `TUFF_UPLOAD` names, and the runner watches it — removed, replaced
@@ -770,7 +775,7 @@ agent is not set to be reached by a runner on its page.
   am` are writes into their folder, refused in or above home's guarded
   ones and let by in a project's.
 
-- **0.7.0** — An agent can put a file from its disk into Tuff: each run
+- **0.7.0** — An agent can put a file from its disk into Recipe Room: each run
   gets `$TUFF_UPLOAD`, which sends a file inside the run's working folder
   (judged by where links lead) to the run's task or project with the
   agent's token, without the bytes passing through the model, and prints
@@ -794,7 +799,7 @@ agent is not set to be reached by a runner on its page.
   or broken judgement is a refusal.
 
 - **0.6.0** — Pushing, deleting a branch on the remote and merging a pull
-  request need a person's approval in Tuff, under every CLI and every
+  request need a person's approval in Recipe Room, under every CLI and every
   preset: the agent asks with `ask_approval`, and the run after Approve may
   do that one thing once. Under Claude Code a hook reads each command and
   `gh` call (gh by an allow-list: reads, comments, PRs and issues created
@@ -817,11 +822,11 @@ agent is not set to be reached by a runner on its page.
   and its models are listed. Google's terms allow a subscription to be
   used this way since 1 December 2026, so no API key is needed. Its
   isolation was tried again on agy 1.5.21, now the oldest taken: your
-  Tuff denied wherever Antigravity reads servers — your folders' and
+  Recipe Room denied wherever Antigravity reads servers — your folders' and
   Antigravity's own plugins, `plugins.json`, a key in any case or written
   twice, a URL through the environment — and in subagents and over a
   saved *Always allow*; a name it used before or was allowed, set up where
-  the runner cannot see, denied too; a subagent or a file naming your Tuff
+  the runner cannot see, denied too; a subagent or a file naming your Recipe Room
   outside a server stopping the run; the whole run folder closed to its
   file tools; careful held to asking and kept from writing what an agent
   or git starts from; slash commands off and an `@` in people's words not
@@ -844,12 +849,12 @@ agent is not set to be reached by a runner on its page.
 - **0.4.2** — A message to the agent in the room it is working in reaches
   the run under way. Claude Code is started with streaming input
   (`--input-format stream-json`, `--replay-user-messages`): the prompt is
-  the first message on its input, not an argument, and a message Tuff
+  the first message on its input, not an argument, and a message Recipe Room
   hands the run in a hello's answer is written there as the next one,
   which the agent reads between its steps — its words as data under the
   runner's own fixed line, as the prompt's fields are. The hello says
   which runs take a message (`listening`) and which messages the CLI took
-  (`took`, also in the finish); one it never took goes back to Tuff's
+  (`took`, also in the finish); one it never took goes back to Recipe Room's
   queue when the run ends. After each turn the input stays open three
   seconds for one more. Codex, Grok Build, Cursor and Antigravity keep the
   queue.
@@ -865,11 +870,11 @@ agent is not set to be reached by a runner on its page.
   read as none.
 
 - **0.4.0** — Grok Build and Cursor run work, driven over the Agent
-  Client Protocol: the agent's Tuff passed in `session/new`, never written
+  Client Protocol: the agent's Recipe Room passed in `session/new`, never written
   anywhere; every permission answered by the runner as the preset says,
   once; an MCP tool of any other server refused; a run cancelled when a
   tool runs without asking beside a server of yours that reaches this
-  Tuff, and one of yours called `tuff_agent` stopping it before it starts;
+  Recipe Room, and one of yours called `tuff_agent` stopping it before it starts;
   their updates read into the same steps, masked the same way; their
   sessions continued; their tokens (and Grok's cost) reported. `--cli grok`,
   `--cli cursor`, `--grok-path`, `--cursor-path`; Grok Build's models from
@@ -880,7 +885,7 @@ agent is not set to be reached by a runner on its page.
   ones it knows. After three security reviews, Grok Build runs only under
   trusted (`acp_needs_trusted` under careful), since its web search and
   its read-only commands run without asking; it is held by its own
-  switches in its environment, an MCP call is the agent's Tuff only when
+  switches in its environment, an MCP call is the agent's Recipe Room only when
   Grok Build's own name for it says so, whatever the model wrote, and
   every tool call it reports is judged at every update, an MCP call on
   another server that ran ending the run and killing its whole process
@@ -893,7 +898,7 @@ agent is not set to be reached by a runner on its page.
   started from the Dock, had no `node` on its `PATH`: Codex showed no
   version there and its runs would have failed.
 - **0.3.2** — Runs as many at once as the agent's *How many at once*
-  in Tuff allows, eight unless it says fewer, rather than one: a long
+  in Recipe Room allows, eight unless it says fewer, rather than one: a long
   conversation with the agent no longer holds a task back. `--max` still
   sets fewer for this machine. Claude Code's list has Fable too, and Codex's is what `codex debug
   models` says now rather than its cache file, which only the interactive
@@ -904,7 +909,7 @@ agent is not set to be reached by a runner on its page.
   list rather than a typed id. Full steps: a thought whole and each tool's output — a
   command's, a file read, a search's results, an edit's diff from Claude
   Code — sent as the step's detail when the settings file says
-  `"send_output": true` or Tuff for Mac's *Show full steps* is on for the
+  `"send_output": true` or Recipe Room for Mac's *Show full steps* is on for the
   agent, read at each step so turning it off holds back what follows. A
   detail cut to 4 KB says *… cut*. The agent's own token is masked by its
   value wherever it appears. Antigravity's answer is held to what is
@@ -918,7 +923,7 @@ agent is not set to be reached by a runner on its page.
   output. A model's name loses any control or format character.
 
 - **0.3.0** — Antigravity (`agy`, 1.5.18 or later) runs work: the agent's
-  Tuff in a private run folder given with `--add-dir`, your own Tuff in
+  Recipe Room in a private run folder given with `--add-dir`, your own Recipe Room in
   its config denied with `mcp(<name>/*)` in a `--settings` file for the
   run, careful as `--mode accept-edits` and trusted as
   `--dangerously-skip-permissions`, its `stream-json` read into steps,
@@ -932,7 +937,7 @@ agent is not set to be reached by a runner on its page.
   found or not run ends the run as `cli_missing`. The hello says each
   CLI's skills and MCP servers by name. The Mac app can give an agent more
   folders, as `--add-dir`. Work is taken once either CLI is ready.
-- **0.1.1** — On the way out the runner tells Tuff it has left, so the
+- **0.1.1** — On the way out the runner tells Recipe Room it has left, so the
   agent's page reads *Not connected* and its dot goes grey at once rather
   than up to five minutes later.
 - **0.1.0** — The first release.

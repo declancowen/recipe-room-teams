@@ -1,12 +1,12 @@
-# Tuff on one machine: Postgres, the app, the worker, and Caddy for TLS.
+# Recipe Room on one machine: Postgres, the app, the worker, and Caddy for TLS.
 #
-#   scripts/setup.sh tuff.example.com    # writes .env, once
+#   scripts/setup.sh app.example.com    # writes .env, once
 #   docker compose up -d                 # .env names this file
 #   scripts/update.sh                    # a newer release, later
 #
-# The app and the worker run the released image, `ghcr.io/usetuff/tuff`, at
-# the version `.env` pins (`TUFF_VERSION`). To build it from this checkout
-# instead, add `docker-compose.build.yml` — that file says how.
+# The app and worker always build this fork from the same checkout and use
+# the same local image. No image from upstream is pulled. GIT_SHA, set by
+# setup/update or by you, identifies the source revision.
 #
 # Behind a Traefik that already holds 80 and 443, add
 # `docker-compose.traefik.yml` instead of running Caddy — that file says how.
@@ -48,6 +48,8 @@ x-roles: &roles
   NODE_ENV: production
   STORAGE_DIR: /data/storage
   WEB_DIR: /app/web/dist
+  # Match runtime metadata to the source used by both build definitions.
+  GIT_SHA: ${GIT_SHA:-unknown}
 
 # Everything else in `.env` — mail, sign-in providers, push, a bucket —
 # reaches the app and the worker as it is, so a setting is one line there.
@@ -55,6 +57,15 @@ x-roles: &roles
 x-env-file: &env-file
   - path: .env
     required: false
+
+# One image and build definition for both processes, including direct compose use.
+x-source: &source
+  image: recipe-room:${GIT_SHA:-source}
+  pull_policy: build
+  build:
+    context: .
+    args:
+      GIT_SHA: ${GIT_SHA:-unknown}
 
 services:
   # The database, on a volume that outlives the containers.
@@ -85,11 +96,9 @@ services:
 
   # The API and the client, from one origin.
   #
-  # A pinned release, never `latest`: what runs changes when somebody
-  # decides it should (`scripts/update.sh`), not when the image is next
-  # pulled. `TUFF_IMAGE` is for a registry of your own that mirrors it.
+  # Built from this fork; scripts/update.sh builds before switching containers.
   app:
-    image: ${TUFF_IMAGE:-ghcr.io/usetuff/tuff}:${TUFF_VERSION:?set TUFF_VERSION in .env (scripts/setup.sh writes it), e.g. TUFF_VERSION=1.0.0}
+    <<: *source
     restart: unless-stopped
     env_file: *env-file
     environment:
@@ -133,7 +142,7 @@ services:
   # checks. It is also what makes a deletion true: the clear-out is where
   # deleted rows actually go.
   worker:
-    image: ${TUFF_IMAGE:-ghcr.io/usetuff/tuff}:${TUFF_VERSION:?set TUFF_VERSION in .env (scripts/setup.sh writes it), e.g. TUFF_VERSION=1.0.0}
+    <<: *source
     restart: unless-stopped
     command: ['node', '--conditions=compiled', 'server/dist/worker.js']
     env_file: *env-file

@@ -56,6 +56,24 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Production compose builds one source image for both processes
+        env:
+          GIT_SHA: ${{ github.sha }}
+          DOMAIN: app.example.com
+          POSTGRES_PASSWORD: config-only
+          APP_DB_PASSWORD: config-only
+          WORKER_DB_PASSWORD: config-only
+          JWT_SECRET: config-only
+        run: |
+          docker compose -f docker-compose.prod.yml config --format json | jq -e '
+            .services.app.image == .services.worker.image and
+            .services.app.build == .services.worker.build and
+            .services.app.build.context == .services.worker.build.context and
+            (.services.app.image | startswith("recipe-room:")) and
+            .services.app.pull_policy == "build" and
+            .services.worker.pull_policy == "build"'
+      - name: Fork install and update regressions
+        run: pnpm test:install
       - name: Types
         run: pnpm typecheck
       - name: The permission matrix
@@ -107,6 +125,15 @@ jobs:
           persist-credentials: false
       - name: Try it
         run: scripts/setup.sh --try --no-open
+      - name: Source revision and app/worker image match
+        run: |
+          project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env.try)
+          port=$(sed -n 's/^TRY_PORT=//p' .env.try)
+          app=$(docker compose -p "$project" -f docker-compose.try.yml --env-file .env.try ps -q app)
+          worker=$(docker compose -p "$project" -f docker-compose.try.yml --env-file .env.try ps -q worker)
+          test -n "$app" && test -n "$worker"
+          test "$(docker inspect -f '{{.Image}}' "$app")" = "$(docker inspect -f '{{.Image}}' "$worker")"
+          test "$(curl -fsS "http://localhost:$port/health" | jq -r .commit)" = "$(git rev-parse --short=7 HEAD)"
       - name: The setup link opens the setup screen, on localhost only
         run: |
           port=$(sed -n 's/^TRY_PORT=//p' .env.try)

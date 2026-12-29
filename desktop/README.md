@@ -1,4 +1,4 @@
-# Tuff Desktop
+# Recipe Room
 
 An independent AGPL-3.0-only Electron shell, written from scratch. One window and
 one webContents; the web app draws its tabs and 44px draggable title strip.
@@ -16,7 +16,7 @@ npm test
 ```
 
 This folder is independent of the pnpm workspace. OS app-data storage is named
-**Tuff Desktop**, separate from the vendor's **Tuff**. Window bounds, maximization
+**Recipe Room**. Existing Tuff Desktop local data is not migrated automatically. Window bounds, maximization
 and strip colors are saved in `window.json`; bounds are fitted to a visible display.
 
 ## Configure and package
@@ -26,11 +26,12 @@ Change these before shipping:
 - `config.json`: set `url` to their deployed **HTTPS** app. Empty/HTTP values fail
   packaging, including direct electron-builder calls. Packaged apps ignore
   `TUFF_URL`. Serve the app, API, authentication and WebSocket through that origin.
-- `package.json`: replace `build.appId` (`org.example.tuffdesktop`) with their own
-  stable identifier. `productName` controls the display/storage name; keep it
-  distinct from **Tuff**. Increase `version` for each release.
+- `package.json`: the stable app identity is `co.cowen.reciperoom`, with display name
+  **Recipe Room**. Keep it stable across updates. Increase `version` for each release.
+  Signing, notarization, production URL and automatic updates remain unconfigured.
 - `assets/`: ICNS/ICO files use this repo's `web/public/icon-512.png`. Regenerate on
-  macOS with `npm run icons` if the mark changes; no image dependencies.
+  macOS with `npm run icons` if the mark changes; no image dependencies. The source is the licensed Heroicons outline bubble;
+  see [brand assets](../docs/branding.md).
 
 ```sh
 npm run dist:mac  # on macOS: DMG + ZIP, arm64 and x64

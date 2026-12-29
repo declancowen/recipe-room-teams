@@ -2,10 +2,10 @@ import type * as en from '../publicBoard.js'
 import type { Words } from '../../data/words.js'
 
 export const PUBLIC_BOARD: Words<typeof en.PUBLIC_BOARD> = {
-  notSharedTitle: 'Nieudostępniona — Tuff',
+  notSharedTitle: 'Nieudostępniona — Recipe Room',
   notShared: 'Ta tablica nie jest udostępniona.',
   notSharedBody: 'Link mógł zostać wyłączony, a projekt zarchiwizowany lub usunięty.',
-  lockedTitle: 'Wymagane hasło — Tuff',
+  lockedTitle: 'Wymagane hasło — Recipe Room',
   locked: 'Wpisz hasło',
   lockedBody: 'Poproś o hasło osobę, która wysłała Ci ten link.',
   password: 'Hasło',

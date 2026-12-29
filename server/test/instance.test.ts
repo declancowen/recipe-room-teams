@@ -5,6 +5,7 @@ import postgres from 'postgres'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 /*
  * The instance owner, and sign-up closed on your own server.
@@ -1240,12 +1241,12 @@ test('owners hear of a newer release on Server settings and /api/me; nobody else
     })
 
     /* What the worker heard — a security release. */
-    await owner`select instance_release_heard('1.3.0', 'https://github.com/usetuff/tuff/releases/tag/v1.3.0',
+    await owner`select instance_release_heard('1.3.0', 'https://github.com/declancowen/tuff/releases/tag/v1.3.0',
                   '2026-11-10T12:00:00Z'::timestamptz, true)`
     assert.equal((await owner<{ due: boolean }[]>`select instance_release_due() as due`)[0]!.due, false, 'asked: not due for a day')
     read = await call('/api/instance', { token })
     assert.equal(read.body.version.latest.version, '1.3.0')
-    assert.equal(read.body.version.latest.url, 'https://github.com/usetuff/tuff/releases/tag/v1.3.0')
+    assert.equal(read.body.version.latest.url, 'https://github.com/declancowen/tuff/releases/tag/v1.3.0')
     assert.equal(read.body.version.latest.security, true)
     assert.ok(Date.parse(read.body.version.latest.published_at) === Date.parse('2026-11-10T12:00:00Z'))
     /* Every answer of the screen carries it, a write's too. */
@@ -1287,20 +1288,20 @@ test('owners hear of a newer release on Server settings and /api/me; nobody else
     await owner`select instance_release_heard(null, null, null, null)`
     assert.equal((await owner<{ v: string }[]>`select release_version as v from instance_setting`)[0]!.v, '1.3.0')
 
-    /* The database keeps only a plain version and a page under usetuff/tuff's releases. */
+    /* The database keeps only a plain version and a page under declancowen/tuff's releases. */
     await assert.rejects(
-      owner`select instance_release_heard('1.4.0', 'https://evil.example.com/usetuff/tuff/releases/tag/v1.4.0', null, false)`,
+      owner`select instance_release_heard('1.4.0', 'https://evil.example.com/declancowen/tuff/releases/tag/v1.4.0', null, false)`,
       /check constraint/,
     )
     await assert.rejects(
-      owner`select instance_release_heard('v1.4.0', 'https://github.com/usetuff/tuff/releases/tag/v1.4.0', null, false)`,
+      owner`select instance_release_heard('v1.4.0', 'https://github.com/declancowen/tuff/releases/tag/v1.4.0', null, false)`,
       /check constraint/,
     )
     /* And the application role cannot write it at all: the worker's alone. */
     await assert.rejects(
       withActor(
         mine.actor_id,
-        (tx) => tx`select instance_release_heard('9.9.9', 'https://github.com/usetuff/tuff/releases/tag/v9.9.9', null, true)`,
+        (tx) => tx`select instance_release_heard('9.9.9', 'https://github.com/declancowen/tuff/releases/tag/v9.9.9', null, true)`,
       ),
       /permission denied/,
     )
@@ -1319,12 +1320,37 @@ test('owners hear of a newer release on Server settings and /api/me; nobody else
   }
 })
 
+test('fork release migration clears upstream cache and keeps the database URL allowlist aligned', async () => {
+  const rolledBack = new Error('rollback fixture')
+  try {
+    await owner.begin(async (tx) => {
+      await tx`alter table instance_setting drop constraint instance_setting_release_url_check`
+      await tx`update instance_setting set release_version = '99.0.0',
+        release_url = 'https://github.com/usetuff/tuff/releases/tag/v99.0.0',
+        release_security = true, release_checked_at = now()`
+      await tx`alter table instance_setting add constraint instance_setting_release_url_check
+        check (release_url ~ '^https://github[.]com/usetuff/tuff/releases/[A-Za-z0-9._/-]{1,200}$')`
+      await tx.unsafe(readFileSync(join(serverDir, 'migrations/532_recipe_room_release_pages.sql'), 'utf8'))
+      const [cache] = await tx`select release_version, release_url, release_security, release_checked_at from instance_setting`
+      assert.deepEqual(cache, { release_version: null, release_url: null, release_security: false, release_checked_at: null })
+      await tx`update instance_setting set release_version = '1.3.0', release_url = 'https://github.com/declancowen/tuff/releases/tag/v1.3.0'`
+      await assert.rejects(
+        tx.savepoint((inner) => inner`update instance_setting set release_url = 'https://github.com/usetuff/tuff/releases/tag/v1.3.0'`),
+        /check constraint/,
+      )
+      throw rolledBack
+    })
+  } catch (error) {
+    if (error !== rolledBack) throw error
+  }
+})
+
 /* ------------------------------------- after an update */
 
 test('owners are told of an update, where its backup is, and dismiss it; nobody else sees it, and the service has none', async () => {
   asCommunity()
   const { noteVersion } = await import('../src/backup.js')
-  await owner`update instance_setting set community = true, ran_version = null, update_to = null`
+  await owner`update instance_setting set community = true, ran_version = null, update_to = null, release_version = null, release_url = null`
   const mine = await script()
   await owner`insert into instance_owner (actor_id) values (${mine.actor_id}) on conflict do nothing`
   const token = await bearerOf(mine.actor_id)
@@ -1349,7 +1375,12 @@ test('owners are told of an update, where its backup is, and dismiss it; nobody 
     assert.equal(u.backup, dump)
     assert.equal(u.no_backup, null)
     assert.equal(u.migrations, 3)
-    assert.equal(u.notes, 'https://github.com/usetuff/tuff/releases/tag/v1.3.0')
+    assert.equal(u.notes, null, 'source version numbers do not prove a fork release exists')
+    await owner`select instance_release_heard('1.3.0', 'https://github.com/declancowen/tuff/releases/tag/v1.3.0', now(), false)`
+    assert.equal(
+      (await call('/api/instance', { token })).body.version.updated.notes,
+      'https://github.com/declancowen/tuff/releases/tag/v1.3.0',
+    )
     assert.ok(Date.parse(u.at) > Date.now() - 60_000)
     const me = await call('/api/me', { token })
     assert.equal(me.body.server.updated.backup, dump)

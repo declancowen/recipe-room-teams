@@ -117,7 +117,7 @@ test('ics: text is escaped, lines are folded at 75 octets between characters, an
   assert.equal(text('one\r\ntwo\u0007'), 'one\\ntwo')
   /* A title that tries to close the event and open a property of its own is one value. */
   const ics = calendar({
-    name: 'Tuff — Acme',
+    name: 'Recipe Room — Acme',
     now: '2026-12-14T10:00:00.000Z',
     events: [
       {
@@ -287,7 +287,7 @@ test('the feed: your dated tasks and the events you are on, as My Tasks draws th
   assert.match(r.headers.get('cache-control') ?? '', /private/)
   const ics = unfold(r.text)
   assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'))
-  assert.match(ics, /X-WR-CALNAME:Tuff — WS /)
+  assert.match(ics, /X-WR-CALNAME:Recipe Room — WS /)
 
   const has = (id: string) => ics.includes(`UID:task-${id}@`) || ics.includes(`UID:event-${id}@`) || ics.includes(`UID:event-${id}-`)
   for (const t of [due, span]) assert.ok(has(t.id), `has ${t.id}`)
@@ -296,7 +296,7 @@ test('the feed: your dated tasks and the events you are on, as My Tasks draws th
   assert.ok(!has(notMine.id))
 
   const line = (id: string) => vevents(ics).find((v) => v.includes(id))!
-  /* A task: all day on its days, free, its title escaped, its address in Tuff. */
+  /* A task: all day on its days, free, its title escaped, its address in Recipe Room. */
   const d = line(due.id)
   assert.match(d, new RegExp(`DTSTART;VALUE=DATE:${day(3).replace(/-/g, '')}\r\nDTEND;VALUE=DATE:${day(4).replace(/-/g, '')}`))
   assert.match(d, /SUMMARY:Ship\\, the release\\; v2/)
@@ -318,7 +318,7 @@ test('the feed: your dated tasks and the events you are on, as My Tasks draws th
   assert.ok(!ics.includes('Sam'), 'nobody else’s task')
 })
 
-test('a meeting link a token set is not the place: only one a person set in Tuff', async () => {
+test('a meeting link a token set is not the place: only one a person set in Recipe Room', async () => {
   const s = await scene()
   const made = await post('/api/tokens', s.token, { name: 'Script' })
   assert.equal(made.status, 201, JSON.stringify(made.body))

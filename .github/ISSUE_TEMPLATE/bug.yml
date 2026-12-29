@@ -1,13 +1,12 @@
 name: Bug report
-description: Something in Tuff doesn't work as it should.
+description: Something in Recipe Room doesn't work as it should.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. A security problem doesn't go here: report it privately, as [SECURITY.md](https://github.com/usetuff/tuff/blob/main/SECURITY.md) says.
+        Thanks for taking the time. A security problem doesn't go here: report it privately, as [SECURITY.md](https://github.com/declancowen/tuff/blob/main/SECURITY.md) says.
 
-        If this happens on usetuff.com rather than on your own server, write to hello@usetuff.com instead.
   - type: textarea
     id: what
     attributes:

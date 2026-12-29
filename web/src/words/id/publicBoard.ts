@@ -2,10 +2,10 @@ import type * as en from '../publicBoard.js'
 import type { Words } from '../../data/words.js'
 
 export const PUBLIC_BOARD: Words<typeof en.PUBLIC_BOARD> = {
-  notSharedTitle: 'Tidak dibagikan — Tuff',
+  notSharedTitle: 'Tidak dibagikan — Recipe Room',
   notShared: 'Papan ini tidak dibagikan.',
   notSharedBody: 'Tautannya mungkin sudah dinonaktifkan, atau proyeknya diarsipkan atau dihapus.',
-  lockedTitle: 'Perlu kata sandi — Tuff',
+  lockedTitle: 'Perlu kata sandi — Recipe Room',
   locked: 'Masukkan kata sandi',
   lockedBody: 'Minta kata sandinya kepada orang yang mengirim tautan ini.',
   password: 'Kata sandi',

@@ -1,8 +1,8 @@
 {
   "name": "tuff-desktop",
-  "productName": "Tuff Desktop",
+  "productName": "Recipe Room",
   "version": "0.1.0",
-  "description": "An independent desktop shell for the Tuff web app",
+  "description": "Recipe Room desktop app",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -21,14 +21,14 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "org.example.tuffdesktop",
+    "appId": "co.cowen.reciperoom",
     "asar": true,
     "directories": {
       "output": "dist",
       "buildResources": "assets"
     },
     "beforePack": "./scripts/check-package.js",
-    "files": ["src/**", "config.json", "LICENSE"],
+    "files": ["src/**", "config.json", "LICENSE", "assets/HEROICONS-LICENSE"],
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "assets/icon.icns",

@@ -11,7 +11,7 @@ let place = ''
 let detail: string | null = null
 /* What a window with no place to name is called: the product, or a
    branded workspace while it is open. */
-let own = 'Tuff'
+let own = 'Recipe Room'
 
 const heard = new Set<() => void>()
 
@@ -32,9 +32,9 @@ export function setPlace(p: string): void {
   write()
 }
 
-/** The name in place of a place: a branded workspace's, or null for Tuff's — `data/brand.ts`. */
+/** The name in place of a place: a branded workspace's, or null for Recipe Room's — `data/brand.ts`. */
 export function setOwnName(name: string | null): void {
-  own = name || 'Tuff'
+  own = name || 'Recipe Room'
   write()
 }
 

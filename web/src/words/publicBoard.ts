@@ -2,11 +2,11 @@ import { say } from '../data/words.js'
 
 /** A project's board anybody can see by its link — `ui/PublicBoard.tsx`. */
 export const PUBLIC_BOARD = say('publicBoard', 'PUBLIC_BOARD', {
-  notSharedTitle: 'Not shared — Tuff',
+  notSharedTitle: 'Not shared — Recipe Room',
   notShared: 'This board isn’t shared.',
   notSharedBody: 'The link may have been turned off, or the project archived or deleted.',
   /* The password page says nothing of the project behind it. */
-  lockedTitle: 'Password needed — Tuff',
+  lockedTitle: 'Password needed — Recipe Room',
   locked: 'Enter the password',
   lockedBody: 'Ask whoever sent you this link for the password.',
   password: 'Password',

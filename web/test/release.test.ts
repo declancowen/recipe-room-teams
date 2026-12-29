@@ -19,7 +19,7 @@ const v = (over: Partial<ServerVersion> = {}): ServerVersion => ({
 })
 const latest = (security: boolean) => ({
   version: '1.3.0',
-  url: 'https://github.com/usetuff/tuff/releases/tag/v1.3.0',
+  url: 'https://github.com/declancowen/tuff/releases/tag/v1.3.0',
   published_at: '2026-11-10T12:00:00Z',
   security,
 })
@@ -39,13 +39,17 @@ test('the version row says whether the check runs, or that this build is not a r
   assert.equal(checkState(v({ current: '0.0.0', check: false })), 'unreleased')
 })
 
-test('the notes link is only ever a page under usetuff/tuff’s releases', () => {
-  assert.equal(releaseLink('https://github.com/usetuff/tuff/releases/tag/v1.3.0'), 'https://github.com/usetuff/tuff/releases/tag/v1.3.0')
+test('the notes link is only ever a page under declancowen/tuff’s releases', () => {
+  assert.equal(
+    releaseLink('https://github.com/declancowen/tuff/releases/tag/v1.3.0'),
+    'https://github.com/declancowen/tuff/releases/tag/v1.3.0',
+  )
   for (const bad of [
+    'https://github.com/usetuff/tuff/releases/tag/v1.3.0',
     'javascript:alert(1)',
-    'https://evil.example.com/usetuff/tuff/releases/tag/v1.3.0',
-    'https://github.com/usetuff/tuff/issues/1',
-    'https://github.com/usetuff/tuff/releases/tag/v1.3.0"><x',
+    'https://evil.example.com/declancowen/tuff/releases/tag/v1.3.0',
+    'https://github.com/declancowen/tuff/issues/1',
+    'https://github.com/declancowen/tuff/releases/tag/v1.3.0"><x',
     '',
   ]) {
     assert.equal(releaseLink(bad), null, bad)

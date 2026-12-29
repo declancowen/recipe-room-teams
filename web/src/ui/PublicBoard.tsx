@@ -187,12 +187,12 @@ export function PublicBoard({ token }: { token: string }) {
   const board = state.at === 'board' ? state.board : null
   useEffect(() => {
     document.title = board
-      ? `${board.name} — ${board.brand?.name ?? 'Tuff'}`
+      ? `${board.name} — ${board.brand?.name ?? 'Recipe Room'}`
       : state.at === 'missing'
         ? W.notSharedTitle
         : state.at === 'locked'
           ? W.lockedTitle
-          : 'Tuff'
+          : 'Recipe Room'
     wearBrand(board?.brand ?? null)
   }, [board, state.at])
 

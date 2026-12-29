@@ -1,15 +1,15 @@
-# Tuff's plugin for Claude Code and Codex
+# Recipe Room's plugin for Claude Code and Codex
 
 For an agent you start yourself, in your own terminal, that works in
-[Tuff](https://usetuff.com) as one of your workspace's agents. One install
+[Recipe Room](https://usetuff.com) as one of your workspace's agents. One install
 gives it:
 
-- **Tuff's MCP server**, signed in as the agent with its token;
+- **Recipe Room's MCP server**, signed in as the agent with its token;
 - **its work on the task**, if you turn it on: each tool it runs, with the
   tool's own description, the files it changes and the commands it runs —
   not what they printed, not what a file holds, not your prompts;
-- **a Stop that holds**: once somebody presses Stop in Tuff, every tool is
-  refused but Tuff's `comment`, `send_message` and `set_status`, so the
+- **a Stop that holds**: once somebody presses Stop in Recipe Room, every tool is
+  refused but Recipe Room's `comment`, `send_message` and `set_status`, so the
   agent can say where it got to and nothing else.
 
 An agent a runner starts (`npx @usetuff/runner`) does not need it: the
@@ -17,7 +17,7 @@ runner already does all of this, and the plugin stays quiet in its runs.
 
 ## Before you start
 
-The agent's token is on its page in Tuff, under "How it's reached".
+The agent's token is on its page in Recipe Room, under "How it's reached".
 
 **For Claude Code**, put it in a file only you can read:
 
@@ -45,7 +45,7 @@ accounts, so the plugin reads the file there as long as it is a plain file,
 not a link, and `.config` is a folder in your profile rather than a link to
 another drive or a shared folder.
 
-The token goes to usetuff.com and nowhere else. For a Tuff server of your
+The token goes to usetuff.com and nowhere else. For a Recipe Room server of your
 own, write its address beside the token, and set `TUFF_SERVER` to the same
 address (below):
 
@@ -70,14 +70,14 @@ export TUFF_AGENT_TOKEN=tok_…
 For Claude Code, use the file. The plugin's hooks read `TUFF_AGENT_TOKEN`
 too, but Claude Code may not pass it to the plugin's MCP server, which then
 shows "Needs authentication".
-Your own Tuff server, if you run one: `export TUFF_SERVER=https://tuff.example.com`,
+Your own Recipe Room server, if you run one: `export TUFF_SERVER=https://tuff.example.com`,
 with the same address in `~/.config/tuff/server`.
 
-**One Tuff per agent.** If Tuff is already connected to Claude Code or
+**One Recipe Room per agent.** If Recipe Room is already connected to Claude Code or
 Codex another way — a server added by hand (`claude mcp add`, an
-`[mcp_servers]` entry), or the Tuff connector from claude.ai — remove it or
+`[mcp_servers]` entry), or the Recipe Room connector from claude.ai — remove it or
 turn it off (`/mcp` in Claude Code) before you use the plugin. Otherwise
-the model sees two sets of Tuff's tools, may pick the other one, and works
+the model sees two sets of Recipe Room's tools, may pick the other one, and works
 under that connection's name: its tasks, its changes, and no steps or Stop.
 
 ## Claude Code
@@ -90,7 +90,7 @@ claude plugin install tuff@tuff
 Its MCP server is `tuff`, and its tools reach the agent as
 `mcp__plugin_tuff_tuff__…`.
 
-Only Tuff's MCP server, signed in as you through Tuff's own sign-in page,
+Only Recipe Room's MCP server, signed in as you through Recipe Room's own sign-in page,
 with no token and no hooks, is the plugin in `directory/`: the one
 Anthropic's plugin directory lists. Use one of the two, not both.
 
@@ -114,13 +114,13 @@ Off until you say so, on this machine — the server cannot turn it on:
 mkdir -p ~/.config/tuff && echo '{ "send_steps": true }' > ~/.config/tuff/hooks.json
 ```
 
-Off, the plugin still gives the agent Tuff's server and the Stop, and
-still tells Tuff which task the session is on and the tokens it used.
+Off, the plugin still gives the agent Recipe Room's server and the Stop, and
+still tells Recipe Room which task the session is on and the tokens it used.
 
-## Putting a file into Tuff
+## Putting a file into Recipe Room
 
 A screenshot or a build in the folder the agent works in goes straight to
-Tuff, never through the conversation:
+Recipe Room, never through the conversation:
 
 ```sh
 node "<path to the plugin's hook.mjs>" --upload shot.png --task ACM-12
@@ -146,15 +146,15 @@ program: `node hook.mjs --cli=claude` or `--cli=codex`, on `SessionStart`,
 `PreToolUse`, `PostToolUse` (and Claude Code's `PostToolUseFailure`),
 `Stop`, `SubagentStop` and `SessionEnd`, with the token in `~/.config/tuff/token`
 or `TUFF_AGENT_TOKEN`. Say the name you gave
-Tuff's MCP server in `TUFF_MCP_NAME` (`TUFF_MCP_NAME=tuff-agent`), so the
-hook tells Tuff's `set_status` from another server's.
+Recipe Room's MCP server in `TUFF_MCP_NAME` (`TUFF_MCP_NAME=tuff-agent`), so the
+hook tells Recipe Room's `set_status` from another server's.
 
 ## What it keeps on the machine
 
 One small file per session in `~/.config/tuff/hooks/` (readable by you
-alone, cleared after a week): Tuff's last answer, so the hook before a tool
+alone, cleared after a week): Recipe Room's last answer, so the hook before a tool
 asks nothing over the network unless that answer is older than twenty
-seconds, and where it got to in the session's transcript. If Tuff cannot be
+seconds, and where it got to in the session's transcript. If Recipe Room cannot be
 reached, the hook lets every call through and drops the steps.
 
 ## For whoever changes it
@@ -170,5 +170,5 @@ node agent-plugin/build.mjs
 `runner/test/hook.test.js` fails while a built copy is out of date.
 
 This repository is published from `agent-plugin/` in
-[Tuff's own](https://github.com/usetuff/tuff), where the runner and its
+[this fork](https://github.com/declancowen/tuff), where the runner and its
 tests live: change it there, not here.

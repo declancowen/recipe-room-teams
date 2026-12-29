@@ -262,7 +262,7 @@ export async function readFeed(
     const select = tx`
       select e.id, e.number, e.title, e.all_day, e.starts_at, e.ends_at,
              e.starts_on::text as starts_on, e.ends_on::text as ends_on, e.time_zone, e.repeat,
-             -- Only a link a person set in Tuff: one a token, GitHub or an
+             -- Only a link a person set in Recipe Room: one a token, GitHub or an
              -- import set is never anybody's Join (events.md).
              case when e.link_origin = 'web' then e.link end as link,
              e.updated_at, p.slug::text as project_slug, p.name as project_name
@@ -310,7 +310,7 @@ export async function readFeed(
     })
   }
 
-  /* Each time of an event, worked out by the function Tuff's own calendar
+  /* Each time of an event, worked out by the function Recipe Room's own calendar
      draws with — never a rule translated for somebody else to expand. */
   const times: (IcsEvent & { far: number })[] = []
   let worked = 0
@@ -352,7 +352,7 @@ export async function readFeed(
     xs.sort((a, b) => a.far - b.far || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0)).slice(0, most)
   const kept = [...near(lines, most.tasks), ...near(times, most.times)].map(({ far: _far, ...e }) => e)
 
-  const name = space?.name ? `Tuff — ${space.name}` : 'Tuff'
+  const name = space?.name ? `Recipe Room — ${space.name}` : 'Recipe Room'
   return {
     ics: calendar({ name, now: now.toISOString(), events: kept }),
     said: JSON.stringify([name, kept]),

@@ -3,7 +3,7 @@
 # starts this:
 #
 #   - the image for linux/amd64 and linux/arm64, pushed to
-#     ghcr.io/usetuff/tuff as X.Y.Z, X.Y and latest;
+#     ghcr.io/declancowen/tuff as X.Y.Z, X.Y and latest;
 #   - build provenance (SLSA) and an SBOM, attached to the image by
 #     BuildKit, and a provenance attestation signed through GitHub's
 #     Sigstore, checkable with `gh attestation verify`;
@@ -91,10 +91,10 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           labels: |
-            org.opencontainers.image.title=Tuff
+            org.opencontainers.image.title=Recipe Room
             org.opencontainers.image.licenses=AGPL-3.0-only
             org.opencontainers.image.documentation=https://github.com/${{ github.repository }}/blob/main/docs/self-hosting.md
-            org.opencontainers.image.url=https://usetuff.com
+            org.opencontainers.image.url=https://github.com/${{ github.repository }}
 
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -145,7 +145,7 @@ jobs:
 
           ---
 
-          **Update:** \`git fetch --tags && git checkout v$VERSION && scripts/update.sh $VERSION\`, or back up, set \`TUFF_VERSION=$VERSION\` in \`.env\`, and run \`docker compose pull && docker compose up -d\`.
+          **Source update:** from a clean checkout of this fork, run \`git fetch origin && git merge --ff-only origin/main && scripts/update.sh --yes\`. The updater builds the app and worker together from that checkout and verifies their running revision. To use this tag, first verify it belongs to this fork, then check it out explicitly before updating.
 
           **Image:** \`$IMAGE:$VERSION\` for linux/amd64 and linux/arm64, digest \`$DIGEST\`.
 
@@ -159,4 +159,4 @@ jobs:
           \`\`\`
           EOF
           } > "$RUNNER_TEMP/release.md"
-          gh release create "$TAG" --verify-tag --title "Tuff $VERSION" --notes-file "$RUNNER_TEMP/release.md"
+          gh release create "$TAG" --verify-tag --title "Recipe Room $VERSION" --notes-file "$RUNNER_TEMP/release.md"

@@ -1,41 +1,30 @@
-# Security
+# Recipe Room security
 
-## Reporting a vulnerability
+This fork's private security-reporting contact and GitHub private vulnerability
+reporting have not been configured or verified. The deployment owner must choose
+a private reporting route before operating a public service. No response-time
+or managed-service support commitment is made by this fork.
 
-Please report a vulnerability privately, not in a public issue:
+For a vulnerability in the original upstream code, the upstream project lists
+[GitHub private reports](https://github.com/usetuff/tuff/security/advisories/new)
+and hello@usetuff.com. Those are Tuff's contacts, not Recipe Room support.
 
-- **On GitHub:** open [Report a vulnerability](https://github.com/usetuff/tuff/security/advisories/new)
-  (the **Security** tab of this repository → **Report a vulnerability**). Only the
-  maintainers can see it.
-- **By email:** hello@usetuff.com.
+## Keeping this fork current
 
-Tell us what you found, how to reproduce it, and what someone could do with it.
-You'll hear back within a week, and we'll keep you posted until it's fixed. If
-you'd like credit in the advisory, say how you'd like to be named.
-
-## How a fix comes out
-
-The same code runs [usetuff.com](https://usetuff.com), so a fix goes live there
-first and then comes here, in a new release. Its commit and its changelog entry
-say what was fixed, not how to exploit it. Once the release is out, we publish a
-GitHub security advisory for it.
-
-## Supported versions
-
-Only the latest release gets fixes. Releases follow semantic versioning, so
-moving to the latest within your major version never needs anything by hand:
+Use this fork's source on `main`, including its compose files and scripts:
 
 ```bash
-scripts/update.sh
+git fetch origin
+git merge --ff-only origin/main
+scripts/update.sh --dry-run
+scripts/update.sh --yes
 ```
 
-It backs up the database first. Watch this repository's releases (**Watch →
-Custom → Releases**) to hear about new ones.
+The updater builds app and worker from the same checkout and verifies their
+running source revision. It does not install upstream releases. Keep an
+off-machine backup; the app's pre-migration dump remains on the server.
+Migrations move forward, so recovery may require restoring the backup before
+reusing the prior source image. See [self-hosting](docs/self-hosting.md).
 
-## In scope
-
-The code in this repository: the server, the web app, the Docker image and the
-compose setup. Problems that come from how a particular server is run — an
-open database port, a weak password in `.env`, a proxy that passes a forged
-`X-Forwarded-For` — are worth telling the person who runs it; [`docs/self-hosting.md`](docs/self-hosting.md)
-says how to avoid them.
+The inherited changelog records upstream history. No fork release, signed
+desktop artifact, update service or supported-version SLA is implied by it.

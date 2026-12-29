@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 if (process.platform !== 'darwin') throw new Error('Regenerate the icons on macOS (sips and iconutil are built in).')
 const root = fileURLToPath(new URL('../', import.meta.url))
-const source = fileURLToPath(new URL('../../web/public/icon-512.png', import.meta.url))
+const source = fileURLToPath(new URL('../../web/public/icon-1024.png', import.meta.url))
 const assets = join(root, 'assets')
 const iconset = join(root, '.scratch/icon.iconset')
 mkdirSync(assets, { recursive: true })
@@ -18,7 +18,7 @@ const run = (command, args) => {
 for (const size of [16, 32, 128, 256, 512]) {
   for (const scale of [1, 2]) {
     const target = join(iconset, `icon_${size}x${size}${scale === 2 ? '@2x' : ''}.png`)
-    if (size * scale === 512) copyFileSync(source, target)
+    if (size * scale === 1024) copyFileSync(source, target)
     else run('sips', ['-z', String(size * scale), String(size * scale), source, '--out', target])
   }
 }

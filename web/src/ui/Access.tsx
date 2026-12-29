@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { edition } from '../edition.jsx'
 import { AFTER_SIGN_IN, api, authHeaders, signInHeaders, Refused, setSession, signOut, stored, type Session } from '../data/api.js'
+import { BrandMark } from './BrandMark.jsx'
 import { Icon } from './glyphs.jsx'
 import { now } from '../data/words.js'
 import { ACCESS as W } from '../words/access.jsx'
@@ -42,8 +43,8 @@ export function AuthShell({ title, children, mark }: { title: string; children: 
           drawing and not the favicon's, which is 64 pixels and soft at
           twice the size on a retina screen. */}
       {mark === undefined ? (
-        <a href="/welcome" aria-label="Tuff" className="block">
-          <img src="/landing/mark.svg" alt="" draggable={false} width={56} height={56} className="block" />
+        <a href="/welcome" aria-label="Recipe Room" className="block">
+          <BrandMark size={56} />
         </a>
       ) : (
         <span data-auth-mark className="block size-14">

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tuff on this computer, at http://localhost:<port> — to try it, not to
+# Recipe Room on this computer, at http://localhost:<port> — to try it, not to
 # serve a team. Run as `scripts/setup.sh --try`.
 #
 #   scripts/setup.sh --try              # set up, start, open the browser
@@ -15,8 +15,7 @@
 #
 # It keeps to itself: `.env.try` and a compose project of its own
 # (tuff-try-<six characters>), never `.env`, so a real install in this
-# folder is never touched. A release's checkout pulls the release's image;
-# between releases (version 0.0.0) it builds this checkout instead.
+# folder is never touched. It always builds this checkout of the Recipe Room fork.
 # docs/self-hosting.md, "Try it on your computer", says more.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,11 +39,11 @@ while [ $# -gt 0 ]; do
 done
 
 # ------------------------------------------------------------- what it needs
-command -v docker >/dev/null 2>&1 || die "Docker is needed to run Tuff. Install Docker Desktop (or Docker Engine with Compose) and run this again."
+command -v docker >/dev/null 2>&1 || die "Docker is needed to run Recipe Room. Install Docker Desktop (or Docker Engine with Compose) and run this again."
 docker compose version >/dev/null 2>&1 || die "Docker Compose isn't available (\`docker compose version\` failed). Install or update Docker and run this again."
 docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop (or the Docker service) and run this again."
 command -v openssl >/dev/null 2>&1 || die "openssl is needed to make the secrets. Install it and run this again."
-command -v curl >/dev/null 2>&1 || die "curl is needed to see when Tuff is up. Install it and run this again."
+command -v curl >/dev/null 2>&1 || die "curl is needed to see when Recipe Room is up. Install it and run this again."
 
 # A link could point the secrets anywhere.
 [ -L "$ENV_FILE" ] && die "$ENV_FILE is a link. Make it a plain file, or delete it, and run this again."
@@ -56,7 +55,7 @@ stored() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 || tru
 # ------------------------------------------------------------ its own project
 # The folder is written into .env.try and onto the volumes, as it is.
 case "$root" in
-  *"'"*|*$'\n'*) die "This folder's path has a quote or a line break in it. Move Tuff to a plain path and run this again." ;;
+  *"'"*|*$'\n'*) die "This folder's path has a quote or a line break in it. Move Recipe Room to a plain path and run this again." ;;
 esac
 
 # Six characters of this folder's path, so two checkouts never share an
@@ -153,7 +152,7 @@ if [ -n "$port" ] && answers "$port" && ! running; then
   port=''
 fi
 if [ -z "$port" ]; then
-  # Not the ports a development checkout of Tuff uses (8787, 5180, 5455).
+  # Not the ports a development checkout of Recipe Room uses (8787, 5180, 5455).
   for p in $(seq 8080 8180); do
     case "$p" in 8787|5180|5455) continue ;; esac
     answers "$p" || { port=$p; break; }
@@ -164,19 +163,12 @@ fi
 # ------------------------------------------------------------- the image
 version=$(sed -n "s/^export const VERSION = '\([0-9.]*\)'.*/\1/p" server/src/version.ts)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Can't read the version from server/src/version.ts."
-sha=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+sha=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 
-# An image of this checkout's own: another folder's try install, or a
-# real install's tuff:source, is never replaced.
-image="tuff:try-$hash" pull=build
-if [ "${TUFF_BUILD:-}" = 1 ]; then
-  bold "Building Tuff from source, a few minutes the first time."
-elif [ "$version" = 0.0.0 ]; then
-  bold "Building Tuff from source, a few minutes the first time."
-  say "This checkout is between releases (version 0.0.0), so there is no image to download."
-else
-  image="${TUFF_IMAGE:-ghcr.io/usetuff/tuff}:$version" pull=missing
-fi
+# Always build this fork's current checkout. Never infer an upstream image
+# from the inherited version number, or reuse an old image from .env.try.
+image="recipe-room:try-$hash" pull=build
+bold "Building Recipe Room from this checkout, a few minutes the first time."
 
 # --------------------------------------------------------------- .env.try
 secret() { openssl rand -hex "$1"; }
@@ -188,7 +180,7 @@ write_env() {
   local tmp
   tmp=$(mktemp "$ENV_FILE.XXXXXX")
   cat > "$tmp" <<EOF
-# Tuff on this computer — written by scripts/setup.sh --try. Not for a
+# Recipe Room on this computer — written by scripts/setup.sh --try. Not for a
 # server: docs/self-hosting.md is how to run one. Keep this file while you
 # keep the install: the passwords below are the ones its database was made
 # with. scripts/setup.sh --try --fresh deletes both.
@@ -203,6 +195,7 @@ TRY_ROOT='$root'
 
 TUFF_TRY_IMAGE=$image
 TUFF_TRY_PULL=$pull
+GIT_SHA=$sha
 
 TRY_PORT=$port
 APP_URL=http://localhost:$port
@@ -241,19 +234,9 @@ dc() {
 compose="docker compose -p $project -f docker-compose.try.yml --env-file $ENV_FILE"
 
 write_env
-if [ "$pull" = missing ]; then
-  bold "Downloading Tuff $version."
-  if ! dc pull --quiet app worker; then
-    say
-    bold "There is no image of Tuff $version to download, so building it from source instead, a few minutes the first time."
-    image="tuff:try-$hash" pull=build
-    write_env
-  fi
-fi
-
 # ------------------------------------------------------------------ start
 if [ "$first" = 1 ]; then
-  say "Starting Tuff at http://localhost:$port."
+  say "Starting Recipe Room at http://localhost:$port."
 else
   say "Starting this folder's try install again, with its data, at http://localhost:$port."
 fi
@@ -262,7 +245,7 @@ if [ "$pull" = build ]; then dc up -d --build; else dc up -d; fi
 waited=0
 until curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; do
   if [ "$waited" -ge "$WAIT" ]; then
-    die "Tuff didn't answer at http://localhost:$port within $WAIT seconds. What it said:
+    die "Recipe Room didn't answer at http://localhost:$port within $WAIT seconds. What it said:
   $compose logs app"
   fi
   sleep 2
@@ -274,16 +257,16 @@ url="http://localhost:$port"
 status=$(curl -s -o /dev/null -w '%{http_code}' -H "x-setup-token: $setup_token" "http://127.0.0.1:$port/auth/setup" || true)
 say
 if [ "$status" = 200 ]; then
-  bold "Tuff is running. Open this link to create your account:"
+  bold "Recipe Room is running. Open this link to create your account:"
   say
   say "  $url/setup?token=$setup_token"
   open_at="$url/setup?token=$setup_token"
 else
-  bold "Tuff is running at $url"
+  bold "Recipe Room is running at $url"
   open_at=$url
 fi
 say
-say "It runs on this computer only, over plain http. To run Tuff for a team,"
+say "It runs on this computer only, over plain http. To run Recipe Room for a team,"
 say "set up a server: docs/self-hosting.md."
 say
 say "Stop it:        $compose stop"

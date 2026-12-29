@@ -42,7 +42,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
   workspaceRestored: 'Աշխատանքային տարածքը վերականգնվեց',
   exported: (who: string) => `${who} արտահանեց աշխատանքային տարածքը`,
   exportDownloaded: (who: string) => `${who} ներբեռնեց աշխատանքային տարածքի արտահանումը`,
-  imported: (who: string, from: string) => (from ? `${who} ներմուծեց ${from}-ի Tuff-ի արտահանումը` : `${who} ներմուծեց Tuff-ի արտահանում`),
+  imported: (who: string, from: string) =>
+    from ? `${who} ներմուծեց ${from}-ի Recipe Room-ի արտահանումը` : `${who} ներմուծեց Recipe Room-ի արտահանում`,
   connected: (who: string, what: string) => `${who} միացրեց՝ ${what}`,
   disconnected: (who: string, what: string) => `${who} անջատեց՝ ${what}`,
   linkedAs: (who: string, client: string, agent: string) => `${who} միացրեց ${client}՝ որպես ${agent}`,

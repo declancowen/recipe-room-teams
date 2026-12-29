@@ -1,4 +1,4 @@
-# Tuff tried on this computer: Postgres, the app and the worker, at
+# Recipe Room tried on this computer: Postgres, the app and the worker, at
 # http://localhost:<port> — no Caddy, no TLS, no domain.
 #
 #   scripts/setup.sh --try     # writes .env.try, starts this, opens the browser
@@ -27,10 +27,7 @@ x-roles: &roles
   STORAGE_DIR: /data/storage
   WEB_DIR: /app/web/dist
 
-# The release's image, pulled; or this checkout, built (`TUFF_TRY_PULL=build`,
-# which scripts/try.sh sets when there is no image to pull). An image name of
-# its own when built (`tuff:try-<six>`, per checkout), so a real install's
-# `tuff:source` and another folder's try install are never replaced.
+# Both processes are the same locally built fork image, isolated by checkout.
 x-image: &image
   image: ${TUFF_TRY_IMAGE:?run scripts/setup.sh --try}
   pull_policy: ${TUFF_TRY_PULL:-build}

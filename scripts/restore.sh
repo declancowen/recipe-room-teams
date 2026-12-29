@@ -14,9 +14,9 @@
 # dropped and the old database renamed back. The old one is kept until you
 # drop it; the command is printed at the end.
 #
-# Then put TUFF_VERSION in .env back to the version the backup was taken on
-# — the version is in the name, tuff-<version>-… — check out its tag, and
-# run docker compose up -d.
+# Then select the fork source revision that ran when the backup was taken.
+# A version in the filename does not identify that revision. Set GIT_SHA to
+# its full commit and use the retained local image, or rebuild that checkout.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,7 +36,7 @@ done
 [ -n "$src" ] || die "Which backup? See scripts/restore.sh --help. The server's own: docker compose exec postgres ls -l /backups"
 
 [ -L .env ] && die ".env is a link. Make it a plain file and run this again."
-[ -f .env ] || die "There is no .env here. Run this from the folder Tuff was installed in."
+[ -f .env ] || die "There is no .env here. Run this from the folder Recipe Room was installed in."
 command -v docker >/dev/null 2>&1 || die "docker isn't installed or isn't on the PATH."
 
 # The compose project this folder's .env names, or the one compose makes of
@@ -129,8 +129,12 @@ cat <<EOF
   The database before this restore is kept as $old.
 
 Next:
-  1. Put TUFF_VERSION in .env back to ${version:-the version the backup was taken on}${version:+, the version it was taken on}, and check out its tag.
-  2. docker compose -p $project up -d
+  1. Select this fork's source revision from when the backup was taken.
+     The backup's version ${version:-unknown} alone does not identify a fork commit.
+  2. Set GIT_SHA in .env to that full commit, then reuse its retained image:
+       docker compose -p $project up -d --no-build --pull never
+     Or rebuild the matching clean source checkout:
+       GIT_SHA=\$(git rev-parse HEAD) docker compose -p $project up -d --build
 
 Once you've checked everything is there, drop the old database:
   docker compose -p $project exec postgres dropdb -U tracker $old

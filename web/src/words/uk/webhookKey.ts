@@ -18,10 +18,11 @@ export const WEBHOOK_KEY: Words<typeof en.WEBHOOK_KEY> = {
   routineUrl: 'URL рутини',
   routineUrlHint: 'З API-тригера рутини на claude.ai/code/routines.',
   routineRights:
-    'Коли підключатимете MCP-конектор Tuff для рутини, увійдіть як цей агент. Тоді вона працюватиме з правами та проєктами цього агента. Якщо ввійти як ви, вона матиме всі ваші права.',
+    'Коли підключатимете MCP-конектор Recipe Room для рутини, увійдіть як цей агент. Тоді вона працюватиме з правами та проєктами цього агента. Якщо ввійти як ви, вона матиме всі ваші права.',
   routineToken: 'Токен рутини',
-  routineTokenHint: 'Надсилається як Authorization. До 30 запусків на годину — більше Tuff не надсилає.',
+  routineTokenHint: 'Надсилається як Authorization. До 30 запусків на годину — більше Recipe Room не надсилає.',
   routineBadUrl: 'Вкажіть URL рутини: https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: 'До 30 запусків на годину.',
-  routineMade: 'Скопіюйте токен зараз — більше його не буде показано. Рутина читає й відповідає через MCP-конектор Tuff або з цим токеном.',
+  routineMade:
+    'Скопіюйте токен зараз — більше його не буде показано. Рутина читає й відповідає через MCP-конектор Recipe Room або з цим токеном.',
 }

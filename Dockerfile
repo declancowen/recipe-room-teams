@@ -75,11 +75,11 @@ WORKDIR /app
 
 # What the image says it is, for `docker inspect` and the registry's page.
 # The release workflow adds the version, the commit and the date.
-LABEL org.opencontainers.image.title="Tuff" \
+LABEL org.opencontainers.image.title="Recipe Room" \
       org.opencontainers.image.description="A project manager for small teams and their AI agents: tasks, chat, docs and announcements." \
-      org.opencontainers.image.url="https://usetuff.com" \
-      org.opencontainers.image.source="https://github.com/usetuff/tuff" \
-      org.opencontainers.image.documentation="https://github.com/usetuff/tuff/blob/main/docs/self-hosting.md" \
+      org.opencontainers.image.url="https://github.com/declancowen/tuff" \
+      org.opencontainers.image.source="https://github.com/declancowen/tuff" \
+      org.opencontainers.image.documentation="https://github.com/declancowen/tuff/blob/main/docs/self-hosting.md" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
 # Not root. A process that can write its own code is one an injection can

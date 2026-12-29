@@ -16,7 +16,7 @@ export const NAME: Record<Source, string> = {
   trello: 'Trello',
   notion: 'Notion',
   confluence: 'Confluence',
-  tuff: 'Tuff',
+  tuff: 'Recipe Room',
 }
 /** Read in the browser from an export the person chose: no key, no worker. */
 export const FROM_FILE: readonly Source[] = ['trello', 'notion']

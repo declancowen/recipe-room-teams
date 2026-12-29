@@ -1,6 +1,6 @@
 {
-  "name": "Tuff",
-  "short_name": "Tuff",
+  "name": "Recipe Room",
+  "short_name": "Recipe Room",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -8,13 +8,13 @@
   "theme_color": "#f4f3f0",
   "icons": [
     {
-      "src": "/icon-192.png?v=2",
+      "src": "/icon-192.png?v=3",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png?v=2",
+      "src": "/icon-512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

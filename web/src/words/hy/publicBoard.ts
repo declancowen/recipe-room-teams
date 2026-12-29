@@ -2,10 +2,10 @@ import type * as en from '../publicBoard.js'
 import type { Words } from '../../data/words.js'
 
 export const PUBLIC_BOARD: Words<typeof en.PUBLIC_BOARD> = {
-  notSharedTitle: 'Կիսված չէ — Tuff',
+  notSharedTitle: 'Կիսված չէ — Recipe Room',
   notShared: 'Այս տախտակը կիսված չէ։',
   notSharedBody: 'Հնարավոր է՝ հղումն անջատվել է, կամ նախագիծն արխիվացվել կամ ջնջվել է։',
-  lockedTitle: 'Անհրաժեշտ է գաղտնաբառ — Tuff',
+  lockedTitle: 'Անհրաժեշտ է գաղտնաբառ — Recipe Room',
   locked: 'Մուտքագրեք գաղտնաբառը',
   lockedBody: 'Գաղտնաբառը խնդրեք այն մարդուց, ով ուղարկել է այս հղումը։',
   password: 'Գաղտնաբառ',
