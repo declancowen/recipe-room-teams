@@ -18,7 +18,7 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: 'Kaydedildi',
   sender: 'Gönderen',
-  senderPlaceholder: 'Recipe Room <tuff@ornek.com>',
+  senderPlaceholder: 'Recipe Room <hello@ornek.com>',
   fromEnv: 'Sunucunun ortamı tarafından ayarlandı',
   fromEnvHint: 'Değiştirmek için .env dosyasında SMTP_URL veya RESEND_API_KEY değerini düzenleyin ve Recipe Room’u yeniden başlatın.',
   via: (how: string, sender: string) => `${how}, gönderen: ${sender}`,

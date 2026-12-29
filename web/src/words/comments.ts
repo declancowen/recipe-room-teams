@@ -37,7 +37,7 @@ export const COMMENTS = say('comments', 'COMMENTS', {
   sendAnswer: 'Send answer',
   couldNotAnswer: 'Couldn’t send your answer. Try again.',
   /* Asked on the workspace's own domain, of an agent that may push. */
-  answerAtUsetuff: 'This question can only be answered at usetuff.com for now.',
+  answerAtUsetuff: 'This question cannot be answered from this page.',
   /* A question folded without an answer. */
   replaced: 'Replaced by a newer request',
   closedBy: (name: string) => `Closed by ${name}`,

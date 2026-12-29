@@ -28,7 +28,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Ваш ответ',
   sendAnswer: 'Отправить ответ',
   couldNotAnswer: 'Не удалось отправить ответ. Попробуйте ещё раз.',
-  answerAtUsetuff: 'Сейчас на этот вопрос можно ответить только на usetuff.com.',
+  answerAtUsetuff: 'На этот вопрос нельзя ответить с этой страницы.',
   replaced: 'Заменён более новым запросом',
   closedBy: (name: string) => `Закрыто · ${name}`,
   mergedBy: (name: string) => `Слито · ${name}`,

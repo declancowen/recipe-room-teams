@@ -21,14 +21,15 @@ and strip colors are saved in `window.json`; bounds are fitted to a visible disp
 
 ## Configure and package
 
-Change these before shipping:
+The packaged app targets `https://teams.reciperoom.io`. That origin must serve
+the deployed app before an installer is released. Check these before shipping:
 
-- `config.json`: set `url` to their deployed **HTTPS** app. Empty/HTTP values fail
+- `config.json`: `url` is the deployed **HTTPS** app. Empty/HTTP values fail
   packaging, including direct electron-builder calls. Packaged apps ignore
   `TUFF_URL`. Serve the app, API, authentication and WebSocket through that origin.
 - `package.json`: the stable app identity is `co.cowen.reciperoom`, with display name
   **Recipe Room**. Keep it stable across updates. Increase `version` for each release.
-  Signing, notarization, production URL and automatic updates remain unconfigured.
+  Signing, notarization and automatic updates remain unconfigured.
 - `assets/`: ICNS/ICO files use this repo's `web/public/icon-512.png`. Regenerate on
   macOS with `npm run icons` if the mark changes; no image dependencies. The source is the licensed Heroicons outline bubble;
   see [brand assets](../docs/branding.md).

@@ -18,7 +18,7 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: 'Salvata',
   sender: 'Mittente',
-  senderPlaceholder: 'Recipe Room <tuff@example.com>',
+  senderPlaceholder: 'Recipe Room <hello@example.com>',
   fromEnv: 'Impostato dall’ambiente del server',
   fromEnvHint: 'Per cambiarlo, modifica SMTP_URL o RESEND_API_KEY in .env e riavvia Recipe Room.',
   via: (how: string, sender: string) => `${how}, da ${sender}`,

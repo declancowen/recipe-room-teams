@@ -104,7 +104,7 @@ Local logs: `/private/tmp/tuff-release-{build,typecheck,biome,rechecks}.log`, `/
 ## Residual limits
 
 - The unconfigured Fallow default severity gate reports existing debt on both base and current trees (730→725 error-severity findings). This review does not claim a clean repository-wide static inventory.
-- Native redirect OAuth/SSO has no session return handoff; password sign-in is the verified desktop flow. SSO remains in the ordinary browser, as documented in desktop README.
+- Superseded on 2026-12-29: the later authentication changes add the native provider return handoff, including invited accounts and cancellation during preflight. See `.reviews/authentication-followup.md` for local server, browser and Electron IPC evidence. Live Google credentials, installed protocol association and signed packaging remain unverified.
 - Windows runtime, physical OS drag/double-click/traffic-light pointer gestures, signed packaging, notarization and production deployment were not verified. Native window operations and drag/no-drag CSS regions were verified.
 - Source commit/push is the authorized delivery. This change does not publish an installer, configure signing or deploy a service.
 

@@ -27,7 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Jawaban Anda',
   sendAnswer: 'Kirim jawaban',
   couldNotAnswer: 'Tidak dapat mengirim jawaban Anda. Coba lagi.',
-  answerAtUsetuff: 'Saat ini pertanyaan ini hanya bisa dijawab di usetuff.com.',
+  answerAtUsetuff: 'Pertanyaan ini tidak dapat dijawab dari halaman ini.',
   replaced: 'Diganti dengan permintaan yang lebih baru',
   closedBy: (name: string) => `Ditutup oleh ${name}`,
   mergedBy: (name: string) => `Di-merge oleh ${name}`,
