@@ -586,3 +586,39 @@ test('through api.ts: ending another account’s session does not sign this acco
     assert.equal(ended, 0)
     assert.equal((await mine.api<{ bearer: string }>('/read')).bearer, 'mine')
   }))
+
+test('through api.ts: cancelling native link preflight keeps shared renewal but never opens the browser afterwards', () =>
+  inAClock(async () => {
+    let answer = () => {}
+    const b = browser({
+      slow: new Promise<void>((done) => {
+        answer = done
+      }),
+    })
+    b.storage.setItem('session', kept(15 * MIN))
+    const one = await tab()
+    let links = 0
+    Object.assign(b.win, {
+      tuffDesktop: {
+        auth: {
+          link: async () => {
+            links++
+            return { ok: true, attempt: 'late', code: 'ABC-123' }
+          },
+        },
+      },
+    })
+    const stop = new AbortController()
+    const alreadyClosed = new AbortController()
+    alreadyClosed.abort()
+    await assert.rejects(one.beginDesktopLink('google', { password: 'local-proof' }, alreadyClosed.signal), { name: 'AbortError' })
+    assert.equal(b.server.refreshes, 0)
+    const pending = one.beginDesktopLink('google', { password: 'local-proof' }, stop.signal)
+    const refused = assert.rejects(pending, (e) => e instanceof DOMException && e.name === 'AbortError')
+    stop.abort()
+    answer()
+    await refused
+    assert.equal(links, 0)
+    assert.equal(b.server.refreshes, 1, 'shared one-use renewal was allowed to finish')
+    assert.equal(one.stored()?.access_token, 'new1')
+  }))

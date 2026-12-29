@@ -646,9 +646,17 @@ export async function signIn(email: string, password: string, totp?: string): Pr
 
 /** Linking is native, bound to the current tab's session. Renew first so
  * its 15-minute access token outlives the 10-minute provider round trip. */
-export async function beginDesktopLink(provider: DesktopProvider, proof: { password?: string; code?: string }) {
+export async function beginDesktopLink(provider: DesktopProvider, proof: { password?: string; code?: string }, signal?: AbortSignal) {
+  signal?.throwIfAborted()
   const native = desktopAuth()
-  if (!native || !(await renewOnce()) || !session) throw new Refused(401, W.couldNotSignIn)
+  const before = session
+  if (!native || !before) throw new Refused(401, W.couldNotSignIn)
+  // Renewal may be shared and spends a one-use token: let it finish, but
+  // cancellation of this operation must prevent the subsequent browser trip.
+  const renewed = await renewOnce()
+  signal?.throwIfAborted()
+  if (!sameRoom(before, session)) throw new DOMException('The account changed.', 'AbortError')
+  if (!renewed || !session) throw new Refused(401, W.couldNotSignIn)
   return native.link(provider, session.access_token, proof, signInHeaders())
 }
 

@@ -20,7 +20,7 @@ if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && lo
     version: argument('tuff-version'),
     platform: process.platform,
     auth: {
-      start: (provider, headers) => ipcRenderer.invoke('tuff:auth-start', provider, headers),
+      start: (provider, headers, invite) => ipcRenderer.invoke('tuff:auth-start', provider, headers, invite),
       link: (provider, access, proof, headers) => ipcRenderer.invoke('tuff:auth-link', provider, access, proof, headers),
       wait: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),
       waitLink: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),

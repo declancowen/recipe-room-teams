@@ -56,16 +56,17 @@ try {
   assert.equal(await page.frames()[1].evaluate(() => typeof window.tuffDesktop), 'undefined', 'subframes have no native bridge')
   const protocols = await electron.evaluate(() => globalThis.qaProtocol)
   assert.equal(protocols[0][0], 'reciperoom-desktop')
-  async function start() {
-    const begun = await page.evaluate(() => window.tuffDesktop.auth.start('google', { 'x-device': 'qa-native' }))
+  async function start(invite) {
+    const begun = await page.evaluate(value => window.tuffDesktop.auth.start('google', { 'x-device': 'qa-native' }, value), invite)
     assert.equal(begun.ok, true)
     const opened = await electron.evaluate(() => globalThis.qaOpened.at(-1))
     const url = new URL(opened)
     assert.equal(url.origin, origin)
     assert.equal(url.searchParams.get('app_client'), 'desktop')
+    assert.equal(url.searchParams.get('invite'), invite ?? null)
     return { ...begun, challenge: url.searchParams.get('app_challenge') }
   }
-  const first = await start()
+  const first = await start(`inv_${'A'.repeat(43)}`)
   const firstTicket = `hof_${'a'.repeat(43)}`
   tickets.set(firstTicket, first.challenge)
   const firstAnswer = page.evaluate(id => window.tuffDesktop.auth.wait(id), first.attempt)

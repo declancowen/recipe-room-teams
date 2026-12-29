@@ -65,3 +65,22 @@ Cleanup: the audit database and private temporary environment copies are removed
 5. Exercise existing-account Google login, an invited new Google account on a closed instance, MFA/recovery codes, logout/relaunch, password reset/revocation, workspace switching and Account Connect/Remove. Actual credentials, signing/notarization, installed OS registration, Windows runtime and delivery are pending; mock success is not a live-provider result.
 
 No code was pushed, no PR was opened, and no deployment or real mail was performed by this auth task. Parent integration must combine the separate layout, Recipe Room branding, email and deployment commits and repeat appropriate release acceptance against their final tree.
+
+## Follow-up after independent review — 2026-12-29
+
+The independent review found two acquisition/lifecycle variants missing from the initial proof: P1 invitation context was lost before the native provider start, and P2 a closed Account proof could start the browser after its shared refresh preflight completed. The initial no-blocker review is superseded for these variants by [.reviews/authentication-followup.md](../.reviews/authentication-followup.md).
+
+The follow-up carries an optional validated invitation through the typed bridge, preload, main IPC and fixed start query, retaining the backend's existing signed `invite` and `joinByProvider`. Account proof owns cancellation from its first press through refresh preflight, native/browser work and UI callbacks. Shared one-use-token renewal continues safely; cancellation suppresses the later link start, and another account/workspace cannot inherit the operation. Browser link navigation and removal-result callbacks receive the same active-operation check.
+
+Stronger local verification, using only this follow-up tree:
+
+- **58/58 selected server checks**: `provider-sign-in` (7), `invites` (23), `invite-proof` (11), `ways-in` (17). The new closed-instance provider case uses the real native consumer and application routes/DB: new invited Google joins the target as a member, existing Google signs in without joining until its explicit Join press, no owner workspace appears, unknown/expired invite creates no account, malformed invite opens nothing, and an uninvited control is refused as closed.
+- **27/27 web API/session checks**, including pre-aborted and cancel-during-refresh operations. Renewal finishes and preserves its successor while no native link starts after cancellation.
+- **12/12 desktop tests** and the real Electron runtime smoke. The actual preload/main path preserves invitation context into the provider URL; OS registration remains intercepted and asserted.
+- **6/6 rendered browser tests**. The mounted Account test holds actual `api.ts` renewal, closes the dialog, releases refresh, and verifies no late native start. It then cancels a real mounted native wait and verifies a later success reply causes no success/reload callback. The mounted Join → SignIn → native test verifies the invitation survives the frontend acquisition route.
+- Both defects reproduce when their old behavior is temporarily restored: missing native invite reaches `/signin?oauth=closed`; uncancelled preflight fails the mounted expectation with a late link start. The fixed sources are restored and the final build/browser suite rerun. Logs: `invite-red.log`, `preflight-red.log`, `red-proof.log`.
+- Web/server typechecks, production web build, scoped Biome, whitespace and native syntax checks pass. Fallow refresh is reported below; no analyzer policy or suppression changed.
+
+Follow-up artifact namespace: `/private/tmp/rr-auth-followup/`. Commands use the same isolated migration/serial-suite harness pattern as the initial pass. Relevant receipts: `server-final.log`, `web-renew.log`, `desktop.log`, `web-handoff.log`, `native-smoke.log`, `web-build.log`, `web-typecheck.log`, `server-typecheck.log`, `biome.log`, `fallow-*.json` and `cleanup.log`.
+
+Database namespace: `tracker_authaudit_ed2c4b51eeb9` on localhost:5455, migrated from empty and isolated from the normal/UI databases. It and private environment copies are removed after final checks. No running server, main checkout, real provider/mail, OS protocol registration, PR, push or deployment is changed by this follow-up. Parent continues the Cloudflare/domain work separately. Real provider/delivery/installed-OS acceptance remains pending as recorded above.

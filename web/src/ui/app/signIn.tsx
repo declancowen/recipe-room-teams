@@ -152,7 +152,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     setWaiting(true)
     void fromApp(async () => {
       if (!native) return p === 'oidc' ? { ok: false, reason: 'failed' } : app!.signIn(p)
-      const start = await native.start(p, signInHeaders())
+      const start = await native.start(p, signInHeaders(), invited ?? undefined)
       if (!start.ok) return start
       nativeAttempt.current = start.attempt
       setNativeCode(start.code)

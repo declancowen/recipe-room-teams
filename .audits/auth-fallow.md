@@ -20,3 +20,7 @@ The production-only lens excludes tests and reports four new class-member candid
 Existing unresolved-import candidates are the deliberate nonexistent worker fixture and a benchmark import; the existing unlisted Postgres E2E dependency and `pg_dump` binary remain outside this auth task. No unrelated cleanup was attempted.
 
 Raw evidence: `/private/tmp/tuff-auth-audit/fallow-{full,dead,production,dupes,health}.json`, matching `.err` files, and `fallow-status.log`. Review interpretation is in `.reviews/authentication.md`; functional evidence is in `auth-flows.md`.
+
+## Independent-review follow-up
+
+The same five Fallow 4.1.0 lenses were refreshed after the invitation/cancellation corrections. Full inventory is **4,445**, default error severity **725**, full dead-code **876**, production dead-code **1,015**, duplication **434 groups**. The two added full findings are advisory health candidates from the expanded lifecycle/provider proof; cycles/default errors/dead-code/duplication are unchanged. Health uses static estimates and now reports 671 cognitive, 402 cyclomatic and 2,015 CRAP-score candidates. Full/dead/production continue to exit 1 under existing default debt; duplication/health exit 0. No configuration, suppression or threshold changed. Exact follow-up artifacts: `/private/tmp/rr-auth-followup/fallow-{full,dead,production,dupes,health}.json` and `fallow-status.log`.

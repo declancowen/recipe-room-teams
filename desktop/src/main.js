@@ -181,8 +181,8 @@ function makeWindow() {
 
 const validSender = (event) =>
   onApp() && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame && isApp(event.senderFrame.url)
-ipcMain.handle('tuff:auth-start', (event, provider, headers) =>
-  validSender(event) ? signIn.start(provider, headers) : { ok: false, reason: 'forbidden' },
+ipcMain.handle('tuff:auth-start', (event, provider, headers, invite) =>
+  validSender(event) ? signIn.start(provider, headers, invite) : { ok: false, reason: 'forbidden' },
 )
 ipcMain.handle('tuff:auth-wait', (event, id) => (validSender(event) ? signIn.wait(id) : { ok: false, reason: 'forbidden' }))
 ipcMain.handle('tuff:auth-link', (event, provider, access, proof, headers) =>

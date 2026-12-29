@@ -4,7 +4,7 @@ export type DesktopProvider = 'google' | 'apple' | 'github' | 'oidc'
 type Result = { ok: true; session: Session } | { ok: false; reason: string }
 type Started = { ok: true; attempt: string; code: string } | { ok: false; reason: string; status?: number }
 type DesktopAuth = {
-  start(provider: DesktopProvider, headers: Record<string, string>): Promise<Started>
+  start(provider: DesktopProvider, headers: Record<string, string>, invite?: string): Promise<Started>
   link(
     provider: DesktopProvider,
     access: string,

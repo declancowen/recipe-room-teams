@@ -246,3 +246,110 @@ test('the native Account flow adds Google only through the session that proved t
   assert.equal(((await ways.json()) as { ways: { provider: string }[] }).ways[0]?.provider, 'google')
   assert.equal(await native.receive(`reciperoom-desktop://linked?linked=${linked}`), false)
 })
+
+test('native invitations retain their signed context on a closed instance for new and existing Google accounts', async () => {
+  const { edition } = await import('../src/edition.js')
+  const { makeOwner, asTableOwner, asAuth } = await import('./helpers.js')
+  const owner = await makeOwner()
+  const knownEmail = `known-invite-${stamp()}@gmail.com`
+  const known = await registerUser({
+    email: knownEmail,
+    password: 'correct-horse-battery-staple',
+    name: 'Known',
+    workspace_name: `Known ${stamp()}`,
+  })
+  const db = asTableOwner()
+  const wasInstance = edition.instance
+  const makeInvite = async () => {
+    const r = await app.request('/api/invites', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${owner.token}` },
+      body: JSON.stringify({ role: 'member', rights: [] }),
+    })
+    assert.equal(r.status, 200)
+    return (await r.json()) as { id: string; token: string }
+  }
+  const nativeFor = () => {
+    let opened = ''
+    return {
+      native: new DesktopSignIn({
+        origin: process.env.APP_URL,
+        open: async (url: string) => {
+          opened = url
+        },
+        request: (url: string, init: RequestInit) => app.request(url, init),
+      }),
+      opened: () => opened,
+    }
+  }
+  const countWorkspaces = async () => (await db<{ n: number }[]>`select count(*)::int as n from workspace`)[0]!.n
+  try {
+    await db`update instance_setting set community = true, sign_up_open = false, claimed_at = now()`
+    await db`insert into instance_owner (actor_id) values (${owner.ctx.actorId})`
+    edition.instance = true
+    const providers = await app.request('/auth/providers')
+    assert.equal(((await providers.json()) as { sign_up: boolean }).sign_up, false)
+    const before = await countWorkspaces()
+    const { decodeJwt } = await import('jose')
+    const { hashToken } = await import('../src/auth/crypto.js')
+    for (const existing of [false, true]) {
+      const invite = await makeInvite()
+      const f = nativeFor()
+      const started = await f.native.start('google', {}, invite.token)
+      assert.equal(started.ok, true)
+      const start = await begin('google', new URL(f.opened()).search, true)
+      const sealedInvite = decodeJwt(cookie(start.response, '__Host-tuff_oauth')).invite
+      const email = existing ? knownEmail : `new-invite-${stamp()}@gmail.com`
+      const returned = await finish(start, { email })
+      assert.ok(ticket(returned), returned.headers.get('location')!)
+      assert.equal(sealedInvite, invite.token)
+      const waiting = f.native.wait(started.attempt)
+      await f.native.receive(`reciperoom-desktop://signin?handoff=${ticket(returned)}`)
+      const result = await waiting
+      assert.equal(result.ok, true)
+      const [member] = await db<
+        { role: string }[]
+      >`select role from membership where actor_id = ${result.session.actor_id} and workspace_id = ${owner.workspaceId}`
+      if (existing) {
+        assert.equal(result.session.actor_id, known.actor_id)
+        assert.equal(member, undefined, 'known people still press Join on the invitation page')
+        assert.equal(new URL(returned.headers.get('location')!, process.env.APP_URL).searchParams.get('invite'), invite.token)
+        const joined = await app.request(`/api/invite/${invite.token}/join`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${result.session.access_token}` },
+        })
+        assert.equal(joined.status, 200)
+        assert.equal(((await joined.json()) as { workspace_id: string }).workspace_id, owner.workspaceId)
+      } else {
+        assert.equal(result.session.workspace_id, owner.workspaceId)
+        assert.equal(member?.role, 'member')
+      }
+      assert.equal(await countWorkspaces(), before, 'no unsolicited owner workspace')
+    }
+    for (const invalid of ['inv_missing_valid_shape', (await makeInvite()).token]) {
+      await db`update invite set expires_at = now() - interval '1 second' where token_hash = ${hashToken(invalid)}`
+      const f = nativeFor()
+      const email = `invalid-invite-${stamp()}@gmail.com`
+      await f.native.start('google', {}, invalid)
+      const returned = await finish(await begin('google', new URL(f.opened()).search, true), { email })
+      assert.equal(ticket(returned), null)
+      const rows = await asAuth((tx) => tx`select actor_id from auth_lookup_user(${email})`)
+      assert.equal(rows.length, 0)
+      assert.equal(await countWorkspaces(), before)
+      f.native.cancel()
+    }
+    const malformed = nativeFor()
+    assert.equal((await malformed.native.start('google', {}, 'inv_bad&next=https://attacker.invalid')).ok, false)
+    assert.equal(malformed.opened(), '')
+    const noInvite = nativeFor()
+    await noInvite.native.start('google')
+    assert.equal(
+      (await finish(await begin('google', new URL(noInvite.opened()).search, true))).headers.get('location'),
+      '/signin?oauth=closed',
+    )
+    noInvite.native.cancel()
+  } finally {
+    edition.instance = wasInstance
+    await db`update instance_setting set community = false`
+  }
+})

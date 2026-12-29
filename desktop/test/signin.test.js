@@ -152,3 +152,16 @@ test('only offered provider identifiers can build a native URL, and browser-open
   assert.equal((await g.auth.start('google')).ok, false)
   assert.equal(g.auth.pending, null)
 })
+
+test('native sign-in carries only a validated invitation into its fixed provider start', async () => {
+  const f = fixture()
+  const invite = `inv_${'A'.repeat(43)}`
+  assert.equal((await f.auth.start('google', {}, invite)).ok, true)
+  assert.equal(new URL(f.opened[0]).searchParams.get('invite'), invite)
+  f.auth.cancel()
+  for (const bad of ['', 'short', null, {}, 'inv_with?query', 'inv_with/slash', 'x'.repeat(201)]) {
+    assert.equal((await f.auth.start('google', {}, bad)).ok, false)
+    assert.equal(f.auth.pending, null)
+  }
+  assert.equal(f.opened.length, 1)
+})

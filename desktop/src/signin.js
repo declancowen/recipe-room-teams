@@ -59,11 +59,12 @@ export class DesktopSignIn {
     for (const key of ['password', 'code']) {
       if (typeof proof[key] === 'string' && proof[key].length <= (key === 'password' ? 1024 : 64)) fields[key] = proof[key]
     }
-    return this.start(provider, headers, { access, proof: fields })
+    return this.start(provider, headers, undefined, { access, proof: fields })
   }
 
-  async start(provider, headers = {}, link = null) {
+  async start(provider, headers = {}, invite, link = null) {
     if (!PROVIDERS.has(provider)) return failed()
+    if (invite !== undefined && (typeof invite !== 'string' || !/^[\w.~-]{10,200}$/.test(invite))) return failed()
     if (this.pending) return failed('busy')
     const verifier = randomBytes(32).toString('base64url')
     const challenge = createHash('sha256').update(verifier).digest('base64url')
@@ -83,6 +84,7 @@ export class DesktopSignIn {
     this.pending = attempt
     const url = new URL(`/auth/oauth/${provider}/start`, this.origin)
     url.search = new URLSearchParams({ app_client: 'desktop', app_challenge: challenge }).toString()
+    if (invite) url.searchParams.set('invite', invite)
     try {
       if (link) {
         const r = await this.request(new URL(`/api/me/ways-in/${provider}`, this.origin).href, {

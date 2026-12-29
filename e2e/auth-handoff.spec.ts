@@ -152,3 +152,123 @@ test('password sign-in distinguishes a rate limit and a server outage from wrong
   await page.getByTestId('sign-in-form').getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Could not reach Recipe Room')
 })
+
+test('closing the mounted Account proof dialog cancels deferred refresh preflight and ignores late native results', async ({ page }) => {
+  let release = () => {}
+  let refreshing = () => {}
+  const started = new Promise<void>((done) => {
+    refreshing = done
+  })
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  let waysReads = 0
+  const session = {
+    access_token: 'local-access',
+    refresh_token: 'local-refresh',
+    actor_id: 'local-person',
+    workspace_id: 'local-workspace',
+    expires_in: 900,
+  }
+  await page.addInitScript((session) => {
+    localStorage.setItem('session', JSON.stringify({ ...session, expires_at: Date.now() + 900_000 }))
+    const calls: string[] = []
+    let finish: ((value: unknown) => void) | undefined
+    Object.assign(window, {
+      qaLinkCalls: calls,
+      qaLinkFinish: (value: unknown) => finish?.(value),
+      tuffDesktop: {
+        auth: {
+          cancel: () => calls.push('cancel'),
+          link: async () => {
+            calls.push('link')
+            return { ok: true, attempt: 'local-link', code: 'ABC-123' }
+          },
+          waitLink: () =>
+            new Promise((resolve) => {
+              finish = resolve
+            }),
+        },
+      },
+    })
+  }, session)
+  await page.routeWebSocket(/\/ws(\?|$)/, (ws) => ws.close())
+  await page.route('**/api/**', (r) => {
+    const path = new URL(r.request().url()).pathname
+    if (path === '/api/me')
+      return r.fulfill({
+        json: {
+          actor: { id: 'local-person', name: 'Local', timezone: 'UTC' },
+          workspace: { id: 'local-workspace', name: 'Local', slug: 'local' },
+          role: 'owner',
+          settings: {},
+          can: [],
+        },
+      })
+    if (path === '/api/projects') return r.fulfill({ json: { projects: [] } })
+    if (path === '/api/conversations') return r.fulfill({ json: { conversations: [] } })
+    if (path === '/api/inbox') return r.fulfill({ json: { notifications: [], unread: {}, questions: [] } })
+    if (path === '/api/me/ways-in') {
+      waysReads++
+      return r.fulfill({ json: { offered: ['google'], ways: [], password: true, asks: 'password' } })
+    }
+    return r.fulfill({ status: 503, json: { error: { code: 'unavailable' } } })
+  })
+  await page.route('**/auth/refresh', async (r) => {
+    refreshing()
+    await held
+    return r.fulfill({ json: { ...session, access_token: 'renewed-local', refresh_token: 'renewed-refresh' } })
+  })
+  await page.goto('/local/account')
+  await page.getByTestId('way-connect-google').click()
+  await page.getByTestId('way-password').fill('local-proof')
+  await page.getByTestId('way-go').click()
+  await started
+  await page.getByTestId('way-dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByTestId('way-dialog')).toHaveCount(0)
+  release()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('session') ?? '{}').access_token)).toBe('renewed-local')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  expect(await page.evaluate(() => (window as Window & { qaLinkCalls: string[] }).qaLinkCalls.includes('link'))).toBe(false)
+  // A fresh dialog can start; its late reply cannot affect the closed UI.
+  await page.getByTestId('way-connect-google').click()
+  await page.getByTestId('way-password').fill('local-proof')
+  await page.getByTestId('way-go').click()
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { qaLinkCalls: string[] }).qaLinkCalls.filter((c) => c === 'link').length))
+    .toBe(1)
+  const reads = waysReads
+  await page.getByTestId('way-dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.evaluate(() => (window as Window & { qaLinkFinish(value: unknown): void }).qaLinkFinish({ ok: true, linked: true }))
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  expect(waysReads).toBe(reads)
+  await expect(page.getByTestId('way-connect-google')).toBeVisible()
+})
+
+test('an invitation opened in the independent app carries its token through the sign-in page into the native bridge', async ({ page }) => {
+  await mocked(page)
+  const invite = `inv_${'A'.repeat(43)}`
+  await page.route(`**/auth/invite/${invite}`, (r) =>
+    r.fulfill({ json: { state: 'open', workspace_name: 'Invited Workspace', role: 'member', email: null, brand: null } }),
+  )
+  await page.addInitScript(() =>
+    Object.assign(window, {
+      tuffDesktop: {
+        auth: {
+          start: async (_provider: string, _headers: unknown, invite?: string) => {
+            Object.assign(window, { qaInvite: invite })
+            return { ok: true, attempt: 'invite-attempt', code: 'ABC-123' }
+          },
+          wait: () => new Promise(() => {}),
+          cancel: () => {},
+        },
+      },
+    }),
+  )
+  await page.goto(`/invite/${invite}`)
+  await page.getByTestId('with-google').click()
+  await expect(page).toHaveURL(new RegExp(`/signin\\?invite=${invite}`))
+  await page.getByTestId('with-google').click()
+  await expect(page.getByTestId('desktop-sign-in-code')).toHaveText('ABC-123')
+  expect(await page.evaluate(() => (window as Window & { qaInvite: string }).qaInvite)).toBe(invite)
+})

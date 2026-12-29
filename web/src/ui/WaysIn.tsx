@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WaysIn as Ways } from '@tracker/shared-schema'
 import { ACCOUNT as W } from '../words/account.jsx'
 import { MORE } from '../data/words.js'
@@ -141,8 +141,10 @@ function Prove({
   const [said, setSaid] = useState<string | null>(null)
   const [inBrowser, setInBrowser] = useState(false)
   const native = desktopAuth()
+  const operation = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
+      operation.current?.abort()
       native?.cancel()
     },
     [native],
@@ -150,7 +152,10 @@ function Prove({
   const ready = asks === 'email' ? code.trim().length > 0 : password.length > 0 && (asks !== 'password_and_code' || code.trim().length > 0)
 
   async function go() {
-    if (!ready || busy) return
+    if (!ready || operation.current) return
+    const mine = new AbortController()
+    operation.current = mine
+    const active = () => !mine.signal.aborted && operation.current === mine
     setBusy(true)
     setSaid(null)
     const fields = { ...(asks !== 'email' ? { password } : {}), ...(asks !== 'password' ? { code: code.trim() } : {}) }
@@ -158,24 +163,29 @@ function Prove({
     try {
       if (way) {
         await api(`/me/ways-in/${way.id}`, { method: 'DELETE', body: proof })
+        if (!active()) return
         onRemoved()
         onClose()
       } else if (native) {
-        const begun = await beginDesktopLink(provider, fields)
+        const begun = await beginDesktopLink(provider, fields, mine.signal)
+        if (!active()) return
         if (!begun.ok) throw new Refused(begun.status ?? 0, W.wayFailed)
         setInBrowser(true)
         const result = await native.waitLink(begun.attempt)
+        if (!active()) return
         if (!result.ok) throw new Refused(result.status ?? 0, W.wayFailed)
         onAdded()
         onClose()
         return
       } else {
         const r = await api<{ url: string }>(`/me/ways-in/${provider}`, { method: 'POST', body: proof })
+        if (!active()) return
         /* Busy until the page goes: the provider is the next thing seen. */
         window.location.assign(r.url)
         return
       }
     } catch (e) {
+      if (!active()) return
       const status = e instanceof Refused ? e.status : 0
       let text = way ? W.couldntRemove : W.wayFailed
       if (status === 403) text = { password_and_code: W.wrongPasswordOrCode, email: W.codeDidntWork, password: W.wrongPassword }[asks]
@@ -183,9 +193,19 @@ function Prove({
       else if (status === 409) text = way ? W.wayLast : W.wayTaken
       else if (status === 503 && !way) text = W.wayUnreachable(name)
       setSaid(text)
+    } finally {
+      if (operation.current === mine) operation.current = null
+      if (!mine.signal.aborted) {
+        setBusy(false)
+        setInBrowser(false)
+      }
     }
-    setBusy(false)
-    setInBrowser(false)
+  }
+
+  function close() {
+    operation.current?.abort()
+    native?.cancel()
+    onClose()
   }
 
   const input = 'h-10 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)]'
@@ -194,11 +214,11 @@ function Prove({
     <Dialog
       title={way ? W.removeWay(name) : W.connectWay(name)}
       testId="way-dialog"
-      onClose={onClose}
+      onClose={close}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
           <button
-            onClick={onClose}
+            onClick={close}
             className="h-8 px-3 text-sm font-medium text-ink-2 rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink"
           >
             {MORE.cancel}

@@ -41,7 +41,8 @@ test('native auth is a fixed IPC vocabulary with no arbitrary URL or request cha
   const p = page()
   const auth = p.bridge.auth
   assert.deepEqual(Object.keys(auth).sort(), ['cancel', 'code', 'link', 'start', 'wait', 'waitLink'])
-  await auth.start('google', { 'x-device': 'mine' })
+  await auth.start('google', { 'x-device': 'mine' }, 'inv_local_context')
+  assert.equal(p.invokes[0][3], 'inv_local_context')
   await auth.wait('attempt')
   await auth.code('attempt', 'recovery')
   await auth.link('google', 'access', { password: 'proof' }, {})
