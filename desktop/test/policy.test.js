@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds, sameScreen, fileLink } from '../src/policy.js'
+import {
+  appURL,
+  browserSignIn,
+  chromeColors,
+  externalURL,
+  sameOrigin,
+  visibleBounds,
+  sameScreen,
+  fileLink,
+  publicPage,
+} from '../src/policy.js'
 
 test('protected file frames and downloads keep the exact server origin and file route', () => {
   const origin = 'https://app.example.invalid'
@@ -13,6 +23,15 @@ test('protected file frames and downloads keep the exact server origin and file 
     origin + '/api/blob/../foreign-page',
   ])
     assert.equal(fileLink(value, origin), false)
+})
+
+test('pages shared outside the workspace open in the browser, workspaces stay in the app', () => {
+  const origin = 'https://app.example.invalid'
+  for (const path of ['/d/abc', '/s/abcdefghijklmnopqrstuvwx', '/f/acme', '/f/acme/confirm/token'])
+    assert.equal(publicPage(origin + path, origin), true, path)
+  for (const path of ['/', '/studio/tasks', '/design/files', '/signin', '/d', '/s/'])
+    assert.equal(publicPage(origin + path, origin), false, path)
+  assert.equal(publicPage('https://other.invalid/d/abc', origin), false)
 })
 
 test('development defaults and packaged HTTPS config (never the environment)', () => {

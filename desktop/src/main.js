@@ -15,7 +15,18 @@ import {
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds, recipeLink, sameScreen, fileLink } from './policy.js'
+import {
+  appURL,
+  browserSignIn,
+  chromeColors,
+  externalURL,
+  sameOrigin,
+  visibleBounds,
+  recipeLink,
+  sameScreen,
+  fileLink,
+  publicPage,
+} from './policy.js'
 import { randomUUID } from 'node:crypto'
 import updaterPackage from 'electron-updater'
 import { installBundle, bundledDocument } from './bundle.js'
@@ -260,7 +271,7 @@ function makeWindow() {
   })
   contents.setWindowOpenHandler(({ url: target }) => {
     if (bundled && onApp() && fileLink(target, origin)) contents.downloadURL(target)
-    else if (onApp() && isApp(target) && !browserSignIn(target, origin)) loadApp(target)
+    else if (onApp() && isApp(target) && !browserSignIn(target, origin) && !publicPage(target, origin)) loadApp(target)
     else if (onApp()) openExternal(target)
     return { action: 'deny' }
   })

@@ -42,6 +42,12 @@ export function browserSignIn(value, origin) {
   return sameOrigin(value, origin) && /^\/auth\/oauth\/(google|apple|github|oidc)\/start\/?$/.test(new URL(value).pathname)
 }
 
+// A shared document, board or feedback page is for people outside the workspace.
+// It has no tabs or sidebar, so in the app window there is no way back from it.
+export function publicPage(value, origin) {
+  return sameOrigin(value, origin) && /^\/[dfs]\/[^/]/.test(new URL(value).pathname)
+}
+
 // General app links have a separate scheme and cannot become sign-in returns.
 export function recipeLink(value, origin) {
   try {
