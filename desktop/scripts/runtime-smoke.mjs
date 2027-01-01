@@ -10,60 +10,75 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { signInLocal } from './qa-sign-in.mjs'
 const origin = 'http://127.0.0.1:8811'
-let ownedServer
-if (process.argv.includes('--with-server')) {
-  ownedServer = spawn(process.execPath, [fileURLToPath(new URL('./local-server.mjs', import.meta.url)), '--auth-contract'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  await new Promise((done, no) => {
-    const timer = setTimeout(() => {
-      ownedServer.kill('SIGTERM')
-      no(Error('Disposable server startup timed out.'))
-    }, 60_000)
-    ownedServer.once('error', (error) => {
-      clearTimeout(timer)
-      no(error)
-    })
-    ownedServer.once('exit', (code) => {
-      clearTimeout(timer)
-      no(Error('Disposable server exited before becoming ready: ' + code))
-    })
-    ownedServer.stderr.on('data', (chunk) => process.stderr.write(chunk))
-    ownedServer.stdout.on('data', (chunk) => {
-      process.stdout.write(chunk)
-      if (String(chunk).includes('Local desktop QA server ready')) {
-        clearTimeout(timer)
-        done()
+let ownedServer, fixture, electron, closing
+function cleanup() {
+  return (closing ??= (async () => {
+    try {
+      await electron?.close()
+    } finally {
+      if (ownedServer && ownedServer.exitCode === null) {
+        ownedServer.kill('SIGTERM')
+        await new Promise((done) => ownedServer.once('exit', done))
       }
-    })
-  })
+      if (fixture) await rm(fixture, { recursive: true, force: true })
+    }
+  })())
 }
-const fixture = await mkdtemp(join(tmpdir(), 'recipe-room-runtime-'))
-await cp(new URL('../src/', import.meta.url), join(fixture, 'src'), { recursive: true })
-await symlink(fileURLToPath(new URL('../node_modules', import.meta.url)), join(fixture, 'node_modules'))
-await symlink(fileURLToPath(new URL('../ui', import.meta.url)), join(fixture, 'ui'))
-await cp(new URL('../config.json', import.meta.url), join(fixture, 'config.json'))
-await writeFile(
-  join(fixture, 'package.json'),
-  JSON.stringify({
-    ...JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')),
-    main: 'entry.mjs',
-    productName: 'Recipe Room Runtime QA',
-  }),
-)
-// Substitute only the OS notification adapter in a disposable copy. Electron's
-// native constructor does not expose a stable writable constructor/prototype.
-const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
-const adapted = main.replace(/\bNotification,\s*/, '')
-if (adapted === main) throw Error('Cannot isolate the native notification adapter in the runtime fixture.')
-await writeFile(join(fixture, 'src/main.js'), "import { Notification } from './qa-notification.js'\n" + adapted)
-await writeFile(
-  join(fixture, 'src/qa-notification.js'),
-  `import {EventEmitter} from 'node:events';export class Notification extends EventEmitter {static isSupported(){return true} constructor(options){super();this.options=options} show(){globalThis.qaNotices.push(this)} close(){this.emit('close')}}`,
-)
-await writeFile(
-  join(fixture, 'entry.mjs'),
-  `
+for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => void cleanup().finally(() => process.exit(1)))
+try {
+  if (process.argv.includes('--with-server')) {
+    ownedServer = spawn(process.execPath, [fileURLToPath(new URL('./local-server.mjs', import.meta.url)), '--auth-contract'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    await new Promise((done, no) => {
+      const timer = setTimeout(() => {
+        ownedServer.kill('SIGTERM')
+        no(Error('Disposable server startup timed out.'))
+      }, 60_000)
+      ownedServer.once('error', (error) => {
+        clearTimeout(timer)
+        no(error)
+      })
+      ownedServer.once('exit', (code) => {
+        clearTimeout(timer)
+        no(Error('Disposable server exited before becoming ready: ' + code))
+      })
+      ownedServer.stderr.on('data', (chunk) => process.stderr.write(chunk))
+      ownedServer.stdout.on('data', (chunk) => {
+        process.stdout.write(chunk)
+        if (String(chunk).includes('Local desktop QA server ready')) {
+          clearTimeout(timer)
+          done()
+        }
+      })
+    })
+  }
+  fixture = await mkdtemp(join(tmpdir(), 'recipe-room-runtime-'))
+  await cp(new URL('../src/', import.meta.url), join(fixture, 'src'), { recursive: true })
+  await symlink(fileURLToPath(new URL('../node_modules', import.meta.url)), join(fixture, 'node_modules'))
+  await symlink(fileURLToPath(new URL('../ui', import.meta.url)), join(fixture, 'ui'))
+  await cp(new URL('../config.json', import.meta.url), join(fixture, 'config.json'))
+  await writeFile(
+    join(fixture, 'package.json'),
+    JSON.stringify({
+      ...JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')),
+      main: 'entry.mjs',
+      productName: 'Recipe Room Runtime QA',
+    }),
+  )
+  // Substitute only the OS notification adapter in a disposable copy. Electron's
+  // native constructor does not expose a stable writable constructor/prototype.
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
+  const adapted = main.replace(/\bNotification,\s*/, '')
+  if (adapted === main) throw Error('Cannot isolate the native notification adapter in the runtime fixture.')
+  await writeFile(join(fixture, 'src/main.js'), "import { Notification } from './qa-notification.js'\n" + adapted)
+  await writeFile(
+    join(fixture, 'src/qa-notification.js'),
+    `import {EventEmitter} from 'node:events';export class Notification extends EventEmitter {static isSupported(){return true} constructor(options){super();this.options=options} show(){globalThis.qaNotices.push(this)} close(){this.emit('close')}}`,
+  )
+  await writeFile(
+    join(fixture, 'entry.mjs'),
+    `
 import {app,shell,dialog,BrowserWindow,session,ipcMain} from 'electron';
 app.setAsDefaultProtocolClient=()=>true;
 shell.openExternal=async()=>{};
@@ -76,13 +91,11 @@ app.whenReady().then(()=>{
 });
 dialog.showMessageBox=async(...args)=>{globalThis.qaDialogs.push(args.at(-1).message);return {response:0}};
 await import('./src/main.js');`,
-)
-let electron
-try {
+  )
   assert.equal((await fetch(origin + '/health')).ok, true, 'Start local-server.mjs first, or use --with-server')
   const env = { ...process.env, RECIPE_ROOM_URL: origin, RECIPE_ROOM_BUNDLED: '1', RECIPE_ROOM_USER_DATA: join(fixture, 'profile') }
   delete env.ELECTRON_RUN_AS_NODE
-  electron = await _electron.launch({ executablePath: createRequire(import.meta.url)('electron'), args: [fixture], env })
+  electron = await _electron.launch({ executablePath: createRequire(import.meta.url)('electron'), args: [fixture], env, timeout: 30_000 })
   const page = await electron.firstWindow()
   page.setDefaultTimeout(20_000)
   await page.addInitScript(() => {
@@ -351,10 +364,5 @@ try {
   }
   console.log('PASS: native menu reload saves text through the restart handshake; service worker absent; no renderer exceptions')
 } finally {
-  await electron?.close()
-  if (ownedServer && ownedServer.exitCode === null) {
-    ownedServer.kill('SIGTERM')
-    await new Promise((done) => ownedServer.once('exit', done))
-  }
-  await rm(fixture, { recursive: true, force: true })
+  await cleanup()
 }
