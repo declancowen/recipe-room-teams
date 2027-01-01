@@ -185,7 +185,7 @@ export function NotesPanel({
         data-notes-panel
         role="dialog"
         aria-label={HEADS.notifications}
-        className="fixed inset-y-0 right-0 z-40 flex w-[min(420px,92vw)] flex-col bg-surface"
+        className="fixed inset-y-0 right-0 z-40 flex w-[min(420px,92vw)] max-sm:w-full flex-col bg-surface"
         style={{
           transform: shown ? 'translateX(0)' : 'translateX(100%)',
           /* The drawer curve, the same one the sidebar uses: the house

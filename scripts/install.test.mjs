@@ -23,7 +23,8 @@ function fixture() {
   executable('curl', `const a=process.argv.slice(2); if(a.some(x=>x.endsWith('/health'))) process.exit(0); if(a.some(x=>x.endsWith('/auth/setup'))) {console.log('200');process.exit(0)} process.exit(7);`)
   executable('docker', `
 const fs=require('node:fs');const a=process.argv.slice(2);
-fs.appendFileSync(process.env.CALL_LOG,JSON.stringify({args:a,sha:process.env.GIT_SHA,files:process.env.COMPOSE_FILE})+'\\n');
+fs.appendFileSync(process.env.CALL_LOG,JSON.stringify({args:a,sha:process.env.GIT_SHA,files:process.env.COMPOSE_FILE,
+  trialImage:process.env.RECIPE_ROOM_TRY_IMAGE,trialPull:process.env.RECIPE_ROOM_TRY_PULL})+'\\n');
 const s=a.join(' ');
 if(a[0]==='inspect') {
  if(s.includes('.State.Status')) console.log('running healthy');
@@ -33,7 +34,7 @@ if(a[0]==='inspect') {
 else if(s==='compose ls -a' || s==='volume ls -q' || a[0]==='info') {}
 else if(a[0]==='volume' && a[1]==='ls') {}
 else if(s==='image inspect recipe-room:${revision}') { if(process.env.NO_IMAGE)process.exit(1); }
-else if(s==='compose build app worker') { if(process.env.FAIL_BUILD)process.exit(1); }
+else if(s.endsWith(' build app') || s==='compose build app worker') { if(process.env.FAIL_BUILD)process.exit(1); }
 else if(s.includes(' exec -T app node -e ')) console.log('0.0.1 '+(process.env.BAD_COMMIT?'fffffff':'${revision.slice(0,7)}'));
 else if(s==='compose ps -q app') console.log('app-id');
 else if(s==='compose ps --status running -q worker') console.log('worker-id');
@@ -69,13 +70,24 @@ test('setup with the inherited release version builds this source and never down
 test('trial builds current fork for app and worker without reading production env or pulling a release', () => withFixture(f => {
   f.installed()
   const before = f.read()
-  const r=f.run('try', ['--no-open'], { RECIPE_ROOM_IMAGE: 'ghcr.io/usetuff/tuff' })
+  const r=f.run('try', ['--no-open'], { RECIPE_ROOM_IMAGE: 'ghcr.io/declancowen/recipe-room-teams:latest' })
   assert.equal(r.status, 0, r.stderr)
   assert.equal(f.read(), before)
   assert.match(f.read('.env.try'), /RECIPE_ROOM_TRY_PULL=build/)
   assert.match(f.read('.env.try'), /RECIPE_ROOM_TRY_IMAGE=recipe-room:try-/)
   assert.equal(f.calls().some(c => c.args.includes('pull')), false)
-  assert.equal(f.calls().find(c => c.args.includes('up')).sha, revision)
+  const builds=f.calls().filter(c => c.args.includes('build'))
+  assert.deepEqual(builds.map(c => c.args.slice(-2)), [['build', 'app']])
+  const up=f.calls().find(c => c.args.includes('up'))
+  assert.equal(up.sha, revision)
+  assert.equal(builds[0].trialPull, 'build')
+  assert.equal(up.trialPull, 'never')
+  assert.match(up.trialImage, /^recipe-room:try-[a-f0-9]{6}$/)
+  assert.equal(up.trialImage, builds[0].trialImage)
+  assert.ok(up.args.includes('--no-build'))
+  const trial=f.read('.env.try')
+  assert.equal(f.run('try', ['--no-open']).status, 0)
+  assert.equal(f.read('.env.try'), trial)
 }))
 
 test('update dry run leaves secrets, source and containers untouched', () => withFixture(f => {

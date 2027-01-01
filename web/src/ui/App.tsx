@@ -5,6 +5,7 @@ import { onHost } from '../data/host.js'
 import { HostSignIn } from './app/hostSignIn.jsx'
 import { UndoToast } from './UndoToast.jsx'
 import { FinishAsk } from './TaskTick.jsx'
+import { MakeSlot } from './kit/lists.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
 import { membersDoor, reportsDoor } from '../data/doors.js'
@@ -245,6 +246,7 @@ export function App() {
     mayReadLoad(loadsFor !== null, loadsFor ?? '')
   }, [loadsFor])
 
+  const [makeSpot, setMakeSpot] = useState<HTMLElement | null>(null)
   const [unanswered, setUnanswered] = useState<Unanswered[]>([])
   useEffect(() => {
     if (!signedIn || stored()?.workspace_id == null) return
@@ -368,7 +370,7 @@ export function App() {
     />
   )
 
-  return (
+  const content = (
     <PersonDoorsContext.Provider value={doors}>
       <AgentIdsContext.Provider value={agentIds}>
         <ProjectMarksContext.Provider value={projectMarks}>
@@ -1104,6 +1106,7 @@ export function App() {
             />
             {tabs && (
               <PhoneTabs
+                setMakeSpot={setMakeSpot}
                 view={view}
                 waiting={listed.reduce((n, r) => (r.hidden ? n : n + roomCount(r).count), 0)}
                 here={me.workspace.id}
@@ -1115,4 +1118,6 @@ export function App() {
       </AgentIdsContext.Provider>
     </PersonDoorsContext.Provider>
   )
+  /* A covered room's button must stay inside its inert parent. */
+  return <MakeSlot value={covers(taskView) ? null : makeSpot}>{content}</MakeSlot>
 }

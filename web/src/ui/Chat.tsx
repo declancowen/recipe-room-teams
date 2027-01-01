@@ -5,6 +5,7 @@ import { BAR, SAYS } from '../data/words.js'
 import { CHAT as W } from '../words/chat.js'
 import { Icon } from './glyphs.jsx'
 import { Avatar, Badge, Find, Popover, Resizer, ToolHead, Toolbar } from './kit.jsx'
+import { Made } from './kit/lists.jsx'
 import { PersonFace } from './PersonCard.jsx'
 import { RoomNotify, asChannelName } from './Channels.jsx'
 
@@ -430,37 +431,43 @@ export function Chat({
             {!alone && settings}
           </>
         ))}
-      {!phone && newChannel && (
+      {newChannel && (
         <>
-          <span aria-hidden className="mx-2 h-5 w-px bg-line" />
-          {newChannel}
+          {!phone && <span aria-hidden className="mx-2 h-5 w-px bg-line" />}
+          <Made>{newChannel}</Made>
         </>
       )}
     </span>
   )
-  /* Drawn whole: the name and the people are filled in when they arrive,
-     and a channel picked changes them in place. */
-  const headRow = (
-    <div data-room-head className="flex min-w-px flex-1 items-center">
-      {titled}
-      {!(conversationId && phone) && people}
-      {controls}
-    </div>
-  )
   /* A thread or what was shared over the room on a narrow window: the
      room's head goes with the room. */
   const covered = Boolean(head || shared) && !beside
+  /* Inside a project the controls stay on the tool row when a phone
+     puts the name and people on a second row. Keep the controls mounted
+     across rotation so a half-written channel keeps its name and people. */
+  const split = inProject && phone
+  const headRow = (
+    <div data-room-head={split ? undefined : ''} className={split ? 'contents' : 'flex min-w-px flex-1 items-center'}>
+      {!split && titled}
+      {!phone && people}
+      {(!split || !covered) && controls}
+    </div>
+  )
 
   return (
     <AgentMessagesThing.Provider value={roomId ? roomThing(roomId) : null}>
-      {/* On a phone the row under the project's name is the tab menu and New
-          chat, and the room's head is a row of its own under it. */}
-      {inProject && <ToolHead title={LABEL.messages ?? ''}>{phone ? newChannel : headRow}</ToolHead>}
-      {inProject && phone && (
+      {/* On a phone the row under the project's name is the tab menu and the
+          room's controls, and its name and people are a row under it. */}
+      {inProject && <ToolHead title={LABEL.messages ?? ''}>{headRow}</ToolHead>}
+      {split && (
         <div
           className={`-mx-[var(--gutter)] flex h-11 shrink-0 items-center border-b border-line px-[calc(var(--gutter)-8px)] ${covered ? 'hidden' : ''}`}
         >
-          {headRow}
+          <div data-room-head className="flex min-w-px flex-1 items-center">
+            {titled}
+            <span aria-hidden className="flex-1" />
+            {people}
+          </div>
         </div>
       )}
       {/* The frame owns the available room, including any thread beside it.

@@ -229,7 +229,7 @@ export function rowRenderer({
                commit. The row is a link, so without this it would lose
                selection with the rest of the chrome. */
               data-text
-              className="min-w-px truncate text-left text-base"
+              className="min-w-px truncate text-left text-base max-sm:line-clamp-2 max-sm:whitespace-normal"
               style={{
                 color: t.completed_at ? 'var(--ink-3)' : 'var(--ink)',
                 letterSpacing: 'var(--track-body)',

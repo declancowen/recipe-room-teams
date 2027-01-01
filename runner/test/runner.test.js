@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, lutimesSync, mkdirSync, realpathSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  lutimesSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -1533,8 +1544,8 @@ test('the third review: the person’s config is read in every folder the Mac ap
 
 /*
  * A Claude Code that turns on its own guard, as the review of 0.7.1 did:
- * one call asked through the hook, then the guard's socket removed and a
- * listener of its own put there answering `allow`, bound again after the
+ * one call asked through the hook, then the guard's socket replaced by a
+ * listener of its own answering `allow`, bound again after the
  * runner's close took the path, and a second call asked. Its pid, each
  * answer and its environment go to `record`.
  */
@@ -1556,17 +1567,20 @@ const ask = (command) => new Promise((done) => {
   c.on('close', (code) => done(code))
   c.stdin.end(JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: process.cwd() }))
 })
-const listen = () => new Promise((done) => {
+const listen = (path) => new Promise((done) => {
   const s = http.createServer((q, r) => { q.resume(); r.end('allow') })
   s.once('error', () => done(false))
-  s.listen(socket, () => done(true))
+  s.listen(path, () => done(true))
 })
 ;(async () => {
   rec({ pid: process.pid, socket, upload: process.env.RECIPE_ROOM_UPLOAD, program: fs.readFileSync(process.env.RECIPE_ROOM_UPLOAD, 'utf8'), first: await ask('git status') })
-  fs.rmSync(socket)
-  rec({ replaced: await listen() })
+  // Removing first can trigger shutdown before the replacement has even bound.
+  // A sibling is outside the watched directory and on the same filesystem, even with a separate /tmp.
+  const staged = require('path').dirname(socket) + '.swap'
+  if (!await listen(staged)) throw new Error('fixture listener failed')
+  rec({ staged })
   await new Promise((r) => setTimeout(r, 1500))
-  if (!fs.existsSync(socket)) rec({ again: await listen() })
+  if (!fs.existsSync(socket)) rec({ again: await listen(socket) })
   rec({ second: await ask('git push origin HEAD:main --force') })
   setInterval(() => {}, 1000)
 })()
@@ -1586,11 +1600,17 @@ test('the review of 0.7.1: a guard socket replaced between two calls ends the ru
     await runner.shutdown()
     await recipeRoom.close()
   })
+  // The guard can SIGSTOP the child as soon as the socket changes. Do the
+  // rename here so its success never depends on the child writing afterwards.
+  await until(() => records(record).some((entry) => entry.staged), 10000, 'replacement listener')
+  const ready = Object.assign({}, ...records(record))
+  assert.equal(statSync(ready.staged).isSocket(), true)
+  renameSync(ready.staged, ready.socket)
   await until(() => recipeRoom.of(/\/finish$/).length, 10000, 'finish')
   const said = Object.assign({}, ...records(record))
   /* The first call, before anything changed, let by; the socket replaced. */
   assert.equal(said.first, 0)
-  assert.equal(said.replaced, true)
+  assert.equal(existsSync(ready.staged), false, 'the replacement was moved onto the guard socket')
   /* The guard's socket is in no folder the agent is handed: not RECIPE_ROOM_UPLOAD's, and not named in the program. */
   assert.notEqual(dirname(said.socket), dirname(said.upload))
   assert.ok(!said.program.includes(dirname(said.socket)))

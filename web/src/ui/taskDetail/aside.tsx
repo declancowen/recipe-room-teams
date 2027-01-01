@@ -85,6 +85,7 @@ export function Fact({
   label,
   testId,
   chip = false,
+  unset = false,
   lead = false,
   snug = false,
   after,
@@ -97,6 +98,8 @@ export function Fact({
   testId?: string
   /** One chip in a wrapping row, as on a phone — no label column. */
   chip?: boolean
+  /** Nothing here yet: an outline to fill, quieter than what is said. */
+  unset?: boolean
   /** The chip wears the fact's mark, for a control that has none of its
       own: a date, a sprint. */
   lead?: boolean
@@ -124,7 +127,7 @@ export function Fact({
           data-fact={label}
           title={label}
           onClick={pressInside}
-          className={`flex h-8 max-w-full min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] ${snug ? 'px-2' : 'pr-3 pl-2'} text-base text-ink bg-track`}
+          className={`flex h-8 max-w-full min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] ${snug ? 'px-2' : 'pr-3 pl-2'} text-base text-ink ${unset ? 'outline -outline-offset-1 outline-line' : 'bg-track'}`}
         >
           {lead && <Icon name={icon} size={14} className="text-ink-3" style={{ flexShrink: 0 }} />}
           {children}

@@ -2514,30 +2514,29 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
      A seeded row would do until somebody shortens the seed. */
   const title = `A title long enough to need the width ${Date.now()}`
   await make(page, page.getByTestId('create-new-task'), title)
-  /* Made on a wide screen, then looked at on a phone: making a task on a
-     phone is the side menu's job, which another test walks. */
+  /* Made on a wide screen, then looked at on a phone. */
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(600)
   const row = page.locator('[data-task]').filter({ hasText: title }).first()
   await expect(row).toBeVisible({ timeout: 20_000 })
   /*
-   * One line: the tick, the title and the face.
+   * The tick, the title and the face, with the title on two lines at most.
    *
    * The facts took what they needed and the title took what was left,
    * which at 390 was thirty pixels. Wrapping them to a second line was
    * tried and is worse — it doubles the height of every row in a list
    * somebody is scanning, to show columns that exist to be scanned
-   * *down* a wide screen. So the title keeps the line and only the face
+   * *down* a wide screen. So the title keeps the width and only the face
    * stands beside it; the rest are on the task's own screen.
    */
   const shape = await row.evaluate((el) => {
     const t = el.querySelector('[data-text]')
     return {
       title: Math.round(t?.getBoundingClientRect().width ?? 0),
-      oneLine: Math.round(el.getBoundingClientRect().height) < 56,
+      lines: Math.round((t?.getBoundingClientRect().height ?? 0) / Number.parseFloat(getComputedStyle(t ?? el).lineHeight)),
     }
   })
-  expect(shape.oneLine).toBe(true)
+  expect(shape.lines).toBe(2)
   expect(shape.title).toBeGreaterThan(200)
   /* The number is one of the columns that goes: it is for saying out loud
      and for the address bar, and neither happens with a thumb. */
@@ -2562,9 +2561,13 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
   expect(tab.height).toBeGreaterThanOrEqual(44)
   const search = (await page.getByTestId('tab-search').boundingBox())!
   expect(search.height).toBeGreaterThanOrEqual(44)
-  /* One bar across the foot, with nothing of the work showing under it. */
+  /* One rounded bar floating over the foot, with the screen's own button a
+     disc beside it: as far in from either side, and clear of the bottom. */
   const foot = (await page.locator('[data-phone-tabs]').boundingBox())!
-  expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, page.viewportSize()!.width, page.viewportSize()!.height])
+  const disc = (await page.locator('[data-phone-make] [data-control]').boundingBox())!
+  const screen = page.viewportSize()!
+  expect([foot.x, screen.width - disc.x - disc.width, screen.height - foot.y - foot.height]).toEqual([16, 16, 12])
+  expect([disc.y, disc.width, disc.height]).toEqual([foot.y, foot.height, foot.height])
 
   /*
    * And the tab row says that it scrolls.
@@ -3013,7 +3016,8 @@ test('on a phone My Tasks opens on the work: the numbers folded, and Today narro
   await expect(rows.filter({ hasText: titles.later })).toBeVisible({ timeout: 15_000 })
 
   /* Today: the late and today's, the late first; nothing later, nothing undated. */
-  await page.getByTestId('my-due-today').click()
+  await page.getByTestId('my-due').click()
+  await page.getByRole('menuitemradio', { name: 'Today', exact: true }).click()
   await expect(page.locator('[data-my-due]')).toHaveAttribute('data-my-due', 'today')
   await expect(rows.filter({ hasText: titles.late })).toBeVisible()
   await expect(rows.filter({ hasText: titles.today })).toBeVisible()
@@ -4097,7 +4101,7 @@ test('on a phone a room keeps its gear in its head, and a group is named by one 
   const title = page.locator('[data-room-title]')
   const find = page.getByTestId('find-room')
   const [g, t, f] = [await gear.boundingBox(), await title.boundingBox(), await find.boundingBox()]
-  expect(Math.abs(g!.y - f!.y)).toBeLessThan(4)
+  expect(Math.abs(g!.y + g!.height / 2 - (f!.y + f!.height / 2))).toBeLessThan(4)
   expect(apart(g, t)).toBe(true)
   const line = page.locator('[data-members]')
   await expect(line).toContainText('3 people')
@@ -5565,7 +5569,7 @@ test('a sprint can be renamed and removed where it is listed', async ({ page }) 
   await expect(page.locator('[data-cycle]')).toHaveCount(0, { timeout: 20_000 })
 })
 
-test('on a phone the hours and the history open as sheets', async ({ page }) => {
+test('on a phone hours and history open in the task discussion', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
   const title = `Sheeted ${Date.now()}`
@@ -5582,13 +5586,12 @@ test('on a phone the hours and the history open as sheets', async ({ page }) => 
   await expect.poll(async () => (await field.boundingBox())!.height).toBeGreaterThan(one * 1.5)
   await page.keyboard.press('Escape')
 
-  await page.getByTestId('open-time').click()
-  await expect(page.getByTestId('log-time')).toBeVisible({ timeout: 10_000 })
-  // From the foot of the screen, not beside the task — and four fifths of it
-  // tall, whatever it holds.
-  const sheet = (await page.locator('[data-popover]').boundingBox())!
-  expect(Math.round(sheet.y + sheet.height)).toBe(800)
-  expect(Math.round(sheet.height)).toBe(640)
+  const discussion = page.locator('[data-discussion]')
+  await discussion.getByTestId('open-time').click()
+  await expect(discussion.getByTestId('log-time')).toBeVisible()
+  await discussion.getByTestId('open-history').click()
+  await expect(discussion.getByTestId('task-history')).toBeVisible()
+  await expect(discussion.getByTestId('log-time')).toHaveCount(0)
 })
 
 test('a comment can be answered, and the answer stands under it', async ({ page }) => {

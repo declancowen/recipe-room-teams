@@ -1665,7 +1665,7 @@ export function TaskDetail({
                 <Status lists={lists} value={task.list_id} said={task.title} disabled={!canWrite} onPick={moveInto} />
                 <span className="truncate">{inList?.name ?? W.noList}</span>
               </Fact>
-              <Fact chip={chips} icon="flag" label={FACTS.priority}>
+              <Fact chip={chips} unset={!task.priority} icon="flag" label={FACTS.priority}>
                 <PriorityPick
                   value={task.priority}
                   said={task.title}
@@ -1681,6 +1681,7 @@ export function TaskDetail({
                 The menu every row has. */}
               <Fact
                 chip={chips}
+                unset={assigned.length === 0}
                 icon="person"
                 label={MORE.assigned}
                 testId="task-assignees"
@@ -1745,7 +1746,7 @@ export function TaskDetail({
                   }
                 />
               </Fact>
-              <Fact chip={chips} lead icon="cal" label={FACTS.due}>
+              <Fact chip={chips} unset={!task.due_on && !task.repeat} lead icon="cal" label={FACTS.due}>
                 <DateButton
                   project={projectId}
                   /* Shrinks inside its fact, so a long repeat rule is cut
@@ -1787,7 +1788,7 @@ export function TaskDetail({
               </Fact>
               {/* The day it starts, never after the day it is due: the
                     other one moves to meet it, here as on the server. */}
-              <Fact chip={chips} lead icon="cal" label={FACTS.start}>
+              <Fact chip={chips} unset={!task.starts_on} lead icon="cal" label={FACTS.start}>
                 <DateButton
                   project={projectId}
                   testId="task-start"
@@ -1802,7 +1803,7 @@ export function TaskDetail({
                   }
                 />
               </Fact>
-              <Fact chip={chips} grow snug={(task.labels ?? []).length === 1} icon="tag" label={FACTS.labels}>
+              <Fact chip={chips} unset={!task.labels?.length} grow snug={(task.labels ?? []).length === 1} icon="tag" label={FACTS.labels}>
                 <LabelPick
                   wrap={!chips}
                   all={allLabels}
@@ -1856,7 +1857,7 @@ export function TaskDetail({
               {/* Only where there are sprints to pick — a project that does not
                 use them should not grow a row of None. */}
               {cycles.length > 0 && (
-                <Fact chip={chips} lead icon="cycle" label={FACTS.cycle} testId="task-cycle">
+                <Fact chip={chips} unset={!task.cycle_id} lead icon="cycle" label={FACTS.cycle} testId="task-cycle">
                   <CyclePick
                     cycles={cycles}
                     value={task.cycle_id ?? null}
@@ -1873,7 +1874,7 @@ export function TaskDetail({
               )}
               {/* What it waits on. */}
               {!onABoard() && (
-                <Fact chip={chips} lead icon="wait" label={W.blockedBy}>
+                <Fact chip={chips} unset={!task.blocked_by?.length} lead icon="wait" label={W.blockedBy}>
                   <BlockerPick
                     taskId={taskId}
                     blockedBy={task.blocked_by ?? []}

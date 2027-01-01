@@ -16,6 +16,20 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+### Changed
+
+- **On a phone, the bar along the bottom floats.** It is a rounded bar of
+  its own, lists run on under it, and the place you are in has its icon
+  filled in.
+- **On a phone, what a screen makes is a round plus beside that bar.** New
+  task, New project, New chat, a file or an event: one button, under your
+  thumb, and not a row of its own over the work.
+- **On a phone, every window slides up from the bottom.** Inviting people,
+  connecting an agent, a new folder and the rest no longer stand in the
+  middle of the screen.
+- **On a phone, a task's name has two lines in a list**, and what a task
+  doesn't have yet is drawn as an outline to fill in.
+
 ## [0.0.1] - 2027-01-01
 
 Recipe Room's first version of its own. It is newer than 1.12.0: the

@@ -138,12 +138,14 @@ const TITLE: Record<What['kind'], string> = {
  * dialog.
  */
 export function NewButton({
+  hideButton,
   label,
   variant = 'accent',
   testId,
   what,
   onMade,
 }: {
+  hideButton?: boolean
   label: string
   variant?: Variant
   testId?: string
@@ -153,7 +155,7 @@ export function NewButton({
   const [open, setOpen] = useState(false)
   return (
     <>
-      <CreateButton label={label} variant={variant} {...(testId ? { testId } : {})} onClick={() => setOpen(true)} />
+      {!hideButton && <CreateButton label={label} variant={variant} {...(testId ? { testId } : {})} onClick={() => setOpen(true)} />}
       <NewDialog open={open} what={what} onClose={() => setOpen(false)} onMade={onMade} />
     </>
   )
