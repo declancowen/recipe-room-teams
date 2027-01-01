@@ -1,0 +1,3 @@
+#include "Base.xcconfig"
+// Set explicitly in a later release lane; never silently chooses a server.
+SERVER_URL = $(RECIPE_ROOM_SERVER_URL)

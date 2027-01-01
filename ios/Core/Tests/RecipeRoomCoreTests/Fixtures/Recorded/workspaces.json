@@ -1,0 +1,12 @@
+{
+  "current" : "01a2d282-902c-727e-bd96-611ca362e3c1",
+  "workspaces" : [
+    {
+      "id" : "01a2d282-902c-727e-bd96-611ca362e3c1",
+      "name" : "Studio",
+      "role" : "owner",
+      "slug" : "studio",
+      "unread" : true
+    }
+  ]
+}

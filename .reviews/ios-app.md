@@ -1,0 +1,188 @@
+# Review: native iPhone and iPad first pass
+
+## Project context
+
+| Field | Value |
+|---|---|
+| Repository | declancowen/recipe-room-teams |
+| Branch | t3/recipe-room-ios-foundations-and-every |
+| Base | 9d5c9686 |
+| Stack | Swift 6, SwiftUI, Foundation URLSession, Security, local Swift package; Node sync/compat/probe scripts |
+| Scope | ios/, ios exclusion in .dockerignore; this ledger and council evidence pack |
+| Authority | Owner-approved design/foundations, Phase 1 and Phase 2 reading only; local commits only |
+
+## Hotspots
+
+Single-use refresh, durable sign-out, workspace isolation, optimistic rollback,
+raw rich JSON, cursor order, visible-read markers, native navigation/window
+lifecycle, generated API/words/tokens, sample/live boundaries, local processes.
+
+## Review status
+
+| Field | Value |
+|---|---|
+| Started / latest | 2027-01-01 |
+| Turns | 3 (implementation review, integration review, final recheck) |
+| Source findings | Listed source findings resolved and rechecked at implementation checkpoint 9a1d07d6 |
+| Outcome | Blocked by missing native verification; no release or broad all-clear |
+| Independent review | Not run; Opus UI review follows the T3 restart. Council was not invoked. |
+
+## Turn 3 — 2027-01-01, final branch recheck
+
+**Target:** cumulative branch against 9d5c9686 plus the final working delta.
+**Risk:** high — new auth/cache/lifecycle and native presentation boundaries.
+**Archetypes:** new client, tenancy, async refresh, optimistic update, generated
+contract, native shell, cursor paging, local development harness.
+**Outcome:** source fixes rechecked; native verification remains blocked.
+**Confidence:** medium for tested client/store contracts; low for native
+interaction until the simulator walks. This is not release clearance.
+
+**Intent versus actual:** all 68 native destination IDs have a typed design;
+Phase 1 and principal Phase 2 readers have production projections. Later-phase
+screens remain prototypes and app web handoffs. The screen-by-screen matrix is
+in `ios/README.md`; precise visual gaps are in `ios/DESIGN-DIFFERENCES.md`.
+The upload lane, release CI, signing, push, broad writing and final UI polish
+were explicitly deferred. No protected backend/web trees changed.
+
+**Correctness pass:** traced Client → Session/Secrets, Answers → KeptAnswers,
+WindowModel → projections/menus, LiveHub → Socket → REST invalidation, root
+scene and tab routing, same-origin file previews and rich-text link handling.
+Rechecked field-only completion rollback against concurrent title updates,
+late answers after logout, folder/numbered/search/inbox acquisitions, REST
+thread parameters and database message order.
+
+**Maintainability pass:** Core stays free of UI; app entry is thin; route work,
+projection, task read rules, runtime and platform adapters have separate owners.
+Presentation samples are explicit. No third-party app packages, broad new server
+abstractions or cross-tree edits were introduced. WindowModel/Projection/root
+remain large enough to monitor when later phases add writing; do not grow them
+into a generic command bus. No analyzer thresholds or repository policy changed.
+
+**Challenger pass:** older non-overlapping chat pages, anchored read receipts and
+unknown rich attributes found real gaps (IOS-007/011/012). Their remedies and
+regressions are below. A build is not a keyboard/Keychain/VoiceOver proof.
+A one-document REST loop is not 20 native document interactions. A zero-tag
+compat result is not installed-client compatibility. A macOS gallery is not
+an iOS screenshot baseline.
+
+### Validation and evidence limits
+
+- `sync.mjs --check`: passed using an existing Chromium executable; the default
+  Playwright browser revision was absent. No browser/tool was installed.
+- Node checks: 5 passed, 0 failed, including removed/retyped/optional/nullable
+  contract failures and deliberate protocol/token/word drift.
+- Final serial gate at implementation checkpoint `9a1d07d6`: 32 Swift tests
+  passed, 0 failed; generated sync passed; generic iOS simulator build succeeded
+  for arm64 and x86_64 with zero warnings. An intermediate strict-attribute
+  check initially rejected the known paragraph `blockId`; the known attribute
+  was explicitly allowed and the entire gate reran successfully.
+- A generic iOS device build also passed earlier; it was not repeated after
+  the final source fixes. Neither generic build proves native interaction.
+- Local probe: 22 response shapes; 4 projects, 5 people, 6 rooms, 7 assigned
+  tasks. Completion/title restored. 3 socket events within 0.15 s. 20 document
+  responses, **1 distinct document**, no decode failure. Logged out.
+- Separate offline process: restored projects/task list/task from protected disk
+  and set offline state with the server stopped. Native relaunch is unproven.
+- Fallow 4.1.0 scoped to `ios/scripts`, combined dead/duplication/health:
+  exit 0, 0 error-severity findings, 0 dead-code and duplication findings.
+  Three advisory high-CRAP findings remain in compat `visit`, `compareTypes`
+  and `compareUnions` (estimated coverage, not measured execution coverage).
+  Six script entries were analysed; no Swift analysis is claimed. Scoped root
+  has no node_modules; dependency classification is degraded. Boundaries/rule
+  packs are not configured, so zero violations means unmeasured. No full-repo
+  or CI-production analyzer pass is claimed; protected trees were out of scope.
+- PNG gallery: ready designs at five widths and both themes, phone state variants
+  and full-height long content; contact sheets support visual inspection. The
+  external index and differences list identify prototypes and stand-in chrome.
+  All screen IDs were inspected in contact sheets across iterations, with
+  selected full-size reader/long/calendar checks. An individual original-size
+  inspection of every final PNG and tablet-width state variants remain open.
+- `git diff --check`, project/plist lint and prohibited-force/print scans: passed
+  at the checkpoints; final hygiene result recorded at handoff.
+- Final gallery: 1,774 PNGs (1,496 current design images, 136 contact sheets,
+  140 recorded reading images and 2 labelled initial proofs). All are indexed;
+  local index links, PNG signatures and requested ready-image dimensions pass.
+- Final hygiene: diff whitespace and public-path/fixture credential-field scans
+  pass. Only owned verification data/build folders were removed. Recorded
+  server/Postgres PIDs and owned Probe/Gallery processes are stopped. Native
+  source remains at the tested implementation checkpoint; subsequent changes
+  are the gallery index and handoff documents.
+- UI tests / accessibility audit / native light-dark screenshots: **not run**.
+  T3 cached pre-Xcode device discovery and rejected the installed iPhone ID;
+  its advised rediscovery still returned only Android. Parent explicitly paused
+  device attempts until T3 Code restarts. No device workaround was used.
+
+### Finding closure
+
+| ID | Severity | Root cause and resolution | Prevention / remaining proof |
+|---|---|---|---|
+| IOS-001 | High | Concurrent/late refresh could race logout; process actor singleflight, generation guards and ordered durable writes now win. Refresh has a long deadline and is not a view child task. | concurrent-expiry, concurrent-401, delayed durable replacement and sign-out-during-renewal tests; actual Keychain still needs native walk. |
+| IOS-002 | High | Late scoped reads/disk writes could outlive session clearing; epoch guards and a closed kept scope prevent reinstallation/recreation. | scoped cache and late-answer/logout regressions; full multiwindow switch walk pending. |
+| IOS-003 | High | Recursive completion reconciliation could touch rich reference attributes and unrelated answers; updates now address only top-level task/tasks shapes and the touched completion field. | unrelated body/answer and concurrent-title rollback tests. |
+| IOS-004 | Medium | Millisecond timestamps, malformed counts and query `+` needed boundary handling; plain days/moments, checked counts and `%2B` query serialization are explicit. | calendar-day/count/header/query tests. |
+| IOS-005 | Medium | Process context could use one tab for every window; all window reads/writes pass their own tab ID. | parallel-window request-header tests. |
+| IOS-006 | Medium | Thread paging used the wrong parameter or combined it with `at`; use `thread`, fetch parent separately, never combine with `at`. | thread request contract test and recorded DTOs; complete native thread walk pending. |
+| IOS-007 | High | Disjoint older pages were appended after current messages; older page order now precedes existing history and IDs remain unique. No re-sort on lossy timestamps. | disjoint-older and overlapping same-millisecond ordering tests. |
+| IOS-008 | Medium | Public auth paths could be interpreted as workspace slugs; reserved routes now open the web. | address fixture parity and public-auth route tests. |
+| IOS-009 | Low | Root and child state views could both draw the offline band; the live root owns it through an environment seam. | source ownership plus gallery inspection; native safe-area proof pending. |
+| IOS-010 | Medium | Unsigned roots could start reads/sockets and show misleading sign-in-again errors; root work is session-gated. | source trace and pure session tests; native launch proof pending. |
+| IOS-011 | High | A known node/mark with unknown attributes could be deemed editable; strict attribute/shape allowlists now lock it while retaining original bytes. | unknown paragraph/mark attribute regression. There is no rich save feature. |
+| IOS-012 | High | An older anchored reading window could mark unseen latest messages read using a cached base page; anchors/newer-cursor windows cannot send that receipt. | anchored-read-no-request regression; native visible-edge/count proof pending. |
+| IOS-013 | Medium | Dynamic live loading titles could expose fictional sample names; production ScreenID fallbacks are generic and samples override only in SampleData. | live projection tests plus source trace. |
+| IOS-014 | Medium | Related tasks can belong to another project; task opening resolves its actual server project instead of assuming the current one. | numbered-task route/projection test; cross-project native walk pending. |
+| IOS-015 | Low | Lazy calendar grid reused IDs across weekday/blank/day ranges and dropped early dates; one identity space now retains every sample date. | regenerated calendar design inspection. |
+
+### Carried verification and design items
+
+- **IOS-V01, high verification gap:** native sign-in/persistence, selected tabs,
+  push/pop/resize, side-task chat, refusal rollback, background return, system
+  sheets/keyboard/Quick Look and largest text/accessibility audit remain open.
+- **IOS-V02, medium verification gap:** end-to-end chat reading proof, leaf deletion
+  parity, scroll-anchor preservation, web/native unread agreement, real multiwindow
+  workspace clearing and 20 native document opens remain open.
+- **IOS-D01, accepted design scope:** later-phase screens are prototypes, with
+  fixed sample forms and shared layouts; precise parity needs the planned UI
+  review. GIF and room-find prototypes are particularly skeletal. Native tablet
+  thread inspector and centre/full task preferences are deferred.
+- **IOS-A01, accepted analyzer debt:** three estimated-coverage CRAP advisories;
+  do not change policy or manufacture coverage just to remove the count.
+- **IOS-R01, deferred release:** no release tag lane, expired-version UI/date,
+  CI compat lane, distribution signing, push or TestFlight upload. Owner decides
+  release credentials/production URL; this branch does not consume them.
+
+### Branch-totality proof
+
+The final recheck includes the earlier package design, generated contract,
+localization/token scripts, stored answer formats, route fixture set, session
+headers, platform adapters, thin target and current UI delta together. Sibling
+checks cover sign-in/refresh/enter/logout, direct ID/number/search/inbox/rich
+reference paths, task detail/list/board projections, old/fresh/new chat pages and
+late work after scope changes. Prior web auth/task-over-chat and shell ledgers
+were consulted for relevant invariants. Other historical review files were
+scanned for context, not independently re-adjudicated. Backend/SQL/web mutation
+implementations were read as contracts only; no general backend audit is claimed.
+Generated DTOs were validated by the generator, unknown-enum tests and 22 real
+response captures, not a manual line-by-line proof of every generated type.
+
+## Turn 2 — 2027-01-01, integration review
+
+**Checkpoints:** cfaaca3f → d888d975 and the subsequent toolbar/reading delta.
+**Outcome:** 30 tests and generic simulator gate passed; missing native proof.
+**Risk / confidence:** high / medium. Correctness review found IOS-006/007/008,
+013/014; structure review kept platform chrome out of Gallery and separated
+runtime/navigation/projection. Rechecked earlier refresh/cache/rollback fixes
+against new lifecycle and workspace consumers. Server fixture decode, local
+socket/REST probe and a separate offline store process provide integration
+contracts; no live-service or native interaction claim. Fallow and design gaps
+remain advisory/explicit as listed above.
+
+## Turn 1 — 2027-01-01, foundation implementation review
+
+**Checkpoints:** 9d5c9686 → 91b04efa → cfaaca3f.
+**Outcome:** foundational source issues fixed; design/macOS/package evidence only
+at this stage. **Risk / confidence:** high / medium for pure contracts, low for
+iOS. Correctness pass reviewed single-use refresh, durable secrets, scoped disk,
+rich preservation, fields, routes and completion; maintainability pass enforced
+Core/UI dependency direction and generated sources. IOS-001–005/009/010 arose
+while wiring and reviewing those transitions. Their regressions remain in the
+normal test target. No earlier formal all-clear is asserted.

@@ -33,3 +33,6 @@ docs
 .github
 *.md
 !README.md
+
+# Native app source is not part of the server image.
+ios

@@ -1,0 +1,25 @@
+{
+  "labels" : [
+    {
+      "color" : "red",
+      "id" : "58a8f84d-f5a3-421e-974e-18f5741aaab9",
+      "name" : "Bug",
+      "project_id" : "01a2d282-906e-725e-ae3d-e29659b5644c",
+      "used" : 0
+    },
+    {
+      "color" : "blue",
+      "id" : "37103211-d3d2-4921-a51d-69fbb839f9cf",
+      "name" : "Feature",
+      "project_id" : "01a2d282-906e-725e-ae3d-e29659b5644c",
+      "used" : 0
+    },
+    {
+      "color" : "purple",
+      "id" : "9d3d1589-7b49-4af7-b219-23dff395cb23",
+      "name" : "Improvement",
+      "project_id" : "01a2d282-906e-725e-ae3d-e29659b5644c",
+      "used" : 0
+    }
+  ]
+}
