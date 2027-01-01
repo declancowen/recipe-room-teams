@@ -249,6 +249,34 @@ class Release(unittest.TestCase):
                      PAIR.replace(" ", "  "), "main latest", PAIR + "; true"):
             self.assertEqual(d.main(request(pair)), 2)
 
+    def test_forced_shell_passes_only_the_fixed_command_and_bounded_input(self):
+        shell = "/usr/local/lib/recipe-room-web/request"
+        script = Path(__file__).with_name("request.sh").read_text()
+        # Exercise the unprivileged login shell. Replace only the host privilege boundary.
+        script = script.replace("/usr/bin/id -u", "echo 1000").replace("/usr/bin/sudo", "probe")
+        self.assertNotIn("/usr/bin/sudo", script)
+        script = 'probe() { [ "$#" -eq 2 ] && [ "$1" = -n ] && [ "$2" = "' + shell + '" ] || exit 1; cat; }\n' + script
+
+        def feed(command, line, *args):
+            return subprocess.run(["sh", "-c", script, shell, *args], input=line, capture_output=True,
+                                  env={"PATH": "/usr/bin:/bin", "SSH_ORIGINAL_COMMAND": command})
+
+        framed = feed(PAIR, (TOKEN + "\n").encode(), "-c", shell)
+        self.assertEqual(framed.returncode, 0)
+        self.assertEqual(framed.stdout, request().getvalue())
+        self.assertEqual(framed.stderr, b"")
+        self.assertEqual(feed(PAIR, b"", "-c", "id").returncode, 64)
+        self.assertEqual(feed(PAIR, b"").returncode, 64)
+        overflow = feed(PAIR, b"x" * 5000, "-c", shell)
+        self.assertEqual(len(overflow.stdout), 113 + 2050)
+        self.assertEqual(d.main(io.BytesIO(overflow.stdout)), 2)
+
+    def test_installation_token_length_boundaries(self):
+        with patch.object(Path, "resolve", side_effect=StopIteration):
+            for token in ("ghs_" + "a" * 36, TOKEN, "ghs_" + "a" * 2044):
+                with self.assertRaises(StopIteration):
+                    d.main(request(token=token))
+
     def test_token_refused_before_any_state_access(self):
         raw = request().getvalue()
         bad = (b"", PAIR.encode(), raw[:-1], raw + b"\n", raw + b"x", raw.replace(b"\0", b"\n"),

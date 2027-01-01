@@ -103,6 +103,8 @@ jobs:
           sha256sum "$RUNNER_TEMP/build.json" | awk '{print "inventory=" $1}' >> "$GITHUB_OUTPUT"
       - name: Deployment and inventory regressions
         run: |
+          bash -n scripts/web-deploy/install.sh
+          sh -n scripts/web-deploy/request.sh
           python3 -B scripts/web-deploy/test_deploy.py
           node --test scripts/web-deploy/inventory.test.cjs
 
