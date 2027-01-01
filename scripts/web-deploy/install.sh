@@ -54,7 +54,7 @@ if [[ $1 == remove ]]; then
     visudo -c >/dev/null
     if getent passwd rr-deploy >/dev/null; then userdel rr-deploy; fi
     if getent group rr-deploy >/dev/null; then groupdel rr-deploy; fi
-    rm -f -- "$shell" "$lib/deploy.py" "$lib/public.py" "$config/inventory.cjs" "$config/app"
+    rm -f -- "$shell" "$lib/gh" "$lib/deploy.py" "$lib/public.py" "$config/inventory.cjs" "$config/app"
     for dir in "$home/.ssh" "$home" "$config" "$lib" "$state/auth"; do
         if exists "$dir"; then rmdir -- "$dir"; fi
     done
@@ -72,15 +72,34 @@ fi
 read -r kind key _ < "$3"
 [[ $kind == ssh-ed25519 && $key =~ ^[A-Za-z0-9+/]{68}$ ]] || fail "Expected a single Ed25519 public key."
 printf '%s %s\n' "$kind" "$key" | ssh-keygen -lf - >/dev/null
-for tool in docker gh git findmnt runuser systemd-run sudo sshd visudo; do
+for tool in docker curl tar sha256sum git findmnt runuser systemd-run sudo sshd visudo; do
     command -v "$tool" >/dev/null || fail "Missing $tool."
 done
 /usr/bin/python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))'
 docker compose version >/dev/null
-help_text=$(gh attestation verify --help)
-for flag in --source-digest --source-ref --signer-workflow --deny-self-hosted-runners; do
-    [[ $help_text == *"$flag"* ]] || fail "Upgrade GitHub CLI before installation."
-done
+# Verify the official Linux archive before extracting or running the private CLI.
+stage_verifier() {
+    local version=2.108.0
+    local digest=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e
+    local package="gh_${version}_linux_amd64"
+    curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 180 --retry 2 \
+        -o "$stage/gh.tar.gz" "https://github.com/cli/cli/releases/download/v$version/$package.tar.gz"
+    printf '%s  %s\n' "$digest" "$stage/gh.tar.gz" | sha256sum -c - >/dev/null ||
+        fail "GitHub CLI checksum mismatch."
+    tar -xOzf "$stage/gh.tar.gz" "$package/bin/gh" > "$stage/gh"
+    chmod 0700 "$stage/gh"
+    local help_text flag
+    help_text=$("$stage/gh" attestation verify --help)
+    for flag in --source-digest --source-ref --signer-workflow --deny-self-hosted-runners; do
+        [[ $help_text == *"$flag"* ]] || fail "Private GitHub CLI lacks $flag."
+    done
+}
+
+[[ $(uname -m) == x86_64 ]] || fail "This release requires Linux amd64."
+stage=$(mktemp -d /usr/local/lib/.rr-web.XXXXXX)
+candidate=
+trap 'rm -f -- "$stage/gh.tar.gz" "$stage/gh" ${candidate:+"$candidate"}; rmdir -- "$stage"' EXIT
+stage_verifier
 /usr/sbin/sshd -t
 visudo -c >/dev/null
 install -d -m 0700 "$state" "$state/auth" "$config"
@@ -88,6 +107,7 @@ touch "$state/.managed-v1"
 install -d -m 0755 "$lib" "$home" "$home/.ssh"
 rm -f -- "$keys"
 idle
+install -m 0700 "$stage/gh" "$lib/gh"
 install -m 0755 "$source_dir/request.sh" "$shell"
 install -m 0700 "$source_dir/deploy.py" "$lib/deploy.py"
 install -m 0600 "$source_dir/public.py" "$lib/public.py"
@@ -108,7 +128,6 @@ grep -Eq '^authorizedkeysfile \.ssh/authorized_keys( \.ssh/authorized_keys2)?$' 
     fail "Unexpected SSH key path."
 if exists "$home/.ssh/authorized_keys2"; then fail "Unexpected second SSH key file."; fi
 candidate=$(mktemp /etc/sudoers.d/.rr-web.XXXXXX)
-trap 'rm -f -- "$candidate"' EXIT
 printf 'rr-deploy ALL=(root) NOPASSWD: NOSETENV: NOLOG_INPUT: NOLOG_OUTPUT: %s ""\n' "$shell" > "$candidate"
 chmod 0440 "$candidate"
 visudo -cf "$candidate" >/dev/null

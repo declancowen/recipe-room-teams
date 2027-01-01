@@ -80,9 +80,13 @@ checkout. Do not put the private key on the server or in the repository.
 
 Use the existing Ubuntu host with systemd, a kernel supporting non-swappable
 tmpfs, Python 3.11 or newer, Docker Compose v2, Git, OpenSSH, sudo and the
-existing backup unit. Upgrade the old GitHub CLI from 2.45 using its official
-distribution before setup. The installer checks the required verifier flags.
-No interactive GitHub login on the VPS is needed.
+existing backup unit. On Linux amd64 the installer uses curl, sha256sum
+and tar to fetch the [official GitHub CLI 2.108.0 archive](https://github.com/cli/cli/releases/tag/v2.108.0).
+It checks the pinned SHA-256 before extraction and checks the attestation
+verifier flags before installation. For a pin update, compare the release's
+Linux amd64 archive with its official checksums file first. Only the root-owned
+`/usr/local/lib/recipe-room-web/gh` is used for verification. Removal deletes
+that copy. The host CLI and PATH are unchanged. No VPS GitHub login is needed.
 
 As root, set `APP` to the existing absolute app directory, `BUNDLE` to the
 reviewed staging directory containing `install.sh`, and `PUBLIC_KEY` to the

@@ -27,6 +27,7 @@ def request(pair=PAIR, token=TOKEN):
     return io.BytesIO((pair + "\0" + token + "\n").encode())
 
 
+VERIFIER = "/usr/local/lib/recipe-room-web/gh"
 LEGACY = "recipe-room:" + OLD
 IMAGE = "ghcr.io/declancowen/recipe-room-teams@"
 PRIOR = IMAGE + "sha256:" + "d" * 64
@@ -71,14 +72,14 @@ class Host:
         if args[0] == "findmnt":
             assert Path(args[-1]) == d.STATE / "auth"
             return "tmpfs" if "disk" not in self.faults else "ext4"
-        if args[0] == "gh" or args[:2] == ("docker", "pull"):
+        if args[0] == VERIFIER or args[:2] == ("docker", "pull"):
             path = Path(auth)
             assert path.parent == d.STATE / "auth" and path.stat().st_mode & 0o777 == 0o700
             config = path / "config.json"
             assert config.stat().st_mode & 0o777 == 0o600
             assert json.loads(config.read_bytes()) == {"auths": {"ghcr.io": {"auth": LOGIN}}}
-            assert token == (TOKEN if args[0] == "gh" else None)
-            if "expired " + args[0] in self.faults:
+            assert token == (TOKEN if args[0] == VERIFIER else None)
+            if "expired " + Path(args[0]).name in self.faults:
                 raise RuntimeError("unauthorized " + TOKEN)
         else:
             assert not token and not auth and not list((d.STATE / "auth").iterdir())
@@ -115,7 +116,7 @@ class Host:
                     artifacts.pop()
                 d.RECEIPT.write_text(json.dumps(receipt))
             return ""
-        if args[0] == "gh":
+        if args[0] == VERIFIER:
             assert args[1:4] == ("attestation", "verify", "oci://" + CANDIDATE)
             assert args[args.index("--repo") + 1] == "declancowen/recipe-room-teams"
             assert all(a in args for a in (NEW, "refs/heads/main", "declancowen/recipe-room-teams/.github/workflows/ci.yml",
@@ -271,6 +272,23 @@ class Release(unittest.TestCase):
         self.assertEqual(len(overflow.stdout), 113 + 2050)
         self.assertEqual(d.main(io.BytesIO(overflow.stdout)), 2)
 
+    def test_wrong_verifier_checksum_stops_before_extraction(self):
+        installer = Path(__file__).with_name("install.sh").read_text()
+        function = installer.split("stage_verifier() {", 1)[1].split("\n}", 1)[0]
+        with tempfile.TemporaryDirectory() as stage:
+            script = """
+set -euo pipefail
+stage=$1
+fail() { echo "$*" >&2; exit 1; }
+curl() { printf invalid > "$stage/gh.tar.gz"; }
+tar() { touch "$stage/extracted"; exit 9; }
+stage_verifier() {
+""" + function + "\n}\nstage_verifier"
+            result = subprocess.run(["bash", "-c", script, "test", stage], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b"GitHub CLI checksum mismatch", result.stderr)
+            self.assertFalse((Path(stage) / "extracted").exists())
+
     def test_installation_token_length_boundaries(self):
         with patch.object(Path, "resolve", side_effect=StopIteration):
             for token in ("ghs_" + "a" * 36, TOKEN, "ghs_" + "a" * 2044):
@@ -312,7 +330,7 @@ class Release(unittest.TestCase):
                 self.assertEqual(host.head, OLD)
 
     def test_private_pull_lifetime_and_signal_cleanup(self):
-        for interrupt in ("gh", "docker", None):
+        for interrupt in (VERIFIER, "docker", None):
             with self.subTest(interrupt=interrupt), tempfile.TemporaryDirectory() as directory, \
                     patch.object(d, "STATE", Path(directory)), patch.object(d.subprocess, "run") as run:
                 mount = d.STATE / "auth"
@@ -326,7 +344,7 @@ class Release(unittest.TestCase):
                     folder = Path(env["DOCKER_CONFIG"])
                     self.assertEqual(folder.parent, mount)
                     self.assertEqual(env["HOME"], str(folder))
-                    self.assertEqual(env.get("GH_TOKEN"), TOKEN if args[0] == "gh" else None)
+                    self.assertEqual(env.get("GH_TOKEN"), TOKEN if args[0] == VERIFIER else None)
                     self.assertIn(LOGIN, (folder / "config.json").read_text())
                     seen.append(args[0])
                     if args[0] == interrupt:
@@ -340,7 +358,7 @@ class Release(unittest.TestCase):
                         d.fetch_image(NEW, CANDIDATE, TOKEN)
                 finally:
                     signal.signal(signal.SIGTERM, before)
-                self.assertEqual(seen, ["gh"] if interrupt == "gh" else ["gh", "docker"])
+                self.assertEqual(seen, [VERIFIER] if interrupt == VERIFIER else [VERIFIER, "docker"])
                 self.assertEqual(list(mount.iterdir()), [])
 
     def test_startup_checks(self):

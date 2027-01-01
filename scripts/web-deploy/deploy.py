@@ -54,7 +54,7 @@ def fetch_image(sha, ref, token):
         with (Path(auth) / "config.json").open("x") as config:
             os.fchmod(config.fileno(), 0o600)
             json.dump({"auths": {"ghcr.io": {"auth": login}}}, config)
-        command("gh", "attestation", "verify", "oci://" + ref, "--repo", REPO,
+        command("/usr/local/lib/recipe-room-web/gh", "attestation", "verify", "oci://" + ref, "--repo", REPO,
                 "--signer-workflow", REPO + "/.github/workflows/ci.yml", "--source-ref", "refs/heads/main",
                 "--source-digest", sha, "--deny-self-hosted-runners", token=token, auth=auth)
         command("docker", "pull", ref, timeout=300, auth=auth)
