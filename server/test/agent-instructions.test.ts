@@ -234,7 +234,7 @@ test('a webhook’s wake carries its instructions, the project’s first documen
   assert.equal(queued!.payload.instructions, undefined)
 })
 
-test('a runner’s claim carries them, and a routine’s text says them after Tuff’s words and before what people wrote', async () => {
+test('a runner’s claim carries them, and a routine’s text says them after Recipe Room’s words and before what people wrote', async () => {
   const { yuriT, agent, first, skill, task } = await setUp('runner')
   assert.equal((await send('PATCH', `/api/agents/${agent.id}`, yuriT, { instructions: ROLE })).status, 200)
   await task('Review the login')
@@ -262,9 +262,9 @@ test('a runner’s claim carries them, and a routine’s text says them after Tu
     instructions: `${ROLE}\r\n\u001b[2Jgone`,
   })
   const lines = text.split('\n')
-  assert.match(lines[0]!, /^You were assigned something in Tuff\./)
-  const own = lines.indexOf('Your instructions in Tuff, from the person who connected you:')
-  const data = lines.findIndex((l) => l.startsWith('From Tuff — the fields below'))
+  assert.match(lines[0]!, /^You were assigned something in Recipe Room\./)
+  const own = lines.indexOf('Your instructions in Recipe Room, from the person who connected you:')
+  const data = lines.findIndex((l) => l.startsWith('From Recipe Room — the fields below'))
   assert.ok(own > 0 && own < data, text)
   assert.ok(lines.includes(INSTRUCTIONS_ORDER))
   assert.deepEqual(lines.slice(own + 1, own + 5), ['You review pull requests.', '- Run the tests first.', '- Never merge.', '[2Jgone'])

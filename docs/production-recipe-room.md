@@ -4,6 +4,23 @@ Live app: `https://teams.reciperoom.io`, built from
 `https://github.com/declancowen/tuff` on one reviewed commit for both the app
 and worker. The repository name and compatibility identifiers remain stable.
 
+## Proposed web pipeline
+
+[Switch-on and rollback instructions](web-deploy.md) cover only the existing
+production Compose project. Until the owner enables the pipeline, follow
+the private manual runbook. Its [proposed amendment](README-deployment.patch)
+is for the operator to review and apply locally after activation.
+
+On a qualifying main push the existing CI workflow tests the fork and builds
+one app and worker image. GitHub verifies the complete served tree as the
+runtime user against an independent build, signs provenance and publishes
+to this repository's GHCR. The production environment gates a forced SSH
+command carrying the commit and immutable digest. The VPS verifies backups,
+attestation, image, schema, HTTPS response bodies and worker heartbeat.
+A failed switch restores the previous pair. Schema changes need human
+review. The last manual restarts interrupted HTTP for roughly 11–17 seconds.
+Budget the same until the app-first restart has been measured.
+
 ## Verified external setup — 29 December 2026
 
 - Cloudflare MCP connects to the account holding the active `reciperoom.io` zone.
@@ -11,11 +28,10 @@ and worker. The repository name and compatibility identifiers remain stable.
   WEUR location. Its managed `r2.dev` endpoint is disabled and it has no
   public custom domains. The runtime uses a separate account credential
   restricted to object read/write in this bucket.
-- Resend's `mail.teams.reciperoom.io` CNAME points to `send.forge.rmta.net`
+- Resend's sending-domain CNAME points to its verified provider target
   with proxying disabled. Cloudflare readback confirms the correction;
   Resend reports `teams.reciperoom.io` verified in `eu-west-1`. The sending
-  key and sender are configured. The owner password-setup email was delivered
-  to `declan@reciperoom.io`; the owner used its link on 29 December.
+  key and sender are configured. The owner used the password-setup link on 29 December.
 - `teams.reciperoom.io` now has a DNS-only A record pointing to the existing
   VPS, TTL 60. The prior Vercel CNAME was replaced on 29 December at
   19:47:54 UTC. Some resolvers may retain that old record for its former
@@ -27,17 +43,15 @@ and worker. The repository name and compatibility identifiers remain stable.
 
 ## Running deployment and rebuilds
 
-The app is installed at `/home/codex/Apps/recipe-room-teams` on the existing
-VPS. App, background worker and PostgreSQL 17 run in an isolated Compose
-project. Only `127.0.0.1:8798` is published for the app; PostgreSQL has no
+The private runbook identifies the app directory on the existing VPS. App, background worker and PostgreSQL 17 run in an isolated Compose
+project. Only a loopback port is published for the app. PostgreSQL has no
 public port. The existing host Caddy proxies the hostname to that loopback
 port. Its four existing sites and T3 service were preserved and checked.
 
 The deployment uses `docker-compose.prod.yml` plus a local
 `docker-compose.vps.yml` override; the bundled standalone Caddy is disabled.
-Automatic source updates intentionally refuse a custom Compose setup. Use
-the reviewed-commit update procedure in the private server runbook at
-`/home/codex/.local/state/recipe-room-vps-setup/README-deployment.md`.
+Automatic source updates intentionally refuse a custom Compose setup. The
+private server runbook is `README-deployment.md`.
 Both app and worker use the same source image. Do not pull an upstream image.
 
 Use a VPS with persistent disk, Docker and Compose 2.24 or later. The existing
@@ -51,16 +65,15 @@ teams.reciperoom.io <owner-email>`. It writes generated database/JWT/setup
 secrets once and refuses to overwrite an existing `.env`. Follow
 [self-hosting](self-hosting.md) for starting, updating and restoring the stack.
 Keep the initial setup link private and create the owner before inviting users.
-The live workspace is **Recipe Room**, owned by **Declan** at
-`declan@reciperoom.io`, who is also a server administrator. Its plan is
+The live workspace is **Recipe Room**. Its owner is a server administrator. Its plan is
 `unlimited`, with no seat, storage or agent ceilings imposed by the app.
 The self-hosted edition has subscription billing disabled; no payment account
 or subscription was created. Infrastructure provider usage remains separate.
 Public signup is closed, so other people join through invitations.
 
 Owner onboarding used the existing setup endpoint and password-ticket flow.
-The temporary bootstrap password was generated in memory and discarded;
-Declan chose the permanent password through the delivered email. The
+The temporary bootstrap password was generated in memory and discarded.
+The owner chose the permanent password through the delivered email. The
 operator's bootstrap session was signed out and both its access and refresh
 tokens were confirmed rejected. The initial server setup link is now spent.
 
@@ -71,7 +84,7 @@ example is for recovery; Google credentials are optional and remain unset:
 APP_URL=https://teams.reciperoom.io
 MAIL_FROM="Recipe Room <notifications@teams.reciperoom.io>"
 RESEND_API_KEY=<Resend sending key>
-STORAGE_S3_ENDPOINT=https://999bb6910a09e80e2164b6b0d8c762ea.r2.cloudflarestorage.com
+STORAGE_S3_ENDPOINT=<private bucket endpoint>
 STORAGE_S3_BUCKET=recipe-room-teams-uploads
 STORAGE_S3_REGION=auto
 STORAGE_S3_KEY=<bucket-scoped S3 access key ID>

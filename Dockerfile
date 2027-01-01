@@ -47,7 +47,7 @@ COPY . .
 # The client is a static build; the server is type-checked and compiled.
 # `pnpm build` at the root does both — the same command CI runs, so a green
 # CI means a buildable image.
-RUN pnpm build
+RUN pnpm build && node scripts/web-deploy/inventory.cjs > inventory.json
 
 # ------------------------------------------------------------- deps
 # What production needs, and only that, installed on the platform it will
@@ -113,6 +113,7 @@ COPY --from=build /app/server/migrations ./server/migrations
 # The built client, which the server serves: one origin for the app and the
 # API, so there is no CORS and no second place to deploy.
 COPY --from=build /app/web/dist ./web/dist
+COPY --from=build /app/inventory.json ./inventory.json
 
 # Where uploads land until the storage driver is S3-compatible. A named
 # volume is mounted here in production — without one an upload is lost on
@@ -147,6 +148,7 @@ RUN apk add --no-cache postgresql17-client \
 # in the environment instead.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 
 USER node
 EXPOSE 8787

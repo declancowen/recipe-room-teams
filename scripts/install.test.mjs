@@ -33,7 +33,7 @@ if(a[0]==='inspect') {
 else if(s==='compose ls -a' || s==='volume ls -q' || a[0]==='info') {}
 else if(a[0]==='volume' && a[1]==='ls') {}
 else if(s==='image inspect recipe-room:${revision}') { if(process.env.NO_IMAGE)process.exit(1); }
-else if(s==='compose build app worker') { if(process.env.FAIL_BUILD)process.exit(1); }
+else if(s.endsWith(' build app') || s==='compose build app worker') { if(process.env.FAIL_BUILD)process.exit(1); }
 else if(s.includes(' exec -T app node -e ')) console.log('1.12.0 '+(process.env.BAD_COMMIT?'fffffff':'${revision.slice(0,7)}'));
 else if(s==='compose ps -q app') console.log('app-id');
 else if(s==='compose ps --status running -q worker') console.log('worker-id');
@@ -75,7 +75,14 @@ test('trial builds current fork for app and worker without reading production en
   assert.match(f.read('.env.try'), /TUFF_TRY_PULL=build/)
   assert.match(f.read('.env.try'), /TUFF_TRY_IMAGE=recipe-room:try-/)
   assert.equal(f.calls().some(c => c.args.includes('pull')), false)
-  assert.equal(f.calls().find(c => c.args.includes('up')).sha, revision)
+  const builds=f.calls().filter(c => c.args.includes('build'))
+  assert.deepEqual(builds.map(c => c.args.slice(-2)), [['build', 'app']])
+  const up=f.calls().find(c => c.args.includes('up'))
+  assert.equal(up.sha, revision)
+  assert.ok(up.args.includes('--no-build'))
+  const trial=f.read('.env.try')
+  assert.equal(f.run('try', ['--no-open']).status, 0)
+  assert.equal(f.read('.env.try'), trial)
 }))
 
 test('update dry run leaves secrets, source and containers untouched', () => withFixture(f => {

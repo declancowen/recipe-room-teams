@@ -240,7 +240,10 @@ if [ "$first" = 1 ]; then
 else
   say "Starting this folder's try install again, with its data, at http://localhost:$port."
 fi
-if [ "$pull" = build ]; then dc up -d --build; else dc up -d; fi
+# Both services export the same image. Parallel Compose builds can collide.
+dc build app
+pull=never
+dc up -d --no-build
 
 waited=0
 until curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; do

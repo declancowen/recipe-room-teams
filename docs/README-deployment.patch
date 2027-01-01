@@ -1,0 +1,19 @@
+--- a/README-deployment.md
++++ b/README-deployment.md
+@@ -1,1 +1,15 @@
+-# Current production state
++# Web releases after operator activation
++
++This section supersedes the historical current-state and update notes below once automation is enabled. Keep the earlier receipts and the manual build and restore instructions for emergencies. Follow docs/web-deploy.md in the reviewed web release.
++
++The running pair and the root-only /var/lib/recipe-room-web/releases.log identify the live release. Check both container image IDs, GIT_SHA, Git HEAD and public health. The app checkout still matters because the encrypted backup service stamps its HEAD. Never run a generic Compose up, build both services, prune retained images, or use the repository updater here.
++
++Use Actions → Web CI and production on main. Publish checks and signs without activation. Activate takes the original full SHA and sha256 digest from the successful run. Use the previous pair for a rollback. The first local predecessor has no registry digest and needs the retained local image procedure below for a later manual fallback.
++
++Only the root-installed forced command can activate a digest. It requires verified encrypted backups, signed main provenance, a byte-checked image and identical migration content and database ledger. Review any schema or production Compose change manually. Do not bypass this by forcing an older image over a newer database.
++
++It recreates app first, then worker, with no build, pull, dependency start or startup migration. Verify HTTPS bodies through Caddy and a new worker heartbeat. Record the actual interruption from a separate client. Keep PostgreSQL, Caddy, other sites, named volumes, override and secrets intact. Never paste environment or application logs into Actions.
++
++On failure inspect recipe-room-web-release.service and the private receipt. Let any active transaction finish. If rollback failed, freeze approvals and reconcile the retained image IDs and the database before recovery. Apply the manual backup and restore instructions only after reviewing compatibility. Reinstall reviewed changes to the root scripts separately.
++
++# Historical state before automation
