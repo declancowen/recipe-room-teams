@@ -26,7 +26,11 @@ function page({ origin = 'https://app.example.invalid', frame = true, pathname =
       },
     }),
     location: { origin, pathname, protocol: origin.split(':')[0] + ':' },
-    process: { argv: ['--tuff-origin=https://app.example.invalid', '--tuff-version=0.1.0'], isMainFrame: frame, platform: 'darwin' },
+    process: {
+      argv: ['--recipe-room-origin=https://app.example.invalid', '--recipe-room-version=0.1.0'],
+      isMainFrame: frame,
+      platform: 'darwin',
+    },
   })
   return { bridge, invokes, sends }
 }
@@ -51,11 +55,11 @@ test('native auth is a fixed IPC vocabulary with no arbitrary URL or request cha
   auth.cancel()
   assert.deepEqual(
     p.invokes.map((x) => x[0]),
-    ['tuff:auth-start', 'tuff:auth-wait', 'tuff:auth-code', 'tuff:auth-link'],
+    ['recipe-room:auth-start', 'recipe-room:auth-wait', 'recipe-room:auth-code', 'recipe-room:auth-link'],
   )
   assert.deepEqual(
     p.sends.map((x) => x[0]),
-    ['tuff:auth-cancel'],
+    ['recipe-room:auth-cancel'],
   )
   assert.equal(auth.request, undefined)
   assert.equal(auth.openURL, undefined)

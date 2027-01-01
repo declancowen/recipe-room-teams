@@ -1,6 +1,6 @@
 // Two invocations (old/new) give the reviewer exactly two isolated windows.
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -17,6 +17,23 @@ if (mode === 'old') {
   const unpack = spawnSync('tar', ['-x', '-C', temporary], { input: archive.stdout })
   if (unpack.status !== 0) throw Error('Cannot unpack the old desktop app.')
   symlinkSync(join(root, 'desktop/node_modules'), join(temporary, 'desktop/node_modules'))
+  const nativePath = join(temporary, 'desktop/src/preload.cjs')
+  const preload = readFileSync(nativePath, 'utf8')
+  const bridge = /exposeInMainWorld\('([^']+)'/.exec(preload)?.[1]
+  const channel = /ipcRenderer\.invoke\('([^:]+):/.exec(preload)?.[1]
+  const argument = /argument\('([^']+)-origin'/.exec(preload)?.[1]
+  if (!bridge || !channel || !argument) throw Error('Cannot adapt the archived bridge vocabulary for comparison.')
+  for (const name of ['main.js', 'preload.cjs']) {
+    const path = join(temporary, 'desktop/src', name)
+    let code = readFileSync(path, 'utf8')
+      .replaceAll(bridge, 'recipeRoomDesktop')
+      .replaceAll(channel + ':', 'recipe-room:')
+      .replaceAll('--' + argument + '-', '--recipe-room-')
+      .replaceAll("'" + argument + '-origin' + "'", "'recipe-room-origin'")
+      .replaceAll("'" + argument + '-version' + "'", "'recipe-room-version'")
+    code = code.replace(/development: process\.env\.[A-Z_]+/, 'development: process.env.RECIPE_ROOM_URL')
+    writeFileSync(path, code)
+  }
   source = join(temporary, 'desktop/src/main.js')
 }
 writeFileSync(join(temporary, 'package.json'), JSON.stringify({ type: 'module', main: 'entry.mjs' }))
@@ -26,7 +43,7 @@ writeFileSync(
 )
 const env = {
   ...process.env,
-  TUFF_URL: 'http://127.0.0.1:8811',
+  RECIPE_ROOM_URL: 'http://127.0.0.1:8811',
   RECIPE_ROOM_BUNDLED: mode === 'new' ? '1' : '0',
   RECIPE_ROOM_USER_DATA: join(temporary, 'new-profile'),
 }

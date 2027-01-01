@@ -1,5 +1,5 @@
 {
-  "name": "tuff-desktop",
+  "name": "recipe-room-desktop",
   "productName": "Recipe Room",
   "version": "0.1.2",
   "description": "Recipe Room desktop app",
@@ -97,8 +97,6 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "declancowen",
-        "repo": "tuff",
         "releaseType": "draft"
       }
     ],
@@ -114,5 +112,9 @@
     "electron-updater": {
       "semver": "7.8.6"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/declancowen/recipe-room-teams.git"
   }
 }

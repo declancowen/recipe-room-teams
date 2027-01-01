@@ -1,17 +1,83 @@
 # Review: Recipe Room bundled Electron app
 
-Repository: declancowen/tuff. Branch: `t3/recipe-room-real-electron-desktop-app`.
+Repository after owner-managed rename: declancowen/recipe-room-teams. Branch: `t3/recipe-room-real-electron-desktop-app`.
 Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`.
 Scope: `desktop/`, desktop-only workflows, the narrow web desktop adapter,
 notification settings/copy, and these explicitly requested review records.
 Rules: architecture-standards Build Mode, design/simplicity gates, diff-review
 with separate correctness and maintainability passes, and Fallow companion checks.
-No server/runner/plugin/iOS changes, publishing, deployment or main-checkout work.
+No desktop-owned server/runner/plugin/iOS changes, publishing, deployment or main-checkout work. The owner separately authorized merging rename base 8b9ff624 into this branch.
 
 Status: implementation review in progress. Signing, installed OS integration and
 real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
+
+## Turn 2 — 2027-01-01
+
+Snapshot: implementation checkpoint `8cd53509` and authorized integration
+`89d33a66` (merge of rename base `8b9ff624`). No push or release.
+Outcome: implementation findings closed locally; final namespace, package and
+signing acceptance checks remain for Turn 3. Risk High; confidence medium until
+those checks finish. This turn does not claim a release all-clear.
+
+Pass A revisited every original hotspot and both event entry paths. D007 is
+closed by real Electron close/hide/activate visibility proof. D008 is closed by
+injecting a cold app link during worker removal and asserting zero windows
+before handler installation; the app then loads its local interface. D001-D006
+and D009 were rechecked with cookie-protected native download, actor-bound text,
+revealed-password exclusion, signed-artifact ordering and disposable DB policy.
+
+Pass B reviewed production owners and dynamic entry points. Removed test-only
+public exports from the bundling and update modules; tests now exercise handler
+installation and release discovery through their real public interfaces.
+`ws` is an exact-pinned desktop test dependency, not a hidden server import.
+No worker, daemon, second datastore, API rewrite or shared generic framework was
+added. The native main process remains the explicit lifecycle owner.
+
+Additional findings closed:
+
+- D010 Medium: a highlighted/filtered version of the foreground path could draw
+  another notification. Same-screen matching now ignores query/fragment and
+  normalizes a trailing slash while requiring the trusted origin. Unit and
+  controlled-foreground runtime proof passed.
+- D011 Medium: hiding a macOS sign-in window left its active attempt alive.
+  Closing now cancels it before hide, matching the original close behavior;
+  bundled auth runtime cancellation proof passed.
+- D012 Medium: runtime dependency audit exposed semver through electron-updater.
+  A narrowly pinned 7.8.6 override closes GHSA-rfgr-cjwv-66j6. Runtime audit now
+  reports zero vulnerabilities. No broad dependency upgrades.
+- D013 Medium: initial static analysis found test-only production exports and a
+  hidden websocket test dependency. Private helpers and the declared test
+  dependency fixed these; changed audit introduced dead-code/duplication counts
+  are zero, without config, baseline or suppression changes.
+
+Validation: desktop 24/24; pre-merge web 257/257, then rename-base web 270/270;
+web typecheck and UI build passed. Bundled transport and native auth runtime
+passed. Real local API/PG acceptance passed password/refresh/three authenticated
+streams, native download bytes and file cookie, picture upload/read, server
+`desktop` push through /ws/me, notification click/suppression, Dock count,
+hidden-window restore, service-worker absence and account shelf after server
+shutdown. OS notification presentation and associations remain intercepted.
+
+Branch-totality: read the cumulative desktop diff against 9d5c9686, then its
+integration against 8b9ff624; re-read non-delta server header/CSP, auth exchange,
+push/device policy, web session/refresh, IndexedDB shelf, router/tab and native
+bridge callers. Both close paths, both navigation/download paths and both
+callback entry points were checked. The independently owned rename base is
+included in history and remains separately reviewed in its own evidence pack.
+No unrelated server/backend edits were made by this desktop implementation.
+
+Static evidence before the final rename pass: Fallow 4.2.0 changed audit against
+9d5c9686 exited 0/warn, with zero introduced dead-code/duplication and 21 new
+estimated-coverage/complexity advisories. Existing deviceOf and user-agent parser
+duplication were retained. Complete final inventories and package inspection are
+recorded in Turn 3 rather than treating this advisory gate as a repo all-clear.
+
+Remaining: canonical owner-only bridge/code-label cutover; final full and
+production Fallow lenses; real native Reload handshake; unpacked unsigned build;
+final cumulative dual-pass review. Developer ID, live signer rejection,
+notarization and installed OS behavior remain release gates by design.
 
 ## Turn 1 — 2027-01-01
 

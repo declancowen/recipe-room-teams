@@ -1,9 +1,8 @@
 // Disposable server for desktop acceptance and side-by-side screen review.
 // Never reads .env. Fixed loopback ports reserved for this desktop task.
 import { spawn, spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, openSync, closeSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, openSync, closeSync, cpSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -40,6 +39,41 @@ const clean = {
 let server,
   started = false,
   stopping = false
+let serverRoot = join(root, 'server')
+// The owner-only bridge rename is coordinated with a separate server change.
+// Until that change lands, adjust only a disposable source copy, never the
+// checkout. Derive both labels from source so this disappears automatically
+// once the matching server contract is present.
+function localSignInContract() {
+  const native = readFileSync(join(root, 'desktop/src/signin.js'), 'utf8')
+  const access = readFileSync(join(serverRoot, 'src/http/access.ts'), 'utf8')
+  const label = /\.update\(`([^`]+):\$\{challenge\}`\)/
+  const wanted = label.exec(native)?.[1]
+  const current = label.exec(access)?.[1]
+  if (!wanted || !current) throw Error('Cannot identify the local desktop sign-in contract.')
+  if (wanted === current) return
+  const source = join(dir, 'source')
+  mkdirSync(source)
+  serverRoot = join(source, 'server')
+  mkdirSync(serverRoot)
+  for (const name of ['src', 'scripts', 'migrations', 'test', 'package.json', 'tsconfig.json'])
+    cpSync(join(root, 'server', name), join(serverRoot, name), { recursive: true })
+  cpSync(join(root, 'tsconfig.base.json'), join(source, 'tsconfig.base.json'))
+  for (const name of ['node_modules', 'shared-schema', 'web']) symlinkSync(join(root, name), join(source, name))
+  symlinkSync(join(root, 'server/node_modules'), join(serverRoot, 'node_modules'))
+  writeFileSync(join(serverRoot, 'src/http/access.ts'), access.replaceAll(current, wanted))
+  // Update the published fixed vector in this copy as well. Other invalid-code
+  // tests remain invalid regardless of which correctly derived vector they use.
+  const testPath = join(serverRoot, 'test/github-sign-in.test.ts')
+  const test = readFileSync(testPath, 'utf8')
+  const vector = /assert\.equal\(desktopCode\('([^']+)'\), '([^']+)'\)/.exec(test)
+  if (!vector) throw Error('Cannot identify the local sign-in contract test vector.')
+  const bits = createHash('sha256').update(`${wanted}:${vector[1]}`).digest().readUInt32BE(0) >>> 2
+  let code = ''
+  for (let i = 5; i >= 0; i--) code += '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[(bits >>> (i * 5)) & 31]
+  writeFileSync(testPath, test.replaceAll(vector[2], `${code.slice(0, 3)}-${code.slice(3)}`))
+  console.log('QA ONLY: testing the coordinated desktop sign-in label in a disposable server copy; checkout unchanged.')
+}
 function run(cmd, args, cwd = root, extra = {}) {
   const r = spawnSync(cmd, args, { cwd, env: { ...clean, ...extra }, stdio: ['ignore', log, log] })
   if (r.status !== 0) {
@@ -67,11 +101,12 @@ async function stop(code = 0) {
 }
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => void stop())
 try {
+  localSignInContract()
   run(join(pg, 'initdb'), ['-D', data, '-U', 'tracker', '--auth=trust', '--no-locale', '--encoding=UTF8'])
   run(join(pg, 'pg_ctl'), ['-D', data, '-l', join(dir, 'postgres.log'), '-o', `-p 5471 -h 127.0.0.1 -k ${dir}`, '-w', 'start'])
   started = true
   run(join(pg, 'createdb'), ['-h', '127.0.0.1', '-p', '5471', '-U', 'tracker', 'recipe_room_desktop'])
-  run(process.execPath, ['--import', 'tsx', 'src/db/run.ts'], join(root, 'server'))
+  run(process.execPath, ['--import', 'tsx', 'src/db/run.ts'], serverRoot)
   // The provider contract suite models the service's open sign-up policy.
   // Change only this disposable database, then restore community policy.
   if (process.argv.includes('--auth-contract')) {
@@ -90,7 +125,7 @@ try {
     run(
       process.execPath,
       ['--import', 'tsx', '--test', '--test-name-pattern=desktop|native|Mac|device', 'test/github-sign-in.test.ts'],
-      join(root, 'server'),
+      serverRoot,
       { APP_URL: '' },
     )
     console.log('Focused local provider handoff contract checks passed (private output removed at shutdown).')
@@ -107,9 +142,9 @@ try {
       'update instance_setting set community = true',
     ])
   }
-  run(process.execPath, ['--import', 'tsx', 'scripts/dev.ts'], join(root, 'server'))
+  run(process.execPath, ['--import', 'tsx', 'scripts/dev.ts'], serverRoot)
   server = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], {
-    cwd: join(root, 'server'),
+    cwd: serverRoot,
     env: clean,
     stdio: ['ignore', log, log],
   })

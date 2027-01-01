@@ -88,6 +88,6 @@ export function visibleBounds(saved, areas) {
 // turn an already visible task or conversation into a background screen.
 export function sameScreen(a, b, origin) {
   if (!sameOrigin(a, origin) || !sameOrigin(b, origin)) return false
-  const path = value => new URL(value).pathname.replace(/\/$/, '') || '/'
+  const path = (value) => new URL(value).pathname.replace(/\/$/, '') || '/'
   return path(a) === path(b)
 }

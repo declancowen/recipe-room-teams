@@ -44,7 +44,11 @@ await symlink(fileURLToPath(new URL('../ui', import.meta.url)), join(fixture, 'u
 await cp(new URL('../config.json', import.meta.url), join(fixture, 'config.json'))
 await writeFile(
   join(fixture, 'package.json'),
-  JSON.stringify({ type: 'module', main: 'entry.mjs', productName: 'Recipe Room Runtime QA', version: '0.1.2' }),
+  JSON.stringify({
+    ...JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')),
+    main: 'entry.mjs',
+    productName: 'Recipe Room Runtime QA',
+  }),
 )
 // Substitute only the OS notification adapter in a disposable copy. Electron's
 // native constructor does not expose a stable writable constructor/prototype.
@@ -61,7 +65,7 @@ import {app,shell,dialog,BrowserWindow,session,ipcMain} from 'electron';
 app.setAsDefaultProtocolClient=()=>true;
 shell.openExternal=async()=>{};
 globalThis.qaNotices=[];globalThis.qaBadges=[];globalThis.qaDialogs=[];
-ipcMain.on('tuff:notify',(event,value)=>{const win=BrowserWindow.fromWebContents(event.sender);const here=new URL(event.sender.getURL());const to=new URL(value.url,here.origin);globalThis.qaNotifyInput={focused:win.isFocused(),visible:win.isVisible(),samePath:here.pathname===to.pathname,sameSearch:here.search===to.search,sameHash:here.hash===to.hash};});
+ipcMain.on('recipe-room:notify',(event,value)=>{const win=BrowserWindow.fromWebContents(event.sender);const here=new URL(event.sender.getURL());const to=new URL(value.url,here.origin);globalThis.qaNotifyInput={focused:win.isFocused(),visible:win.isVisible(),samePath:here.pathname===to.pathname,sameSearch:here.search===to.search,sameHash:here.hash===to.hash};});
 app.whenReady().then(()=>{
  app.dock.setBadge=value=>globalThis.qaBadges.push(value);
  const clear=session.defaultSession.clearStorageData.bind(session.defaultSession);
@@ -73,7 +77,7 @@ await import('./src/main.js');`,
 let electron
 try {
   assert.equal((await fetch(origin + '/health')).ok, true, 'Start local-server.mjs first, or use --with-server')
-  const env = { ...process.env, TUFF_URL: origin, RECIPE_ROOM_BUNDLED: '1', RECIPE_ROOM_USER_DATA: join(fixture, 'profile') }
+  const env = { ...process.env, RECIPE_ROOM_URL: origin, RECIPE_ROOM_BUNDLED: '1', RECIPE_ROOM_USER_DATA: join(fixture, 'profile') }
   delete env.ELECTRON_RUN_AS_NODE
   electron = await _electron.launch({ executablePath: createRequire(import.meta.url)('electron'), args: [fixture], env })
   const page = await electron.firstWindow()
@@ -93,7 +97,7 @@ try {
   })
   const failures = []
   page.on('pageerror', (e) => failures.push(e.message))
-  await page.waitForFunction(() => window.tuffDesktop?.bundled)
+  await page.waitForFunction(() => window.recipeRoomDesktop?.bundled)
   assert.equal(new URL(page.url()).origin, origin)
   assert.equal(
     await electron.evaluate(() => globalThis.qaEarlyWindows),
@@ -161,7 +165,7 @@ try {
       img.onerror = () => done(0)
       img.src = imageLink.url
     })
-    await window.tuffDesktop.notifications(true)
+    await window.recipeRoomDesktop.notifications(true)
     const registration = await fetch('/api/push', {
       method: 'POST',
       headers: { ...headers, 'content-type': 'application/json' },
@@ -237,7 +241,7 @@ try {
   console.log('PASS: the real server desktop push test reaches the existing /ws/me stream and native notification bridge')
   await electron.evaluate(({ app }) => app.emit('open-url', { preventDefault() {} }, 'recipe-room://open/studio/chat'))
   await page.waitForURL('**/studio/chat')
-  await page.evaluate(() => window.tuffDesktop.badge(7))
+  await page.evaluate(() => window.recipeRoomDesktop.badge(7))
   assert.equal(await electron.evaluate(() => globalThis.qaBadges.at(-1)), '7')
   // Native delivery is intercepted, leaving the user's notification settings alone.
   // Control this OS input: another agent may be using the shared desktop.
@@ -247,13 +251,15 @@ try {
     win.isFocused = () => true
   })
   const before = await electron.evaluate(() => globalThis.qaNotices.length)
-  await page.evaluate(() => window.tuffDesktop.notify({ title: 'Recipe Room', body: 'Same screen', url: location.pathname, tag: 'same' }))
+  await page.evaluate(() =>
+    window.recipeRoomDesktop.notify({ title: 'Recipe Room', body: 'Same screen', url: location.pathname, tag: 'same' }),
+  )
   await page.waitForTimeout(100)
   assert.equal(await electron.evaluate(() => globalThis.qaNotices.length), before)
   await electron.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].isFocused = globalThis.qaRealFocus
   })
-  await page.evaluate(() => window.tuffDesktop.notify({ title: 'Recipe Room', body: 'Another screen', url: '/studio', tag: 'other' }))
+  await page.evaluate(() => window.recipeRoomDesktop.notify({ title: 'Recipe Room', body: 'Another screen', url: '/studio', tag: 'other' }))
   await page.waitForTimeout(100)
   assert.equal(await electron.evaluate(() => globalThis.qaNotices.length), before + 1)
   await electron.evaluate(() => globalThis.qaNotices.at(-1).emit('click'))
@@ -275,10 +281,15 @@ try {
     t.dispatchEvent(new Event('input', { bubbles: true }))
     t.remove()
   })
-  assert.match(await page.evaluate(() => localStorage.getItem('tracker:desktop-recovery')), /words not sent yet/)
-  await page.reload()
+  assert.match(await page.evaluate(() => localStorage.getItem('recipe-room:desktop-recovery')), /words not sent yet/)
+  const reloaded = page.waitForEvent('load')
+  await electron.evaluate(({ Menu }) => {
+    const view = Menu.getApplicationMenu().items.find((item) => item.label === 'View')
+    view.submenu.items.find((item) => item.label === 'Reload').click()
+  })
+  await reloaded
   await page.locator('[data-top-bar]').waitFor()
-  assert.match(await page.evaluate(() => localStorage.getItem('tracker:desktop-recovery')), /words not sent yet/)
+  assert.match(await page.evaluate(() => localStorage.getItem('recipe-room:desktop-recovery')), /words not sent yet/)
   assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)), 0)
   assert.equal(failures.length, 0, failures.join('\n'))
   if (process.env.DESKTOP_OFFLINE_PROOF === '1') {
@@ -307,7 +318,7 @@ try {
     assert.match(await page.locator('body').innerText(), /Packaging mock with the second lockup/)
     console.log('PASS: app reopens from bundled files with the real stored account shelf while the server is stopped')
   }
-  console.log('PASS: recovery text survives reload; service worker absent; no renderer exceptions')
+  console.log('PASS: native menu reload saves text through the restart handshake; service worker absent; no renderer exceptions')
 } finally {
   await electron?.close()
   if (ownedServer && ownedServer.exitCode === null) {

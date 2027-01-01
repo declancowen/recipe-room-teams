@@ -1,9 +1,11 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { releaseRepository } from '../src/updates.js'
 import { appURL } from '../src/policy.js'
 
 export default function checkPackage() {
+  if (!releaseRepository) throw Error('The desktop release repository is missing.')
   const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   if (metadata.productName !== 'Recipe Room' || metadata.build.appId !== 'co.cowen.reciperoom')
     throw Error('Keep the Recipe Room name and stable app identity when releasing an update.')

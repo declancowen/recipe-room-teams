@@ -34,7 +34,7 @@ export function returnFrom(value) {
 
 function codeOf(challenge) {
   const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-  const n = createHash('sha256').update(`tuff-desktop-code:${challenge}`).digest().readUInt32BE(0) >>> 2
+  const n = createHash('sha256').update(`recipe-room-desktop-code:${challenge}`).digest().readUInt32BE(0) >>> 2
   let code = ''
   for (let i = 5; i >= 0; i--) code += alphabet[(n >>> (i * 5)) & 31]
   return `${code.slice(0, 3)}-${code.slice(3)}`

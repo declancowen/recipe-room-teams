@@ -5,8 +5,10 @@ no credentials or machine-specific home paths. No council has been run.
 
 ## Exact review target
 
-- Repository: `https://github.com/declancowen/tuff`.
+- Canonical release repository: `https://github.com/declancowen/recipe-room-teams` (owner-managed rename; the implementation did not change the git remote).
 - Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`.
+- Integrated rename base: `8b9ff624`; merge commit `89d33a66`.
+- Implementation checkpoint: `8cd53509`.
 - Working branch: `t3/recipe-room-real-electron-desktop-app`.
 - Turn 1 head: implementation working tree based on that base. A precise committed
   review head and final validation results will be recorded after verification.
@@ -111,3 +113,36 @@ protected downloads, late events after sign-out, multi-workspace push state and
 post-stapling artifact checks. Confirm the interface against browser and base
 wrapper with the two isolated comparison launchers in desktop/README.md. Assess
 whether manual text recovery is sufficiently discoverable before first release.
+
+## Turn 2 evidence — 2027-01-01
+
+Exact checkpoints: 8cd53509 contains the bundled implementation, all local
+acceptance guards and initial review records; 89d33a66 merges the explicitly
+authorized rename base 8b9ff624. Read each full SHA with `git rev-parse <short>`.
+No main checkout was changed and no commit was pushed. For desktop-owned scope,
+compare `git diff 8b9ff624 -- desktop web .github/workflows/desktop-*.yml .reviews/desktop-electron-app.md .reviews/council/desktop-electron-app.md`.
+For total history, also compare the original 9d5c9686 base; the inherited product
+rename is separately documented in `.reviews/council/old-name-removal.md`.
+
+D007/D008 now have direct real Electron proof: closing/hiding and Dock activation
+restores the window, and a cold link injected while worker storage is clearing
+cannot create any window before the protocol handler is ready. D010-D013 cover
+same-screen query/fragment suppression, cancelling auth on hide, the semver
+runtime audit fix and removal of test-only exports/undeclared websocket imports.
+The append-preserved review ledger gives each finding's test and disposition.
+
+The owner subsequently required canonical-only Recipe Room bridge, IPC, flags,
+environment and display-code names, together with the new repository name. That
+explicit decision replaces the old compatibility-alias recommendation in the
+rename pack. ProductName, appId, app data root, window.json, session/device keys,
+IndexedDB and structured draft keys stay stable. The matching web/server rename
+is owned by the parent branch; until it lands, local-server.mjs patches only a
+disposable source copy's code label and fixed vector and announces QA ONLY.
+This is a coordinated owner-only cutover, not compatibility with an old server.
+
+Turn 2 local tests passed: 24 desktop units; 257 pre-rename and 270 post-merge web
+units; web types/build; real Electron transport and native handoff; disposable
+real API/Postgres password/refresh/three streams/upload/download/picture/desktop
+push; notification routing, Dock, hidden-window restore, stored offline shelf,
+text persistence and no service workers. The final canonical snapshot, full
+Fallow counts, native menu reload and package results follow in Turn 3.

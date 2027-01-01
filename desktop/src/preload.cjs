@@ -1,8 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 const argument = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.slice(name.length + 3)
-const origin = argument('tuff-origin')
-const bundled = argument('tuff-bundled') === 'true'
+const origin = argument('recipe-room-origin')
+const bundled = argument('recipe-room-bundled') === 'true'
 const networkPage =
   /^\/(api|auth|ws|hooks|health|digest|mcp|assets|\.well-known)(\/|$)/.test(location.pathname || '') ||
   ((location.pathname || '').startsWith('/oauth/') && location.pathname !== '/oauth/authorize')
@@ -20,54 +20,54 @@ const commands = new Set([
 ])
 
 if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && location.origin === origin && !networkPage) {
-  contextBridge.exposeInMainWorld('tuffDesktop', {
-    version: argument('tuff-version'),
+  contextBridge.exposeInMainWorld('recipeRoomDesktop', {
+    version: argument('recipe-room-version'),
     platform: process.platform,
     bundled,
-    notify: (value) => ipcRenderer.send('tuff:notify', value),
-    badge: (count) => ipcRenderer.send('tuff:badge', count),
-    preferences: () => ipcRenderer.invoke('tuff:preferences'),
-    notifications: (on) => ipcRenderer.invoke('tuff:notifications', on),
-    badgeEnabled: (on) => ipcRenderer.invoke('tuff:badge-enabled', on),
+    notify: (value) => ipcRenderer.send('recipe-room:notify', value),
+    badge: (count) => ipcRenderer.send('recipe-room:badge', count),
+    preferences: () => ipcRenderer.invoke('recipe-room:preferences'),
+    notifications: (on) => ipcRenderer.invoke('recipe-room:notifications', on),
+    badgeEnabled: (on) => ipcRenderer.invoke('recipe-room:badge-enabled', on),
     onOpen(callback) {
       if (typeof callback !== 'function') return () => {}
       const listener = (_event, path) => {
         if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) callback(path)
       }
-      ipcRenderer.on('tuff:open-path', listener)
-      return () => ipcRenderer.removeListener('tuff:open-path', listener)
+      ipcRenderer.on('recipe-room:open-path', listener)
+      return () => ipcRenderer.removeListener('recipe-room:open-path', listener)
     },
     onPreferences(callback) {
       if (typeof callback !== 'function') return () => {}
       const listener = () => callback()
-      ipcRenderer.on('tuff:preferences', listener)
-      return () => ipcRenderer.removeListener('tuff:preferences', listener)
+      ipcRenderer.on('recipe-room:preferences', listener)
+      return () => ipcRenderer.removeListener('recipe-room:preferences', listener)
     },
     auth: {
-      start: (provider, headers, invite) => ipcRenderer.invoke('tuff:auth-start', provider, headers, invite),
-      link: (provider, access, proof, headers) => ipcRenderer.invoke('tuff:auth-link', provider, access, proof, headers),
-      wait: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),
-      waitLink: (attempt) => ipcRenderer.invoke('tuff:auth-wait', attempt),
-      code: (attempt, code) => ipcRenderer.invoke('tuff:auth-code', attempt, code),
-      cancel: () => ipcRenderer.send('tuff:auth-cancel'),
+      start: (provider, headers, invite) => ipcRenderer.invoke('recipe-room:auth-start', provider, headers, invite),
+      link: (provider, access, proof, headers) => ipcRenderer.invoke('recipe-room:auth-link', provider, access, proof, headers),
+      wait: (attempt) => ipcRenderer.invoke('recipe-room:auth-wait', attempt),
+      waitLink: (attempt) => ipcRenderer.invoke('recipe-room:auth-wait', attempt),
+      code: (attempt, code) => ipcRenderer.invoke('recipe-room:auth-code', attempt, code),
+      cancel: () => ipcRenderer.send('recipe-room:auth-cancel'),
     },
     onCommand(callback) {
       if (typeof callback !== 'function') return () => {}
       const listener = (_event, name) => {
         if (commands.has(name)) callback(name)
       }
-      ipcRenderer.on('tuff:command', listener)
-      return () => ipcRenderer.removeListener('tuff:command', listener)
+      ipcRenderer.on('recipe-room:command', listener)
+      return () => ipcRenderer.removeListener('recipe-room:command', listener)
     },
-    closeWindow: () => ipcRenderer.send('tuff:close'),
-    setChrome: (colors) => ipcRenderer.send('tuff:chrome', colors),
+    closeWindow: () => ipcRenderer.send('recipe-room:close'),
+    setChrome: (colors) => ipcRenderer.send('recipe-room:chrome', colors),
   })
 
   // A recovery copy of words typed here, including editors without a durable
   // draft. Never passwords, file inputs or authentication fields. Account
-  // sign-out removes tracker:* using the application's existing wipe rule.
+  // sign-out removes recipe-room:desktop-* through the app's wipe rule.
   if (bundled && typeof document !== 'undefined') {
-    const key = 'tracker:desktop-recovery'
+    const key = 'recipe-room:desktop-recovery'
     let captured = new Map()
     const actor = () => {
       try {
@@ -127,7 +127,7 @@ if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && lo
         if (
           element.tagName === 'INPUT' &&
           (!['text', 'search', 'url', ''].includes(element.type) ||
-            /password|one-time-code/i.test(element.autocomplete || element.name || ''))
+            [element.autocomplete, element.name].some((value) => /password|one-time-code/i.test(value || '')))
         )
           return
         const text = element.isContentEditable ? element.innerText : element.value
@@ -146,11 +146,11 @@ if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && lo
       },
       true,
     )
-    ipcRenderer.on('tuff:prepare-restart', (_event, id) => ipcRenderer.send('tuff:restart-ready', id, keep() && saved))
-    ipcRenderer.on('tuff:recover-text', () => {
+    ipcRenderer.on('recipe-room:prepare-restart', (_event, id) => ipcRenderer.send('recipe-room:restart-ready', id, keep() && saved))
+    ipcRenderer.on('recipe-room:recover-text', () => {
       const words = actor() === owner ? captured : load()
       const text = [...words].map(([where, value]) => where + '\n' + value).join('\n\n')
-      ipcRenderer.send('tuff:recovery-copy', text)
+      ipcRenderer.send('recipe-room:recovery-copy', text)
     })
   }
 }

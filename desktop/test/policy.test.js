@@ -30,7 +30,14 @@ test('origin and external-link boundaries include scheme, port and credentials',
     assert.equal(sameOrigin(value, origin), false, value)
   }
   for (const value of ['https://elsewhere.invalid/', 'http://localhost:5180', 'mailto:test@example.invalid']) assert.ok(externalURL(value))
-  for (const value of ['file:///tmp/a', 'javascript:alert(1)', 'data:text/html,a', 'tuff://app', 'bad', 'https://a:b@example.invalid'])
+  for (const value of [
+    'file:///tmp/a',
+    'javascript:alert(1)',
+    'data:text/html,a',
+    'recipe-room://app',
+    'bad',
+    'https://a:b@example.invalid',
+  ])
     assert.equal(externalURL(value), false, value)
   assert.ok(browserSignIn(`${origin}/auth/oauth/oidc/start?invite=a`, origin))
   assert.equal(browserSignIn(`${origin}/auth/oauth/oidc/callback`, origin), false)

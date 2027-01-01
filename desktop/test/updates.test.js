@@ -85,7 +85,7 @@ test('checks and downloads quietly, waits for explicit restart, never installs o
   await f.updates.check()
   assert.equal(f.updater.autoInstallOnAppQuit, false)
   assert.equal(f.updater.allowDowngrade, false)
-  assert.equal(f.updater.feed.url, 'https://github.com/declancowen/tuff/releases/download/desktop-v0.2.0/')
+  assert.equal(f.updater.feed.url, 'https://github.com/declancowen/recipe-room-teams/releases/download/desktop-v0.2.0/')
   assert.equal(f.updates.state, 'downloading')
   f.updater.emit('update-downloaded', info)
   await new Promise((r) => setImmediate(r))

@@ -26,7 +26,11 @@ test('text is saved before restart, quota errors refuse it, and sign-out cannot 
       contextBridge: { exposeInMainWorld() {} },
       ipcRenderer: { on: (name, fn) => ipc.set(name, fn), send: (...args) => sends.push(args) },
     }),
-    process: { argv: ['--tuff-origin=https://app.example.invalid', '--tuff-bundled=true'], isMainFrame: true, platform: 'darwin' },
+    process: {
+      argv: ['--recipe-room-origin=https://app.example.invalid', '--recipe-room-bundled=true'],
+      isMainFrame: true,
+      platform: 'darwin',
+    },
     location: { origin: 'https://app.example.invalid', protocol: 'https:', pathname: '/studio' },
     document: { addEventListener: (name, fn) => events.set(name, fn), querySelectorAll: () => [input] },
     localStorage: {
@@ -38,15 +42,15 @@ test('text is saved before restart, quota errors refuse it, and sign-out cannot 
     },
   })
   events.get('input')({ target: input })
-  assert.match(data.get('tracker:desktop-recovery'), /words not sent/)
-  ipc.get('tuff:prepare-restart')({}, 'first')
-  assert.deepEqual(sends.at(-1), ['tuff:restart-ready', 'first', true])
+  assert.match(data.get('recipe-room:desktop-recovery'), /words not sent/)
+  ipc.get('recipe-room:prepare-restart')({}, 'first')
+  assert.deepEqual(sends.at(-1), ['recipe-room:restart-ready', 'first', true])
   full = true
   input.value = 'more words'
   events.get('input')({ target: input })
-  ipc.get('tuff:prepare-restart')({}, 'quota')
-  assert.deepEqual(sends.at(-1), ['tuff:restart-ready', 'quota', false])
-  ipc.get('tuff:recover-text')({})
+  ipc.get('recipe-room:prepare-restart')({}, 'quota')
+  assert.deepEqual(sends.at(-1), ['recipe-room:restart-ready', 'quota', false])
+  ipc.get('recipe-room:recover-text')({})
   assert.match(sends.at(-1)[1], /more words/, 'manual recovery includes words still only in memory')
   full = false
   input.tagName = 'INPUT'
@@ -54,10 +58,15 @@ test('text is saved before restart, quota errors refuse it, and sign-out cannot 
   input.autocomplete = 'current-password'
   input.value = 'do-not-keep'
   events.get('input')({ target: input })
-  assert.doesNotMatch(data.get('tracker:desktop-recovery') || '', /do-not-keep/)
+  assert.doesNotMatch(data.get('recipe-room:desktop-recovery') || '', /do-not-keep/)
+  input.autocomplete = 'off'
+  input.name = 'password'
+  input.value = 'also-secret'
+  events.get('input')({ target: input })
+  assert.doesNotMatch(data.get('recipe-room:desktop-recovery') || '', /also-secret/)
   full = false
   data.clear()
-  ipc.get('tuff:prepare-restart')({}, 'signed-out')
-  assert.deepEqual(sends.at(-1), ['tuff:restart-ready', 'signed-out', true])
-  assert.equal(data.has('tracker:desktop-recovery'), false)
+  ipc.get('recipe-room:prepare-restart')({}, 'signed-out')
+  assert.deepEqual(sends.at(-1), ['recipe-room:restart-ready', 'signed-out', true])
+  assert.equal(data.has('recipe-room:desktop-recovery'), false)
 })

@@ -13,7 +13,7 @@ import { DesktopSignIn, returnFrom, SIGN_IN_PROTOCOL } from './signin.js'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const metadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 app.setName(metadata.productName)
-// Keep development and packaged storage separate from the vendor's Tuff app.
+// Keep development and packaged storage separate from other desktop apps.
 const developmentData = !app.isPackaged && process.env.RECIPE_ROOM_USER_DATA
 if (developmentData && !isAbsolute(developmentData)) throw Error('RECIPE_ROOM_USER_DATA must be an absolute path.')
 app.setPath('userData', developmentData || join(app.getPath('appData'), metadata.productName))
@@ -52,7 +52,7 @@ function openExternal(value) {
 }
 
 function sendCommand(name) {
-  if (onApp()) win.webContents.send('tuff:command', name)
+  if (onApp()) win.webContents.send('recipe-room:command', name)
 }
 
 function menu() {
@@ -88,7 +88,7 @@ function menu() {
           {
             label: 'Copy Recovered Text',
             click: () => {
-              if (onApp()) win.webContents.send('tuff:recover-text')
+              if (onApp()) win.webContents.send('recipe-room:recover-text')
             },
           },
           ...(mac ? [] : [{ type: 'separator' }, { role: 'quit' }]),
@@ -137,7 +137,7 @@ function menu() {
             click: (item) => {
               state.notifications = item.checked
               persist()
-              if (onApp()) win.webContents.send('tuff:preferences')
+              if (onApp()) win.webContents.send('recipe-room:preferences')
               menu()
             },
           },
@@ -149,7 +149,7 @@ function menu() {
               state.badge = item.checked
               app.dock?.setBadge(item.checked && lastUnread > 0 ? String(lastUnread) : '')
               persist()
-              if (onApp()) win.webContents.send('tuff:preferences')
+              if (onApp()) win.webContents.send('recipe-room:preferences')
             },
           },
           {
@@ -204,7 +204,11 @@ function makeWindow() {
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 12, y: 15 } } : {}),
     webPreferences: {
       preload: join(root, 'src/preload.cjs'),
-      additionalArguments: [`--tuff-origin=${origin}`, `--tuff-version=${app.getVersion()}`, `--tuff-bundled=${bundled}`],
+      additionalArguments: [
+        `--recipe-room-origin=${origin}`,
+        `--recipe-room-version=${app.getVersion()}`,
+        `--recipe-room-bundled=${bundled}`,
+      ],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -224,7 +228,7 @@ function makeWindow() {
   })
   contents.on('will-attach-webview', (event) => event.preventDefault())
   const navigation = (event, target) => {
-    if (contents.getURL() === offlineURL && target === 'tuff-desktop:retry') {
+    if (contents.getURL() === offlineURL && target === 'recipe-room-desktop:retry') {
       event.preventDefault()
       loadApp()
     } else if (bundled && onApp() && sameOrigin(target, origin) && new URL(target).pathname.startsWith('/api/blob/')) {
@@ -284,21 +288,23 @@ function makeWindow() {
 
 const validSender = (event) =>
   onApp() && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame && isApp(event.senderFrame.url)
-ipcMain.handle('tuff:auth-start', (event, provider, headers, invite) =>
+ipcMain.handle('recipe-room:auth-start', (event, provider, headers, invite) =>
   validSender(event) ? signIn.start(provider, headers, invite) : { ok: false, reason: 'forbidden' },
 )
-ipcMain.handle('tuff:auth-wait', (event, id) => (validSender(event) ? signIn.wait(id) : { ok: false, reason: 'forbidden' }))
-ipcMain.handle('tuff:auth-link', (event, provider, access, proof, headers) =>
+ipcMain.handle('recipe-room:auth-wait', (event, id) => (validSender(event) ? signIn.wait(id) : { ok: false, reason: 'forbidden' }))
+ipcMain.handle('recipe-room:auth-link', (event, provider, access, proof, headers) =>
   validSender(event) ? signIn.link(provider, access, proof, headers) : { ok: false, reason: 'forbidden' },
 )
-ipcMain.handle('tuff:auth-code', (event, id, code) => (validSender(event) ? signIn.code(id, code) : { ok: false, reason: 'forbidden' }))
-ipcMain.on('tuff:auth-cancel', (event) => {
+ipcMain.handle('recipe-room:auth-code', (event, id, code) =>
+  validSender(event) ? signIn.code(id, code) : { ok: false, reason: 'forbidden' },
+)
+ipcMain.on('recipe-room:auth-cancel', (event) => {
   if (validSender(event)) signIn.cancel()
 })
-ipcMain.on('tuff:close', (event) => {
+ipcMain.on('recipe-room:close', (event) => {
   if (validSender(event)) win.close()
 })
-ipcMain.on('tuff:chrome', (event, value) => {
+ipcMain.on('recipe-room:chrome', (event, value) => {
   if (!validSender(event)) return
   const chrome = chromeColors(value)
   if (!chrome) return
@@ -314,7 +320,7 @@ if (!app.requestSingleInstanceLock()) {
   const receive = (value) => {
     const path = origin && recipeLink(value, origin)
     if (path) {
-      if (onApp()) win.webContents.send('tuff:open-path', path)
+      if (onApp()) win.webContents.send('recipe-room:open-path', path)
       else {
         pendingPath = path
         if (initialized) {
@@ -353,7 +359,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     try {
       const config = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'))
-      url = appURL({ packaged: app.isPackaged, configured: config.url, development: process.env.TUFF_URL })
+      url = appURL({ packaged: app.isPackaged, configured: config.url, development: process.env.RECIPE_ROOM_URL })
       origin = new URL(url).origin
       if (bundled) await installBundle(session.defaultSession, { directory: join(root, 'ui'), origin })
       signIn = new DesktopSignIn({ origin, open: (target) => shell.openExternal(target) })
@@ -385,11 +391,10 @@ if (!app.requestSingleInstanceLock()) {
         const path = recipeLink(arg, origin)
         if (path) pendingPath = path
       }
-      const enabled = app.isPackaged && process.platform === 'darwin' && (await signedMac(dirname(dirname(dirname(process.execPath)))))
       updates = new Updates({
         updater: updaterPackage.autoUpdater,
         version: app.getVersion(),
-        enabled,
+        enabled: false,
         changed: () => menu(),
         restart: safeAction,
         offer: async () =>
@@ -411,7 +416,11 @@ if (!app.requestSingleInstanceLock()) {
         void checkCompatibility()
         setInterval(() => void checkCompatibility(), 5 * 60_000).unref()
       }
-      if (enabled) {
+      // Signature inspection can be slow. Show the bundled interface first;
+      // checking remains disabled until the installed app is verified.
+      if (app.isPackaged && process.platform === 'darwin' && (await signedMac(dirname(dirname(dirname(process.execPath)))))) {
+        updates.enabled = true
+        updates.set('idle')
         setTimeout(() => void updates.check(), 30_000).unref()
         setInterval(() => void updates.check(), 6 * 60 * 60_000).unref()
       }
@@ -465,7 +474,7 @@ async function safeAction(action) {
             resolve(ok)
           },
         }
-        win.webContents.send('tuff:prepare-restart', id)
+        win.webContents.send('recipe-room:prepare-restart', id)
       })
       if (!ready) {
         await dialog.showMessageBox(win, {
@@ -483,35 +492,35 @@ async function safeAction(action) {
     preparing = false
   }
 }
-ipcMain.on('tuff:restart-ready', (event, id, ok) => {
+ipcMain.on('recipe-room:restart-ready', (event, id, ok) => {
   if (validSender(event) && restartReply?.id === id) restartReply.done(ok === true)
 })
-ipcMain.handle('tuff:preferences', (event) =>
+ipcMain.handle('recipe-room:preferences', (event) =>
   validSender(event) ? { notifications: state.notifications === true, badge: state.badge !== false } : null,
 )
-ipcMain.handle('tuff:notifications', (event, on) => {
+ipcMain.handle('recipe-room:notifications', (event, on) => {
   if (!validSender(event) || typeof on !== 'boolean') return false
   state.notifications = on
   persist()
   menu()
   return true
 })
-ipcMain.handle('tuff:badge-enabled', (event, on) => {
+ipcMain.handle('recipe-room:badge-enabled', (event, on) => {
   if (!validSender(event) || typeof on !== 'boolean') return false
   state.badge = on
   app.dock?.setBadge(on && lastUnread > 0 ? String(lastUnread) : '')
   persist()
   menu()
-  if (onApp()) win.webContents.send('tuff:preferences')
+  if (onApp()) win.webContents.send('recipe-room:preferences')
   return true
 })
-ipcMain.on('tuff:badge', (event, count) => {
+ipcMain.on('recipe-room:badge', (event, count) => {
   if (validSender(event) && Number.isSafeInteger(count) && count >= 0 && count <= 99999) {
     lastUnread = count
     app.dock?.setBadge(state.badge !== false && count > 0 ? String(count) : '')
   }
 })
-ipcMain.on('tuff:notify', (event, value) => {
+ipcMain.on('recipe-room:notify', (event, value) => {
   if (!validSender(event) || !state.notifications || !Notification.isSupported() || !value || typeof value !== 'object') return
   const { title, body, url: target, tag } = value
   if (
@@ -537,7 +546,7 @@ ipcMain.on('tuff:notify', (event, value) => {
   notices.set(key, note)
   note.on('click', () => {
     if (!win) makeWindow()
-    win.webContents.send('tuff:open-path', u.pathname + u.search + u.hash)
+    win.webContents.send('recipe-room:open-path', u.pathname + u.search + u.hash)
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
@@ -556,7 +565,7 @@ app.on('before-quit', (event) => {
   })
 })
 
-ipcMain.on('tuff:recovery-copy', (event, text) => {
+ipcMain.on('recipe-room:recovery-copy', (event, text) => {
   if (validSender(event) && typeof text === 'string' && text.length <= 10_000_000) {
     if (text) clipboard.writeText(text)
     void dialog.showMessageBox(win, {

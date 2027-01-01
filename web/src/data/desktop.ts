@@ -1,8 +1,10 @@
+import { desktopBridge } from './desktopBridge.js'
 import { api, stored } from './api.js'
 import { onHeard } from './live.js'
 
 type Preferences = { notifications: boolean; badge: boolean }
 type Desktop = {
+  platform?: unknown
   bundled?: boolean
   preferences(): Promise<Preferences>
   notifications(on: boolean): Promise<boolean>
@@ -14,12 +16,12 @@ type Desktop = {
 }
 export function desktop(): Desktop | null {
   if (typeof window === 'undefined') return null
-  const native = (window as Window & { tuffDesktop?: Desktop }).tuffDesktop
+  const native = desktopBridge() as Desktop | undefined
   return native?.preferences ? native : null
 }
 const registrationKey = () => {
   const s = stored()
-  return s?.workspace_id ? `tracker:desktop-push:${s.actor_id}:${s.workspace_id}` : null
+  return s?.workspace_id ? `recipe-room:desktop-push:${s.actor_id}:${s.workspace_id}` : null
 }
 let changing: Promise<unknown> = Promise.resolve()
 export function desktopPush(on: boolean): Promise<'on' | 'off'> {

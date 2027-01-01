@@ -9,6 +9,15 @@ The app identity stays `co.cowen.reciperoom`, and its normal data folder remains
 **Recipe Room**. Install the first updater-enabled release by hand. The earlier
 web wrapper cannot update itself into this version.
 
+The update repository is **declancowen/recipe-room-teams**, taken from
+`desktop/package.json` by the updater and packager. The release workflow checks
+that repository explicitly. The owner must rename the repository before the
+first release; the app does not use the previous repository's redirects.
+The current bridge exposes only `window.recipeRoomDesktop`, `recipe-room:*`
+IPC and `--recipe-room-*` arguments. The display-code label is
+`recipe-room-desktop-code`; release it together with the matching server and web
+rename. The app identifier, data folder, window file and session keys stay stable.
+
 ## Build and run
 
 Use Node 22.12 or later and pnpm 9.15.4. From the repository root:
@@ -33,7 +42,9 @@ or local HTTP server is introduced in the installed app.
 Ordinary development still works with Vite and its same-origin proxy:
 
 ```sh
-TUFF_URL=http://localhost:5180 npm start --prefix desktop
+profile=$(mktemp -d)
+RECIPE_ROOM_USER_DATA="$profile" RECIPE_ROOM_URL=http://localhost:5180 \
+  npm start --prefix desktop
 ```
 
 For the bundled interface against a local server, use a separate data directory:
@@ -41,11 +52,11 @@ For the bundled interface against a local server, use a separate data directory:
 ```sh
 profile=$(mktemp -d)
 RECIPE_ROOM_BUNDLED=1 RECIPE_ROOM_USER_DATA="$profile" \
-  TUFF_URL=http://127.0.0.1:8811 npm start --prefix desktop
+  RECIPE_ROOM_URL=http://127.0.0.1:8811 npm start --prefix desktop
 ```
 
 These overrides apply only to development. Installed builds always load their
-bundled interface and the HTTPS origin in `config.json`; they ignore `TUFF_URL`
+bundled interface and the HTTPS origin in `config.json`; they ignore `RECIPE_ROOM_URL`
 and the data-directory override. Keep that configuration an origin, without a
 path, query, embedded credentials or fragment.
 
@@ -71,7 +82,7 @@ in place. No CORS exception or server change is needed. A custom app scheme with
 an explicit API base would change every origin-based socket, upload, auth and
 file path, and separate the file cookie from the page; it offers no benefit here.
 
-Only documents supplied by the bundle receive `window.tuffDesktop`, and only the
+Only documents supplied by the bundle receive `window.recipeRoomDesktop`, and only the
 main frame may use IPC. The main process also checks the sender and frame on
 every call. API/auth documents cannot navigate the privileged window; an API HTML
 response is sandboxed with scripts disabled. The bundle's script policy permits
@@ -144,7 +155,8 @@ have no durable draft of their own. If storage cannot save it, the requested
 restart is refused. **File → Copy Recovered Text** copies it for manual recovery.
 Existing structured chat drafts keep their own normal restoration. Recovery is
 plain text, not an automatic reconstruction of an unsaved dialog, attachment or
-editor selection. Signing out removes recovery along with other `tracker:` data.
+editor selection. Signing out removes `recipe-room:desktop-*` recovery and
+registration keys along with the app's existing account data and drafts.
 No recovery text is sent to the native process except on that explicit copy action.
 
 ## Local acceptance and screen comparison
@@ -156,6 +168,13 @@ credentials and never runs the destructive server `pretest` script. On macOS set
 `LC_ALL=C` (the script does), and use Homebrew PostgreSQL 16; `POSTGRES_BIN` can
 select another installation. Stop the controller PID it prints to remove its
 server, database and private temporary logs.
+
+If the checked-out server still derives the previous desktop sign-in label,
+this QA launcher makes a temporary source copy and changes only that label and
+its fixed test vector. It prints **QA ONLY** and leaves the checkout unchanged.
+This proves the coordinated new contract locally; it does not prove compatibility
+with an older deployed server. Once the matching server half lands, no temporary
+patch is used. Provider credentials are never inherited by this fixture.
 
 ```sh
 node desktop/scripts/local-server.mjs --auth-contract
@@ -188,6 +207,11 @@ in `server/scripts/dev.ts`; sign in separately to each. At most two windows are
 needed. Quit both when done; neither launcher uses the installed app or its data.
 Use the browser at that same loopback address for the third comparison only after
 closing one Electron window.
+
+The old archive's bridge/channel/argument names are adjusted in that temporary
+copy so the renamed web interface can recognize it. Its loading, window, menus
+and rendering otherwise remain the base wrapper. Use password sign-in for screen
+comparison; its old provider display-code derivation is intentionally unchanged.
 
 ## Desktop release workflow and exact secrets
 

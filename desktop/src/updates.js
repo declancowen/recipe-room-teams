@@ -1,7 +1,12 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-const RELEASES = 'https://api.github.com/repos/declancowen/tuff/releases'
-const DOWNLOAD = 'https://github.com/declancowen/tuff/releases/download/'
+import { readFileSync } from 'node:fs'
+const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const source = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(metadata.repository?.url ?? '')
+if (!source) throw Error('Set desktop/package.json repository to the public GitHub repository.')
+export const releaseRepository = `${source[1]}/${source[2]}`
+const RELEASES = `https://api.github.com/repos/${releaseRepository}/releases`
+const DOWNLOAD = `https://github.com/${releaseRepository}/releases/download/`
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const parts = (v) => (typeof v === 'string' && stable.test(v) ? v.split('.').map(Number) : null)
 function newer(a, b) {
