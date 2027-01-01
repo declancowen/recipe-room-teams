@@ -68,6 +68,15 @@ test('somebody typing is said under the line, in its own slot, and goes by itsel
   const rootId = await root.getAttribute('data-message-id')
 
   const line = page.locator('[data-chat-composer]').first()
+  // Measure the typing slot once the room has finished sliding into place.
+  await page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSAnimation && a.animationName === 'page-in')
+        .map((a) => a.finished),
+    )
+  })
   const before = await line.boundingBox()
 
   /* Their socket says they are typing, as their window would. */

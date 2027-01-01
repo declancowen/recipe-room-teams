@@ -1,3 +1,4 @@
+import { readStored } from '../data/legacyStorage.js'
 import type { Repeat } from '@tracker/shared-schema'
 import { repeatSaid } from '../words/repeat.js'
 import { Stats, readPerson, type PersonRead } from './Stats.jsx'
@@ -118,10 +119,10 @@ const whenOf = (due: string | null, today: string): When =>
   !due ? 'undated' : due < today ? 'overdue' : due === today ? 'today' : 'upcoming'
 
 /* Which groups are folded, on this device. */
-const SHUT = 'tuff:my-shut'
+const SHUT = 'recipe-room:my-shut'
 const readShut = (): When[] => {
   try {
-    const kept: unknown = JSON.parse(localStorage.getItem(SHUT) ?? '[]')
+    const kept: unknown = JSON.parse(readStored(localStorage, SHUT) ?? '[]')
     return Array.isArray(kept) ? GROUPS.map((g) => g.key).filter((k) => kept.includes(k)) : []
   } catch {
     return []

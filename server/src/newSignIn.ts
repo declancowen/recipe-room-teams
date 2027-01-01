@@ -38,7 +38,8 @@ export function deviceName(ua: string | null | undefined, language: Tongue = 'en
   const w = signInWords(language)
   const said = (ua ?? '').slice(0, 400)
   if (!said) return w.unknownDevice
-  const app = /^Tuff\b|\bTuff\/|CFNetwork\/|okhttp\/|\bElectron\//i.test(said)
+  // Keep recognizing the user agents sent by installed pre-rename apps.
+  const app = /^(?:RecipeRoom|Recipe Room|Tuff)\b|\b(?:RecipeRoom|Recipe Room|Tuff)\/|CFNetwork\/|okhttp\/|\bElectron\//i.test(said)
   const browser = app
     ? w.app
     : /Edg(e|A|iOS)?\//.test(said)

@@ -27,7 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'आपका जवाब',
   sendAnswer: 'जवाब भेजें',
   couldNotAnswer: 'आपका जवाब नहीं भेजा जा सका। फिर से कोशिश करें।',
-  answerAtUsetuff: 'इस पेज से इस सवाल का जवाब नहीं दिया जा सकता।',
+  answerAtRecipeRoom: 'इस पेज से इस सवाल का जवाब नहीं दिया जा सकता।',
   replaced: 'नए अनुरोध से बदल दिया गया',
   closedBy: (name: string) => `${name} ने बंद किया`,
   mergedBy: (name: string) => `${name} ने मर्ज किया`,

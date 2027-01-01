@@ -91,7 +91,7 @@
            {
             "type": "link",
             "attrs": {
-             "href": "https://usetuff.com/docs/specs/board.md"
+             "href": "https://teams.reciperoom.io/docs/specs/board.md"
             }
            }
           ]
@@ -2313,12 +2313,12 @@
      },
      {
       "type": "text",
-      "text": "https://usetuff.com",
+      "text": "https://teams.reciperoom.io",
       "marks": [
        {
         "type": "link",
         "attrs": {
-         "href": "https://usetuff.com"
+         "href": "https://teams.reciperoom.io"
         }
        }
       ]
@@ -2657,7 +2657,7 @@
        {
         "type": "link",
         "attrs": {
-         "href": "https://usetuff.com/studio/chat/1"
+         "href": "https://teams.reciperoom.io/studio/chat/1"
         }
        }
       ]

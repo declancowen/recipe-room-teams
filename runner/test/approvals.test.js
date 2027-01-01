@@ -3538,7 +3538,7 @@ test('The git switch’s re-review (F5): every file git reads its config from is
   )
 })
 
-test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in session is a token', () => {
+test('The git switch’s re-review (F6): a browser’s or Recipe Room’s own signed-in session is a token', () => {
   for (const c of [
     'grep -ra refresh ~/Library/Application\\ Support/Tuff',
     'grep -ra refresh "/Users/me/Library/Application Support/Tuff/Local Storage/leveldb"',

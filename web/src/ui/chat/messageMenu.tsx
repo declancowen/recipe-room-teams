@@ -164,9 +164,9 @@ export function MessageEditor({
   onSave: (body: { type: 'doc'; content: unknown[] }) => void
 }) {
   const content = ((m.body as { content?: { type?: string }[] } | null)?.content ?? []) as { type?: string }[]
-  /* A file and a GIF are kept beside the words being edited, each with a
-     way to take it out — the line's editor knows neither. */
-  const extra = (n: { type?: string }) => n.type === 'attachment' || n.type === 'gif'
+  /* A file, a GIF and a link's card are kept beside the words being edited,
+     each with a way to take it out — the line's editor knows none of them. */
+  const extra = (n: { type?: string }) => n.type === 'attachment' || n.type === 'gif' || n.type === 'preview'
   const words = content.filter((n) => !extra(n))
   const [kept, setKept] = useState(() => content.filter(extra))
   const attach = useAttach(`room:${roomId}`)
@@ -180,10 +180,8 @@ export function MessageEditor({
             data-testid="drop-message-extra"
             aria-label={MORE.remove}
             title={MORE.remove}
-            onMouseDown={(e) => {
-              e.preventDefault()
-              setKept((all) => all.filter((_, at) => at !== i))
-            }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setKept((all) => all.filter((_, at) => at !== i))}
             className="absolute top-3 right-3 flex size-7 items-center justify-center bg-[rgb(0_0_0/0.55)] transition-colors mouse:hover:bg-[rgb(0_0_0/0.8)]"
             style={{ borderRadius: 'var(--r-row)', color: 'var(--on-accent)' }}
           >

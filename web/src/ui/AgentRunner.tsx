@@ -66,11 +66,11 @@ export function CopyLine({ label, text, testId }: { label: string; text: string;
  * How often the agent's page asks again while it shows the line, so it
  * moves from Connected to Not connected without a reload. Thirty seconds,
  * a runner's own hello; a browser test shortens it by setting
- * `window.tuffRunnerAgainMs` before the page loads, rather than waiting on
+ * `window.recipeRoomRunnerAgainMs` before the page loads, rather than waiting on
  * a clock.
  */
 export function runnerAgainMs(): number {
-  const set = Number((globalThis as { tuffRunnerAgainMs?: unknown }).tuffRunnerAgainMs)
+  const set = Number((globalThis as { recipeRoomRunnerAgainMs?: unknown }).recipeRoomRunnerAgainMs)
   return Number.isFinite(set) && set > 0 ? set : 30_000
 }
 

@@ -1,6 +1,6 @@
 import type { Sent } from './en.js'
 
-/** What Tuff sends out, in simplified Chinese — the English's keys, `en.ts`. */
+/** What Recipe Room sends out, in simplified Chinese — the English's keys, `en.ts`. */
 export const SENT_ZH_CN: Sent = {
   letter: {
     colon: '：',

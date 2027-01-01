@@ -24,7 +24,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'Dosya indirilemedi. Tekrar deneyin.',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Recipe Room dışa aktarımı',
   where:
     'Çalışma alanı dışa aktarılırken Recipe Room’un oluşturduğu .zip dosyasını seçin. İçe Aktar’a basana kadar hiçbir şey içe aktarılmaz.',

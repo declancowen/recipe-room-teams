@@ -23,7 +23,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'ファイルをダウンロードできませんでした。もう一度お試しください。',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Recipe Roomのエクスポート',
   where:
     'ワークスペースをエクスポートしたときにRecipe Roomが作成した.zipファイルを選んでください。「インポート」を押すまで何もインポートされません。',

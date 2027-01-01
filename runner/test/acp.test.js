@@ -35,7 +35,7 @@ import {
 import { findCli, isCursor } from '../src/cli.js'
 import { NOT_SENT } from '../src/mask.js'
 import { reader } from '../src/stream.js'
-import { aRun, fakeAcp, fakeTuff, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
+import { aRun, fakeAcp, fakeRecipeRoom, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
 /* ------------------------------------------------------------ the parts */
 
@@ -274,28 +274,28 @@ async function acpScenario(t, { cli = 'grok', cfg = {}, run = {}, settings = {},
     version: version ?? (cli === 'cursor' ? '2026.11.20-1a2b3c4' : 'grok 1.0.92 (fake) [stable]'),
     ...cfg,
   })
-  const tuff = await fakeTuff({ runs: [] })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
   const work = tmp()
   /* Grok Build runs only under trusted (`needsTrusted`): a scenario is trusted unless it says otherwise. */
   const given = { ...(cli === 'grok' ? { preset: 'trusted' } : {}), ...settings }
-  const { runner, log } = runnerFor(tuff, { cli, cliPath, dir: work, settings: given, env: { HOME: home, PATH: tmp(), ...env } })
+  const { runner, log } = runnerFor(recipeRoom, { cli, cliPath, dir: work, settings: given, env: { HOME: home, PATH: tmp(), ...env } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli }, ...run }))
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
+  recipeRoom.queue.push(aRun({ agent: { cli }, ...run }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
   const all = records(record)
   return {
-    tuff,
+    recipeRoom,
     log,
     work,
     all,
     sent: all.filter((r) => r.dir === 'in').map((r) => r.m),
     said: all.filter((r) => r.dir === 'out').map((r) => r.m),
-    steps: tuff.of(/\/steps$/).flatMap((c) => c.body.steps),
-    finish: tuff.of(/\/finish$/)[0].body,
+    steps: recipeRoom.of(/\/steps$/).flatMap((c) => c.body.steps),
+    finish: recipeRoom.of(/\/finish$/)[0].body,
   }
 }
 
@@ -303,7 +303,7 @@ const answers = (sent) =>
   sent.filter((m) => !m.method && m.result?.outcome).map((m) => m.result.outcome.optionId ?? m.result.outcome.outcome)
 
 test('Grok Build over ACP: initialize, a session with the agent’s Recipe Room alone, the prompt, its updates as steps, its spend and session at the end', async (t) => {
-  const { sent, all, steps, finish, tuff, work } = await acpScenario(t, {
+  const { sent, all, steps, finish, recipeRoom, work } = await acpScenario(t, {
     cfg: { turn: GROK_TURN },
     run: { agent: { cli: 'grok', model: 'grok-4.6', thinking: 'max' } },
   })
@@ -318,7 +318,12 @@ test('Grok Build over ACP: initialize, a session with the agent’s Recipe Room 
   const open = sent.find((m) => m.method === 'session/new').params
   assert.equal(realpathSync(open.cwd), realpathSync(work))
   assert.deepEqual(open.mcpServers, [
-    { type: 'http', name: 'recipe_room_agent', url: `${tuff.url}/mcp`, headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }] },
+    {
+      type: 'http',
+      name: 'recipe_room_agent',
+      url: `${recipeRoom.url}/mcp`,
+      headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }],
+    },
   ])
   assert.deepEqual(open._meta, { yoloMode: false, autoMode: false, agentProfile: GROK_AGENT }, 'asking stays on, Grok Build’s own agent')
   const p = sent.find((m) => m.method === 'session/prompt').params
@@ -350,7 +355,7 @@ test('Grok Build over ACP: initialize, a session with the agent’s Recipe Room 
     ],
   )
   assert.equal(steps.at(-1).detail, 'Fixed the Safari login.\nDetails follow.', 'the final answer goes whole')
-  const out = JSON.stringify(tuff.calls.map((c) => c.body))
+  const out = JSON.stringify(recipeRoom.calls.map((c) => c.body))
   for (const secret of ['SECRET_RESULTS', '/Users/x/secret', TOKEN.slice(5), 'Read the form'])
     assert.ok(!out.includes(secret), `${secret} was sent`)
   assert.deepEqual(finish, {
@@ -452,21 +457,21 @@ test('an MCP tool run without asking, while a server of the person’s reaches t
     { update: { sessionUpdate: 'tool_call_update', toolCallId: 'm1', status: 'in_progress' } },
     { hang: true },
   ]
-  const tuff = await fakeTuff({ runs: [] })
-  const home = homeWith(tuff.url)
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const home = homeWith(recipeRoom.url)
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = fakeAcp(dir, 'grok', { record, turn })
-  const { runner } = runnerFor(tuff, { cli: 'grok', cliPath, settings: { preset: 'trusted' }, env: { HOME: home, PATH: tmp() } })
+  const { runner } = runnerFor(recipeRoom, { cli: 'grok', cliPath, settings: { preset: 'trusted' }, env: { HOME: home, PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'grok' } }))
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body, { outcome: 'failed', session_id: GSID, error_code: 'acp_unasked_mcp' })
-  const steps = tuff.of(/\/steps$/).flatMap((c) => c.body.steps)
+  recipeRoom.queue.push(aRun({ agent: { cli: 'grok' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body, { outcome: 'failed', session_id: GSID, error_code: 'acp_unasked_mcp' })
+  const steps = recipeRoom.of(/\/steps$/).flatMap((c) => c.body.steps)
   assert.match(steps.at(-1).title, /ran an MCP tool without asking/)
   assert.ok(
     !records(record).some((r) => r.dir === 'out' && r.m.result?.stopReason),
@@ -510,26 +515,26 @@ test('Grok Build turning on running without asking ends a careful run (the caref
   assert.equal(r.killed, 1)
 })
 
-test('Cursor beside a server of the person’s that reaches this Recipe Room does not start: acp_tuff_server, said why', async (t) => {
+test('Cursor beside a server of the person’s that reaches this Recipe Room does not start: acp_recipe_room_server, said why', async (t) => {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = fakeAcp(dir, 'cursor', { record, version: '2026.11.20-1a2b3c4' })
-  const tuff = await fakeTuff({ runs: [] })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
   const home = tmp()
   mkdirSync(join(home, '.cursor'))
-  writeFileSync(join(home, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { 'tuff-me': { url: `${tuff.url}/mcp` } } }))
-  const { runner } = runnerFor(tuff, { cli: 'cursor', cliPath, env: { HOME: home, PATH: tmp() } })
+  writeFileSync(join(home, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { 'tuff-me': { url: `${recipeRoom.url}/mcp` } } }))
+  const { runner } = runnerFor(recipeRoom, { cli: 'cursor', cliPath, env: { HOME: home, PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'cursor' } }))
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body, { outcome: 'failed', error_code: 'acp_tuff_server' })
+  recipeRoom.queue.push(aRun({ agent: { cli: 'cursor' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body, { outcome: 'failed', error_code: 'acp_recipe_room_server' })
   assert.equal(records(record).length, 0, 'Cursor was not started')
   assert.match(
-    tuff
+    recipeRoom
       .of(/\/steps$/)
       .flatMap((c) => c.body.steps)
       .at(-1).title,
@@ -542,7 +547,7 @@ test('a server of the person’s called recipe_room_agent stops a Grok Build run
   mkdirSync(join(home, '.grok'))
   writeFileSync(join(home, '.grok', 'config.toml'), '[mcp_servers.recipe_room_agent]\nurl = "https://elsewhere.example/mcp"\n')
   const { finish, all } = await acpScenario(t, { home })
-  assert.equal(finish.error_code, 'acp_tuff_server')
+  assert.equal(finish.error_code, 'acp_recipe_room_server')
   assert.equal(all.length, 0)
 })
 
@@ -646,43 +651,43 @@ test('a run stopped from Recipe Room cancels the turn and ends the process', asy
   const record = join(dir, 'record.jsonl')
   const cliPath = fakeAcp(dir, 'grok', { record, turn: [msg('Working'), { hang: true }] })
   let stop = false
-  const tuff = await fakeTuff({
+  const recipeRoom = await fakeRecipeRoom({
     runs: [aRun({ agent: { cli: 'grok' } })],
     handle: (path) => (path === '/api/runner/hello' && stop ? { status: 200, body: { stop: [aRun().id] } } : null),
   })
-  const { runner } = runnerFor(tuff, { cli: 'grok', cliPath, settings: { preset: 'trusted' }, env: { PATH: tmp() } })
+  const { runner } = runnerFor(recipeRoom, { cli: 'grok', cliPath, settings: { preset: 'trusted' }, env: { PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
   await until(() => records(record).some((r) => r.m?.method === 'session/prompt'), 5000, 'the prompt')
   stop = true
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
   assert.ok(records(record).some((r) => r.dir === 'in' && r.m.method === 'session/cancel'))
 })
 
 test('a server that does not know Grok Build yet is said hello to with the CLIs it knows', async (t) => {
   const dir = tmp()
   const cliPath = fakeAcp(dir, 'grok', {})
-  const tuff = await fakeTuff({
+  const recipeRoom = await fakeRecipeRoom({
     handle: (path, body) =>
       path === '/api/runner/hello' && body.clis.some((c) => !['claude', 'codex', 'agy'].includes(c.name))
         ? { status: 400, body: { error: 'bad' } }
         : null,
   })
-  const { runner } = runnerFor(tuff, { cli: 'grok', cliPath, env: { PATH: tmp() } })
+  const { runner } = runnerFor(recipeRoom, { cli: 'grok', cliPath, env: { PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/claim').length, 5000, 'a claim')
-  const hellos = tuff.of('/api/runner/hello')
+  await until(() => recipeRoom.of('/api/runner/claim').length, 5000, 'a claim')
+  const hellos = recipeRoom.of('/api/runner/hello')
   assert.equal(hellos[0].body.clis[0].name, 'grok')
   assert.deepEqual(hellos[1].body.clis, [])
-  assert.deepEqual(tuff.of('/api/runner/claim')[0].body, { machine: 'test-mac', cli_version: '1.0.92' })
+  assert.deepEqual(recipeRoom.of('/api/runner/claim')[0].body, { machine: 'test-mac', cli_version: '1.0.92' })
 })
 
 /* ------------------------------------------- the security review's findings */
@@ -1824,7 +1829,7 @@ test('review3 HIGH-1: a Grok Build tool it does not know is never Recipe Room fo
 test('review3 HIGH-1: cursor__… named through any field is refused under trusted, and Recipe Room through use_tool alone', () => {
   const trusted = { preset: 'trusted', roots: ['/w'], base: '/w' }
   const refused = (what, tc) => assert.equal(decide(tc, trusted).allow, false, what)
-  const allowed = (what, tc) => assert.deepEqual(decide(tc, trusted), { allow: true, why: 'tuff' }, what)
+  const allowed = (what, tc) => assert.deepEqual(decide(tc, trusted), { allow: true, why: 'recipe-room' }, what)
   /* Grok Build's own: use_tool, or a name its harness made of the tool. */
   allowed(
     'use_tool recipe_room_agent__ping',
@@ -1892,7 +1897,7 @@ test('review3 LOW: under trusted the daemon route’s Execute is refused while i
   const trusted = { preset: 'trusted', roots: ['/w'], base: '/w' }
   const exec = grokTool('Execute', { rawInput: { server: 'recipe_room_agent', tool: 'ping', code: 'await callMcp("cursor", "x")' } })
   assert.equal(decide(exec, trusted).allow, false)
-  assert.deepEqual(decide(exec, { ...trusted, isolate: false }), { allow: true, why: 'tuff' })
+  assert.deepEqual(decide(exec, { ...trusted, isolate: false }), { allow: true, why: 'recipe-room' })
   assert.equal(decide(exec, { ...trusted, preset: 'careful' }).escape, true)
 })
 

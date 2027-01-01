@@ -23,7 +23,8 @@ test('manual MCP configurations name Recipe Room and use the selected server and
     headers: { Authorization: `Bearer ${token}` },
   })
   assert.ok(mcpSetup(origin, 'other', token).includes(`${origin}/mcp`))
-  for (const client of ['claude', 'codex', 'cursor', 'other'] as const) assert.ok(!mcpSetup(origin, client, token).includes('usetuff.com'))
+  for (const client of ['claude', 'codex', 'cursor', 'other'] as const)
+    assert.ok(!mcpSetup(origin, client, token).includes('teams.reciperoom.io'))
 })
 
 function fixture() {

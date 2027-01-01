@@ -1,3 +1,4 @@
+import { desktopBridge } from './desktopBridge.js'
 /**
  * Which theme, and who decided.
  *
@@ -53,7 +54,7 @@ export function applyTheme(theme: Theme): void {
   bar.content = canvas
   /* The desktop app's own window buttons stand on the strip of tabs. */
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
-  ;(window as Window & { tuffDesktop?: { setChrome?: (c: { color: string; ink: string }) => void } }).tuffDesktop?.setChrome?.({
+  desktopBridge()?.setChrome?.({
     color: canvas,
     ink,
   })

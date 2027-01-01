@@ -1,3 +1,4 @@
+import { desktopBridge } from './desktopBridge.js'
 import { LOCALES, type Tongue } from './tongues.js'
 
 /**
@@ -496,10 +497,9 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
 export type Grammar = ReturnType<typeof grammarOf>
 
 /**
- * Whether the page is Tuff's desktop app on Linux, as its bridge says:
+ * Whether the page is Recipe Room's desktop app on Linux, as its bridge says:
  * there the app's words say this computer where the Mac's say this Mac.
  * Read once, as the words are; the
  * bridge is in the window before the page's first script runs.
  */
-export const onLinuxApp = (): boolean =>
-  typeof window !== 'undefined' && (window as Window & { tuffDesktop?: { platform?: unknown } }).tuffDesktop?.platform === 'linux'
+export const onLinuxApp = (): boolean => typeof window !== 'undefined' && desktopBridge()?.platform === 'linux'

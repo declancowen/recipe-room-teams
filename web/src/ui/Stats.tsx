@@ -1,3 +1,4 @@
+import { readStored } from '../data/legacyStorage.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../data/api.js'
 import { remember } from '../data/memory.js'
@@ -119,10 +120,10 @@ export type Week = { week: string; done: number; said: number }
    `'1'` folded, `'0'` open; nothing until the first press, and then a
    phone starts it folded and a wider screen open — on a phone the numbers
    stood between the person and what to do today. */
-const SHUT = 'tuff:stats-shut'
+const SHUT = 'recipe-room:stats-shut'
 const chosenShut = (): boolean | null => {
   try {
-    const kept = localStorage.getItem(SHUT)
+    const kept = readStored(localStorage, SHUT)
     return kept === '1' ? true : kept === '0' ? false : null
   } catch {
     return null

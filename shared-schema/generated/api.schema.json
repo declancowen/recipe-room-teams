@@ -13616,8 +13616,8 @@
         "imports"
       ]
     },
-    "TuffPreview": {
-      "title": "TuffPreview",
+    "RecipeRoomPreview": {
+      "title": "RecipeRoomPreview",
       "type": "object",
       "properties": {
         "from": {
@@ -13779,8 +13779,8 @@
         "left_behind"
       ]
     },
-    "TuffImport": {
-      "title": "TuffImport",
+    "RecipeRoomImport": {
+      "title": "RecipeRoomImport",
       "type": "object",
       "properties": {
         "id": {
@@ -13815,7 +13815,7 @@
         "preview": {
           "anyOf": [
             {
-              "$ref": "#/$defs/TuffPreview"
+              "$ref": "#/$defs/RecipeRoomPreview"
             },
             {
               "type": "null"
@@ -13854,14 +13854,14 @@
         "invited"
       ]
     },
-    "TuffImports": {
-      "title": "TuffImports",
+    "RecipeRoomImports": {
+      "title": "RecipeRoomImports",
       "type": "object",
       "properties": {
         "imports": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/TuffImport"
+            "$ref": "#/$defs/RecipeRoomImport"
           }
         }
       },
@@ -13883,8 +13883,8 @@
         "id"
       ]
     },
-    "TuffInvited": {
-      "title": "TuffInvited",
+    "RecipeRoomInvited": {
+      "title": "RecipeRoomInvited",
       "type": "object",
       "properties": {
         "invited": {

@@ -1,3 +1,4 @@
+import { readStored, removeStored } from '../data/legacyStorage.js'
 import { useEffect, useState } from 'react'
 import { AuthShell, field, fieldLook, PasswordField, PASSWORD_MIN, primaryLook } from './Access.jsx'
 import { MailFields, mailSummary } from './MailSettings.jsx'
@@ -16,7 +17,7 @@ import { MAIL_SETTINGS as M } from '../words/mailSettings.js'
  * signed in by the one press that makes it; the app is what comes next.
  */
 
-const KEPT = 'tuff.setup-token'
+const KEPT = 'recipe-room.setup-token'
 
 /** Once, as the screen's code loads: from the address, else from this tab. */
 function takeToken(): string {
@@ -32,7 +33,7 @@ function takeToken(): string {
     return given
   }
   try {
-    return sessionStorage.getItem(KEPT) ?? ''
+    return readStored(sessionStorage, KEPT) ?? ''
   } catch {
     return ''
   }
@@ -177,7 +178,7 @@ export function Setup() {
       if (!r?.ok) return await refused(r, W.couldntReach)
       setSession((await r.json()) as Session)
       try {
-        sessionStorage.removeItem(KEPT)
+        removeStored(sessionStorage, KEPT)
       } catch {}
       location.replace('/')
     } finally {

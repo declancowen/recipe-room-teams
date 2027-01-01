@@ -50,9 +50,9 @@ test('an import is started, stopped and invited from by a person, never through 
   const token = await issueApiToken(o.ctx.actorId, o.workspaceId, 'mine')
   const id = uuidv7()
   for (const [path, body] of [
-    ['/api/import/tuff/archive', {}],
-    [`/api/import/tuff/${id}/start`, { confirm: true }],
-    [`/api/import/tuff/${id}/invite`, { confirm: true }],
+    ['/api/import/recipe-room/archive', {}],
+    [`/api/import/recipe-room/${id}/start`, { confirm: true }],
+    [`/api/import/recipe-room/${id}/invite`, { confirm: true }],
     ['/api/import/linear', { key: `lin_api_${'a'.repeat(30)}`, teams: ['t'] }],
     ['/api/import/linear/teams', { key: `lin_api_${'a'.repeat(30)}` }],
     ['/api/import/jira/projects', { site: 'acme.atlassian.net', email: 'a@example.com', token: 'a'.repeat(30) }],

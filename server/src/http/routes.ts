@@ -82,7 +82,7 @@ import { otherImport } from './otherImport.js'
 import { planeImport } from './planeImport.js'
 import { clickupImport } from './clickupImport.js'
 import { fileImport } from './fileImport.js'
-import { tuffImport } from './tuffImport.js'
+import { recipeRoomImport } from './recipeRoomImport.js'
 import { workspaceExport } from './workspaceExport.js'
 import { csvImport } from './csvImport.js'
 import { comments } from './objects.js'
@@ -124,7 +124,7 @@ export const app = new Hono<{ Variables: Vars }>()
    more. Nothing while the watchdog is off. */
 app.use('*', watching)
 
-/* Tuff tried on one computer over plain http answers only requests
+/* Recipe Room tried on one computer over plain http answers only requests
    addressed to localhost. Nothing anywhere else. */
 app.use('*', onlyLocalhost)
 
@@ -293,12 +293,15 @@ app.use('*', async (c, next) => {
  * few kilobytes; a body of words a few megabytes; an upload its file and a
  * little more.
  */
+const ARCHIVE_IMPORT = '/api/import/recipe-room'
+// Retain the old API prefix until saved clients and callers have migrated.
+const LEGACY_ARCHIVE_IMPORT = '/api/import/tuff'
 const UPLOAD = /\/(uploads|icon|avatar|display|import\/[a-z]+)$/
 app.use('/auth/*', bodyLimit({ maxSize: 64 * 1024 }))
 app.use('/api/*', async (c, next) => {
-  /* A Tuff archive is gigabytes, streamed to disk with its own ceiling
-     kept as it arrives — `http/tuffImport.ts`, never read here. */
-  if (c.req.path === '/api/import/tuff/archive' && c.req.method === 'POST') return next()
+  /* A Recipe Room archive is gigabytes, streamed to disk with its own ceiling
+     kept as it arrives — `http/recipeRoomImport.ts`, never read here. */
+  if ([`${ARCHIVE_IMPORT}/archive`, `${LEGACY_ARCHIVE_IMPORT}/archive`].includes(c.req.path) && c.req.method === 'POST') return next()
   const max = UPLOAD.test(c.req.path) ? MAX_FILE_BYTES + 1024 * 1024 : 5 * 1024 * 1024
   return bodyLimit({ maxSize: max, onError: (cc) => cc.json({ error: { code: 'too_large' } }, 413) })(c, next)
 })
@@ -629,7 +632,7 @@ app.post('/auth/register', async (c) => {
 app.post('/auth/login', async (c) => {
   /* No password is typed on a workspace's own domain: whoever controls its
      DNS could serve a copy of this page there. A code to the address, or a
-     provider through usetuff.com. Decided by
+     provider through teams.reciperoom.io. Decided by
      the signed host, never by the page. */
   if (hostOf(c)) return c.json(PASSWORD_NOT_HERE, 403)
   const body = z
@@ -722,9 +725,9 @@ app.route('/auth', access)
 /* Your own server's first opening, behind its setup link; nothing on the
    service. */
 app.route('/auth', setup)
-/* Back from installing the Tuff app on GitHub. */
+/* Back from installing the Recipe Room app on GitHub. */
 app.route('/', githubReturns)
-/* Back from adding the Tuff app to Slack. */
+/* Back from adding the Recipe Room app to Slack. */
 app.route('/', slackReturns)
 
 /* --------------------------------------------------------------- signed in */
@@ -986,7 +989,7 @@ app.get('/api/me', async (c) => {
           mark_icon: ws.mark_icon,
           mark_tint: ws.mark_tint,
           icon_url: ws.icon_key ? linkFor(ws.icon_key) : null,
-          /* Its own name and mark, worn in Tuff's place where its plan
+          /* Its own name and mark, worn in Recipe Room's place where its plan
              says so — the tab's icon and title, Settings' line. */
           brand: await brandHere(tx, ws.id),
           /* Where its own links point: its domain, when it has one on a
@@ -1049,7 +1052,7 @@ app.get('/api/me', async (c) => {
        to know a token is the agent's it was offered before keeping it.
        Nobody else's answer asks the database. */
     can: allowedActions(ctx, { inProject: true, isAuthor: true, runner }),
-    /* On a host's session, what the person's role allows at usetuff.com and
+    /* On a host's session, what the person's role allows at teams.reciperoom.io and
        this session may not do — so the app can point there rather than
        hide it. Worked out here,
        never by the page. */
@@ -1500,8 +1503,9 @@ app.route('/api', planeImport)
 app.route('/api', clickupImport)
 /* What every import shares: a file's, read in the browser, and the report. */
 app.route('/api', fileImport)
-/* A whole workspace out, and another Tuff's archive in. */
-app.route('/api', tuffImport)
+/* A whole workspace out, and another Recipe Room's archive in. */
+app.route(ARCHIVE_IMPORT, recipeRoomImport)
+app.route(LEGACY_ARCHIVE_IMPORT, recipeRoomImport)
 app.route('/api', workspaceExport)
 app.route('/api', csvImport)
 app.route('/api', audit)

@@ -10,6 +10,7 @@ import { join } from 'node:path'
    must all point at the same directory. */
 export const configDir = (home) => join(home, '.config', 'recipe-room')
 /* Deny access to credentials left by an earlier install too. Never load settings from there. */
+// Keep guarding the legacy tuff credential folder while old credentials may still exist; never load settings from it.
 export const credentialDirs = (home) => [configDir(home), join(home, '.config', 'tuff')]
 export const PLUGIN_ID = 'recipe-room'
 export const CLAUDE_PLUGIN_MCP = `plugin_${PLUGIN_ID}_${PLUGIN_ID}`

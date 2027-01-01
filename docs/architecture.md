@@ -149,8 +149,8 @@ serves `web/dist` itself: one origin, no CORS.
 
 ## The edition seam
 
-This repository is the open-source edition of the code that also runs the
-hosted service at usetuff.com. The two differ in one file per side:
+This fork derives from the open-source edition of the code that also runs the
+upstream hosted service at usetuff.com. The two differ in one file per side:
 `server/src/edition.ts` and `web/src/edition.tsx` say what the service adds
 (plans, billing, its website) through the hooks in `editionShape.ts`. Here
 those files add nothing, and a workspace has no limits.

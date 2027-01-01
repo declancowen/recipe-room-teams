@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import { authUrlFrom } from './authUrl.js'
 
+// Applied filenames and their tuff_* SQL identities are immutable history; old builds must still recognize this database.
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations')
 
 /**

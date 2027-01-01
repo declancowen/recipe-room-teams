@@ -26,7 +26,7 @@ export const WORKSPACE_EXPORT = say('workspaceMove', 'WORKSPACE_EXPORT', {
 })
 
 /** Importing another Recipe Room's export, Settings › Import › Recipe Room — `ui/import/Recipe Room.tsx`. */
-export const IMPORT_TUFF = say('workspaceMove', 'IMPORT_TUFF', {
+export const IMPORT_RECIPE_ROOM = say('workspaceMove', 'IMPORT_RECIPE_ROOM', {
   title: 'Recipe Room export',
   where: 'Choose the .zip file Recipe Room made when the workspace was exported. Nothing is imported until you press Import.',
   hint: 'Each project comes with its tasks, documents, files, events, announcements and chat, at the same addresses and numbers.',

@@ -1,7 +1,7 @@
 import type { Sent } from './en.js'
 import { plural } from './grammar.js'
 
-/** What Tuff sends out, in Polish — the English's keys, `en.ts`. */
+/** What Recipe Room sends out, in Polish — the English's keys, `en.ts`. */
 export const SENT_PL: Sent = {
   letter: {
     colon: ':',

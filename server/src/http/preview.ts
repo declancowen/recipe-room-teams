@@ -328,6 +328,7 @@ preview.get('/preview', async (c) => {
  * are signed in — and a stranger holding the address is not. An address
  * signed before there was a date is the same past `legacyUntil`.
  */
+// Keep the tuff purpose label so previously issued preview-picture links still verify.
 const key = createHmac('sha256', env.jwtSecret).update('tuff:preview-picture').digest()
 const sign = (u: string) => createHmac('sha256', key).update(u).digest('base64url').slice(0, 32)
 

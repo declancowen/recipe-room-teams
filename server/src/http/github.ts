@@ -121,7 +121,7 @@ export const githubReturns = new Hono()
    with the person's session — so a link somebody else started cannot tie
    their GitHub to whoever happens to open it. */
 /* At this deployment's own address — `APP_URL`, which on the service is
-   https://usetuff.com — as Google's and Slack's are, and registered with
+   https://teams.reciperoom.io — as Google's and Slack's are, and registered with
    the app as it is. The same on the way out and on the trade, which GitHub
    holds to. */
 const callback = (c: Context) => `${origin(c)}/auth/github/callback`

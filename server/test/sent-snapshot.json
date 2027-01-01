@@ -3,198 +3,198 @@
     "letters": {
       "mailCode.leave": {
         "subject": "123456 is your Recipe Room code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "6f49cab551ef00e4f516ec02d19e11bc9cf9deb9c0707e74b588dc1c3c794310 5078"
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "99010fd5c875c79bcd92f9a3d120e296165858d4ec50220be88ff50a3b7f8d74 5134"
       },
       "mailCode.ways": {
         "subject": "123456 is your Recipe Room code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "27e7f0cdac3f067d5073d33d84132f58e8ae959bc38de7aace7750f7c19ec325 5071"
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "b21f9cb0a262059173240fb848fa13ddee32686ccf51a817d9320222bee2a9e9 5127"
       },
       "mailCode.twofa": {
         "subject": "123456 is your Recipe Room code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "7b9c955fcdb4ab32725a6b72ca81c4f51a1fd6958393bff2b356ac34e8aed632 5074"
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "3e5a6e02a89a137eeebd5a90fc447060a6d6526ee9579939fe99c70369c910d6 5130"
       },
       "mailCode.twofa-off": {
         "subject": "123456 is your Recipe Room code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "dd6a93628f0ba883bca9af96f24b0cfb8f57c42cdfdfee73c66fce77eabd0ea4 5075"
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "04820a7bedd525e0596ffe231b79fd2851c96d1196f79898c0ae40fba7c9a717 5131"
       },
       "mailCode.mail": {
         "subject": "123456 is your Recipe Room code",
-        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "bd4d29be5c83f929e99f5477019f66bc1fb42edd9021b4179b7f121dedb7a98f 5075"
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Recipe Room account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "2d0969fdf2db2f19a08d493c73301376204390e528ed075f30e7eccb87c5ae95 5131"
       },
       "factorOn": {
         "subject": "Two-factor authentication is on for your Recipe Room account",
-        "text": "Signing in to your Recipe Room account now asks for a code from an authenticator app.\nIf this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "c1116f3b827718fc50fc19cd5f22277ff1f63871e177febb3a6c486d6df4a1d9 4982"
+        "text": "Signing in to your Recipe Room account now asks for a code from an authenticator app.\nIf this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "fb81950f5adf296b121d37846dd64617ab3584eb07fd3ba3cbc0e49bb817f4a2 5038"
       },
       "wayIn.added": {
         "subject": "Google can now sign in to your Recipe Room account",
-        "text": "Google (ana@example.com) was added as a way to sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "a9811bdf764119a640f83597cfd6d9440a9929fdd49b44e3e688c002e5a9285f 4935"
+        "text": "Google (ana@example.com) was added as a way to sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "3fde483be5978549cc9b00920ef09014ffbd6293240a504ccf5b4113a8e7e0a9 4991"
       },
       "wayIn.removed": {
         "subject": "Apple was removed from your Recipe Room account",
-        "text": "Apple can no longer sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "d0c6d71ffb87cb3cc44af43c73072e2e7d8547543ad49b5502e993d644fe9401 4908"
+        "text": "Apple can no longer sign in to your Recipe Room account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "74e24a20741e04adf7b5a41ad91b7108cd5fbdc47620b2d640b132f736a110f3 4964"
       },
       "emailTaken": {
         "subject": "Someone tried to use this email for another Recipe Room account",
-        "text": "Someone asked to change the email of a Recipe Room account to this address. This address already has an account, so nothing changed.\nIf you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "3f133799e8f9c21341dd17cb859002e3739d30506b89a5cb0aec933c1ed51006 5005"
+        "text": "Someone asked to change the email of a Recipe Room account to this address. This address already has an account, so nothing changed.\nIf you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "8f8d2dad734e121e7a5edbcd94abd00c9f7228d6086b338aee113612715cac06 5061"
       },
       "emailConfirm": {
         "subject": "Confirm your new email for Recipe Room",
-        "text": "Someone asked to change the email of a Recipe Room account to this address.\nConfirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.\nDon’t forward this email to anyone.\n\nConfirm the new email: https://usetuff.com/verify/eml_x\n\n— Recipe Room",
-        "html": "f5631cbaeef0113e3dbdad6ebe0971372cde06e2d2d77a3d4db848ba43e6304e 5285"
+        "text": "Someone asked to change the email of a Recipe Room account to this address.\nConfirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.\nDon’t forward this email to anyone.\n\nConfirm the new email: https://teams.reciperoom.io/verify/eml_x\n\n— Recipe Room",
+        "html": "10a83c10cf63c50d6bafaa74fee3b85814503c05c122c26dc4ef81fc27b7f317 5341"
       },
       "emailApprove": {
         "subject": "Approve a new email for your Recipe Room account",
-        "text": "Someone signed in to your Recipe Room account asked to change its email to new@example.com.\nIf this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.\n\nApprove the change: https://usetuff.com/verify/apv_x\n\n— Recipe Room",
-        "html": "4c8fabaf27eec69c006a5a38e99f51e475ba7e3723be8c49578f78d5a5b1a53c 5095"
+        "text": "Someone signed in to your Recipe Room account asked to change its email to new@example.com.\nIf this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.\n\nApprove the change: https://teams.reciperoom.io/verify/apv_x\n\n— Recipe Room",
+        "html": "04d4bf7c49ba6fae40f37064042bd8e099f704539e4349758270de290626ba2f 5151"
       },
       "emailChanged.support": {
         "subject": "Your Recipe Room email was changed",
-        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, email hello@usetuff.com from this address and we’ll change it back.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "3398f37b686a8bb5c8e9d99065a056fe734a79ccd77d67dab3b5b7b40bac43c7 4962"
+        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, email support@example.com from this address and we’ll change it back.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "8c24700417b5836639188fe8cdea18e887e1381c3e3e9467f6d239a12d39a269 5020"
       },
       "emailChanged.owner": {
         "subject": "Your Recipe Room email was changed",
-        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "0a1cc0b2231c899c34368982b4dda0cd6508656dbd22d1fd82e7d9b44787b268 4925"
+        "text": "The email for your Recipe Room account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "132670bff35f9f45dee904e0069b849c81ba32388a35e28311e1ee34737c3072 4981"
       },
       "emailNowSignsIn.support": {
         "subject": "This email now signs in to a Recipe Room account",
-        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and email hello@usetuff.com from this address.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "7224dde8b23a5b8b3fcb2b15f4058efab9e5b04d44b094c4526e4cc0e0a15a45 4916"
+        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and email support@example.com from this address.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "bc6d987c70a1f1953160b34dcd32ff1602f9a514720c445f0785a8ee640cd5e4 4974"
       },
       "emailNowSignsIn.owner": {
         "subject": "This email now signs in to a Recipe Room account",
-        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "a048e5018528e72c030429e3242d0cef37947447b9a4c64425a9d912b800156e 4904"
+        "text": "This address now signs in to the Recipe Room account Ana Lima.\nIf this wasn’t you, don’t use that account, and tell the owner of this server.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "c330caed45d2d783e76c8834bb9da058ba13b1aa72c03af9b72c0987eaeb2933 4960"
       },
       "passwordChanged": {
         "subject": "Your Recipe Room password was changed",
-        "text": "The password for your Recipe Room account was just changed, and your other devices were signed out.\nIf this wasn’t you, reset your password now and check the devices under Account.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "e1744084f586dfbf8e23d897e47da4e0e7d147f2d04938b7410f2078b7d77eb1 4950"
+        "text": "The password for your Recipe Room account was just changed, and your other devices were signed out.\nIf this wasn’t you, reset your password now and check the devices under Account.\n\nReset password: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "20e90548252ef521d095352c3b2c6655cadfdca8129aed3ee32de9b26d42dd5a 5006"
       },
       "alreadyHere": {
         "subject": "You already have a Recipe Room account",
-        "text": "Someone tried to sign up for Recipe Room with this email address, but it already has an account.\nSign in with this address. If you’ve forgotten your password, set a new one at https://usetuff.com/forgot.\nIf this wasn’t you, nothing has changed and you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "b96d5264e4e9756f5531c8975223166b8bdcd5e0c19ae06561ded05aec253578 5266"
+        "text": "Someone tried to sign up for Recipe Room with this email address, but it already has an account.\nSign in with this address. If you’ve forgotten your password, set a new one at https://teams.reciperoom.io/forgot.\nIf this wasn’t you, nothing has changed and you don’t need to do anything.\n\nSign in: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "69ad4e9f1d7f78d80711aacbc1ecd91dc365e41ed56b815d9bf16bef084bb2fe 5330"
       },
       "choosePassword": {
         "subject": "Confirm your email for Recipe Room",
-        "text": "Welcome to Recipe Room. Confirm your email and choose a password to finish signing up.\nThe link expires in 24 hours. If you didn’t sign up for Recipe Room, ignore this email. Nothing happens until the link is used.\n\nChoose a password: https://usetuff.com/reset/chs_x\n\n— Recipe Room",
-        "html": "f2aa144db91cd4eb14215a651754960ff6800fe25b984187a90662bd5c6ad993 5002"
+        "text": "Welcome to Recipe Room. Confirm your email and choose a password to finish signing up.\nThe link expires in 24 hours. If you didn’t sign up for Recipe Room, ignore this email. Nothing happens until the link is used.\n\nChoose a password: https://teams.reciperoom.io/reset/chs_x\n\n— Recipe Room",
+        "html": "ba171767650dd48858ccb9678b6837029c10cfe2c7bd08fe33082bed7e13ea1a 5058"
       },
       "resetLink": {
         "subject": "Set a new password for Recipe Room",
-        "text": "Someone asked to set a new password for your Recipe Room account.\nThe link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.\n\nSet a new password: https://usetuff.com/reset/rst_x\n\n— Recipe Room",
-        "html": "0f797a1866539a370de3e10fb6a63eb868b9a22ecaad9bf7a39d99a4be542fd3 4971"
+        "text": "Someone asked to set a new password for your Recipe Room account.\nThe link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.\n\nSet a new password: https://teams.reciperoom.io/reset/rst_x\n\n— Recipe Room",
+        "html": "0379123ea49f2fa3aaa18664905a4ab784e9c0d10c97d98e9c036dc8838126b1 5027"
       },
       "passwordReset.reset.support": {
         "subject": "Your Recipe Room password was reset",
-        "text": "The password for your Recipe Room account was just reset. Every device was signed out, and tokens for connected tools were revoked.\nIf this wasn’t you, reset your password again and email hello@usetuff.com.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "e2c3af0bd2ea5c3ff3e2e0a57d751572c953f519db8ea9909446e54f1f9b8c92 4976"
+        "text": "The password for your Recipe Room account was just reset. Every device was signed out, and tokens for connected tools were revoked.\nIf this wasn’t you, reset your password again and email support@example.com.\n\nReset password: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "75c8654e4c44464f839b394729521f9f9b88e96b8d6c930519c40b644dbb9e8c 5034"
       },
       "passwordReset.set.owner": {
         "subject": "Your Recipe Room password was reset",
-        "text": "A password was just set for your Recipe Room account. Every device was signed out.\nIf this wasn’t you, reset your password again and tell the owner of this server.\n\nReset password: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "b83c8fe463d36db52c2f8e7f81cb2e10a2ec2b134adfceabd006c9c01f5e543c 4933"
+        "text": "A password was just set for your Recipe Room account. Every device was signed out.\nIf this wasn’t you, reset your password again and tell the owner of this server.\n\nReset password: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "d89c2fea4f95c9d49a66ebabbd4913bd607d02990f7d7cb52161eaadf99f22b2 4989"
       },
       "setupTest": {
         "subject": "A test email from Recipe Room",
-        "text": "Email from your Recipe Room server works. You sent this from the setup screen.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "62b8d27985e34976ff8ff4332c25d23fd06607b341c4f8c704c30b8eb4723a9c 4604"
+        "text": "Email from your Recipe Room server works. You sent this from the setup screen.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "fc70fc88daa0caf7d3903893b20e8662d45a0f15d443959f04d357d4dc6ce4c4 4660"
       },
       "instanceTest": {
         "subject": "A test letter from Recipe Room",
-        "text": "Mail from your Recipe Room server works. You asked for this letter in Server settings.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "afa1d11d94e325115aaea228e15b1ee4f1aa195584a38b5f985b0960914cba03 4612"
+        "text": "Mail from your Recipe Room server works. You asked for this letter in Server settings.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "6de8fb2915a3b7993c5380c981c0f3e4ea8a9962107a7da3ae88a050d9b2ff59 4668"
       },
       "handOver.gave": {
         "subject": "You handed over a workspace on Recipe Room",
-        "text": "You made Bea Costa the owner of “Acme”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "9614c565e8e78df660f17833c5f03bffd476f312aea7da6d2840984a727ba016 4915"
+        "text": "You made Bea Costa the owner of “Acme”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "f1f271caa150e8032e5799dde3901d16e973b2aa617b86a060de7f1304cf37b0 4971"
       },
       "handOver.gave.unnamed": {
         "subject": "You handed over a workspace on Recipe Room",
-        "text": "You made them the owner of “your workspace”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "0b47f38c0299cc144c057259a3db362a6e6667a2b1a573495b33655bcff18ab9 4920"
+        "text": "You made them the owner of “your workspace”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "a49dd5a252f4407812e7acc3229f3d18b4f3497e65867ad2bed3ba14bb8be30f 4976"
       },
       "handOver.took": {
         "subject": "You’re the owner of a workspace on Recipe Room",
-        "text": "You’re now the owner of “Acme”: its people and every project in it.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "1f2c3ef3f5a42c23274b410d55c912fd967f2c8f1ea9ab7fd458fe88bbfb3ed6 4593"
+        "text": "You’re now the owner of “Acme”: its people and every project in it.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "95a8bc984a814e9672bb763b51157f67452a13e5ee7a5db0b1364958f078bae2 4649"
       },
       "workspaceDeleted.gone": {
         "subject": "A workspace was deleted on Recipe Room",
-        "text": "Ana Lima deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "a567ef456f6f6e334e8e374c52e704cdff11bb7c79641a521b81caacd6aecc1d 4908"
+        "text": "Ana Lima deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "d862c68b66d876ca448d3f2fd8c87d053a25564a894076e62ef3e046b8832162 4964"
       },
       "workspaceDeleted.gone.nobody": {
         "subject": "A workspace was deleted on Recipe Room",
-        "text": "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "87ff54ec37225fc843005e5602a38231263f5fc10a10029703b679fb6aee91ec 4903"
+        "text": "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "a7c1f4811f3ba2580fcf05b02401e2acd7d5fff65205f9db25c71b3fffa08c2c 4959"
       },
       "workspaceDeleted.mine.support": {
         "subject": "You deleted a workspace on Recipe Room",
-        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nWe keep it for 30 days. To bring it back, write to hello@usetuff.com. If this wasn’t you, write to us now and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "fde550e3af7bd1d3ebb24f71ac9b3a2bd786df5097b54e56e9b3507549213f75 4947"
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nWe keep it for 30 days. To bring it back, write to support@example.com. If this wasn’t you, write to us now and change your password.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "5f23daa10d81bf47d1053d39dd8bea98e198fca21938de5cf8c233cee7104a71 5005"
       },
       "workspaceDeleted.mine.owner": {
         "subject": "You deleted a workspace on Recipe Room",
-        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nIt isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.\n\nOpen Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "bc243009910bd674b0d5cc224c3f41d913fa73983ec74072b8ac68364f53a768 4961"
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nIt isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.\n\nOpen Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "5b3ba167afdbe1aef380148269616d1713970d3bc46e880d3ad355f685b681b4 5017"
       },
       "feedback": {
         "subject": "Confirm your request",
-        "text": "Someone using this address sent a request on the Acme feedback page.\nOpen the link to see it and confirm it, so the team gets it. The link works for two days.\nIf you didn’t ask for this, ignore this email.\n\nConfirm request: https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
-        "html": "cbf06ebeda538abe692900ecbed38bab6997d9c5b2239f9e056c57f0912e72e0 5231"
+        "text": "Someone using this address sent a request on the Acme feedback page.\nOpen the link to see it and confirm it, so the team gets it. The link works for two days.\nIf you didn’t ask for this, ignore this email.\n\nConfirm request: https://teams.reciperoom.io/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "be19f9a75e0675ea56c17bc477f4848b98fbf77404679da124e073875e21dcee 5287"
       },
       "invite.plain": {
         "subject": "Invitation to join a workspace on Recipe Room",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 7 days.",
-        "html": "9977125ee07d76ea9fe155d038f1cbfc9e660f66261580d567c7b4d154cf2c3d 479"
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nAccept the invitation: https://teams.reciperoom.io/invite/x\n\nThe invitation expires in 7 days.",
+        "html": "feaba28eb6d5fb4573d8840fe9bd5613994a08c6e5742b4af2b11aa5c20c1fba 487"
       },
       "invite.one": {
         "subject": "Invitation to join a workspace on Recipe Room",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nYou’ll have access to the project “Alpha”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 1 day.",
-        "html": "a1a91bba43cdc2e86ef649b05042e03e070221e6044de1f82b97b78ba89b6f43 552"
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Recipe Room.\n\nYou’ll have access to the project “Alpha”.\n\nAccept the invitation: https://teams.reciperoom.io/invite/x\n\nThe invitation expires in 1 day.",
+        "html": "67bbae10d251ac17c9fc1aa88db99f3e0d6713c6921ee0d0d7d73cc2dd36a6c7 560"
       },
       "invite.branded": {
         "subject": "Invitation to join a workspace",
-        "text": "Ana Lima (ana@example.com) invited you to join “Acme”.\n\nYou’ll have access to these projects: “Alpha”, “Beta”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 3 days.\n\nSent with Recipe Room.",
-        "html": "112cebd5b93e5689b14f22a8e06d9564753273355a71f353f9c45459f2df0236 604"
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme”.\n\nYou’ll have access to these projects: “Alpha”, “Beta”.\n\nAccept the invitation: https://teams.reciperoom.io/invite/x\n\nThe invitation expires in 3 days.\n\nSent with Recipe Room.",
+        "html": "5306f0f510b9f61342aa6f2cf430bc4d95bed7adc18e50e552aae34b00ecf3b2 612"
       },
       "invite.someone": {
         "subject": "Invitation to join a workspace on Recipe Room",
-        "text": "Someone invited you to join “their workspace” on Recipe Room.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 2 days.",
-        "html": "fe764f1cb11fb6194cab8fffd4e286700c818cfd662ab2cc23727b872bfbe4f6 471"
+        "text": "Someone invited you to join “their workspace” on Recipe Room.\n\nAccept the invitation: https://teams.reciperoom.io/invite/x\n\nThe invitation expires in 2 days.",
+        "html": "9631bdff215e4cdfb32709c88b65f1f80193d42bbf76c8d78e85645d6f2ec87c 479"
       },
       "digest.one": {
         "subject": "One thing is waiting for you on Recipe Room",
-        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "bf9b77e29f173242c5374a008c04c48542bfebd48099ce4bc4b2e79efd1a13b0 4778"
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n\nStop these emails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "0dfd18767e08961593984b743d9a3c4c86dcabd4470b3419876b3570274b5964 4826"
       },
       "digest.many": {
         "subject": "15 things are waiting for you on Recipe Room",
-        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nAnd 12 more in Recipe Room.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "9da5d9c77b1b097c0649aa9dc48086ba5d5c1fa288bc09ecad7208193fc14ef0 6689"
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://teams.reciperoom.io/beta/site/posts/2\n\nAnd 12 more in Recipe Room.\n\nStop these emails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "44142329d497afd9448d94cb3ef73d9b615dfcef959399728105823767402339 6753"
       },
       "digest.branded": {
         "subject": "3 things are waiting for you",
-        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nAnd 1 more in Acme.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "da8e11fb51196a60135e3e3ff4fde50ebabbc88731c6a8104f12faa94ea13a08 5554"
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nAnd 1 more in Acme.\n\nStop these emails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Acme",
+        "html": "f3d87fc0e45c8e02b09b758b3b888b8fc50c65b9d7274480df7e70161aaa0585 5602"
       },
       "newSignIn": {
         "subject": "New sign-in to your Recipe Room account",
-        "text": "Your Recipe Room account was signed in on Chrome on Mac · France, 10 December 2026, 14:03 CET.\nIf this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.\n\nReview devices: https://usetuff.com/acme/account\n\n— Recipe Room",
-        "html": "9f20e979883f011750cbcc5c8cf6c9de6ae56ea0d30c85845c32f0f172f1fe5d 4997"
+        "text": "Your Recipe Room account was signed in on Chrome on Mac · France, 10 December 2026, 14:03 CET.\nIf this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.\n\nReview devices: https://teams.reciperoom.io/acme/account\n\n— Recipe Room",
+        "html": "1b73bde49b747dbe41dea133b5103bfea7328d3f2c75409d49a5a222a4d095bb 5053"
       }
     },
     "words": {
@@ -590,198 +590,198 @@
     "letters": {
       "mailCode.leave": {
         "subject": "123456 est votre code Recipe Room",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "7d252bcb7e48a76940b3c128587fbfc6a028b0bd76679fc05525275a32cbd15d 5133"
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "6407bf8d49f84a0d3509da71625b35d32d753738ba06c4927194837b8691b06d 5189"
       },
       "mailCode.ways": {
         "subject": "123456 est votre code Recipe Room",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "3d4f63c9d86c4f5a701bb06a4308efd78c55a5e018dbc4701b4900c04efc6112 5126"
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "5cf35be826be98fd7127828b7d3dc812e27f09eea6f45f2aea4656f56e83bce4 5182"
       },
       "mailCode.twofa": {
         "subject": "123456 est votre code Recipe Room",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "69b6ac9d382c96a60370d67dfe6d01b3d91f015237f50aff7285f7270f865a0f 5126"
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "6720cd9b4278c25db1f1bd61cf891f6987855dbad2254d66b699917679735376 5182"
       },
       "mailCode.twofa-off": {
         "subject": "123456 est votre code Recipe Room",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "b88c49f296f0fa9e4d1bf546af500ef638d53263a6ad44f732f8471fcf785a9c 5129"
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "afa58874f616b771c497841946d89ff6408eab9dc82e225b03b8cdd1305b97e4 5185"
       },
       "mailCode.mail": {
         "subject": "123456 est votre code Recipe Room",
-        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "aaba5f09122677f9e941bd654dc867d9118985b2b012f87b813123776cc8374f 5136"
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Recipe Room a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "2874b8536f21465642ceebc20c9b114d3faddc200fee2354a558f057d9d83afd 5192"
       },
       "factorOn": {
         "subject": "L’authentification à deux facteurs est activée sur votre compte Recipe Room",
-        "text": "La connexion à votre compte Recipe Room demande maintenant un code d’une application d’authentification.\nSi ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "3e3170a78e1539ec71eb5b36e1234f1ce77e5a7d996d4d906956ff356e5c3364 5057"
+        "text": "La connexion à votre compte Recipe Room demande maintenant un code d’une application d’authentification.\nSi ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "19ccac6305a69f284114faced758f89257f1711e5c2af00ee6dd0bbd5c0f5bc7 5113"
       },
       "wayIn.added": {
         "subject": "Google peut maintenant vous connecter à votre compte Recipe Room",
-        "text": "Google (ana@example.com) a été ajouté comme moyen de connexion à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "b30149adcf6491fbbb4f16c12217b947c97c120b8e7e320c52f3e24425a48f9a 4984"
+        "text": "Google (ana@example.com) a été ajouté comme moyen de connexion à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "918a8f4cfab73b67a9d86231eee4aed097b7ab0a59c219721d8267598ff6ad74 5040"
       },
       "wayIn.removed": {
         "subject": "Apple a été retiré de votre compte Recipe Room",
-        "text": "Apple ne peut plus vous connecter à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "e53fe8b14132dccd2235c9eaf5289f3265df3a748b37099246ec22df5e45b4dd 4955"
+        "text": "Apple ne peut plus vous connecter à votre compte Recipe Room.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "91f33928041453ff6a275392007de5b538ae14efb2146fccefb640e2908d7bf7 5011"
       },
       "emailTaken": {
         "subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Recipe Room",
-        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.\nSi vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "74b5cc9d78f4ebedc3278194c4824f734c2e82e4e5b947db8e00fb89b97082df 5056"
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.\nSi vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "06c02bdba091f3a68a5b11341a098b6a7e4b371195aa35e67317616789a42591 5112"
       },
       "emailConfirm": {
         "subject": "Confirmez votre nouvelle adresse e-mail pour Recipe Room",
-        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci.\nConfirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\nNe transférez cet e-mail à personne.\n\nConfirmer la nouvelle adresse : https://usetuff.com/verify/eml_x\n\n— Recipe Room",
-        "html": "95d11355bb196bfc11ba644ca4ad8beb84b018fa2195d864bca78afab2807cdf 5335"
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Recipe Room par celle-ci.\nConfirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\nNe transférez cet e-mail à personne.\n\nConfirmer la nouvelle adresse : https://teams.reciperoom.io/verify/eml_x\n\n— Recipe Room",
+        "html": "0f55936259e6a3a13351ef8a8fa508e33e4c3ce8c79170bb97b78b4ec7f6b87e 5391"
       },
       "emailApprove": {
         "subject": "Approuvez une nouvelle adresse e-mail pour votre compte Recipe Room",
-        "text": "Une personne connectée à votre compte Recipe Room a demandé à remplacer son adresse e-mail par new@example.com.\nSi c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.\n\nApprouver le changement : https://usetuff.com/verify/apv_x\n\n— Recipe Room",
-        "html": "7e0d17657aba52cb8bc1030ca1f13a2ce18406e67b1781d33edc5a0e7f99fbcd 5174"
+        "text": "Une personne connectée à votre compte Recipe Room a demandé à remplacer son adresse e-mail par new@example.com.\nSi c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.\n\nApprouver le changement : https://teams.reciperoom.io/verify/apv_x\n\n— Recipe Room",
+        "html": "7d1ae3450883c6c7c2673e118e6493431333f3945612e1fc9a72b0b60ce4ecfb 5230"
       },
       "emailChanged.support": {
         "subject": "L’adresse e-mail de votre compte Recipe Room a été modifiée",
-        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, écrivez à hello@usetuff.com depuis cette adresse et nous rétablirons l’ancienne.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "0525d0294b9c8afaec75309afa5fa7787696900f774b43f4d8051ddc4371286d 4994"
+        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, écrivez à support@example.com depuis cette adresse et nous rétablirons l’ancienne.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "73ea32f3ccd5b22517aa5012602eacdd9b841ad75548f370a553f413f51eea56 5052"
       },
       "emailChanged.owner": {
         "subject": "L’adresse e-mail de votre compte Recipe Room a été modifiée",
-        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "125a3fd37fbc973547322992def53d31c84ae1139b2c0d87b393f9cfbe0932f7 4953"
+        "text": "L’adresse e-mail de votre compte Recipe Room a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "953fe9657e7ed2dca990b23d465109a485c00bf73c276b731af24127271fac7b 5009"
       },
       "emailNowSignsIn.support": {
         "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Recipe Room",
-        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et écrivez à hello@usetuff.com depuis cette adresse.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "088c5ae9133ba265577aac10c63428bfc9393af37d3bc5d02b79ac8e7f7f05e5 4965"
+        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et écrivez à support@example.com depuis cette adresse.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "0289c67fe4e5374d5bd6936afe670e124ba7feb6aa7c2e6b00fdb186b0171625 5023"
       },
       "emailNowSignsIn.owner": {
         "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Recipe Room",
-        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "2643c4fe8733224675bd060a0889b9c53da20f92d6ebc57b27460d54629f65af 4955"
+        "text": "Cette adresse permet maintenant de se connecter au compte Recipe Room Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "c1a76212ef519c5d2ca17bc2acbce30ba5373a5769aeae965763016c18a7d1b7 5011"
       },
       "passwordChanged": {
         "subject": "Le mot de passe de votre compte Recipe Room a été modifié",
-        "text": "Le mot de passe de votre compte Recipe Room vient d’être modifié, et vos autres appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "dd06a144c9d8822ec5d5a868148cff666b71b2e65533fe6f2d78940b04f29543 5017"
+        "text": "Le mot de passe de votre compte Recipe Room vient d’être modifié, et vos autres appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.\n\nRéinitialiser le mot de passe : https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "4d89ea4fae2b6d0222f0ee7ab1cf22ca45066be93c949acc783459b0dbc96a5d 5073"
       },
       "alreadyHere": {
         "subject": "Vous avez déjà un compte Recipe Room",
-        "text": "Quelqu’un a essayé de s’inscrire à Recipe Room avec cette adresse e-mail, mais un compte existe déjà.\nConnectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur https://usetuff.com/forgot.\nSi ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "0e4dff3fc42c9d4005717a3963f6ae90b51baf894fe6b2df6ae0532ccc3f9919 5310"
+        "text": "Quelqu’un a essayé de s’inscrire à Recipe Room avec cette adresse e-mail, mais un compte existe déjà.\nConnectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur https://teams.reciperoom.io/forgot.\nSi ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.\n\nSe connecter : https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "ed67db0bbabc05d6f1e881dd86df1e6a8a7ad9dc2521db65257d7e147eeec959 5374"
       },
       "choosePassword": {
         "subject": "Confirmez votre adresse e-mail pour Recipe Room",
-        "text": "Bienvenue sur Recipe Room. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.\nLe lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Recipe Room, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.\n\nChoisir un mot de passe : https://usetuff.com/reset/chs_x\n\n— Recipe Room",
-        "html": "00d0bbea2e8c97c2e253639d7af1508e4e9136d6f918999246787d33ca705791 5081"
+        "text": "Bienvenue sur Recipe Room. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.\nLe lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Recipe Room, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.\n\nChoisir un mot de passe : https://teams.reciperoom.io/reset/chs_x\n\n— Recipe Room",
+        "html": "e9def6d9b255ed7b725c7504d60f475d41c39ac3454b7b9986ce964c165ead37 5137"
       },
       "resetLink": {
         "subject": "Choisissez un nouveau mot de passe pour Recipe Room",
-        "text": "Quelqu’un a demandé à changer le mot de passe de votre compte Recipe Room.\nLe lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\n\nChoisir un nouveau mot de passe : https://usetuff.com/reset/rst_x\n\n— Recipe Room",
-        "html": "693dd423a084292249d53c1e4e1e1bfab56d4d24de284dad49721bcb30b37863 5014"
+        "text": "Quelqu’un a demandé à changer le mot de passe de votre compte Recipe Room.\nLe lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\n\nChoisir un nouveau mot de passe : https://teams.reciperoom.io/reset/rst_x\n\n— Recipe Room",
+        "html": "8da3cb38be59ecd815d8ea3035bedda61f200eb346a83eb93ea9ab77bce8d61d 5070"
       },
       "passwordReset.reset.support": {
         "subject": "Le mot de passe de votre compte Recipe Room a été réinitialisé",
-        "text": "Le mot de passe de votre compte Recipe Room vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à hello@usetuff.com.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "960321fc5fcfe7f000155a0d4d8da85dc5e3c302841393d0467c61d4ee177913 5063"
+        "text": "Le mot de passe de votre compte Recipe Room vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à support@example.com.\n\nRéinitialiser le mot de passe : https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "c96c2002dfa2085d66dadbc2fef68cd3c50637e1d48c4cf9c08aa8f0808d0383 5121"
       },
       "passwordReset.set.owner": {
         "subject": "Le mot de passe de votre compte Recipe Room a été réinitialisé",
-        "text": "Un mot de passe vient d’être défini pour votre compte Recipe Room. Tous les appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "08e0ee000cb38161c0d5d01e6b36c21016558ecd8ee1f6a309188655a6951131 5017"
+        "text": "Un mot de passe vient d’être défini pour votre compte Recipe Room. Tous les appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.\n\nRéinitialiser le mot de passe : https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "2cbf8756a0a130ae2fadf18f09ca8c9b4e12eea09f76b61d1899d03f8e4d49d9 5073"
       },
       "setupTest": {
         "subject": "Un e-mail de test de Recipe Room",
-        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous l’avez envoyé depuis l’écran de configuration.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "b150d63edbc8ee4faa8ea2507f342397a984a31625a8cd8d8fd2a94394e419e6 4653"
+        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous l’avez envoyé depuis l’écran de configuration.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "81a0aa0ea70be7b157d70dbf5e6eb8a21802628ea8acad83b08e02124861a629 4709"
       },
       "instanceTest": {
         "subject": "Un e-mail de test de Recipe Room",
-        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "294ffc8aa9f9f3e188b64b51d294e7afa97e3b6aee260063783c94577bce5d49 4664"
+        "text": "L’envoi d’e-mails de votre serveur Recipe Room fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "54edc34bf97000a136cd06455f9e6852f3d3a1063472430c882001f2c0dfd219 4720"
       },
       "handOver.gave": {
         "subject": "Vous avez transféré un espace de travail sur Recipe Room",
-        "text": "Vous avez fait de Bea Costa le propriétaire de « Acme ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "f028550339b7edbbc99f8bf53e75a7641d39bff8feda9a8b3ff16fd31f9314a4 4984"
+        "text": "Vous avez fait de Bea Costa le propriétaire de « Acme ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "b2781e3357166c8ae358ba57e58ec24f7a8460e69e8f53d85a64980c46cc3781 5040"
       },
       "handOver.gave.unnamed": {
         "subject": "Vous avez transféré un espace de travail sur Recipe Room",
-        "text": "Vous avez fait de cette personne le propriétaire de « votre espace de travail ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "ca69eda919b28b1596070c5a367d657dc8339e333e536e3d59b0940910937fcc 5008"
+        "text": "Vous avez fait de cette personne le propriétaire de « votre espace de travail ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "b2429ac81adc0beea0b22f68dcaf6a0d0d65e613d0269a664be9b5a119641431 5064"
       },
       "handOver.took": {
         "subject": "Vous êtes propriétaire d’un espace de travail sur Recipe Room",
-        "text": "Vous êtes désormais propriétaire de « Acme » : ses membres et tous ses projets.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "9d516da3d5fa1fab57c931eabcfb524c2c07a5c94e12609d974f5da6da7a9212 4622"
+        "text": "Vous êtes désormais propriétaire de « Acme » : ses membres et tous ses projets.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "62a60600fd31b8e50bbe156cf0b164ff2044302199db98733649f2498ec76d39 4678"
       },
       "workspaceDeleted.gone": {
         "subject": "Un espace de travail a été supprimé sur Recipe Room",
-        "text": "Ana Lima a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "0ad393614cc45ced9957498de8a2300459cfa3d1dacc8b7f0eef2a020bfbf71c 4951"
+        "text": "Ana Lima a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "699f71262ab792035b205c45a9014a3751db82f022e8ae92f44c56cecf39f08c 5007"
       },
       "workspaceDeleted.gone.nobody": {
         "subject": "Un espace de travail a été supprimé sur Recipe Room",
-        "text": "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "5c837958acfd292e5999a4e269ce09b57acd0c8d8f6e9526fa4e85ecbdd7df6b 4946"
+        "text": "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "e4ecff7381c800bab1ed2d092fc38272219ca85e81fff1cdba950d37db0c5750 5002"
       },
       "workspaceDeleted.mine.support": {
         "subject": "Vous avez supprimé un espace de travail sur Recipe Room",
-        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nNous le gardons 30 jours. Pour le récupérer, écrivez à hello@usetuff.com. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "6034cfeebe9306a8b2c16cbdd305defe2d6447bee6d4efa60087c609335dd54a 5007"
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nNous le gardons 30 jours. Pour le récupérer, écrivez à support@example.com. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "e8e3bfcbc3e35aed56f55736a3f9952fd9435b3d3d462a480d727cdd460453e8 5065"
       },
       "workspaceDeleted.mine.owner": {
         "subject": "Vous avez supprimé un espace de travail sur Recipe Room",
-        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nIl n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://usetuff.com\n\n— Recipe Room",
-        "html": "f85f361711df2112bc08a3234c5825aea6e827a226f6081699c1e64a0800cb93 5043"
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nIl n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.\n\nOuvrir Recipe Room : https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "cda240a816ef7eaed993c55d0728673f7a49ecb5ce0b9d25112e3b7034d9e071 5099"
       },
       "feedback": {
         "subject": "Confirmez votre demande",
-        "text": "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de Acme.\nOuvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.\nSi vous n’avez rien demandé, ignorez cet e-mail.\n\nConfirmer la demande : https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
-        "html": "4f427de3355602fd5d7eebd3cf5d73c292927115e3602b214461f35a24dbb084 5285"
+        "text": "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de Acme.\nOuvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.\nSi vous n’avez rien demandé, ignorez cet e-mail.\n\nConfirmer la demande : https://teams.reciperoom.io/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "56fe6c9479c7928b84dae02fe3a088e15f8c192b9b22f5ac6fed986809d144a7 5341"
       },
       "invite.plain": {
         "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 7 jours.",
-        "html": "8556c882d75dade782a5d14de59e0a6231c0d8a8d43f9d9813b03c6f3dcae7cd 496"
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nAccepter l’invitation : https://teams.reciperoom.io/invite/x\n\nL’invitation expire dans 7 jours.",
+        "html": "069b8796586bb0b2c664290795214a78033847bf1f79d8259764415c048c7ac9 504"
       },
       "invite.one": {
         "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nVous aurez accès au projet « Alpha ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 1 jour.",
-        "html": "d13633bedb2e03a700632028dc9fcb0ca1148989c6232af9c9703563500b2817 564"
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Recipe Room.\n\nVous aurez accès au projet « Alpha ».\n\nAccepter l’invitation : https://teams.reciperoom.io/invite/x\n\nL’invitation expire dans 1 jour.",
+        "html": "2b81a963664b56277f0a37d0651d8a64360bbc9df674706ba866c1a687981c97 572"
       },
       "invite.branded": {
         "subject": "Invitation à rejoindre un espace de travail",
-        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme ».\n\nVous aurez accès à ces projets : « Alpha », « Beta ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 3 jours.\n\nEnvoyé avec Recipe Room.",
-        "html": "efe9ca146826f260322bde2a93442c544cb202e8c06bbb2e95d60995fc5b92dc 621"
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme ».\n\nVous aurez accès à ces projets : « Alpha », « Beta ».\n\nAccepter l’invitation : https://teams.reciperoom.io/invite/x\n\nL’invitation expire dans 3 jours.\n\nEnvoyé avec Recipe Room.",
+        "html": "2af01529184dbf83156c601c06c2094c6feeaf52d730e885fbfd7b2157443357 629"
       },
       "invite.someone": {
         "subject": "Invitation à rejoindre un espace de travail sur Recipe Room",
-        "text": "Quelqu’un vous invite à rejoindre « son espace de travail » sur Recipe Room.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 2 jours.",
-        "html": "d1dbaa2eeb63fb9cb0e906b5ef111166a69b7b1d9dc5a5e504ed3b77efd515f9 496"
+        "text": "Quelqu’un vous invite à rejoindre « son espace de travail » sur Recipe Room.\n\nAccepter l’invitation : https://teams.reciperoom.io/invite/x\n\nL’invitation expire dans 2 jours.",
+        "html": "3f34a265b6a585894fe0a52de6f264532ef2023cfd7703551e429445490eaca0 504"
       },
       "digest.one": {
         "subject": "Un élément vous attend sur Recipe Room",
-        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "b6a91683aff413867e69e3223f93fdc1b2a14c218c967f8264df506e9dbf57f8 4817"
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n\nNe plus recevoir ces e-mails : https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "99cd2e9579a8cadebec6653b026f04239038b5a0a73524d8254632655a949328 4865"
       },
       "digest.many": {
         "subject": "15 éléments vous attendent sur Recipe Room",
-        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nEt 12 de plus dans Recipe Room.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "45811d2ce31fe60c1c625b2385f082eeb6371c5be19f7cc727af13b36b9be176 6732"
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://teams.reciperoom.io/beta/site/posts/2\n\nEt 12 de plus dans Recipe Room.\n\nNe plus recevoir ces e-mails : https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "04256667134aaae0e7dbef8e85d494566144fc8fb9fb2612b8138db5f03d059e 6796"
       },
       "digest.branded": {
         "subject": "3 éléments vous attendent",
-        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nEt 1 de plus dans Acme.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "ab7748edc2e8ae7841e7a914b9ab9f530af2f43f1244e47aea194865ee9a34fb 5597"
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nEt 1 de plus dans Acme.\n\nNe plus recevoir ces e-mails : https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Acme",
+        "html": "74744112de10b5db67d037bfd55723b08f4ac0af1fbcf28d4cedc7ffb46e9bfa 5645"
       },
       "newSignIn": {
         "subject": "Nouvelle connexion à votre compte Recipe Room",
-        "text": "Votre compte Recipe Room a été connecté sur Chrome sur Mac · France, 10 December 2026, 14:03 CET.\nSi c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.\n\nVoir les appareils : https://usetuff.com/acme/account\n\n— Recipe Room",
-        "html": "64c7a42342f6c7f199e423bb707005d8e6693c2cd3be495f7d75d79c60d0d3a5 5022"
+        "text": "Votre compte Recipe Room a été connecté sur Chrome sur Mac · France, 10 December 2026, 14:03 CET.\nSi c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.\n\nVoir les appareils : https://teams.reciperoom.io/acme/account\n\n— Recipe Room",
+        "html": "77a960500139f1aebd1f0cc671dd635105d1331b41e3becd1e3fd6a92f291a6b 5078"
       }
     },
     "words": {
@@ -1177,198 +1177,198 @@
     "letters": {
       "mailCode.leave": {
         "subject": "123456 é seu código do Recipe Room",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "7a36fd60fde6d30ea6d96839bafe12933371f532f046d20d4f59aaa241342665 5118"
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "ccf72abf0d5462e981f5a596952991353a0de72d97278f1125cbb42b7bad6882 5174"
       },
       "mailCode.ways": {
         "subject": "123456 é seu código do Recipe Room",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "32c31edb018800ad41e343f095b1a84feab176ab2ee3ccf02c9cbbabaa87e34e 5108"
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "3d9f75de7f0b13138fe78c3bb713e275e98622cd005088d9fb09570f4244ee53 5164"
       },
       "mailCode.twofa": {
         "subject": "123456 é seu código do Recipe Room",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "b2365154ed56728ddb291f79c7c42d6ef7b150b5aa27a399c26ecd079debcaaf 5105"
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "32c4e76b9c30593be115575b5b20d53cf68c904792647cd8cf565e5fdd11f77e 5161"
       },
       "mailCode.twofa-off": {
         "subject": "123456 é seu código do Recipe Room",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "67d32e5587f956c0f6633c237207f05bf5d79bf561166a7a00237790b8e4b876 5108"
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "43e94119078e17ea49a5b5df9c4bd4afefea33c96210c25eda2add345c0da216 5164"
       },
       "mailCode.mail": {
         "subject": "123456 é seu código do Recipe Room",
-        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "8a6f75554b2e9321946d55158aa88cf933a3ffe5243c5b44c4664020cd7ddac2 5114"
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Recipe Room pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "6d85f5c0743886397e0bcd38f73f27d44377bd4e32ca73e51def8c266c15ddbc 5170"
       },
       "factorOn": {
         "subject": "A autenticação de dois fatores está ativada na sua conta do Recipe Room",
-        "text": "Para entrar na sua conta do Recipe Room, agora é preciso um código de um app autenticador.\nSe não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "271feddab55f7d3129063e5f6a0486aa3c132589cde7778c4c60375ed9f91854 5004"
+        "text": "Para entrar na sua conta do Recipe Room, agora é preciso um código de um app autenticador.\nSe não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "381f6d469ad4c781994bbc685e3a41fc07ecba39b975306d3c3f44d85752b9c4 5060"
       },
       "wayIn.added": {
         "subject": "Agora é possível entrar na sua conta do Recipe Room com Google",
-        "text": "Google (ana@example.com) agora é uma forma de entrar na sua conta do Recipe Room.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "0190025b56cb99705e7cbdc11e6031c8556a040441e6bcc04b1c245997e5039f 4960"
+        "text": "Google (ana@example.com) agora é uma forma de entrar na sua conta do Recipe Room.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "3480741b4b4888720630e2a7cc4e98fd7fc4b2afb835f6ebf7418b27dd122668 5016"
       },
       "wayIn.removed": {
         "subject": "Apple foi removido da sua conta do Recipe Room",
-        "text": "Não é mais possível entrar na sua conta do Recipe Room com Apple.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "00bfffa2b72eed40189f45a8e16ea3bbb0fb313462dcd64ee76d4ede3e937deb 4944"
+        "text": "Não é mais possível entrar na sua conta do Recipe Room com Apple.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "f55a52f775d60f19347efed7b9c6c0c589ef615fb6e9484f017f28b2f64d58ef 5000"
       },
       "emailTaken": {
         "subject": "Alguém tentou usar este e-mail em outra conta do Recipe Room",
-        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço. Este endereço já tem uma conta, então nada mudou.\nSe você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "f9b995b0afe8693c80241245b30132d3aed5de9b186a075f38048a784736c9f1 4996"
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço. Este endereço já tem uma conta, então nada mudou.\nSe você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "56c0a4998f4245a404e4e50f8c5100e193b97d5ee53356682bb16f1968e6042d 5052"
       },
       "emailConfirm": {
         "subject": "Confirme seu novo e-mail no Recipe Room",
-        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço.\nConfirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.\nNão encaminhe este e-mail para ninguém.\n\nConfirmar o novo e-mail: https://usetuff.com/verify/eml_x\n\n— Recipe Room",
-        "html": "ed3b65ff0f69788d17dd2ab0c151d11b9711cf6d53644aa5c2258a73647076a1 5300"
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Recipe Room para este endereço.\nConfirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.\nNão encaminhe este e-mail para ninguém.\n\nConfirmar o novo e-mail: https://teams.reciperoom.io/verify/eml_x\n\n— Recipe Room",
+        "html": "d9e712147c65ab542b4c3afbf5210c0f2e57c39dc817577cd4f55e528238cab9 5356"
       },
       "emailApprove": {
         "subject": "Aprove um novo e-mail para sua conta do Recipe Room",
-        "text": "Alguém conectado à sua conta do Recipe Room pediu para mudar o e-mail dela para new@example.com.\nSe foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.\n\nAprovar a mudança: https://usetuff.com/verify/apv_x\n\n— Recipe Room",
-        "html": "305b9ad5dbbeabe1a4596af85d412b0bf6d06dcdf27ddea1defcbe4eda30d21d 5120"
+        "text": "Alguém conectado à sua conta do Recipe Room pediu para mudar o e-mail dela para new@example.com.\nSe foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.\n\nAprovar a mudança: https://teams.reciperoom.io/verify/apv_x\n\n— Recipe Room",
+        "html": "15b46c3bed7b645a5ecaf5d92b2fc1a2daf5721c2a410fce139640f7cb639834 5176"
       },
       "emailChanged.support": {
         "subject": "O e-mail do seu Recipe Room foi alterado",
-        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, escreva para hello@usetuff.com a partir deste endereço e vamos desfazer a mudança.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "348782e314cfb72decbefa248d303cae8969333ba2cde62401d8111bbd9300d1 4977"
+        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, escreva para support@example.com a partir deste endereço e vamos desfazer a mudança.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "d514642d9db831ace972e8246172c1b622b5ef65eab5bd9e53839c33563b809d 5035"
       },
       "emailChanged.owner": {
         "subject": "O e-mail do seu Recipe Room foi alterado",
-        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "8faa33004665e6d00c105108d954568082bb2c6f16e38764f7d024f2dd7057a2 4931"
+        "text": "O e-mail da sua conta do Recipe Room foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "e8b5c9ef2668f732b275d2b1cdd2bc89381f7b06589cc0c464dc77bba80111e8 4987"
       },
       "emailNowSignsIn.support": {
         "subject": "Este e-mail agora entra em uma conta do Recipe Room",
-        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e escreva para hello@usetuff.com a partir deste endereço.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "96aaf73b98c118fb4da0d9d588b5ba63d6ab09d9aca7649c79b0e4fadcc38c53 4926"
+        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e escreva para support@example.com a partir deste endereço.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "3490d31a096a13150229e442770abad46cd7d665992369fe6df1b3c10669e57e 4984"
       },
       "emailNowSignsIn.owner": {
         "subject": "Este e-mail agora entra em uma conta do Recipe Room",
-        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "8c127a901aaf214a3b96a3bce1773b7017f3bc73b2da185a302d84c439601909 4907"
+        "text": "Este endereço agora entra na conta do Recipe Room Ana Lima.\nSe não foi você, não use essa conta e avise o proprietário deste servidor.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "e9b73b455937f9d4335bdd76d67e0973e803fcbacf6b1fd93ae03fed65b63c0a 4963"
       },
       "passwordChanged": {
         "subject": "A senha do seu Recipe Room foi alterada",
-        "text": "A senha da sua conta do Recipe Room acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.\nSe não foi você, redefina sua senha agora e confira os dispositivos em Conta.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "2c38f4184894692d1f38b3a0f65a625de017e9a053ba869dd62c4ee840bd74c3 4974"
+        "text": "A senha da sua conta do Recipe Room acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.\nSe não foi você, redefina sua senha agora e confira os dispositivos em Conta.\n\nRedefinir senha: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "46ab10c266c7e842a31e2e8baa9d3a417cd4aeb6c8fb5f4107e9a4513d2219c0 5030"
       },
       "alreadyHere": {
         "subject": "Você já tem uma conta do Recipe Room",
-        "text": "Alguém tentou criar uma conta no Recipe Room com este e-mail, mas ele já tem uma conta.\nEntre com este endereço. Se você esqueceu sua senha, defina uma nova em https://usetuff.com/forgot.\nSe não foi você, nada mudou e não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Recipe Room",
-        "html": "466bf431cbe05dca4d6efbc43f5d24b126270fcef6149fafc0d588225d41dd49 5241"
+        "text": "Alguém tentou criar uma conta no Recipe Room com este e-mail, mas ele já tem uma conta.\nEntre com este endereço. Se você esqueceu sua senha, defina uma nova em https://teams.reciperoom.io/forgot.\nSe não foi você, nada mudou e não é preciso fazer nada.\n\nEntrar: https://teams.reciperoom.io/signin\n\n— Recipe Room",
+        "html": "fe3e1bc86c1a0cc79879bd663723546c9f8230e09a60f848d7a54f4094a76ecf 5305"
       },
       "choosePassword": {
         "subject": "Confirme seu e-mail no Recipe Room",
-        "text": "Boas-vindas ao Recipe Room. Confirme seu e-mail e escolha uma senha para concluir o cadastro.\nO link expira em 24 horas. Se você não criou uma conta no Recipe Room, ignore este e-mail. Nada acontece até o link ser usado.\n\nEscolher uma senha: https://usetuff.com/reset/chs_x\n\n— Recipe Room",
-        "html": "ec9696ad4c324dc4b3ab623e2ff0be340b339ec5b9747f3e872e3291e87d79d3 5020"
+        "text": "Boas-vindas ao Recipe Room. Confirme seu e-mail e escolha uma senha para concluir o cadastro.\nO link expira em 24 horas. Se você não criou uma conta no Recipe Room, ignore este e-mail. Nada acontece até o link ser usado.\n\nEscolher uma senha: https://teams.reciperoom.io/reset/chs_x\n\n— Recipe Room",
+        "html": "c97533b12334d9fca459ff14ca29510aa0020552f93bceb7f9039ede8560a5ad 5076"
       },
       "resetLink": {
         "subject": "Defina uma nova senha para o Recipe Room",
-        "text": "Alguém pediu para definir uma nova senha para sua conta do Recipe Room.\nO link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.\n\nDefinir uma nova senha: https://usetuff.com/reset/rst_x\n\n— Recipe Room",
-        "html": "cc836541ebc93398d39875b845df3c2e440cffe6593765d33aec202192675ec7 4982"
+        "text": "Alguém pediu para definir uma nova senha para sua conta do Recipe Room.\nO link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.\n\nDefinir uma nova senha: https://teams.reciperoom.io/reset/rst_x\n\n— Recipe Room",
+        "html": "a5d599b613010ca3fcb4f4930b0a640481f63bc3a84c67b79d8e476adb01adcc 5038"
       },
       "passwordReset.reset.support": {
         "subject": "A senha do seu Recipe Room foi redefinida",
-        "text": "A senha da sua conta do Recipe Room acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.\nSe não foi você, redefina sua senha de novo e escreva para hello@usetuff.com.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "b236e3d86e6877f2f9e7b034a8f6069b2b5064a0c36189bc3d3381aeab127157 5026"
+        "text": "A senha da sua conta do Recipe Room acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.\nSe não foi você, redefina sua senha de novo e escreva para support@example.com.\n\nRedefinir senha: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "cd388fbe951e10700e8e851750d488f6f5f0aadb1359944f7c4f613500542697 5084"
       },
       "passwordReset.set.owner": {
         "subject": "A senha do seu Recipe Room foi redefinida",
-        "text": "Uma senha acabou de ser definida para sua conta do Recipe Room. A sessão foi encerrada em todos os dispositivos.\nSe não foi você, redefina sua senha de novo e avise o proprietário deste servidor.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Recipe Room",
-        "html": "cf6090a7abeaacd71e6bea0df9608d60fbc0d0662f884154d237b398fe7364d6 4977"
+        "text": "Uma senha acabou de ser definida para sua conta do Recipe Room. A sessão foi encerrada em todos os dispositivos.\nSe não foi você, redefina sua senha de novo e avise o proprietário deste servidor.\n\nRedefinir senha: https://teams.reciperoom.io/forgot\n\n— Recipe Room",
+        "html": "0837a49ee905acfbda31acb02013cd3980dfac2571d018fa899abc4adea5a565 5033"
       },
       "setupTest": {
         "subject": "Um e-mail de teste do Recipe Room",
-        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você enviou este e-mail pela tela de configuração.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "8d0186963b77c34dd527cfe7c4a995846d584d4e37041b0b6804d686d88cb6b8 4647"
+        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você enviou este e-mail pela tela de configuração.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "79dccb94a74598b1c2dc429154d229df4604c73e8d695eda02c49555afb2bbde 4703"
       },
       "instanceTest": {
         "subject": "Um e-mail de teste do Recipe Room",
-        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você pediu este e-mail nas configurações do servidor.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "93752d7bee6029c8ee66f36ed7ec1f452ccd0d46608f482e71200063c113a9cb 4650"
+        "text": "O envio de e-mails do seu servidor Recipe Room funciona. Você pediu este e-mail nas configurações do servidor.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "e3cd91235bc938ec86c3ce61f552e08f5915878d29dced7ebe3e091925ac7599 4706"
       },
       "handOver.gave": {
         "subject": "Você transferiu um espaço de trabalho no Recipe Room",
-        "text": "Você tornou Bea Costa proprietário de “Acme”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "bb791ac031bebf67dc47132050c35bcaf3344d83dfb5df066bef7a98ed1b33ba 4958"
+        "text": "Você tornou Bea Costa proprietário de “Acme”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "73a4e2934d616cb2ebd23f53b364c6a542fbd6047ad0cad730d25167c2beaba8 5014"
       },
       "handOver.gave.unnamed": {
         "subject": "Você transferiu um espaço de trabalho no Recipe Room",
-        "text": "Você tornou essa pessoa proprietário de “seu espaço de trabalho”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "0094c8ec11280ab7e955953e52d3e55bb2183a5fe07048a9684060c6c5df955e 4978"
+        "text": "Você tornou essa pessoa proprietário de “seu espaço de trabalho”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "79bfa798efc3033c3b6481ce9b227b52ed03803ad73b01998d2813b707cd7a97 5034"
       },
       "handOver.took": {
         "subject": "Você é proprietário de um espaço de trabalho no Recipe Room",
-        "text": "Agora você é proprietário de “Acme”: das pessoas e de todos os projetos dele.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "c7c4cd25ce40f8dc1106e6e8e47d72b08012265a1613203e2ef9cb1a6362ce7e 4617"
+        "text": "Agora você é proprietário de “Acme”: das pessoas e de todos os projetos dele.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "4bc6e0891263f32598324c27c3ec889bcc0e39048df9f195bde6aac2189df9a0 4673"
       },
       "workspaceDeleted.gone": {
         "subject": "Um espaço de trabalho foi excluído no Recipe Room",
-        "text": "Ana Lima excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "476717e918ca738e23d80afacb59852fe2d9984586bad0619a5671c13be3b33a 4965"
+        "text": "Ana Lima excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "aebfbc1408332d23f982a5bc0d476dcd2379f58faf259b7aef6192a95afccc3d 5021"
       },
       "workspaceDeleted.gone.nobody": {
         "subject": "Um espaço de trabalho foi excluído no Recipe Room",
-        "text": "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "4a586276619b4cab0f50378b7907ca2a6d7dad5d6ae5a34c08f1fd4fae73c413 4961"
+        "text": "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "fc0cb01a431780714e2c9b5663a56b2d490d42b7920e1eb8f2d3a6bd255d4ba3 5017"
       },
       "workspaceDeleted.mine.support": {
         "subject": "Você excluiu um espaço de trabalho no Recipe Room",
-        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nFicamos com ele por 30 dias. Para recuperá-lo, escreva para hello@usetuff.com. Se não foi você, escreva para nós agora e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "36b482beea1761fdc4be0cfccfe538bdc210fbe2beb413622b2414b188000b02 4978"
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nFicamos com ele por 30 dias. Para recuperá-lo, escreva para support@example.com. Se não foi você, escreva para nós agora e altere sua senha.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "69d1ba2b885c07a91722cefed96e3e87c3d59a814630e53daa084c76d6b0dd0c 5036"
       },
       "workspaceDeleted.mine.owner": {
         "subject": "Você excluiu um espaço de trabalho no Recipe Room",
-        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nEle não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.\n\nAbrir o Recipe Room: https://usetuff.com\n\n— Recipe Room",
-        "html": "27aa8972d3818e0d3e13b65e5a9a3af4da2af2d3606cf44ec6d2ffd6ac4331af 4993"
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nEle não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.\n\nAbrir o Recipe Room: https://teams.reciperoom.io\n\n— Recipe Room",
+        "html": "f4a2ffbc7c93d3c6c54bf3161c518815a32260832bd71855c9cd37ba508f7ebb 5049"
       },
       "feedback": {
         "subject": "Confirme seu pedido",
-        "text": "Alguém usando este endereço enviou um pedido na página de feedback de Acme.\nAbra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.\nSe você não pediu isso, ignore este e-mail.\n\nConfirmar pedido: https://usetuff.com/f/acme/confirm/x\n\n— Recipe Room",
-        "html": "325ae10493fe5feb8e2fb71b68bc54e4f7345e659c357f956cabac55c49caf07 5255"
+        "text": "Alguém usando este endereço enviou um pedido na página de feedback de Acme.\nAbra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.\nSe você não pediu isso, ignore este e-mail.\n\nConfirmar pedido: https://teams.reciperoom.io/f/acme/confirm/x\n\n— Recipe Room",
+        "html": "7b65707fddcd5f873a54761a00c48b8a75938a4df0cc32afdaf67604381438ea 5311"
       },
       "invite.plain": {
         "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 7 dias.",
-        "html": "b2efb57c9ca06b6f7a0e8478f2e1e32a567299a3522a26e77f03aac7aa3fde8d 495"
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nAceitar o convite: https://teams.reciperoom.io/invite/x\n\nO convite expira em 7 dias.",
+        "html": "6792e3b838bb61217ed8d2fcceb22dfdd67dbcb1a187a162644986cabe4f2a08 503"
       },
       "invite.one": {
         "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nVocê terá acesso ao projeto “Alpha”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 1 dia.",
-        "html": "ab4406b9261589c39d3b6817f9e53f0d953063d85ccdebaa19b58ccf65072f42 562"
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Recipe Room.\n\nVocê terá acesso ao projeto “Alpha”.\n\nAceitar o convite: https://teams.reciperoom.io/invite/x\n\nO convite expira em 1 dia.",
+        "html": "9d18bfe07dc60445a368e14ba844c7555dafb500733f09e5ff96d060ffc49c29 570"
       },
       "invite.branded": {
         "subject": "Convite para participar de um espaço de trabalho",
-        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme”.\n\nVocê terá acesso a estes projetos: “Alpha”, “Beta”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 3 dias.\n\nEnviado com o Recipe Room.",
-        "html": "250d0ae1530f4e876984175fb360e675d430184fb3fac4904c8f2e50f73b34f3 621"
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme”.\n\nVocê terá acesso a estes projetos: “Alpha”, “Beta”.\n\nAceitar o convite: https://teams.reciperoom.io/invite/x\n\nO convite expira em 3 dias.\n\nEnviado com o Recipe Room.",
+        "html": "cc655f49f0b62f6fb50db561af73bd5e7be3eb6849c928634ab9def848dddf4c 629"
       },
       "invite.someone": {
         "subject": "Convite para participar de um espaço de trabalho no Recipe Room",
-        "text": "Alguém convidou você para participar de “o espaço de trabalho dele” no Recipe Room.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 2 dias.",
-        "html": "4909972a1156e90d0bd0934f532581da1bf8a42d9258c26dcce83800855c62dd 496"
+        "text": "Alguém convidou você para participar de “o espaço de trabalho dele” no Recipe Room.\n\nAceitar o convite: https://teams.reciperoom.io/invite/x\n\nO convite expira em 2 dias.",
+        "html": "30c7584ad3d4fc4a8dc5f2be28edc99eff71debb0c26c86e4e370f808646f17c 504"
       },
       "digest.one": {
         "subject": "Um item está esperando por você no Recipe Room",
-        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "711e6fae98c217ed320cdd5c786da5a7e633e09892eb704c675015e86f6df14c 4808"
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n\nParar de receber estes e-mails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "85368193c468803168280dd37c54257d28d7c6c6479a909343d768b41551566c 4856"
       },
       "digest.many": {
         "subject": "15 itens estão esperando por você no Recipe Room",
-        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nE mais 12 em Recipe Room.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Recipe Room",
-        "html": "b87e603731ec36a1b80c5dc9203b1c74f0f1ebc6d74dee2d0d78e1787d760a2f 6717"
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://teams.reciperoom.io/beta/site/posts/2\n\nE mais 12 em Recipe Room.\n\nParar de receber estes e-mails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Recipe Room",
+        "html": "33cbfa5b33d57f805c5cf55a9aafb73daa35aae77e719e95f4f083a3455f9bad 6781"
       },
       "digest.branded": {
         "subject": "3 itens estão esperando por você",
-        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nE mais 1 em Acme.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
-        "html": "76a32eb1c5c4ce7dc5766da99d61d9d3536dd2a287a508f328573a3feff161bb 5582"
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://teams.reciperoom.io/acme/web/tasks/41\n- #general — Mentioned you: https://teams.reciperoom.io/acme/chat/x\n\nE mais 1 em Acme.\n\nParar de receber estes e-mails: https://teams.reciperoom.io/digest/off?u=x&t=y\n\n— Acme",
+        "html": "4458dfb77502ba5167ab01c81ad52c0c3b4ef27e065936de18f1e5c33b468875 5630"
       },
       "newSignIn": {
         "subject": "Novo login na sua conta do Recipe Room",
-        "text": "Sua conta do Recipe Room foi acessada em Chrome no Mac · France, 10 December 2026, 14:03 CET.\nSe foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.\n\nVer dispositivos: https://usetuff.com/acme/account\n\n— Recipe Room",
-        "html": "9854a806c174d702eb51405894d4312f61618d6ff457be91e82e4ccaa55cd9d4 5007"
+        "text": "Sua conta do Recipe Room foi acessada em Chrome no Mac · France, 10 December 2026, 14:03 CET.\nSe foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.\n\nVer dispositivos: https://teams.reciperoom.io/acme/account\n\n— Recipe Room",
+        "html": "b6226a2f9ae6d8c9fd26d6c70bc7be62d427f21220aa0f88d02567d907fe339f 5063"
       }
     },
     "words": {

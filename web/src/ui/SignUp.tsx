@@ -1,3 +1,4 @@
+import { pageMeta } from '../data/pageMeta.js'
 import { useEffect, useState } from 'react'
 import { AuthShell, CheckEmail, ProviderButtons, field, fieldLook, primaryLook, useNoMail } from './Access.jsx'
 import { signInHeaders } from '../data/api.js'
@@ -25,9 +26,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * Open until said otherwise, which on the service it never is.
  */
 function closedInPage(): boolean | null {
-  if (document.querySelector('meta[name="tuff-sign-up"]')?.getAttribute('content') === 'closed') return true
+  if (pageMeta('recipe-room-sign-up')?.getAttribute('content') === 'closed') return true
   /* A page the server wrote says it when closed, so its silence is open. */
-  return document.querySelector('meta[name="tuff-providers"]') ? false : null
+  return pageMeta('recipe-room-providers') ? false : null
 }
 
 export function SignUp() {

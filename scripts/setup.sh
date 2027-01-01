@@ -101,7 +101,8 @@ esac
 traefik_network=${TRAEFIK_NETWORK:-traefik}
 traefik_entrypoint=${TRAEFIK_ENTRYPOINT:-websecure}
 traefik_certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
-traefik_router=${TRAEFIK_ROUTER:-tuff}
+# This script creates a fresh install; Compose retains its old fallback for existing installs.
+traefik_router=${TRAEFIK_ROUTER:-recipe-room}
 if [ "$proxy" = traefik ]; then
   for name in "$traefik_network" "$traefik_entrypoint" "$traefik_certresolver" "$traefik_router"; do
     case "$name" in
@@ -149,7 +150,7 @@ cat > .env <<EOF
 COMPOSE_FILE=$compose_file
 
 # Source metadata. scripts/update.sh rebuilds this checkout; git selects the revision.
-TUFF_VERSION=$version
+RECIPE_ROOM_VERSION=$version
 GIT_SHA=$sha
 UPDATE_CHECK=off
 

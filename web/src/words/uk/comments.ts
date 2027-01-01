@@ -27,7 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Ваша відповідь',
   sendAnswer: 'Надіслати відповідь',
   couldNotAnswer: 'Не вдалося надіслати відповідь. Спробуйте ще раз.',
-  answerAtUsetuff: 'На це запитання не можна відповісти з цієї сторінки.',
+  answerAtRecipeRoom: 'На це запитання не можна відповісти з цієї сторінки.',
   replaced: 'Замінено новішим запитом',
   closedBy: (name: string) => `Закрив(-ла): ${name}`,
   mergedBy: (name: string) => `Злив(-ла): ${name}`,

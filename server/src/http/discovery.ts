@@ -12,7 +12,7 @@ import { ARD, ARD_BEFORE, CATALOG, CONTRACT, SKILL, SKILL_BEFORE, SKILLS } from 
  * Every server is a Recipe Room with the REST API at `/api` and the MCP server at
  * `/mcp`, the service and a server of one's own alike, so both answers are
  * the core's and name the server they are asked of: the address the world
- * reaches it at (`origin`), never usetuff.com from somebody else's server.
+ * reaches it at (`origin`), never teams.reciperoom.io from somebody else's server.
  *
  * - `/.well-known/api-catalog` — RFC 9727: the two APIs, with what
  *   describes each.

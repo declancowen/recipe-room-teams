@@ -100,6 +100,12 @@ test('an address’s #… is an anchor only when it reads as one', () => {
   assert.equal(anchorOfHash('#'), null)
   assert.equal(anchorOfHash('#a"]'), null)
   assert.equal(anchorOfHash('#%E0%A4%A'), null)
-  assert.equal(linkTo('https://usetuff.com/acme/site/files/7', 'k3j9x2ab'), 'https://usetuff.com/acme/site/files/7#k3j9x2ab')
-  assert.equal(linkTo('https://usetuff.com/acme/site/files/7#old0001x', 'k3j9x2ab'), 'https://usetuff.com/acme/site/files/7#k3j9x2ab')
+  assert.equal(
+    linkTo('https://teams.reciperoom.io/acme/site/files/7', 'k3j9x2ab'),
+    'https://teams.reciperoom.io/acme/site/files/7#k3j9x2ab',
+  )
+  assert.equal(
+    linkTo('https://teams.reciperoom.io/acme/site/files/7#old0001x', 'k3j9x2ab'),
+    'https://teams.reciperoom.io/acme/site/files/7#k3j9x2ab',
+  )
 })

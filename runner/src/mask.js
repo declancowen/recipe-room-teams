@@ -30,7 +30,8 @@ const PREFIXED = new RegExp(
     'xox[abposr]-[A-Za-z0-9-]{8,}',
     'xapp-[A-Za-z0-9-]{16,}',
     'AKIA[0-9A-Z]{16}',
-    'tuff_[A-Za-z0-9_-]{16,}',
+    // Keep matching tokens written by old clients.
+    '(?:recipe_room|tuff)_[A-Za-z0-9_-]{16,}',
     'tok_[A-Za-z0-9_-]{16,}',
     'glpat-[A-Za-z0-9_-]{16,}',
     '[sr]k_(?:live|test)_[A-Za-z0-9]{16,}',

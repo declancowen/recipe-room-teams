@@ -64,7 +64,7 @@ const hashed = (m: { subject?: string; text: string; html: string }) => ({
   html: `${createHash('sha256').update(m.html).digest('hex')} ${m.html.length}`,
 })
 
-const BASE = 'https://usetuff.com'
+const BASE = 'https://teams.reciperoom.io'
 /* Where the mark is, whatever this machine's own `.env` says. */
 env.appUrl = BASE
 /** Each letter as the code that sends it puts it together. */
@@ -100,14 +100,14 @@ function letters(l: Language): Record<string, unknown> {
   put('emailApprove', ea.subject, letter([ea.what('new@example.com'), ea.then], { label: ea.approve, url: `${BASE}/verify/apv_x` }, l))
   const ch = w.emailChanged
   for (const [k, then] of [
-    ['support', ch.thenSupport('hello@usetuff.com')],
+    ['support', ch.thenSupport('support@example.com')],
     ['owner', ch.thenOwner],
   ] as const) {
     put(`emailChanged.${k}`, ch.subject, letter([ch.what('n…@example.com'), then], { label: ch.signIn, url: `${BASE}/signin` }, l))
   }
   const ns = w.emailNowSignsIn
   for (const [k, then] of [
-    ['support', ns.thenSupport('hello@usetuff.com')],
+    ['support', ns.thenSupport('support@example.com')],
     ['owner', ns.thenOwner],
   ] as const) {
     put(`emailNowSignsIn.${k}`, ns.subject, letter([ns.what('Ana Lima'), then], { label: ns.signIn, url: `${BASE}/signin` }, l))
@@ -122,7 +122,7 @@ function letters(l: Language): Record<string, unknown> {
   put('resetLink', rl.subject, letter([rl.what, rl.then], { label: rl.set, url: `${BASE}/reset/rst_x` }, l))
   const pr = w.passwordReset
   for (const [k, first, then] of [
-    ['reset.support', pr.reset, pr.thenSupport('hello@usetuff.com')],
+    ['reset.support', pr.reset, pr.thenSupport('support@example.com')],
     ['set.owner', pr.set, pr.thenOwner],
   ] as const) {
     put(`passwordReset.${k}`, pr.subject, letter([first, then], { label: pr.again, url: `${BASE}/forgot` }, l))
@@ -139,7 +139,7 @@ function letters(l: Language): Record<string, unknown> {
   put(
     'workspaceDeleted.mine.support',
     wd.mineSubject,
-    letter([wd.mine('Acme'), wd.backSupport('hello@usetuff.com')], { label: wd.open, url: BASE }, l),
+    letter([wd.mine('Acme'), wd.backSupport('support@example.com')], { label: wd.open, url: BASE }, l),
   )
   put('workspaceDeleted.mine.owner', wd.mineSubject, letter([wd.mine('Acme'), wd.backOwner], { label: wd.open, url: BASE }, l))
   const fb = w.feedback
@@ -200,7 +200,7 @@ function everyWord(l: Language): Record<string, unknown> {
   out['push.why'] = why(l)
   out['newSignIn.devices'] = [
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    'Tuff/1.0 CFNetwork/1568 Darwin/24.0.0 iPhone',
+    'Recipe Room/1.0 CFNetwork/1568 Darwin/24.0.0 iPhone',
     '',
     'curl/8.0',
   ].map((ua) => deviceName(ua, l))

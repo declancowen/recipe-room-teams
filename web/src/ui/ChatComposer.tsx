@@ -9,6 +9,9 @@ import { Icon, type IconName } from './glyphs.jsx'
 import { Avatar, NotTold, Popover, agentLabel, linkField, findField } from './kit.jsx'
 import { api } from '../data/api.js'
 import { taskAt } from '../data/route.js'
+import { withCard } from '../data/doc.js'
+import { previewUrl, useLinkCard } from '../data/linkCard.js'
+import { type Card, LinkCard, PreviewToggle } from './LinkCard.jsx'
 import { findGifs, gifKey, type Gif } from '../data/gifs.js'
 import { BAR, MORE } from '../data/words.js'
 import { COMPOSER as W } from '../words/chatComposer.js'
@@ -72,9 +75,12 @@ type TaskHit = {
   completed_at?: string | null
 }
 
+/** Words run together, as a name is after an @: "onepage" is "One page" and "One-page". */
+const run = (s: string) => s.toLowerCase().replace(/[\s–—-]+/g, '')
+
 /**
  * Whether a task is one `@` and these words could mean: its title has them,
- * or its handle begins with them. Held against the list in hand, so an
+ * spaces or not, or its handle begins with them. Held against the list in hand, so an
  * answer to fewer letters is narrowed at once and Enter never takes a row
  * that no longer matches. Bare digits are a time — "@5" — and `#` names a
  * number.
@@ -82,12 +88,18 @@ type TaskHit = {
 function named(t: TaskHit, q: string): boolean {
   if (t.kind === 'doc' || !q || /^\d+\s*$/.test(q)) return false
   const code = q.toUpperCase().replace(/[\s-]+/g, '')
-  return t.title.toLowerCase().includes(q.toLowerCase()) || `${t.project_key ?? ''}${t.number ?? ''}`.toUpperCase().startsWith(code)
+  /* Run together from four letters, as the server finds them. */
+  const compact = run(q)
+  if ([...compact].length >= 4 && run(t.title).includes(compact)) return true
+  return (
+    t.title.toLowerCase().includes(q.toLowerCase()) ||
+    (Boolean(code) && `${t.project_key ?? ''}${t.number ?? ''}`.toUpperCase().startsWith(code))
+  )
 }
 
 export type ChatComposerHandle = {
   focus: (o?: FocusOptions) => void
-  set: (doc: unknown) => void
+  set: (doc: { type: 'doc'; content: unknown[] }) => void
   /** A message quoted into the line, after what is there, with the hand
       after it — `docs/specs/chat-composer.md`, "Quoting a message". */
   quote: (nodes: unknown[]) => void
@@ -106,7 +118,12 @@ type Props = {
   /** Files are being dragged over the line: it takes the accent's wash, so
       it is plain where they will land. */
   dropping?: boolean
-  onSend: (doc: { type: 'doc'; content: unknown[] }, text: string) => void
+  onSend: (
+    doc: { type: 'doc'; content: unknown[] },
+    text: string,
+    /** The card of a link in it, when it was sent before the card came. */
+    card?: Promise<Card | null> | null,
+  ) => void
   /** Given what was pasted and, for a long paste held as a file, how to
       put it back as words. */
   onPaste?: (data: DataTransfer | null, back: (p: { text: string; html?: string }) => void) => boolean
@@ -166,6 +183,18 @@ function spills(row: HTMLElement, wrapped: boolean): boolean {
   return Boolean(first && tools.some((k) => k.offsetTop >= first.offsetTop + first.offsetHeight))
 }
 
+/** The words of a line whose address may bring a card: not a quote's, which were shared where they were said, nor code's. */
+function saidIn(e: Tip): string {
+  const out: string[] = []
+  e.state.doc.descendants((n) => {
+    if (n.type.name === 'blockquote' || n.type.spec.code) return false
+    if (!n.isText || n.marks.some((m) => m.type.spec.code)) return
+    const link = n.marks.find((m) => m.type.name === 'link')
+    out.push(link ? String(link.attrs.href) : (n.text ?? ''))
+  })
+  return out.join(' ')
+}
+
 /** The ids a written line names, in order, once each. */
 function namesIn(node: unknown, out: string[] = []): string[] {
   const n = node as { type?: string; attrs?: { id?: unknown }; content?: unknown[] }
@@ -222,6 +251,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       alive = false
     }
   }, [onGif])
+  /* What is in the line, for the address in it. */
+  const [inLine, setInLine] = useState('')
   /* The GIF picked and not sent yet: it waits in the line with its ✕, and
      goes with the words — `docs/specs/gifs.md`. */
   const [held, setHeld] = useState<{ gif: Gif; q: string } | null>(null)
@@ -344,6 +375,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     ...(initial ? { content: initial as never } : kept ? { content: kept as never } : {}),
     onCreate: ({ editor: e }) => {
       setEmpty(bare(e))
+      setInLine(saidIn(e))
       /* An edit starts with the caret at the end of what was said. */
       if (initial) e.commands.focus('end')
       /* And so does a kept draft, without taking the focus: the room
@@ -474,6 +506,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     },
     onUpdate: ({ editor: e }) => {
       setEmpty(bare(e))
+      setInLine(saidIn(e))
       watch(e)
       keep(e)
       tellNames(e)
@@ -622,13 +655,22 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     return { doc: { type: 'doc', content }, text }
   }
 
+  /* The card of an address in the line, over it as the GIF is, and sent
+     with it unless taken off. An edit keeps the card its message has. */
+  const link = useLinkCard(editing ? '' : inLine)
   function send(at?: Date) {
     if (!editor) return
     const out = written()
     if (!out) return
     const gif = heldRef.current
-    if (at && onSchedule) onSchedule(out.doc, out.text, at)
-    else onSend(out.doc, out.text)
+    /* Enter can precede React's redraw after a paste. Read the address from
+       the same editor snapshot as the words that are leaving. */
+    const url = editing ? null : previewUrl(saidIn(editor))
+    const card = link.card?.url === url ? link.card : null
+    const doc = withCard(out.doc, card)
+    if (at && onSchedule) onSchedule(doc, out.text, at)
+    else onSend(doc, out.text, card ? null : link.soon(url))
+    link.reset()
     if (gif) {
       onGif?.(gif.gif, gif.q)
       setHeld(null)
@@ -695,8 +737,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       ;(editor.view.dom as HTMLElement).focus(o)
     },
     set: (doc) => {
-      editor?.commands.setContent(doc as never)
-      setEmpty(editor ? bare(editor) : true)
+      if (!editor || editor.isDestroyed) return
+      /* A refused send can come back after more typing. The line knows
+         words, not preview nodes. Keep the newer draft after those words. */
+      const words = doc.content.filter((n) => (n as { type?: string }).type !== 'preview')
+      if (bare(editor)) editor.commands.setContent({ type: 'doc', content: words } as never)
+      else editor.commands.insertContentAt(0, words as never, { updateSelection: false })
+      setEmpty(bare(editor))
+      setInLine(saidIn(editor))
+      keep(editor)
     },
     quote: (nodes) => {
       if (!editor) return
@@ -704,6 +753,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       else editor.commands.insertContentAt(editor.state.doc.content.size, nodes as never)
       editor.commands.focus('end')
       setEmpty(bare(editor))
+      setInLine(saidIn(editor))
       keep(editor)
     },
   }))
@@ -893,6 +943,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           </div>
         </div>
       )}
+
+      {link.card && (
+        <div className="max-h-[240px] shrink-0 overflow-y-auto px-4 pt-2">
+          <LinkCard card={link.card} onHide={link.remove} />
+        </div>
+      )}
+      {link.hidden && <PreviewToggle shown={false} onPress={link.show} className="px-4 pt-2" />}
 
       <div className="relative">
         <EditorContent editor={editor} className="prose-body chat-field px-4 pt-3 pb-1 text-base" />
@@ -1123,6 +1180,23 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           {only === 'doc' ? W.noDocs : only === 'task' ? W.noTasks : W.noTasksOrDocs}
         </div>
       )}
+      {/* And under @, once a word is long enough to be a title and is nobody's
+          name: a task of a project not everybody here is on is never offered,
+          and saying nothing read as the search not working. */}
+      {calling?.kind === '@' &&
+        /^\S{3,}$/.test(calling.q) &&
+        !/^\d+$/.test(calling.q) &&
+        found.length + offered.length === 0 &&
+        answered === calling.q.toLowerCase() && (
+          <div
+            data-no-mention
+            role="status"
+            className="absolute bottom-full left-2 z-40 mb-2 w-[300px] max-w-[calc(100%-16px)] px-3 py-2 text-sm bg-surface text-ink-3"
+            style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
+          >
+            {W.noTasks}
+          </div>
+        )}
       {/* Which emoji, over the line, as somebody types after :. */}
       {calling?.kind === ':' && faces.length > 0 && (
         <div

@@ -1,9 +1,10 @@
+import { desktopBridge } from './desktopBridge.js'
 import type { Session } from './api.js'
 
 export type DesktopProvider = 'google' | 'apple' | 'github' | 'oidc'
 type Result = { ok: true; session: Session } | { ok: false; reason: string }
 type Started = { ok: true; attempt: string; code: string } | { ok: false; reason: string; status?: number }
-type DesktopAuth = {
+export type DesktopAuth = {
   start(provider: DesktopProvider, headers: Record<string, string>, invite?: string): Promise<Started>
   link(
     provider: DesktopProvider,
@@ -16,5 +17,4 @@ type DesktopAuth = {
   code(attempt: string, code: string): Promise<Result>
   cancel(): void
 }
-export const desktopAuth = (): DesktopAuth | null =>
-  typeof window === 'undefined' ? null : ((window as Window & { tuffDesktop?: { auth?: DesktopAuth } }).tuffDesktop?.auth ?? null)
+export const desktopAuth = (): DesktopAuth | null => (typeof window === 'undefined' ? null : (desktopBridge()?.auth ?? null))

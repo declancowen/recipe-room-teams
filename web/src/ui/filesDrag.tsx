@@ -15,7 +15,9 @@ import { DOCS as W } from '../words/docs.js'
  */
 
 /** A row being dragged onto a folder carries its id under this type. */
-export const DRAGGED_FILE = 'application/x-tuff-file'
+export const DRAGGED_FILE = 'application/x-recipe-room-file'
+// A row dragged from an older open window still carries this MIME type.
+const LEGACY_DRAGGED_FILE = 'application/x-tuff-file'
 
 /** What is in the hand, and where it would land. */
 export type Dragging = {
@@ -60,7 +62,10 @@ export function pickUp(e: React.DragEvent, id: string): void {
 }
 
 /** Whether a drag carries one of Files' rows, or files from the desktop. */
-export const carries = (e: React.DragEvent) => e.dataTransfer.types.includes(DRAGGED_FILE) || e.dataTransfer.types.includes('Files')
+export const carries = (e: React.DragEvent) =>
+  e.dataTransfer.types.includes(DRAGGED_FILE) ||
+  e.dataTransfer.types.includes(LEGACY_DRAGGED_FILE) ||
+  e.dataTransfer.types.includes('Files')
 
 /**
  * What makes something a target — a folder's row, a step of the path. Drawn

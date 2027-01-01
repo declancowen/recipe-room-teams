@@ -233,7 +233,7 @@ export const brief = (said: Record<string, unknown>) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(said) }],
 })
 
-export function tuffServer(
+export function recipeRoomServer(
   given: Call,
   site: string,
   reader?: Reader,

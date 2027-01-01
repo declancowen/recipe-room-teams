@@ -172,7 +172,7 @@ calendarFeedPublic.get('/calendar/:file', async (c) => {
   c.header('cache-control', 'private, max-age=0, must-revalidate')
   if ((c.req.header('if-none-match') ?? '').split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) return c.body(null, 304)
   c.header('content-type', 'text/calendar; charset=utf-8')
-  c.header('content-disposition', 'inline; filename="tuff.ics"')
+  c.header('content-disposition', 'inline; filename="recipe-room.ics"')
   return c.body(read.ics)
 })
 
@@ -287,6 +287,7 @@ export async function readFeed(
   const where = `${site}/${space?.slug ?? ''}`
   const host = (() => {
     try {
+      // Keep the tuff UID fallback for existing subscriptions when no host can be read.
       return new URL(site).host || 'tuff'
     } catch {
       return 'tuff'

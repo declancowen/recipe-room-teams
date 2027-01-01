@@ -23,7 +23,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'Tidak dapat mengunduh file. Coba lagi.',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Ekspor Recipe Room',
   where: 'Pilih file .zip yang dibuat Recipe Room saat ruang kerja diekspor. Tidak ada yang diimpor sampai Anda menekan Impor.',
   hint: 'Setiap proyek datang dengan tugas, dokumen, file, acara, pengumuman, dan obrolannya, di alamat dan nomor yang sama.',

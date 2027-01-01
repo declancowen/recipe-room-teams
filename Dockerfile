@@ -125,7 +125,7 @@ ENV STORAGE_DIR=/data/storage
 #
 # No `VOLUME /backups` here, though it would keep a dump past a container
 # made without a volume: Railway refuses to build a Dockerfile with
-# `VOLUME` in it, and usetuff.com and the Railway template are built from
+# `VOLUME` in it, and teams.reciperoom.io and the Railway template are built from
 # this one. The app looks instead: a /backups that is not a mount point
 # gets no dump, and the log and Server settings say why.
 ENV BACKUP_DIR=/backups

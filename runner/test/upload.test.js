@@ -29,7 +29,7 @@ const FILE = '01a25609-8456-76ab-82ae-477cb5d05999'
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
 /** A fake Recipe Room: answers the three requests an upload makes as fully as Recipe Room does, and keeps what it was sent. */
-async function fakeTuff() {
+async function fakeRecipeRoom() {
   const got = []
   const srv = createServer((req, res) => {
     const chunks = []
@@ -176,41 +176,44 @@ test('only a file whose real path is inside the working folder: a linked folder 
 })
 
 test('an upload: a task’s project found by its handle, the file sent as a form, its id printed', async () => {
-  const tuff = await fakeTuff()
+  const recipeRoom = await fakeRecipeRoom()
   try {
     const home = homeWithToken()
     const dir = tmp()
     writeFileSync(join(dir, 'shot.png'), PNG)
-    const done = await upload(['shot.png', '--task', 'ACM-12', '--name', 'Login [after].png'], direct(tuff.url, TOKEN), { home, cwd: dir })
+    const done = await upload(['shot.png', '--task', 'ACM-12', '--name', 'Login [after].png'], direct(recipeRoom.url, TOKEN), {
+      home,
+      cwd: dir,
+    })
     assert.equal(done.id, FILE)
     assert.equal(done.project_id, PROJECT)
     assert.equal(done.size, PNG.length)
     assert.equal(done.markdown, `![Login \\[after\\].png](file:${FILE})`)
     assert.deepEqual(
-      tuff.got.map((g) => `${g.method} ${g.url}`),
+      recipeRoom.got.map((g) => `${g.method} ${g.url}`),
       ['GET /api/search?q=ACM-12&type=task', `GET /api/tasks/${TASK}`, `POST /api/projects/${PROJECT}/uploads`],
       'the task found by its handle, not the one whose title says it',
     )
-    assert.ok(tuff.got.every((g) => g.auth === `Bearer ${TOKEN}`))
-    const post = tuff.got.at(-1)
+    assert.ok(recipeRoom.got.every((g) => g.auth === `Bearer ${TOKEN}`))
+    const post = recipeRoom.got.at(-1)
     assert.match(post.type, /^multipart\/form-data; boundary=/)
     assert.ok(post.body.includes(PNG), 'the bytes as they are on the disk')
     assert.match(post.body.toString('latin1'), /filename="Login \[after\]\.png"[\s\S]*Content-Type: image\/png/)
 
     /* A document's, by id: no search. */
-    tuff.got.length = 0
-    await upload(['shot.png', '--project', PROJECT, '--doc', FILE], direct(tuff.url, TOKEN), { home, cwd: dir })
+    recipeRoom.got.length = 0
+    await upload(['shot.png', '--project', PROJECT, '--doc', FILE], direct(recipeRoom.url, TOKEN), { home, cwd: dir })
     assert.deepEqual(
-      tuff.got.map((g) => `${g.method} ${g.url}`),
+      recipeRoom.got.map((g) => `${g.method} ${g.url}`),
       [`POST /api/projects/${PROJECT}/uploads?into=${FILE}`],
     )
 
     /* XYZ-12 is not ACM-12: a task read back with another key is not taken, and nothing is sent. */
-    tuff.got.length = 0
-    await assert.rejects(upload(['shot.png', '--task', 'XYZ-12'], direct(tuff.url, TOKEN), { home, cwd: dir }), /No task XYZ-12/)
-    assert.ok(!tuff.got.some((g) => g.method === 'POST'))
+    recipeRoom.got.length = 0
+    await assert.rejects(upload(['shot.png', '--task', 'XYZ-12'], direct(recipeRoom.url, TOKEN), { home, cwd: dir }), /No task XYZ-12/)
+    assert.ok(!recipeRoom.got.some((g) => g.method === 'POST'))
   } finally {
-    tuff.close()
+    recipeRoom.close()
   }
 })
 
@@ -285,11 +288,11 @@ const shell = (command, { input = '', env = { PATH: process.env.PATH }, cwd } = 
   })
 
 test('a run’s room: its own folders, and a program of sh and curl that hands the words to the runner, which uploads with the token', async () => {
-  const tuff = await fakeTuff()
+  const recipeRoom = await fakeRecipeRoom()
   const work = tmp()
-  assert.throws(() => runRoom({ server: tuff.url, token: TOKEN, root: tmpdir() }), /no working folder/)
+  assert.throws(() => runRoom({ server: recipeRoom.url, token: TOKEN, root: tmpdir() }), /no working folder/)
   /* The system's own temporary folder, as a run's is on a Mac: a socket's path has a hundred bytes or so. */
-  const room = runRoom({ server: tuff.url, token: TOKEN, root: tmpdir(), work })
+  const room = runRoom({ server: recipeRoom.url, token: TOKEN, root: tmpdir(), work })
   try {
     assert.equal(await room.ready, true)
     assert.equal(statSync(room.dir).mode & 0o777, 0o700)
@@ -358,27 +361,27 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
     assert.equal(said.id, FILE)
     assert.equal(said.project_id, PROJECT)
     assert.deepEqual(
-      tuff.got.map((g) => `${g.method} ${g.url} ${g.auth}`),
+      recipeRoom.got.map((g) => `${g.method} ${g.url} ${g.auth}`),
       [
         `GET /api/search?q=ACM-12&type=task Bearer ${TOKEN}`,
         `GET /api/tasks/${TASK} Bearer ${TOKEN}`,
         `POST /api/projects/${PROJECT}/uploads Bearer ${TOKEN}`,
       ],
     )
-    assert.ok(tuff.got.at(-1).body.includes(PNG), 'the bytes as they are on the disk')
+    assert.ok(recipeRoom.got.at(-1).body.includes(PNG), 'the bytes as they are on the disk')
     /* Nothing the token read comes back but what the upload prints. */
     assert.doesNotMatch(done.stdout, /secret|password|login/i)
 
     /* Words a shell would split or curl would read as its own, carried as they are. */
-    tuff.got.length = 0
+    recipeRoom.got.length = 0
     const odd = "it's @home=yes & more.png"
     const named = await program(room, ['shots/shot.png', '--project', PROJECT, '--name', odd], { cwd: work })
     assert.equal(named.code, 0, named.stderr)
     assert.equal(JSON.parse(named.stdout).name, odd)
-    assert.match(tuff.got.at(-1).body.toString('latin1'), /filename="it's @home=yes & more\.png"/)
+    assert.match(recipeRoom.got.at(-1).body.toString('latin1'), /filename="it's @home=yes & more\.png"/)
 
     /* From outside the run's working folder, though the shell went there: refused, and nothing sent. */
-    tuff.got.length = 0
+    recipeRoom.got.length = 0
     const elsewhere = tmp()
     writeFileSync(join(elsewhere, 'shot.png'), PNG)
     const outside = await program(room, ['shot.png', '--project', PROJECT], { cwd: elsewhere })
@@ -400,7 +403,7 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
     const words = await program(room, ['--name', 'x.png', 'shot.png'], { cwd: work })
     assert.equal(words.code, 1)
     assert.match(words.stderr, /--task or --project/)
-    assert.deepEqual(tuff.got, [], 'nothing went on to Recipe Room')
+    assert.deepEqual(recipeRoom.got, [], 'nothing went on to Recipe Room')
 
     /* Each socket its one request, by POST: anything else is 404 and reaches nobody. */
     for (const [socketPath, method, path] of [
@@ -421,10 +424,10 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
       })
       assert.equal(status, 404, `${socketPath} ${method} ${path}`)
     }
-    assert.deepEqual(tuff.got, [])
+    assert.deepEqual(recipeRoom.got, [])
   } finally {
     room.close()
-    tuff.close()
+    recipeRoom.close()
   }
   assert.equal(existsSync(room.dir), false, 'gone with the run')
   assert.equal(existsSync(room.guardDir), false, 'and the guard’s')

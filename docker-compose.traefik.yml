@@ -1,7 +1,7 @@
 # Behind a Traefik that already runs on this machine, instead of Caddy.
 # Added on top of docker-compose.prod.yml:
 #
-#   PROXY=traefik scripts/setup.sh tuff.example.com    # writes .env with it
+#   PROXY=traefik scripts/setup.sh recipe-room.example.com    # writes .env with it
 #   docker compose up -d
 #
 # or by hand, in .env:
@@ -22,8 +22,9 @@
 #   TRAEFIK_ENTRYPOINT    its HTTPS entrypoint (websecure)
 #   TRAEFIK_CERTRESOLVER  its certificate resolver (letsencrypt)
 #   TRAEFIK_ROUTER        the name of this router, middlewares and service
-#                         in Traefik — another for a second Tuff (tuff)
+#                         in Traefik — another for a second Recipe Room (recipe-room)
 
+# Keep the existing default tuff router identity for installed proxies; new installs may set TRAEFIK_ROUTER.
 services:
   # Not started: Traefik is the door in. Kept defined, under a profile
   # nobody turns on, because an overlay cannot take a service away — and

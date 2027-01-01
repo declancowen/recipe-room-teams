@@ -320,7 +320,7 @@ test('Runtime: the model is picked from what its CLI offers, Other… takes an i
   await expect(shown.locator('[data-agent-model-shown]')).toHaveText('GPT-5.5')
 })
 
-test('Capabilities lists the skills and MCP servers its runner said, and marks Tuff’s own', async ({ page }) => {
+test('Capabilities lists the skills and MCP servers its runner said, and marks Recipe Room’s own', async ({ page }) => {
   await login(page)
   await page.locator('aside [data-project]').first().waitFor({ timeout: 30_000 })
   const a = await connect(page, 'runner')
