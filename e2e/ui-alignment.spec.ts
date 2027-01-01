@@ -16,7 +16,7 @@ test('My Tasks column labels align with status and facts as the pane narrows', a
       body: JSON.stringify({ title, due_on: '2099-12-31', assignee_ids: [actor.id] }),
     })
     if (!made.ok) throw new Error(`Could not stage alignment task: ${made.status}`)
-    localStorage.setItem('tuff:my-shut', '[]')
+    localStorage.setItem('recipe-room:my-shut', '[]')
   }, title)
   await page.reload()
   const row = page.locator('[data-mine]').filter({ hasText: title })

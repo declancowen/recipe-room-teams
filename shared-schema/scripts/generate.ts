@@ -276,11 +276,11 @@ const RESPONSES: Record<string, z.ZodType> = {
   ImportReport: S.ImportReport,
   ImportRun: S.ImportRun,
   ImportRuns: S.ImportRuns,
-  TuffPreview: S.TuffPreview,
-  TuffImport: S.TuffImport,
-  TuffImports: S.TuffImports,
+  RecipeRoomPreview: S.RecipeRoomPreview,
+  RecipeRoomImport: S.RecipeRoomImport,
+  RecipeRoomImports: S.RecipeRoomImports,
   ImportWaiting: S.ImportWaiting,
-  TuffInvited: S.TuffInvited,
+  RecipeRoomInvited: S.RecipeRoomInvited,
   ExportLeftOut: S.ExportLeftOut,
   WorkspaceExport: S.WorkspaceExport,
   WorkspaceExports: S.WorkspaceExports,
@@ -493,6 +493,7 @@ function kotlinReadable(kotlin: string): string {
   if (found.length !== 2) throw new Error(`Expected Count and CountOrNone as sealed classes, found ${found.length}`)
   return kotlin
     .replace(/\/\/ To parse the JSON[\s\S]*?\n\n(?=@file)/, '')
+    // Existing generated Kotlin clients import com.usetuff.api; a package rename requires their separate migration.
     .replace(/^package quicktype$/m, 'package com.usetuff.api')
     .replace(unions, '')
     .replace(/\nobject LocalDateSerializer/, `\n${KOTLIN_COUNT}\nobject LocalDateSerializer`)

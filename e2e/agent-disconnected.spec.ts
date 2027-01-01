@@ -50,7 +50,7 @@ test('an agent the server disconnected says why, and the way back is its setting
   const said = page.locator('[data-agent-disconnected]')
   await expect(said).toBeVisible({ timeout: 30_000 })
   await expect(said).toContainText('Disconnected')
-  await expect(said).toContainText('Its sign-in was used twice, so Tuff ended it to be safe.')
+  await expect(said).toContainText('Its sign-in was used twice, so Recipe Room ended it to be safe.')
 
   // The way back: Settings, where the steps are, with the reason still over them.
   await page.getByTestId('agent-connect-again').click()

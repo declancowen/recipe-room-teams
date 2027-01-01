@@ -44,6 +44,7 @@ const PASSWORD = z.string().min(8).max(200)
 /* ------------------------------------------------------------- the grant */
 
 /** The cookie a right password leaves, sent to that one link's reads alone. */
+// Keep the tuff grant cookie identity so already-unlocked public boards remain unlocked.
 const GRANT = 'tuff_board'
 const GRANT_DAYS = 7
 const GRANT_KEY = keyFor('board-grant')

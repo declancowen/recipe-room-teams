@@ -39,7 +39,7 @@ const fake = {
 const codes = new Map<string, { idToken: string; challenge: string; redirect: string }>()
 const hanging: ServerResponse[] = []
 
-const CLIENT = 'tuff-client'
+const CLIENT = 'recipe-room-client'
 const SECRET = 'a-client-secret-with:colon & space'
 let base = ''
 
@@ -247,8 +247,8 @@ test('it is offered only with the issuer, the client and its secret, and the pag
   const providers = async () => (await (await app.request('/auth/providers')).json()) as { oidc: boolean; oidc_name: string | null }
   assert.deepEqual(await providers().then((p) => [p.oidc, p.oidc_name]), [true, 'SSO'])
   assert.ok(offeredProviders().includes('oidc'))
-  assert.match(providersMeta(offeredProviders()), /<meta name="tuff-providers" content="[^"]*\boidc\b[^"]*" \/>/)
-  assert.match(providersMeta(offeredProviders()), /<meta name="tuff-oidc-name" content="SSO" \/>/)
+  assert.match(providersMeta(offeredProviders()), /<meta name="recipe-room-providers" content="[^"]*\boidc\b[^"]*" \/>/)
+  assert.match(providersMeta(offeredProviders()), /<meta name="recipe-room-oidc-name" content="SSO" \/>/)
 
   /* Its name, as text in an attribute and never as markup. */
   process.env.OIDC_NAME = 'Acme "SSO" <b>&'
@@ -419,7 +419,7 @@ test('a discovery document naming another issuer, plain http on a server on http
      its own said — whatever the request's own Host is: plain http is refused. */
   const was = env.appUrl
   try {
-    for (const appUrl of ['https://tuff.test', '', 'http://localhost.example.com', 'http://192.168.1.4']) {
+    for (const appUrl of ['https://recipe-room.test', '', 'http://localhost.example.com', 'http://192.168.1.4']) {
       reset()
       env.appUrl = appUrl
       const start = await app.request('http://localhost/auth/oauth/oidc/start', { headers: { host: 'localhost' } })

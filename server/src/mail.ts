@@ -309,7 +309,7 @@ export async function mailSetup(): Promise<MailSetup> {
  * Who letters are from: `MAIL_FROM`, else the service's own address. Your
  * own server has none of the service's (`edition.vendor` is null), so one
  * that sends mail and was not told who from is refused at start — a letter
- * from hello@usetuff.com about somebody else's server is the service
+ * from mail@example.com about somebody else's server is the service
  * speaking for it. Without mail it is empty and nothing is sent. With
  * `SMTP_URL`, `readSmtp` has refused a missing one already.
  */
@@ -402,7 +402,7 @@ export async function send(mail: Mail): Promise<boolean> {
  *
  * nodemailer's advisories have been in parsing addresses and in regexes a
  * hostile string can make slow, so it is never handed anybody's text where
- * it would parse it: the recipients are addresses Tuff validated, checked
+ * it would parse it: the recipients are addresses Recipe Room validated, checked
  * again here as plain ones and passed as an array; the sender is an object,
  * its name already one line; the subject and every header value go through
  * `oneLine`. The transport is built from the URL by us, field by field, and
@@ -487,7 +487,7 @@ type MailWay = SmtpWay | { via: 'resend'; key: string; from: string }
 /**
  * How this letter leaves: the environment's way when it has one, else what
  * is saved, else none — and `refused` when the saved mail server is now at
- * an address Tuff does not send to, or cannot be found. The environment's
+ * an address Recipe Room does not send to, or cannot be found. The environment's
  * `SMTP_URL` is the machine's own word and is not checked.
  */
 async function mailWay(): Promise<MailWay | 'refused' | null> {
@@ -521,7 +521,7 @@ function smtpTransport(key: string, options: SmtpOptions): Promise<Transport> {
     const made = import('nodemailer').then(
       (m) =>
         m.createTransport(options, {
-          /* Nothing Tuff sends attaches a file, and a letter must never
+          /* Nothing Recipe Room sends attaches a file, and a letter must never
              read one from disk or fetch one by URL if it ever did. */
           disableFileAccess: true,
           disableUrlAccess: true,
@@ -541,7 +541,7 @@ const MAY_SAY = new Set(['list-unsubscribe', 'list-unsubscribe-post'])
 
 async function sendSmtp(mail: Mail, smtp: SmtpWay): Promise<boolean> {
   /* Checked again where nodemailer would parse them: a plain address, or
-     nothing is sent. Every caller hands one Tuff validated already. */
+     nothing is sent. Every caller hands one Recipe Room validated already. */
   if (!PLAIN_ADDRESS.test(mail.to) || (mail.replyTo && !PLAIN_ADDRESS.test(mail.replyTo))) {
     console.error('[mail] not sent: an address is not a plain one')
     return false

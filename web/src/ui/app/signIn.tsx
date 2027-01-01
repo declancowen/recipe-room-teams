@@ -246,7 +246,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     )
 
   return (
-    <AuthShell title={ticketed ? W.oneMoreStep : W.signInToTuff}>
+    <AuthShell title={ticketed ? W.oneMoreStep : W.signInToRecipeRoom}>
       {removed !== null && (
         <p
           role="status"

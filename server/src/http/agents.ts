@@ -165,7 +165,7 @@ agents.get('/agents', async (c) => {
                 its address then is not said, and only its reach set again
                 sends anything (agent_reach, migration 317). */
              k.stopped as webhook_stopped,
-             /* Tuff's connector signed in as it — to whoever manages it;
+             /* Recipe Room's connector signed in as it — to whoever manages it;
                 none to anybody else (agent_oauth_connections). */
              (select coalesce(json_agg(json_build_object('id', o.id, 'client', o.client, 'created_at', o.created_at,
                                                          'linked_by_name', o.linked_by_name)), '[]')
@@ -252,7 +252,7 @@ agents.get('/agents', async (c) => {
             }
           : {}),
         ...(manage && authorization_set !== null ? { authorization_set } : {}),
-        ...(manage && webhook_shape !== null ? { webhook_shape } : {}),
+        ...(manage && webhook_shape !== null ? { webhook_shape: webhook_shape === 'tuff' ? 'recipe-room' : webhook_shape } : {}),
         /* Where it is sent, so its page can change it — migration 268. */
         ...(manage && webhook_url !== null ? { webhook_url } : {}),
         ...(manage && webhook_stopped ? { webhook_stopped: true } : {}),
@@ -291,6 +291,12 @@ agents.get('/agents', async (c) => {
   })
 })
 
+// Database shape tuff is retained for rollback; retire this input alias only after old clients are gone.
+const WebhookShape = z
+  .enum(['recipe-room', 'tuff', 'claude_routine'])
+  .default('recipe-room')
+  .transform((shape) => (shape === 'recipe-room' ? ('tuff' as const) : shape))
+
 const Connect = z.discriminatedUnion('reach', [
   z.object({
     name: z.string().trim().min(1).max(60),
@@ -298,9 +304,9 @@ const Connect = z.discriminatedUnion('reach', [
     reach: z.literal('webhook'),
     read_only: z.boolean().optional(),
     url: z.url().max(2000),
-    /* How it is sent: Tuff's signed JSON, or a Claude Code routine's
+    /* How it is sent: Recipe Room's signed JSON, or a Claude Code routine's
        trigger. */
-    shape: z.enum(['tuff', 'claude_routine']).default('tuff'),
+    shape: WebhookShape,
     /* The receiver's own key, read by `keyOf`. */
     authorization: z.unknown().optional(),
   }),
@@ -628,7 +634,7 @@ const Reach = z.discriminatedUnion('reach', [
   z.object({
     reach: z.literal('webhook'),
     url: z.url().max(2000),
-    shape: z.enum(['tuff', 'claude_routine']).default('tuff'),
+    shape: WebhookShape,
     authorization: z.unknown().optional(),
   }),
 ])
@@ -722,7 +728,7 @@ agents.put('/agents/:id/reach', async (c) => {
           },
         })
       }
-      /* A new secret is said once, for a webhook Tuff signs; a routine
+      /* A new secret is said once, for a webhook Recipe Room signs; a routine
          is not signed, so it has none to show. */
       return { rekeyed: r.new_secret && shape === 'tuff', cleared: r.cleared }
     })
@@ -842,7 +848,7 @@ agents.put('/agents/:id/git-without-asking', async (c) => {
 })
 
 /**
- * One connection Tuff's connector made as this agent, ended — its tokens
+ * One connection Recipe Room's connector made as this agent, ended — its tokens
  * and its refresh.
  * The agent's other tokens and connections stay.
  */
@@ -1086,7 +1092,7 @@ agents.get('/conversations/:id/working', async (c) => {
 
 /**
  * Stop, for an agent without a runner.
- * Nothing of Tuff's runs on its machine to end, so Stop
+ * Nothing of Recipe Room's runs on its machine to end, so Stop
  * is a word it reads where it already reads (the answer to `set_status`,
  * `my_tasks`, the task) and `agent.stopped` sent to its webhook.
  *

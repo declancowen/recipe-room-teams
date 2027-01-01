@@ -223,6 +223,7 @@ export function withoutTokens(env) {
     if (
       name === 'RECIPE_ROOM_TOKEN' ||
       name === TOKEN_ENV ||
+      // Legacy credentials must remain redacted for old installations.
       name === 'TUFF_TOKEN' ||
       name === 'TUFF_AGENT_TOKEN' ||
       name === 'TRACKER_TOKEN'

@@ -10,7 +10,7 @@ import { env } from './env.js'
 import { publicUrl } from './publicUrl.js'
 
 /* And an address of its own to send Slack back to and to link to: on your
-   own server, `APP_URL` — never usetuff.com's (`publicUrl.ts`). */
+   own server, `APP_URL` — never teams.reciperoom.io's (`publicUrl.ts`). */
 export function slackConfigured(): boolean {
   return Boolean(env.slackClientId && env.slackClientSecret && publicUrl())
 }
@@ -50,7 +50,7 @@ export async function slack(method: string, params: Record<string, string>, toke
     method: 'POST',
     headers: {
       'content-type': 'application/x-www-form-urlencoded; charset=utf-8',
-      'user-agent': 'Tuff',
+      'user-agent': 'RecipeRoom',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: new URLSearchParams(params).toString(),

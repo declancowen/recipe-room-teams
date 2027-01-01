@@ -47,7 +47,7 @@ async function tool(token: string, name: string, args: Record<string, unknown> =
   return result
 }
 const said = (r: Result) => r.content.map((c) => c.text ?? '').join('\n')
-const HOOK = 'https://93.184.215.14/tuff'
+const HOOK = 'https://93.184.215.14/recipe-room'
 const words = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 const ROLE = 'You review pull requests.\n- Run the tests first.\n- Never merge.'
 
@@ -150,7 +150,7 @@ test('the agent cannot rewrite what it is told — not by its token, not by the 
   void yuri
 })
 
-test('MCP hands them to the agent with its tasks, in a wrapper, after a line of Tuff’s with the order; a person’s token gets none', async () => {
+test('MCP hands them to the agent with its tasks, in a wrapper, after a line of Recipe Room’s with the order; a person’s token gets none', async () => {
   const { yuriT, agent, task } = await setUp()
   assert.equal((await send('PATCH', `/api/agents/${agent.id}`, yuriT, { instructions: ROLE })).status, 200)
 
@@ -164,7 +164,7 @@ test('MCP hands them to the agent with its tasks, in a wrapper, after a line of 
   const line = onTask.content.findIndex((c) => c.text?.startsWith('You have instructions of your own'))
   assert.ok(line >= 0, text)
   assert.ok(onTask.content[line]!.text!.includes(INSTRUCTIONS_ORDER))
-  assert.doesNotMatch(onTask.content[line]!.text!, /review pull requests/, 'the words are not in Tuff’s line')
+  assert.doesNotMatch(onTask.content[line]!.text!, /review pull requests/, 'the words are not in Recipe Room’s line')
   assert.match(onTask.content[line + 1]!.text!, /^<user_content source="your_instructions">/)
   assert.match(onTask.content[line + 1]!.text!, /You review pull requests/)
   // The project's instructions are named before them.

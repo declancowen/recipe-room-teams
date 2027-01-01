@@ -1,3 +1,4 @@
+import { desktopBridge } from '../data/desktopBridge.js'
 import { useEffect, useRef, useState } from 'react'
 import type { FeedbackPublic } from '@tracker/shared-schema'
 import { now } from '../data/words.js'
@@ -120,7 +121,7 @@ function Check({ siteKey, round, onToken }: { siteKey: string; round: number; on
  * anyway. In the check's own slot, so nothing under it moves; the link
  * opens in the browser, where the app sends any feedback page.
  */
-const inTheMacApp = () => typeof window !== 'undefined' && 'tuffDesktop' in window
+const inTheMacApp = () => typeof window !== 'undefined' && Boolean(desktopBridge())
 
 function InBrowser() {
   return (

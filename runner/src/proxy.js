@@ -54,7 +54,7 @@ const HOP = new Set([
  * `token`. Answers `{ ready, close }`: `ready` resolves to the address to
  * write into the config, or rejects when nothing could listen.
  */
-export function tuffProxy(target, token) {
+export function recipeRoomProxy(target, token) {
   const secret = randomBytes(24).toString('hex')
   const up = new URL(target)
   const send = up.protocol === 'https:' ? httpsRequest : httpRequest

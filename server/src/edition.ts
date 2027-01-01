@@ -112,7 +112,7 @@ async function nothingHeldBack(sql: postgres.Sql): Promise<void> {
 }
 
 /*
- * Tuff on your own server.
+ * Recipe Room on your own server.
  *
  * The mirror copies this file over `edition.ts`, and the tree it copies has
  * no `cloud/` folder: nothing to mount, nobody to pay, no operators, no

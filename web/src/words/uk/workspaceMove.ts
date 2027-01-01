@@ -25,7 +25,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'Не вдалося завантажити файл. Спробуйте ще раз.',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Експорт Recipe Room',
   where:
     'Виберіть файл .zip, який Recipe Room створив під час експорту робочого простору. Нічого не імпортується, доки ви не натиснете «Імпортувати».',

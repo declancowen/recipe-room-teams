@@ -1,7 +1,7 @@
 import type { Sent } from './en.js'
 import { one } from './grammar.js'
 
-/** What Tuff sends out, in Spanish — the English's keys, `en.ts`. */
+/** What Recipe Room sends out, in Spanish — the English's keys, `en.ts`. */
 export const SENT_ES: Sent = {
   letter: {
     colon: ':',

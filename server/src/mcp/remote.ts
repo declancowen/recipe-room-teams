@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { authenticate } from '../auth/context.js'
 import { origin } from '../http/oauth.js'
 import { PER_TOKEN, personOf, spend, workspaceAllowance } from '../http/limits.js'
-import { tuffServer, type Call } from './tools.js'
+import { recipeRoomServer, type Call } from './tools.js'
 import { insideHost } from '../tryLocalhost.js'
 
 /**
@@ -83,7 +83,7 @@ remote.post('/mcp', async (c) => {
         .catch(() => true),
   }
   /* A token that only reads is offered only the tools that read. */
-  await tuffServer(call, origin(c), reader, { readOnly: ctx.readOnly === true, trial: Boolean(ctx.trialRun) }).connect(transport)
+  await recipeRoomServer(call, origin(c), reader, { readOnly: ctx.readOnly === true, trial: Boolean(ctx.trialRun) }).connect(transport)
   return transport.handleRequest(c.req.raw)
 })
 

@@ -112,7 +112,7 @@ async function asPerson<T>(token: string, path: string, opts: { method?: string;
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'Tuff',
+      'user-agent': 'RecipeRoom',
       'content-type': 'application/json',
     },
     ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
@@ -206,7 +206,7 @@ async function fetchPicture(t: Target, url: string): Promise<{ bytes: ArrayBuffe
     const token = ours ? await installationTokenFor(t) : null
     const r = await fetch(u, {
       redirect: 'manual',
-      headers: { 'user-agent': 'Tuff', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { 'user-agent': 'RecipeRoom', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null)
     if (!r) return null

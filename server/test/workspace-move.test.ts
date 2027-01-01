@@ -11,9 +11,9 @@ import { issueAccessToken } from '../src/auth/tokens.js'
 import { issueApiToken } from '../src/auth/flows.js'
 import { openSecret } from '../src/github.js'
 import { buildExport } from '../src/workspaceExport.js'
-import { fitted, prepareWork, sweepCopies, tuffTurn, turnLimits } from '../src/tuffWork.js'
+import { fitted, prepareWork, sweepCopies, recipeRoomTurn, turnLimits } from '../src/recipeRoomWork.js'
 import { ENTRY_NAMES } from '../src/archive.js'
-import { previewLimits } from '../src/http/tuffImport.js'
+import { previewLimits } from '../src/http/recipeRoomImport.js'
 import { ZipReader, ZipWriter } from '../src/zip.js'
 import type { Claimed } from '../src/importKit.js'
 import { closeDb, makeOwner, uuidv7 } from './helpers.js'
@@ -295,7 +295,7 @@ test('the worker builds it, and only the owner gets a link to it', async () => {
   )
   const got = await app.request(url, { headers: { authorization: `Bearer ${a.token}` } })
   assert.equal(got.status, 200)
-  assert.match(got.headers.get('content-disposition') ?? '', /attachment; filename="tuff-.*\.zip"/)
+  assert.match(got.headers.get('content-disposition') ?? '', /attachment; filename="recipe-room-.*\.zip"/)
   archivePath = join(dir, 'a.zip')
   await writeFile(archivePath, new Uint8Array(await got.arrayBuffer()))
   const [seen] = await db<{ n: number }[]>`
@@ -334,8 +334,8 @@ test('it holds the work, and nothing the owner could not read or should not take
   assert.equal(people.length, 3)
   for (const p of people) assert.deepEqual(Object.keys(p).sort(), ['email', 'name', 'ref', 'role'])
   assert.deepEqual(new Uint8Array(await zip.read(`files/${uploadId}`)), PNG)
-  const manifest = await zip.json<{ format: string; version: number; workspace: { slug: string } }>('tuff-export.json')
-  assert.equal(manifest.format, 'tuff-export')
+  const manifest = await zip.json<{ format: string; version: number; workspace: { slug: string } }>('recipe-room-export.json')
+  assert.equal(manifest.format, 'recipe-room-export')
   assert.equal(manifest.version, 1)
   assert.ok(manifest.workspace.slug)
   assert.ok(zip.has(`projects/${projectId}/events.ndjson`))
@@ -359,7 +359,7 @@ await db`insert into membership (id, workspace_id, actor_id, role, joined_at)
          values (gen_random_uuid(), ${b.workspaceId}, ${colleague.ctx.actorId}, 'member', now())`
 
 const upload = (token: string, bytes: Uint8Array) =>
-  app.request('/api/import/tuff/archive', {
+  app.request('/api/import/recipe-room/archive', {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/zip', 'content-length': String(bytes.byteLength) },
     body: bytes,
@@ -382,7 +382,7 @@ async function bring(token: string, bytes: Uint8Array): Promise<{ id: string; pr
   assert.equal(r.status, 201, await r.clone().text())
   const { id } = (await r.json()) as { id: string }
   const out = { id, preview: await prepared(id) }
-  const started = await as(token, `/import/tuff/${out.id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
+  const started = await as(token, `/import/recipe-room/${out.id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
   assert.equal(started.status, 202, await started.clone().text())
   return out
 }
@@ -406,7 +406,7 @@ async function rewritten(
   const w = new ZipWriter(to)
   for (const name of zip.entries.keys()) {
     let bytes: Buffer = await zip.read(name, 1024 * 1024 * 1024)
-    if (name === 'tuff-export.json') {
+    if (name === 'recipe-room-export.json') {
       const m = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>
       change(m)
       bytes = Buffer.from(JSON.stringify(m))
@@ -426,7 +426,7 @@ async function runImport(id: string) {
     const [job] = await db<(Claimed & { state: string; key_enc: string })[]>`
       select id, workspace_id, actor_id, key_enc, teams, progress, source, state from linear_import where id = ${id}`
     if (!job || job.state !== 'running') return job
-    await tuffTurn(job, openSecret(job.key_enc)!)
+    await recipeRoomTurn(job, openSecret(job.key_enc)!)
   }
   throw new Error('the import never ended')
 }
@@ -439,20 +439,25 @@ test('only the owner of the workspace it goes into may bring an archive', async 
   assert.equal((await upload(key, bytes)).status, 403)
 })
 
-test('what is not a Tuff archive is refused, and one from a newer Tuff by name', async () => {
+test('what is not a Recipe Room archive is refused, and one from a newer Recipe Room by name', async () => {
   const junk = await upload(b.token, new TextEncoder().encode('not a zip at all, just words'))
   assert.equal(junk.status, 400)
   const newer = join(dir, 'newer.zip')
   const w = new ZipWriter(newer)
-  await w.add('tuff-export.json', JSON.stringify({ format: 'tuff-export', version: 99 }))
+  await w.add('recipe-room-export.json', JSON.stringify({ format: 'recipe-room-export', version: 99 }))
   await w.close()
   const r = await upload(b.token, new Uint8Array(await readFile(newer)))
   assert.equal(r.status, 400)
   assert.match(((await r.json()) as { error: { message: string } }).error.message, /newer version/)
 })
 
-test('the worker’s doors take nothing but a running Tuff import’s token', async () => {
-  for (const path of ['/import/tuff/tasks', '/import/tuff/project', '/import/tuff/messages', '/import/tuff/docs']) {
+test('the worker’s doors take nothing but a running Recipe Room import’s token', async () => {
+  for (const path of [
+    '/import/recipe-room/tasks',
+    '/import/recipe-room/project',
+    '/import/recipe-room/messages',
+    '/import/recipe-room/docs',
+  ]) {
     assert.equal((await as(b.token, path, { method: 'POST', body: '{}' })).status, 403, path)
     const stray = await issueAccessToken({ sub: b.ctx.actorId, workspace_id: b.workspaceId, via: 'import', imp: uuidv7() })
     assert.equal((await as(stray, path, { method: 'POST', body: '{}' })).status, 403, path)
@@ -466,7 +471,7 @@ test('an uploaded archive waits, showing whom it adds where, and starts only on 
   const { id, preview: answered } = (await r.json()) as { id: string; preview?: Preview }
   assert.equal(answered, undefined, 'the request reads no preview: the worker does')
   /* Not before the screen could show what it adds. */
-  const early = await as(b.token, `/import/tuff/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
+  const early = await as(b.token, `/import/recipe-room/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
   assert.equal(early.status, 409)
   assert.equal(((await early.json()) as { error: { code: string } }).error.code, 'not_ready')
   const preview = await prepared(id)
@@ -487,9 +492,12 @@ test('an uploaded archive waits, showing whom it adds where, and starts only on 
   const [unlogged] = await db`select 1 from security_event where workspace_id = ${b.workspaceId} and kind = 'workspace.import'`
   assert.equal(unlogged, undefined)
   /* The press must say it is the press. */
-  assert.equal((await as(b.token, `/import/tuff/${id}/start`, { method: 'POST', body: '{}' })).status, 400)
+  assert.equal((await as(b.token, `/import/recipe-room/${id}/start`, { method: 'POST', body: '{}' })).status, 400)
   const bMember = await issueAccessToken({ sub: colleague.ctx.actorId, workspace_id: b.workspaceId })
-  assert.equal((await as(bMember, `/import/tuff/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })).status, 403)
+  assert.equal(
+    (await as(bMember, `/import/recipe-room/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })).status,
+    403,
+  )
   /* Cancelled, it goes, archive and all. */
   assert.equal((await as(b.token, `/import/linear/${id}/stop`, { method: 'POST' })).status, 200)
   const [gone] = await db<{ state: string; archive_key: string | null }[]>`select state, archive_key from linear_import where id = ${id}`
@@ -660,7 +668,7 @@ test('exported here and imported there, the work is the same', async () => {
   assert.equal(events[0]!.link, 'https://meet.example.com/x')
 
   /* What came, said; the import is read at its own door, not the apps' list of imports. */
-  const mine = (await (await as(b.token, '/import/tuff')).json()) as {
+  const mine = (await (await as(b.token, '/import/recipe-room')).json()) as {
     imports: { id: string; state: string; report: Record<string, number>; preview: Preview | null; done: number; of: number }[]
   }
   const run = mine.imports.find((i) => i.id === id)!
@@ -711,7 +719,7 @@ test('the archive’s people who are not here are invited only on the press, and
   assert.equal((await invites()).length, 0, 'the import invited nobody by itself')
   const bMember = await issueAccessToken({ sub: colleague.ctx.actorId, workspace_id: b.workspaceId })
   const press = (token: string, body: unknown) =>
-    as(token, `/import/tuff/${roundTrip}/invite`, { method: 'POST', body: JSON.stringify(body) })
+    as(token, `/import/recipe-room/${roundTrip}/invite`, { method: 'POST', body: JSON.stringify(body) })
   assert.equal((await press(bMember, { confirm: true })).status, 403)
   assert.equal((await press(b.token, {})).status, 400, 'the press says it is the press')
   const r = await press(b.token, { confirm: true })
@@ -724,7 +732,7 @@ test('the archive’s people who are not here are invited only on the press, and
   assert.deepEqual(sent[0]!.project_ids, [p!.id], 'onto the project they were on')
   assert.deepEqual(sent[0]!.rights, ['task.create'], 'with the rights they had there')
   assert.equal((await press(b.token, { confirm: true })).status, 409, 'once')
-  const run = ((await (await as(b.token, '/import/tuff')).json()) as { imports: { id: string; invited: number }[] }).imports.find(
+  const run = ((await (await as(b.token, '/import/recipe-room')).json()) as { imports: { id: string; invited: number }[] }).imports.find(
     (i) => i.id === roundTrip,
   )
   assert.equal(run?.invited, 2)
@@ -798,11 +806,11 @@ test('a ref twice in one page is written once, and a body names no row of the ar
   assert.equal(r.status, 201)
   const { id } = (await r.json()) as { id: string }
   await prepared(id)
-  await as(b.token, `/import/tuff/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
+  await as(b.token, `/import/recipe-room/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
   const token = await issueAccessToken({ sub: b.ctx.actorId, workspace_id: b.workspaceId, via: 'import', imp: id })
   const zip = await ZipReader.open(join(dir, 'doors.zip'), { names: ENTRY_NAMES })
   const project = await zip.json(`projects/${projectId}/project.json`)
-  const made = (await (await as(token, '/import/tuff/project', { method: 'POST', body: JSON.stringify({ project }) })).json()) as {
+  const made = (await (await as(token, '/import/recipe-room/project', { method: 'POST', body: JSON.stringify({ project }) })).json()) as {
     project_id: string
   }
   const ref = uuidv7()
@@ -843,7 +851,7 @@ test('a ref twice in one page is written once, and a body names no row of the ar
     cycle: null,
     comments: [],
   }
-  const w = await as(token, '/import/tuff/tasks', {
+  const w = await as(token, '/import/recipe-room/tasks', {
     method: 'POST',
     body: JSON.stringify({ project_id: made.project_id, tasks: [line, line] }),
   })
@@ -871,7 +879,7 @@ test('the worker’s copy of an archive goes when its import fails, and the swee
   await writeFile(copy, 'not an archive any more')
   const [job] = await db<(Claimed & { key_enc: string })[]>`
     select id, workspace_id, actor_id, key_enc, teams, progress, source from linear_import where id = ${id}`
-  await tuffTurn(job!, openSecret(job!.key_enc)!)
+  await recipeRoomTurn(job!, openSecret(job!.key_enc)!)
   const [after] = await db<{ state: string }[]>`select state from linear_import where id = ${id}`
   assert.equal(after?.state, 'failed')
   assert.equal(await stat(copy).catch(() => null), null)
@@ -895,7 +903,7 @@ test('the worker’s copy of an archive goes when its import fails, and the swee
 })
 
 test('an upload says its size, and waits behind an import already running', async () => {
-  const r = await app.request('/api/import/tuff/archive', {
+  const r = await app.request('/api/import/recipe-room/archive', {
     method: 'POST',
     headers: { authorization: `Bearer ${c2.token}`, 'content-type': 'application/zip' },
     body: new ReadableStream({
@@ -942,7 +950,7 @@ test('a turn ends on junk lines too, with its place kept past them', async () =>
   const w = new ZipWriter(path)
   for (const name of zip.entries.keys()) {
     let bytes: Buffer = await zip.read(name, 1024 * 1024 * 1024)
-    if (name === 'tuff-export.json') {
+    if (name === 'recipe-room-export.json') {
       const m = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>
       m.exported_at = '2022-01-01T00:00:00.000Z'
       bytes = Buffer.from(JSON.stringify(m))
@@ -961,7 +969,7 @@ test('a turn ends on junk lines too, with its place kept past them', async () =>
     const turnOnce = async () => {
       const [job] = await db<(Claimed & { key_enc: string })[]>`
         select id, workspace_id, actor_id, key_enc, teams, progress, source from linear_import where id = ${id}`
-      await tuffTurn(job!, openSecret(job!.key_enc)!)
+      await recipeRoomTurn(job!, openSecret(job!.key_enc)!)
       const [after] = await db<{ state: string; progress: Record<string, { step?: string; line?: number }> }[]>`
         select state, progress from linear_import where id = ${id}`
       return after!
@@ -999,7 +1007,7 @@ test('the preview stops at its budget of bytes, on a few long lines, and says it
   const w = new ZipWriter(path)
   for (const name of zip.entries.keys()) {
     let bytes: Buffer = await zip.read(name, 1024 * 1024 * 1024)
-    if (name === 'tuff-export.json') {
+    if (name === 'recipe-room-export.json') {
       const m = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>
       m.exported_at = '2021-01-01T00:00:00.000Z'
       bytes = Buffer.from(JSON.stringify(m))
@@ -1061,7 +1069,7 @@ test('the preview is shown only while the uploader still owns the workspace', as
   const { id } = (await r.json()) as { id: string }
   await prepared(id)
   const asked = async () =>
-    ((await (await as(d.token, '/import/tuff')).json()) as { imports: { id: string; preview: Preview | null }[] }).imports.find(
+    ((await (await as(d.token, '/import/recipe-room')).json()) as { imports: { id: string; preview: Preview | null }[] }).imports.find(
       (i) => i.id === id,
     )
   assert.ok((await asked())?.preview, 'the owner sees it')
@@ -1110,11 +1118,11 @@ const lines = (text: string, each: (line: Record<string, unknown>) => Record<str
     .join('\n') + '\n'
 
 test('a name outside the format, a path up and out, or a bomb is refused before a row is written', async () => {
-  const manifest = await (await ZipReader.open(archivePath, { names: ENTRY_NAMES })).read('tuff-export.json')
+  const manifest = await (await ZipReader.open(archivePath, { names: ENTRY_NAMES })).read('recipe-room-export.json')
   for (const name of ['../evil.json', 'projects/../../etc/passwd', '/etc/passwd', 'files/..\\x', 'C:\\x', 'people.json\u0000.png']) {
     const path = join(dir, 'named.zip')
     const w = new ZipWriter(path)
-    await w.add('tuff-export.json', new Uint8Array(manifest))
+    await w.add('recipe-room-export.json', new Uint8Array(manifest))
     await w.add(name, 'x')
     await w.close()
     const r = await upload(e.token, new Uint8Array(await readFile(path)))
@@ -1132,7 +1140,7 @@ test('an archive naming ids, workspaces and people of this server writes only in
   const [{ n: aTasks } = { n: -1 }] = await db<{ n: number }[]>`select count(*)::int as n from task where workspace_id = ${a.workspaceId}`
   const dup = uuidv7()
   const bytes = await forged('forged.zip', (name, text) => {
-    if (name === 'tuff-export.json') {
+    if (name === 'recipe-room-export.json') {
       const m = JSON.parse(text) as Record<string, unknown>
       m.exported_at = '2020-01-01T00:00:00.000Z'
       m.workspace_id = a.workspaceId
@@ -1215,7 +1223,7 @@ test('an archive naming ids, workspaces and people of this server writes only in
 /** The same archive as another, by its print: a manifest that says another moment. */
 const another = (stamp: string, edit: (name: string, text: string) => string = (_n, t) => t) =>
   forged(`${stamp}.zip`, (name, text) => {
-    if (name !== 'tuff-export.json') return edit(name, text)
+    if (name !== 'recipe-room-export.json') return edit(name, text)
     const m = JSON.parse(edit(name, text)) as Record<string, unknown>
     m.exported_at = stamp
     return JSON.stringify(m)
@@ -1251,7 +1259,7 @@ test('the upload reads the manifest and nothing else, and the manifest only so f
   }
   assert.equal(r.status, 201, await r.clone().text())
   assert.deepEqual(
-    read.filter((n) => n !== 'tuff-export.json'),
+    read.filter((n) => n !== 'recipe-room-export.json'),
     [],
   )
   const { id } = (await r.json()) as { id: string }
@@ -1261,7 +1269,7 @@ test('the upload reads the manifest and nothing else, and the manifest only so f
     'a line for them',
   )
   await prepared(id)
-  const started = await as(g.token, `/import/tuff/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
+  const started = await as(g.token, `/import/recipe-room/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
   assert.equal(started.status, 202)
   const job = await runImport(id)
   assert.equal(job?.state, 'done', 'the worker finds them unreadable and calls their line done')
@@ -1270,14 +1278,14 @@ test('the upload reads the manifest and nothing else, and the manifest only so f
 
   /* A manifest past two megabytes, or counting more than a hundred things, is no manifest. */
   const big = await another('2018-01-02T00:00:00.000Z', (name, text) => {
-    if (name !== 'tuff-export.json') return text
+    if (name !== 'recipe-room-export.json') return text
     const m = JSON.parse(text) as Record<string, unknown>
     m.padding = randomBytes(1_700_000).toString('base64')
     return JSON.stringify(m)
   })
   assert.equal((await upload(g.token, big)).status, 400)
   const counted = await another('2018-01-03T00:00:00.000Z', (name, text) => {
-    if (name !== 'tuff-export.json') return text
+    if (name !== 'recipe-room-export.json') return text
     const m = JSON.parse(text) as { counts: Record<string, number> }
     for (let i = 0; i < 101; i++) m.counts[`thing${i}`] = i
     return JSON.stringify(m)
@@ -1310,7 +1318,7 @@ test('a line that fails every turn ends the import after three, and the copy is 
   const copy = join(tmpdir(), `tuff-import-${id}.zip`)
   const real = app.request
   app.request = ((input: string | Request | URL, ...rest: unknown[]) =>
-    String(input).startsWith('/api/import/tuff/tasks')
+    String(input).startsWith('/api/import/recipe-room/tasks')
       ? Promise.resolve(new Response('{}', { status: 500 }))
       : (real as (...a: unknown[]) => Response | Promise<Response>)(input, ...rest)) as typeof app.request
   let turns = 0
@@ -1318,7 +1326,7 @@ test('a line that fails every turn ends the import after three, and the copy is 
     for (; turns < 8; turns++) {
       const job = await jobOf(id)
       if ((await stateOf(id))?.state !== 'running') break
-      await tuffTurn(job, openSecret(job.key_enc)!).catch(() => {})
+      await recipeRoomTurn(job, openSecret(job.key_enc)!).catch(() => {})
       if (turns === 0) assert.ok(await stat(copy).catch(() => null), 'kept for the next turn')
     }
   } finally {
@@ -1462,7 +1470,7 @@ test('waiting for a press, an archive is not kept on the worker’s disk, and no
   await db`update linear_import set claimed_at = null where id = ${id}`
   await prepared(id)
   assert.equal(await stat(copy).catch(() => null), null, 'read, and let go until the press')
-  const started = await as(g.token, `/import/tuff/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
+  const started = await as(g.token, `/import/recipe-room/${id}/start`, { method: 'POST', body: JSON.stringify({ confirm: true }) })
   assert.equal(started.status, 202)
   assert.equal((await runImport(id))?.state, 'done', 'the press fetches it again')
 })
@@ -1481,7 +1489,7 @@ test('the invitations carry the asker’s address, and one made past the mail’
   }) as typeof app.request
   let r: Response
   try {
-    r = await as(g.token, `/import/tuff/${id}/invite`, {
+    r = await as(g.token, `/import/recipe-room/${id}/invite`, {
       method: 'POST',
       body: JSON.stringify({ confirm: true }),
       headers: { 'x-forwarded-for': '203.0.113.9' },

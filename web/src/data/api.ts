@@ -1,3 +1,4 @@
+import { readStored, removeStored } from './legacyStorage.js'
 import type { InvitePreview } from '@tracker/shared-schema'
 import { now } from './words.js'
 import { API as W } from '../words/api.js'
@@ -33,7 +34,7 @@ const KEY = 'session'
 /* Where to come back to after signing in, kept for the tab: a page that
    sends somebody to sign in puts its own path here, and the sign-in screen
    goes there when it is done (`App.tsx`, `Connect.tsx`). */
-export const AFTER_SIGN_IN = 'tuff:after-sign-in'
+export const AFTER_SIGN_IN = 'recipe-room:after-sign-in'
 
 export function device(): string {
   try {
@@ -120,7 +121,7 @@ export function setSession(given: Session | null): void {
   /* Signed in again: the sentence about being removed has been read. */
   if (s) {
     try {
-      sessionStorage.removeItem(REMOVED_FROM)
+      removeStored(sessionStorage, REMOVED_FROM)
     } catch {
       // Nothing kept.
     }
@@ -141,10 +142,10 @@ let renewing: Promise<boolean> | null = null
  * last of those pages is the one that stays.
  */
 let removedFrom: string | null = null
-export const REMOVED_FROM = 'tuff:removed-from'
+export const REMOVED_FROM = 'recipe-room:removed-from'
 export function whyRemoved(): string | null {
   try {
-    return sessionStorage.getItem(REMOVED_FROM)
+    return readStored(sessionStorage, REMOVED_FROM)
   } catch {
     return null
   }
@@ -299,6 +300,7 @@ async function renew(): Promise<boolean> {
     throw new Refused(r.status, W.notAnswering)
   }
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  // Keep the tuff lock while old tabs can refresh the same session; a second lock allows double spending.
   return locks ? locks.request('tuff:renew-session', run) : run()
 }
 

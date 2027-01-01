@@ -1,6 +1,6 @@
 import type { Sent } from './en.js'
 
-/** What Tuff sends out, in Armenian — the English's keys, `en.ts`. */
+/** What Recipe Room sends out, in Armenian — the English's keys, `en.ts`. */
 export const SENT_HY: Sent = {
   letter: {
     colon: '՝',

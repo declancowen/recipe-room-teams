@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import type { Priority } from '@tracker/shared-schema'
 import { api, Refused } from '../data/api.js'
 import { Avatar, Dot, LabelChip, PriorityMark, type Label } from './kit.jsx'
@@ -63,12 +63,14 @@ function cardOf(id: string): Promise<Card | null | undefined> {
       .then((r) => r.card)
       .catch((e: unknown) => (e instanceof Refused && e.status === 404 ? null : undefined))
       .then((c) => {
-        if (c !== undefined) know(id, c)
+        if (c !== undefined && cards.get(id) === hit) know(id, c)
         return c
       })
     cards.set(id, hit)
     // Read again after a minute: a card says where a task stands now.
-    setTimeout(() => cards.delete(id), 60_000)
+    setTimeout(() => {
+      if (cards.get(id) === hit) cards.delete(id)
+    }, 60_000)
   }
   return hit
 }
@@ -168,14 +170,17 @@ export function useTaskCardState(id: string | null) {
   useEffect(() => {
     if (!id) return setAnswer(null)
     let alive = true
-    const read = () =>
+    let revision = 0
+    const read = () => {
+      const started = ++revision
       void cardOf(id).then((card) => {
-        if (!alive) return
+        if (!alive || started !== revision) return
         setAnswer((was) => {
           if (card !== undefined) return { id, card }
           return was?.id === id ? was : { id, card: knownCard(id) }
         })
       })
+    }
     read()
     const set = listening.get(id) ?? new Set()
     set.add(read)
@@ -207,6 +212,20 @@ export function tasksIn(body: unknown): { id: string }[] {
   return out
 }
 
+/** Whether a body is tasks and nothing else, so that their cards say all of it. */
+export function onlyTasks(body: unknown, count: number): boolean {
+  type N = { type?: string; text?: string; content?: N[] }
+  const blocks = (body as N | null)?.content ?? []
+  const quiet = (n: N) => n.type === 'taskref' || n.type === 'hardBreak' || (n.type === 'text' && !n.text?.trim())
+  return count > 0 && blocks.every((b) => b.type === 'paragraph' && (b.content ?? []).every(quiet))
+}
+
+/**
+ * A task's card stands under these words, so its name in them is its handle
+ * alone: the card says the rest, and the sentence still reads.
+ */
+export const TasksCardedContext = createContext<ReadonlySet<string> | null>(null)
+
 export function TaskName({
   id,
   projectId,
@@ -221,12 +240,15 @@ export function TaskName({
   title: string
 }) {
   const doors = useContext(PersonDoorsContext)
+  const carded = useContext(TasksCardedContext)?.has(id) && typeof number === 'number'
   /* The reference came from a message body. Only a task id may reach the prefetch or the address. */
   if (!UUID.test(id)) return <span className="chat-taskref">{title}</span>
+  const name = (handle ? `${handle}-` : '#') + (typeof number === 'number' ? number : '')
   return (
     <button
       type="button"
       data-taskref={id}
+      aria-label={carded ? `${name} ${title}` : undefined}
       onPointerEnter={() => doors?.nearTask(id)}
       onClick={() => {
         /* A name written before its project was recorded asks the card,
@@ -236,9 +258,10 @@ export function TaskName({
         void cardOf(id).then((c) => c && doors?.openTask(c.project_id, id))
       }}
       className="chat-taskref"
+      title={carded ? title : undefined}
     >
-      {handle ? `${handle}-` : '#'}
-      {typeof number === 'number' ? number : ''} {title}
+      {name}
+      {carded ? '' : ` ${title}`}
     </button>
   )
 }
@@ -269,12 +292,18 @@ const days = (since: string) => Math.floor((Date.now() - Date.parse(since)) / 86
  * and who has it, the title, what is true about it as chips, and when.
  * One drawing of a task, wherever a task is drawn as a card.
  */
-export function TaskCard({ id }: { id: string }) {
+export function TaskCard({ id, onAvailability }: { id: string; onAvailability?: (id: string, available: boolean) => void }) {
   const doors = useContext(PersonDoorsContext)
   /* Read with its page and drawn on its first frame from the last answer;
      read again whenever the task is said to have changed, the old card
      standing until the new one is in. */
   const card = useTaskCard(id)
+  /* Let the words follow this exact card through deletion and restoration.
+     No second read or subscription per reference. */
+  const available = Boolean(card)
+  useLayoutEffect(() => {
+    onAvailability?.(id, available)
+  }, [id, available, onAvailability])
 
   /* The card's own height while it is read — a page waits up to 400 ms
      for its cards, so this is only for one slower than that. */

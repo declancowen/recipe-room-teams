@@ -33,7 +33,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   saidGoneMoving: 'Tautan ini sudah dipakai atau dibatalkan, atau sudah lebih dari sehari. Minta tautan baru di Akun.',
   saidGone: 'Tautan ini sudah dipakai, atau sudah lebih dari sehari. Daftar lagi dengan email yang sama untuk mendapat tautan baru.',
   saidFailed: 'Tidak dapat terhubung ke Recipe Room. Periksa koneksi Anda lalu buka tautan itu lagi.',
-  openTuff: 'Buka Recipe Room',
+  openRecipeRoom: 'Buka Recipe Room',
   signIn: 'Masuk',
   askConfirm: 'Konfirmasi email baru Anda.',
   saidAskConfirm: (email: string, name: string, now: string) =>

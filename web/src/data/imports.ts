@@ -1,7 +1,8 @@
+// The server retains the persisted import source tuff so the old build can still read this database.
 /**
  * The person's imports, as `GET /api/import/linear` answers them.
  */
-export type Source = 'linear' | 'jira' | 'asana' | 'plane' | 'clickup' | 'trello' | 'notion' | 'confluence' | 'tuff'
+export type Source = 'linear' | 'jira' | 'asana' | 'plane' | 'clickup' | 'trello' | 'notion' | 'confluence' | 'recipe-room' | 'tuff'
 
 export const NAME: Record<Source, string> = {
   linear: 'Linear',
@@ -12,6 +13,7 @@ export const NAME: Record<Source, string> = {
   trello: 'Trello',
   notion: 'Notion',
   confluence: 'Confluence',
+  'recipe-room': 'Recipe Room',
   tuff: 'Recipe Room',
 }
 

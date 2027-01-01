@@ -1,10 +1,11 @@
+import { pageMeta } from './pageMeta.js'
 /**
  * Whether this window is a workspace's own domain.
  *
- * The server says so in the page it writes there (`tuff-host`, the
- * workspace's slug; `tuff-host-name`, its name; `tuff-home`, usetuff.com),
+ * The server says so in the page it writes there (`recipe-room-host`, the
+ * workspace's slug; `recipe-room-host-name`, its name; `recipe-room-home`, teams.reciperoom.io),
  * so the router knows before anything is fetched. Nothing writes it on
- * usetuff.com or on your own server, and then this is null.
+ * teams.reciperoom.io or on your own server, and then this is null.
  */
 export type OnHost = { slug: string; name: string; home: string }
 
@@ -12,16 +13,16 @@ let read: OnHost | null | undefined
 
 export function onHost(): OnHost | null {
   if (read !== undefined) return read
-  const meta = (n: string) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') ?? ''
-  const slug = typeof document === 'undefined' ? '' : meta('tuff-host')
-  read = slug ? { slug, name: meta('tuff-host-name') || slug, home: meta('tuff-home') } : null
+  const meta = (n: string) => pageMeta(n)?.getAttribute('content') ?? ''
+  const slug = typeof document === 'undefined' ? '' : meta('recipe-room-host')
+  read = slug ? { slug, name: meta('recipe-room-host-name') || slug, home: meta('recipe-room-home') } : null
   return read
 }
 
 /**
  * Where a path goes from a host: its own workspace's paths stay; anything
  * else — another workspace, signing up, a reset — is a full navigation to
- * the same path at usetuff.com, which the host could not open and whose
+ * the same path at teams.reciperoom.io, which the host could not open and whose
  * session could not either. Null to stay.
  */
 export function leaveFor(path: string): string | null {

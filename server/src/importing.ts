@@ -1,10 +1,11 @@
+// Legacy database source tuff stays until a separately coordinated schema/worker migration; new API addresses use recipe-room.
 /**
  * What the imports share when they ask another product's API.
  */
 
 /* All eight at once, so no two builders edit them (`more-imports.md`,
    "Base A"); a source is here before it can be started. */
-/* And `tuff`: another Tuff's archive of a whole workspace, read by the
+/* And `recipe-room`: another Recipe Room's archive of a whole workspace, read by the
    worker from the upload it keeps. */
 export type Source = 'linear' | 'jira' | 'asana' | 'plane' | 'clickup' | 'trello' | 'notion' | 'confluence' | 'tuff'
 export const NAME: Record<Source, string> = {

@@ -63,7 +63,7 @@ export function Person({
   onProject: (projectId: string) => void
   /** The workspace's projects, for each one's own mark. */
   allProjects: Project[]
-  /** On a workspace's own domain, this page at usetuff.com, where putting
+  /** On a workspace's own domain, this page at teams.reciperoom.io, where putting
       somebody on a project is open — `staffAway` in `data/doors.ts`. */
   staffAway?: string | null
 }) {

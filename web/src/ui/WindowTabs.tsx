@@ -1,3 +1,4 @@
+import { desktopBridge } from '../data/desktopBridge.js'
 import { useEffect, useRef, useState } from 'react'
 import { format, parse, type Route } from '../data/route.js'
 import { closeTab, follow, moveTab, newTab, openTab, pickTab, startTabs, stepTab, type Tab, useTabs } from '../data/tabs.js'
@@ -14,7 +15,7 @@ type Shell = {
   onCommand?: (cb: (name: string) => void) => () => void
   closeWindow?: () => void
 }
-const shell = (): Shell | undefined => (window as Window & { tuffDesktop?: Shell }).tuffDesktop
+const shell = (): Shell | undefined => desktopBridge()
 
 const GLYPH: Partial<Record<Route['view'], IconName>> = {
   my: 'tasks',

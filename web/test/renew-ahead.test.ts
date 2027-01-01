@@ -511,7 +511,7 @@ test('through api.ts: native provider linking renews and uses this tab’s sessi
     const one = await tab()
     const calls: unknown[][] = []
     Object.assign(b.win, {
-      tuffDesktop: {
+      recipeRoomDesktop: {
         auth: {
           link: async (...args: unknown[]) => {
             calls.push(args)
@@ -599,7 +599,7 @@ test('through api.ts: cancelling native link preflight keeps shared renewal but 
     const one = await tab()
     let links = 0
     Object.assign(b.win, {
-      tuffDesktop: {
+      recipeRoomDesktop: {
         auth: {
           link: async () => {
             links++

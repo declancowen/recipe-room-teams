@@ -425,9 +425,9 @@ export function roomView({
                             holding={attach.held.length > 0 || attach.uploading}
                             dropping={attach.over}
                             /* What somebody writes is answered in the present. */
-                            onSend={(doc, text) => {
+                            onSend={(doc, text, card) => {
                               toPresent()
-                              void send(doc, text)
+                              void send(doc, text, card)
                             }}
                             onGif={(g, q) => sharedGif(g.slug, q)}
                             onPaste={(data, back) => attach.take(data, back)}

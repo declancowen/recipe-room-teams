@@ -589,20 +589,20 @@ test('a phone whose session ran out or was revoked is not written to, and the cl
  */
 const google = generateKeyPairSync('rsa', { modulusLength: 2048 })
 process.env.FCM_SERVICE_ACCOUNT = JSON.stringify({
-  project_id: 'tuff-test',
-  client_email: 'push@tuff-test.iam.gserviceaccount.com',
+  project_id: 'recipe-room-test',
+  client_email: 'push@recipe-room-test.iam.gserviceaccount.com',
   private_key: google.privateKey.export({ format: 'pem', type: 'pkcs8' }).toString(),
   token_uri: 'https://oauth2.googleapis.com/token',
 })
 
-function aGoogle(answer: { status: number; json: unknown } = { status: 200, json: { name: 'projects/tuff-test/messages/1' } }) {
+function aGoogle(answer: { status: number; json: unknown } = { status: 200, json: { name: 'projects/recipe-room-test/messages/1' } }) {
   const sent: { url: string; headers: Record<string, string>; body: string }[] = []
   const send: Send = async (url, init) => {
     sent.push({ url, ...init })
     if (url === 'https://oauth2.googleapis.com/token') {
       const assertion = new URLSearchParams(init.body).get('assertion') ?? ''
       const { payload } = await jwtVerify(assertion, google.publicKey, { audience: url })
-      assert.equal(payload.iss, 'push@tuff-test.iam.gserviceaccount.com')
+      assert.equal(payload.iss, 'push@recipe-room-test.iam.gserviceaccount.com')
       assert.equal(payload.scope, 'https://www.googleapis.com/auth/firebase.messaging')
       return { status: 200, json: { access_token: 'ya29.test', expires_in: 3600 } }
     }
@@ -630,7 +630,7 @@ test('an Android phone registers by its FCM token, and is told through Google', 
   const g = aGoogle()
   await pushDue(50, (async () => new Response(null, { status: 201 })) as unknown as typeof fetch, aService().post, g.send)
   const [one] = g.messages()
-  assert.equal(one?.url, 'https://fcm.googleapis.com/v1/projects/tuff-test/messages:send')
+  assert.equal(one?.url, 'https://fcm.googleapis.com/v1/projects/recipe-room-test/messages:send')
   assert.equal(one?.headers.authorization, 'Bearer ya29.test')
   const message = (
     JSON.parse(one!.body) as {

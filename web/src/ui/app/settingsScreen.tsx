@@ -201,7 +201,7 @@ export function SettingsScreen({
     .filter((x) => x.rows.length > 0)
   const go = (s: SettingsSection) => navigate({ view: 'settings', section: s })
   /* On a workspace's own domain, which keeps the workspace's sections shut,
-     their address at usetuff.com for whoever would have them there — the
+     their address at teams.reciperoom.io for whoever would have them there — the
      door the workspace's menu held, under the group's heading. */
   const away = q ? null : doorsAway(me).settings
   /* The red dot of a workspace's own domain that stopped, on the section
@@ -390,7 +390,7 @@ export function SettingsScreen({
           {showing && (
             <div key={showing} data-whole="settings" data-section={showing}>
               <PageTitle>{sectionName(showing)}</PageTitle>
-              {/* On a workspace's own domain Security holds only the way to usetuff.com, which says itself what it is. */}
+              {/* On a workspace's own domain Security holds only the way to teams.reciperoom.io, which says itself what it is. */}
               {!(showing === 'security' && host) && <p className="text-base text-ink-2 lg:mt-1">{about(showing)}</p>}
               <SectionHeadsShown.Provider value={!(ONE_PART.has(showing) || (showing === 'security' && host))}>
                 <div className="[&>:first-child]:mt-6">
@@ -462,7 +462,7 @@ function Body({
         <>
           <Face me={me} onChanged={load} />
           {/* Who you are on GitHub. The account's,
-              changed at usetuff.com from a workspace's own domain. */}
+              changed at teams.reciperoom.io from a workspace's own domain. */}
           {!host && <GithubAccount />}
         </>
       )
@@ -481,7 +481,7 @@ function Body({
       return <CalendarLink />
     case 'security':
       /* On a workspace's own domain, what belongs to the account is changed
-         at usetuff.com. */
+         at teams.reciperoom.io. */
       return host ? (
         <HostSecurity host={host} />
       ) : (

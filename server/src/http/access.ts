@@ -98,6 +98,7 @@ async function unsealState(sealed: string): Promise<JWTPayload> {
 }
 /* `__Host-`, so no other host under the domain can plant a state of its
    own: a planted one finished somebody else's flow in the victim's browser. */
+// Keep these tuff cookie identities for sign-ins and linking already in progress, including rollback.
 const COOKIE = '__Host-tuff_oauth'
 /* The browser a ticket belongs to. `__Host-`,
    so no other host under the domain can plant one of its own. */
@@ -199,13 +200,13 @@ export async function providersNow(): Promise<Provider[]> {
 const attr = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
 
 /**
- * The providers to draw, said in the page — `tuff-providers` — and, when a
+ * The providers to draw, said in the page — `recipe-room-providers` — and, when a
  * server's own provider is one of them, what its button calls it
- * (`tuff-oidc-name`), so the buttons draw with the page.
+ * (`recipe-room-oidc-name`), so the buttons draw with the page.
  */
 export function providersMeta(on: readonly string[]): string {
-  const ways = `<meta name="tuff-providers" content="${attr(on.join(' '))}" />`
-  return on.includes('oidc') ? `${ways}<meta name="tuff-oidc-name" content="${attr(oidcName())}" />` : ways
+  const ways = `<meta name="recipe-room-providers" content="${attr(on.join(' '))}" />`
+  return on.includes('oidc') ? `${ways}<meta name="recipe-room-oidc-name" content="${attr(oidcName())}" />` : ways
 }
 
 /* And whether somebody without an invitation may sign up — false only on
@@ -237,7 +238,7 @@ access.get('/oauth/:provider/start', async (c) => {
   const p = c.req.param('provider')
   if (!isOn(p)) return c.redirect('/signin?oauth=off')
   /* On a workspace's own domain: a cookie of the host's own, and off to
-     usetuff.com's start with the domain and that cookie's hash sealed —
+     teams.reciperoom.io's start with the domain and that cookie's hash sealed —
      a provider takes a fixed list of return addresses, and a hundred
      agencies are not on it. No invitation, no app, no linking from here. */
   const host = hostOf(c)
@@ -602,6 +603,7 @@ const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
  * the page.
  */
 export function desktopCode(challenge: string): string {
+  // Installed Mac apps derive this exact tuff label; change only with a versioned challenge protocol.
   const n = createHash('sha256').update(`tuff-desktop-code:${challenge}`).digest().readUInt32BE(0) >>> 2
   let out = ''
   for (let i = 5; i >= 0; i--) out += CROCKFORD[(n >>> (i * 5)) & 31]
@@ -886,7 +888,7 @@ async function fromGithub(c: Context, code: string, verifier: string): Promise<S
         authorization: `Bearer ${token}`,
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
-        'user-agent': 'Tuff',
+        'user-agent': 'RecipeRoom',
       },
     })
     return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null
@@ -899,7 +901,7 @@ async function fromGithub(c: Context, code: string, verifier: string): Promise<S
       authorization: `Basic ${Buffer.from(`${env.githubSigninClientId}:${env.githubSigninClientSecret}`).toString('base64')}`,
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'Tuff',
+      'user-agent': 'RecipeRoom',
       'content-type': 'application/json',
     },
     body: JSON.stringify({ access_token: token }),
@@ -1212,7 +1214,7 @@ async function toHost(c: Context, p: Provider, params: { code?: string; state?: 
   if (!member) return there('oauth=notin')
   await asAuth((tx) => tx`select auth_identity_link(${found}, ${p}, ${said.subject}, ${said.email || null})`)
   /* Found by its address and given a new way in: the address is told, as
-     the usetuff.com callback tells it. */
+     the teams.reciperoom.io callback tells it. */
   if (seen.byAddress) await tellWayIn(origin(c), found, 'added', p, said.email || null)
   const ticket = generateToken('hof')
   const made = await asAuth(async (tx) => {
@@ -1295,7 +1297,7 @@ access.post('/oauth/exchange', async (c) => {
 })
 
 /**
- * The code Tuff on the Mac shows, typed on the page its sign-in ended on.
+ * The code Recipe Room on the Mac shows, typed on the page its sign-in ended on.
  * The page asks for it
  * before it offers the way back, and never shows it: a sign-in somebody
  * else started and sent as a link ends on that page too, and the person
@@ -1411,12 +1413,13 @@ async function broughtBy(c: Context, hash: string, verifier: string | undefined)
  * it confirms the address and asks for the password, so a link of one's
  * own sent to somebody else does not swap their session for one's account.
  */
+// Keep the tuff binding cookie identity while existing invitation links and browsers are supported.
 const BIND = 'tuff_bind'
 
 export async function bindBrowser(c: Context, actorId: string): Promise<void> {
   const token = generateToken('bnd')
   await asAuth((tx) => tx`select auth_ticket_make(${hashToken(token)}, 'bind', ${actorId}, ${null}, interval '1 day')`)
-  /* Without `Secure` only on a computer trying Tuff over plain http — `tryLocalhost.ts`. */
+  /* Without `Secure` only on a computer trying Recipe Room over plain http — `tryLocalhost.ts`. */
   c.header('set-cookie', `${BIND}=${token}; Path=/auth; Max-Age=86400; HttpOnly${secureAttr()}; SameSite=Lax`, { append: true })
 }
 

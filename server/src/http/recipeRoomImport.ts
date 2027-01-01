@@ -1,3 +1,4 @@
+// Legacy database contract: tuff source/origin/function identities and upload-copy names are shared with the rollback build.
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
@@ -37,6 +38,9 @@ import { wholeFromEnv } from '../env.js'
 import {
   ENTRY_NAMES,
   FORMAT,
+  MANIFEST,
+  LEGACY_FORMAT,
+  LEGACY_MANIFEST,
   Manifest,
   Project,
   Comment,
@@ -60,12 +64,12 @@ import { fits } from '../ceilings.js'
 import { Colour as LabelColour } from './labels.js'
 
 /**
- * A Tuff archive brought back in.
+ * A Recipe Room archive brought back in.
  *
  * A person uploads the archive and watches it; the worker brings it, a page
  * at a time, through the doors below with a token that names the import
  * (`via: 'import'`), as every import does (`linearImport.ts`). Every door
- * asks that the token is a running Tuff import's, and writes only into a
+ * asks that the token is a running Recipe Room import's, and writes only into a
  * project, a room or a row that same import made.
  *
  * An archive is a file anybody can edit, so nothing in it is trusted: every
@@ -75,7 +79,7 @@ import { Colour as LabelColour } from './labels.js'
  * kept as words, never as an account.
  */
 type Vars = { ctx: AuthContext }
-export const tuffImport = new Hono<{ Variables: Vars }>()
+export const recipeRoomImport = new Hono<{ Variables: Vars }>()
 
 /** As every import: a person, the owner, never a token. */
 function mayStart(ctx: AuthContext): string | null {
@@ -90,9 +94,9 @@ export const IMPORT_MAX_BYTES = wholeFromEnv(process.env.IMPORT_MAX_BYTES, 4 * 1
 const WORDS_ROOM = 256 * 1024 * 1024
 
 /** Why an archive is not read, in words — each written out whole so it has its French (`words.ts`). */
-export type Trouble = 'not_tuff' | 'unreadable' | 'newer' | 'missing'
+export type Trouble = 'not_recipe_room' | 'unreadable' | 'newer' | 'missing'
 export function troubleSaid(t: Trouble): string {
-  if (t === 'not_tuff') return 'That isn’t a Recipe Room archive.'
+  if (t === 'not_recipe_room') return 'That isn’t a Recipe Room archive.'
   if (t === 'newer') return 'This archive is from a newer version of Recipe Room. Update this server and try again.'
   if (t === 'missing') return 'Part of the archive is missing.'
   return 'Couldn’t read that file. Choose the .zip Recipe Room made.'
@@ -111,19 +115,20 @@ export async function readArchive(path: string): Promise<{ manifest: Manifest; r
   try {
     reader = await ZipReader.open(path, { names: ENTRY_NAMES, ratio: 200 })
   } catch (e) {
-    return e instanceof ZipBad && e.message.startsWith('an entry this format') ? 'not_tuff' : 'unreadable'
+    return e instanceof ZipBad && e.message.startsWith('an entry this format') ? 'not_recipe_room' : 'unreadable'
   }
-  if (!reader.has('tuff-export.json')) return 'not_tuff'
+  const manifestName = reader.has(MANIFEST) ? MANIFEST : LEGACY_MANIFEST
+  if (!reader.has(manifestName)) return 'not_recipe_room'
   let bytes: Buffer
   let raw: unknown
   try {
-    bytes = await reader.read('tuff-export.json', WHOLE_MOST.manifest)
+    bytes = await reader.read(manifestName, WHOLE_MOST.manifest)
     raw = JSON.parse(bytes.toString('utf8'))
   } catch {
     return 'unreadable'
   }
-  const format = z.object({ format: z.literal(FORMAT), version: z.number().int() }).safeParse(raw)
-  if (!format.success) return 'not_tuff'
+  const format = z.object({ format: z.enum([FORMAT, LEGACY_FORMAT]), version: z.number().int() }).safeParse(raw)
+  if (!format.success) return 'not_recipe_room'
   if (format.data.version > VERSION) return 'newer'
   const manifest = Manifest.safeParse(raw)
   if (!manifest.success) return 'unreadable'
@@ -179,7 +184,7 @@ export const previewLimits = { bytes: 256 * 1024 * 1024 }
  * which project with which rights — its members by email, and whoever its
  * tasks are assigned to, who join with a member's ordinary rights — and
  * which projects are already here from the same archive. Read by the
- * worker (`tuffWork.ts`, `prepareWork`) before anything is written, for the
+ * worker (`recipeRoomWork.ts`, `prepareWork`) before anything is written, for the
  * screen to show; never in a request.
  */
 export async function previewOf(
@@ -312,13 +317,13 @@ let reserved = 0
  * arrives, checked, and put in storage for the worker. Never read whole.
  * Nothing is brought yet: the worker reads what it would add and to whom
  * (`prepareWork`), the screen shows it, and it starts only when the owner
- * presses Import (`/import/tuff/:id/start`).
+ * presses Import (`/import/recipe-room/:id/start`).
  */
-tuffImport.post('/import/tuff/archive', async (c) => {
+recipeRoomImport.post('/archive', async (c) => {
   const ctx = c.get('ctx')
   const no = mayStart(ctx)
   if (no) return c.json({ error: { code: 'forbidden', message: no } }, 403)
-  if (!(await spendOn(`tuff:start:${ctx.actorId}`, 10, 3600))) {
+  if (!(await spendOn(`recipe-room:start:${ctx.actorId}`, 10, 3600))) {
     return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
   }
   const tooLarge = { error: { code: 'too_large', message: 'That archive is too large to import here.' } }
@@ -403,7 +408,7 @@ tuffImport.post('/import/tuff/archive', async (c) => {
  * which says it is the press (`confirm: true`) — never from the upload, a
  * link or anything kept in the browser.
  */
-tuffImport.post('/import/tuff/:id/start', async (c) => {
+recipeRoomImport.post('/:id/start', async (c) => {
   const ctx = c.get('ctx')
   const no = mayStart(ctx)
   if (no) return c.json({ error: { code: 'forbidden', message: no } }, 403)
@@ -441,12 +446,12 @@ export function previewShown(p: Preview | null | undefined): Preview | null {
 }
 
 /**
- * The person's last imports of a Tuff archive — its own door, so the
+ * The person's last imports of a Recipe Room archive — its own door, so the
  * apps' `ImportRun` keeps the sources it decodes. The preview, with the
  * names and addresses of the archive's people, only while they still own
  * the workspace.
  */
-tuffImport.get('/import/tuff', async (c) => {
+recipeRoomImport.get('/', async (c) => {
   const ctx = c.get('ctx')
   if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport) return c.json(forbidden, 403)
   const owner = allow(ctx, 'audit.read')
@@ -494,7 +499,7 @@ const INVITES_A_PRESS = 100
  * plan's seats, the mail's limits and the inviter's rights hold. Once an
  * import; only from this request, which says it is the press.
  */
-tuffImport.post('/import/tuff/:id/invite', async (c) => {
+recipeRoomImport.post('/:id/invite', async (c) => {
   const ctx = c.get('ctx')
   const no = mayStart(ctx)
   if (no) return c.json({ error: { code: 'forbidden', message: no } }, 403)
@@ -573,7 +578,7 @@ tuffImport.post('/import/tuff/:id/invite', async (c) => {
 
 type It = { ctx: AuthContext; id: string; print: string }
 
-/** The Tuff import a token speaks for, if it is one, still running, and the owner's — with which archive it is. */
+/** The Recipe Room import a token speaks for, if it is one, still running, and the owner's — with which archive it is. */
 async function theImport(c: { get: (k: 'ctx') => AuthContext }): Promise<It | null> {
   const ctx = c.get('ctx')
   if (!ctx.viaImport || !allow(ctx, 'audit.read')) return null
@@ -899,7 +904,7 @@ const ok = <T>(shape: { safeParse: (v: unknown) => { success: boolean; data?: T 
  * rights and does not bring an archived project back. A project another
  * archive names by the same id is not this one: it is made anew.
  */
-tuffImport.post('/import/tuff/project', async (c) => {
+recipeRoomImport.post('/project', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1086,7 +1091,7 @@ async function choose(tx: Tx, ctx: AuthContext, roomId: string, chosen: string[]
 }
 
 /** A channel outside every project, made once. */
-tuffImport.post('/import/tuff/channel', async (c) => {
+recipeRoomImport.post('/channel', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1110,7 +1115,7 @@ tuffImport.post('/import/tuff/channel', async (c) => {
 })
 
 /** Which of these rows this import already brought, so the worker sends nothing for them — not their files either. */
-tuffImport.post('/import/tuff/have', async (c) => {
+recipeRoomImport.post('/have', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1127,7 +1132,7 @@ tuffImport.post('/import/tuff/have', async (c) => {
  * A page of a project's tasks, with the numbers they had. One already
  * brought, or whose number is taken, is left as it is.
  */
-tuffImport.post('/import/tuff/tasks', async (c) => {
+recipeRoomImport.post('/tasks', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1268,7 +1273,7 @@ tuffImport.post('/import/tuff/tasks', async (c) => {
 })
 
 /** Its parts find their tasks, now that both are here — one level deep, as a part is here. */
-tuffImport.post('/import/tuff/parents', async (c) => {
+recipeRoomImport.post('/parents', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1304,7 +1309,7 @@ tuffImport.post('/import/tuff/parents', async (c) => {
 })
 
 /** A page of a project's announcements. */
-tuffImport.post('/import/tuff/posts', async (c) => {
+recipeRoomImport.post('/posts', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1418,7 +1423,7 @@ const DocIn = Doc.extend({
   later: z.boolean().optional(),
   fill: z.boolean().optional(),
 })
-tuffImport.post('/import/tuff/docs', async (c) => {
+recipeRoomImport.post('/docs', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1564,7 +1569,7 @@ tuffImport.post('/import/tuff/docs', async (c) => {
 })
 
 /** Files find their folders, now that both are here — four levels deep, as always. */
-tuffImport.post('/import/tuff/folders', async (c) => {
+recipeRoomImport.post('/folders', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1606,7 +1611,7 @@ tuffImport.post('/import/tuff/folders', async (c) => {
 })
 
 /** A page of a project's events, with the numbers they had and whoever of their people is here. */
-tuffImport.post('/import/tuff/events', async (c) => {
+recipeRoomImport.post('/events', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1703,7 +1708,7 @@ function eventTimes(e: z.infer<typeof Event>) {
 }
 
 /** A page of a room's messages, oldest first, each the importer's line under its writer's name. */
-tuffImport.post('/import/tuff/messages', async (c) => {
+recipeRoomImport.post('/messages', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it
@@ -1742,7 +1747,7 @@ tuffImport.post('/import/tuff/messages', async (c) => {
 })
 
 /** A project's last page is in: archived again if it was. */
-tuffImport.post('/import/tuff/finish', async (c) => {
+recipeRoomImport.post('/finish', async (c) => {
   const it = await theImport(c)
   if (!it) return c.json(forbidden, 403)
   const { ctx } = it

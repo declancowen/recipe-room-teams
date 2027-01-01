@@ -2,7 +2,7 @@ import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { ABOUT, brief, tuffServer, type Call } from '../src/mcp/tools.js'
+import { ABOUT, brief, recipeRoomServer, type Call } from '../src/mcp/tools.js'
 import { closeDb } from './helpers.js'
 
 after(async () => {
@@ -103,7 +103,7 @@ const answer = (path: string, method: string, also: J): J => {
 async function asked(name: string, args: J, also: J = {}): Promise<string[]> {
   const call: Call = async (path, init = {}) => answer(path, init.method ?? 'GET', also)
   const [ours, its] = InMemoryTransport.createLinkedPair()
-  const server = tuffServer(call, 'https://tuff.test')
+  const server = recipeRoomServer(call, 'https://recipe-room.test')
   await server.connect(its)
   const client = new Client({ name: 'test', version: '1' })
   await client.connect(ours)
@@ -226,12 +226,12 @@ test('what they said is still told, wrapped: what a copy left off and who stoppe
 
   const moved = await asked('move_file', { file_id: ID, folder_id: ID })
   assert.equal(moved.length, 1)
-  assert.deepEqual(JSON.parse(moved[0]!), { id: ID, number: 7, folder_id: ID, url: 'https://tuff.test/acme/web/files/7' })
+  assert.deepEqual(JSON.parse(moved[0]!), { id: ID, number: 7, folder_id: ID, url: 'https://recipe-room.test/acme/web/files/7' })
 })
 
 test('update_project is listed as taking its settings and no others', async () => {
   const [ours, its] = InMemoryTransport.createLinkedPair()
-  await tuffServer(async () => ({}), 'https://tuff.test').connect(its)
+  await recipeRoomServer(async () => ({}), 'https://recipe-room.test').connect(its)
   const client = new Client({ name: 'test', version: '1' })
   await client.connect(ours)
   const { inputSchema } = (await client.listTools()).tools.find((t) => t.name === 'update_project')!

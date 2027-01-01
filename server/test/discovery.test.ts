@@ -101,7 +101,7 @@ test('the skill says how to connect, and lists exactly the tools the server has'
 test('in production every address said is APP_URL, whatever Host the request names', async () => {
   const was = { node: process.env.NODE_ENV, appUrl: env.appUrl }
   process.env.NODE_ENV = 'production'
-  env.appUrl = 'https://tuff.example.com'
+  env.appUrl = 'https://recipe-room.example.com'
   try {
     const hostile = { host: 'attacker.example', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'attacker.example' }
     for (const path of [
@@ -113,7 +113,7 @@ test('in production every address said is APP_URL, whatever Host the request nam
     ]) {
       const said = await (await app.request(`http://attacker.example${path}`, { headers: hostile })).text()
       assert.doesNotMatch(said, /attacker/, path)
-      assert.match(said, /https:\/\/tuff\.example\.com\/mcp/, path)
+      assert.match(said, /https:\/\/recipe-room\.example\.com\/mcp/, path)
     }
   } finally {
     process.env.NODE_ENV = was.node

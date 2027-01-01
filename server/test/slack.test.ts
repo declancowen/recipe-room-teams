@@ -9,7 +9,7 @@ process.env.SLACK_SIGNING_SECRET = 'sign-secret'
 /* And where it is: a server of one's own without `APP_URL` has no address
    to send Slack back to or link from (`publicUrl.ts`), so the test names one
    — the service would fall back to its own, and the answers are the same. */
-process.env.APP_URL ??= 'https://tuff.example.org'
+process.env.APP_URL ??= 'https://recipe-room.example.org'
 
 const { app } = await import('../src/http/routes.js')
 const { slackOut, slackUnfurl } = await import('../src/slackWork.js')

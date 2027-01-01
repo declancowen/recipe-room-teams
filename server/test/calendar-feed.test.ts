@@ -538,7 +538,7 @@ test('the caps keep the nearest to today and leave the farthest out', async () =
   /* An ongoing one is on today, however long ago it began. */
   const ongoing = await task(s.token, s.project, 'Ongoing', { starts_on: day(-50), due_on: day(30), assignee_ids: [s.ctx.actorId] })
   const ctx = await personIn(s.ctx.actorId, s.workspaceId)
-  const { ics } = await readFeed(ctx!, 'https://tuff.test', new Date(), { tasks: 3, times: 10 })
+  const { ics } = await readFeed(ctx!, 'https://recipe-room.test', new Date(), { tasks: 3, times: 10 })
   for (const t of [near, behind, ongoing]) assert.ok(ics.includes(t.id), t.id)
   assert.ok(!ics.includes(far.id))
 })

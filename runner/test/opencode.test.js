@@ -33,7 +33,7 @@ import { findCli, LOOKED_FOR } from '../src/cli.js'
 import { cliSession, KNOWN_CLIS, RUNS_CLIS } from '../src/fields.js'
 import { chooseCli, guardPaths } from '../src/run.js'
 import { load, parseFlags } from '../src/settings.js'
-import { aRun, fakeAcp, fakeTuff, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
+import { aRun, fakeAcp, fakeRecipeRoom, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
 const OSID = 'ses_2a7f9c1d3e4b5a6f7c8d9e0f1a'
 const OPTIONS = [
@@ -61,24 +61,24 @@ async function scenario(t, { cfg = {}, run = {}, settings = {}, home = tmp(), en
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = fakeAcp(dir, 'opencode', { record, version: '1.19.6', session: OSID, mcp: false, options: OPTIONS, ...cfg })
-  const tuff = await fakeTuff({ runs: [] })
-  const { runner, log } = runnerFor(tuff, { cli: 'opencode', cliPath, dir: work, settings, env: { HOME: home, PATH: tmp(), ...env } })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const { runner, log } = runnerFor(recipeRoom, { cli: 'opencode', cliPath, dir: work, settings, env: { HOME: home, PATH: tmp(), ...env } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'opencode' }, ...run }))
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
+  recipeRoom.queue.push(aRun({ agent: { cli: 'opencode' }, ...run }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
   const all = records(record)
   return {
-    tuff,
+    recipeRoom,
     log,
     work,
     all,
     sent: all.filter((r) => r.dir === 'in').map((r) => r.m),
-    steps: tuff.of(/\/steps$/).flatMap((c) => c.body.steps),
-    finish: tuff.of(/\/finish$/)[0].body,
+    steps: recipeRoom.of(/\/steps$/).flatMap((c) => c.body.steps),
+    finish: recipeRoom.of(/\/finish$/)[0].body,
   }
 }
 
@@ -354,7 +354,7 @@ test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the sessio
       },
     ],
   }
-  const { sent, all, steps, finish, tuff, work } = await scenario(t, {
+  const { sent, all, steps, finish, recipeRoom, work } = await scenario(t, {
     cfg: {
       open,
       turn: [
@@ -390,7 +390,12 @@ test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the sessio
   const session = sent.find((m) => m.method === 'session/new').params
   assert.equal(realpathSync(session.cwd), realpathSync(work))
   assert.deepEqual(session.mcpServers, [
-    { type: 'http', name: 'recipe_room_agent', url: `${tuff.url}/mcp`, headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }] },
+    {
+      type: 'http',
+      name: 'recipe_room_agent',
+      url: `${recipeRoom.url}/mcp`,
+      headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }],
+    },
   ])
   assert.ok(!all.some((r) => r.env.runnerToken || r.env.agent), 'no token in its environment')
   const set = sent.filter((m) => m.method === 'session/set_config_option').map((m) => m.params)
@@ -472,11 +477,11 @@ test('a server that does not know OpenCode yet is said hello to without it, and 
   const dir = tmp()
   const grok = fakeAcp(dir, 'grok', {})
   const opencode = fakeAcp(dir, 'opencode', { version: '1.19.6' })
-  const tuff = await fakeTuff({
+  const recipeRoom = await fakeRecipeRoom({
     handle: (path, body) =>
       path === '/api/runner/hello' && body.clis.some((c) => c.name === 'opencode') ? { status: 400, body: { error: 'bad' } } : null,
   })
-  const { runner } = runnerFor(tuff, {
+  const { runner } = runnerFor(recipeRoom, {
     cli: 'opencode',
     cliPath: opencode,
     settings: { grok_path: grok },
@@ -485,17 +490,17 @@ test('a server that does not know OpenCode yet is said hello to without it, and 
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/claim').length, 5000, 'a claim')
-  const hellos = tuff.of('/api/runner/hello')
+  await until(() => recipeRoom.of('/api/runner/claim').length, 5000, 'a claim')
+  const hellos = recipeRoom.of('/api/runner/hello')
   assert.deepEqual(hellos[0].body.clis.map((c) => c.name).sort(), ['grok', 'opencode'])
   assert.deepEqual(
     hellos[1].body.clis.map((c) => c.name),
     ['grok'],
   )
   assert.ok(hellos[1].body.listening, 'not taken for a server older than runner 0.4.0')
-  assert.equal(tuff.of('/api/runner/claim')[0].body.cli, undefined, 'a claim that does not name OpenCode')
+  assert.equal(recipeRoom.of('/api/runner/claim')[0].body.cli, undefined, 'a claim that does not name OpenCode')
 })
 
 test('opencode is found on PATH, and where its installer puts it', async () => {

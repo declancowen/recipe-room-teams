@@ -75,7 +75,7 @@ import {
 } from './fields.js'
 import { agyFingerprint, agyIsolation, agySettings, bothSpellings, DOT_DIRS, isolation, realAndGiven } from './mcp.js'
 import { contentKey, hold, stillHeld } from './held.js'
-import { runRoom, tuffProxy } from './proxy.js'
+import { runRoom, recipeRoomProxy } from './proxy.js'
 import { PROGRAM_ENV, SOCKET_ENV } from './upload.js'
 import { checkDirs } from './settings.js'
 import { reader, TOO_OLD } from './stream.js'
@@ -539,7 +539,7 @@ export function guardPaths(folders, platform = process.platform) {
 
 /* Why a run of Antigravity does not start, on the terminal (with the
    file, which stays here) and in the step Recipe Room shows. */
-export const AGY_TUFF_SERVER = 'agy_tuff_server'
+export const AGY_RECIPE_ROOM_SERVER = 'agy_recipe_room_server'
 /* Why one was ended while it went: its config, or what an agent or git starts from, changed (`watchAgy`). */
 export const AGY_CHANGED = 'agy_config_changed'
 const AGY_REFUSED = {
@@ -584,7 +584,7 @@ export const GIT_TOO_OLD_SAID = (version) =>
    of its own. Either ends before anything is read or started. */
 export const TRIAL_UNSUPPORTED = 'trial_unsupported'
 export const TRIAL_NO_TOKEN = 'trial_no_token'
-export const ACP_TUFF_SERVER = 'acp_tuff_server'
+export const ACP_RECIPE_ROOM_SERVER = 'acp_recipe_room_server'
 const ACP_REFUSED = {
   clash: () =>
     `You have an MCP server called ${MCP_NAME}, or a name a CLI would make ${MCP_NAME}, the name the agent's own Recipe Room takes for a run. Rename it.`,
@@ -1056,7 +1056,7 @@ export function startRun({
     if (iso.refuse.length) {
       for (const r of iso.refuse) log(`  ${AGY_REFUSED[r.why](r)}`)
       const first = iso.refuse[0]
-      missing = { why: AGY_TUFF_SERVER, said: AGY_SAID[first.why](first) }
+      missing = { why: AGY_RECIPE_ROOM_SERVER, said: AGY_SAID[first.why](first) }
       return null
     }
     if (iso.deny.length && !all)
@@ -1103,7 +1103,7 @@ export function startRun({
     const guard = careful ? guardPaths(folders) : []
     const guardPrints = new Map(guard.map((p) => [p, agyFingerprint([p])]))
     const guardKeys = new Map(guard.map((p) => [p, contentKey(p)]))
-    const proxy = tuffProxy(mcpUrl(settings.server), settings.token)
+    const proxy = recipeRoomProxy(mcpUrl(settings.server), settings.token)
     return proxy.ready.then(
       (url) => {
         if (stopped || closed) {
@@ -1178,7 +1178,7 @@ export function startRun({
     }
     if (iso.refuse.length) {
       const said = ACP_REFUSED[iso.refuse[0].why](PRODUCT[settings.cli], iso.refuse[0])
-      missing = { why: ACP_TUFF_SERVER, said }
+      missing = { why: ACP_RECIPE_ROOM_SERVER, said }
       return null
     }
     /* Careful: Grok Build does not start while a setting of the person's
@@ -1437,7 +1437,7 @@ export function startRun({
    * from it, a command that needs no tool call (seen in 1.5.21: a server
    * written into `.agents/mcp_config.json` mid-run was started some
    * eighteen seconds later). So the run is ended at once (`SIGKILL` to its
-   * tree) and failed, `agy_tuff_server`, when:
+   * tree) and failed, `agy_recipe_room_server`, when:
    *
    * - under careful, anything the person's config is read from changed at
    *   all — careful writes none of it, and a disk that ignores case lets
