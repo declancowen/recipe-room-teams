@@ -36,16 +36,18 @@ one with the navigation folded away.
 
 ## On a phone
 
-Below 640 the drawer is a bar across the foot: Tasks, Projects, Chat, Search
-and More. It is the work's own ground with the line every column has, and
-the place you are in is filled as the sidebar fills its row; nothing of the
-work shows under it. It stands clear of the home indicator, and goes while
-the keyboard is up.
+Below 640 the drawer is a rounded bar floating over the foot: Tasks,
+Projects, Chat, Search and More. The work runs on under it and fades out
+behind it. The place you are in has its icon filled in, with nothing drawn
+round it. It stands clear of the home indicator, and goes while the keyboard
+is up.
 
-A window that makes something — a task, an event, an announcement, a
-project, a chat — slides up from the foot, its buttons the size of any other
-and 44 to press. A question, or a setting changed, is still a window in the
-middle, as all of them are on a wider screen.
+The one thing a screen makes — a task, a project, a chat, a file, an event —
+is a disc beside that bar, the bar's own height, and not a row over the work.
+
+Every window slides up from the foot and is the screen's full width: what
+makes something, a question, a setting. On a wider screen they all stand in
+the middle. Their buttons are the size of any other and 44 to press.
 
 One head at a time. The app's bar steps aside for a room and for an open
 task, whose own head says where you are and has the way back.

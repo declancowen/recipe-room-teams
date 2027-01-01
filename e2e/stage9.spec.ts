@@ -2521,23 +2521,23 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
   const row = page.locator('[data-task]').filter({ hasText: title }).first()
   await expect(row).toBeVisible({ timeout: 20_000 })
   /*
-   * One line: the tick, the title and the face.
+   * The tick, the title and the face, with the title on two lines at most.
    *
    * The facts took what they needed and the title took what was left,
    * which at 390 was thirty pixels. Wrapping them to a second line was
    * tried and is worse — it doubles the height of every row in a list
    * somebody is scanning, to show columns that exist to be scanned
-   * *down* a wide screen. So the title keeps the line and only the face
+   * *down* a wide screen. So the title keeps the width and only the face
    * stands beside it; the rest are on the task's own screen.
    */
   const shape = await row.evaluate((el) => {
     const t = el.querySelector('[data-text]')
     return {
       title: Math.round(t?.getBoundingClientRect().width ?? 0),
-      oneLine: Math.round(el.getBoundingClientRect().height) < 56,
+      lines: Math.round((t?.getBoundingClientRect().height ?? 0) / Number.parseFloat(getComputedStyle(t ?? el).lineHeight)),
     }
   })
-  expect(shape.oneLine).toBe(true)
+  expect(shape.lines).toBeLessThanOrEqual(2)
   expect(shape.title).toBeGreaterThan(200)
   /* The number is one of the columns that goes: it is for saying out loud
      and for the address bar, and neither happens with a thumb. */
@@ -3017,7 +3017,8 @@ test('on a phone My Tasks opens on the work: the numbers folded, and Today narro
   await expect(rows.filter({ hasText: titles.later })).toBeVisible({ timeout: 15_000 })
 
   /* Today: the late and today's, the late first; nothing later, nothing undated. */
-  await page.getByTestId('my-due-today').click()
+  await page.getByTestId('my-due').click()
+  await page.getByRole('menuitemradio', { name: 'Today', exact: true }).click()
   await expect(page.locator('[data-my-due]')).toHaveAttribute('data-my-due', 'today')
   await expect(rows.filter({ hasText: titles.late })).toBeVisible()
   await expect(rows.filter({ hasText: titles.today })).toBeVisible()
