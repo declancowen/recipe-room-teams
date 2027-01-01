@@ -155,15 +155,9 @@ export function seen(row: {
  * for something that was about to be asked for anyway, and only once per
  * task.
  *
- * The screen that opens next still asks again, and that is deliberate. It
- * looks like an obvious saving not to: the prefetch landed milliseconds ago
- * on the same connection, so a second identical read is a round trip whose
- * answer is already on screen. Skipping it on a young enough answer was
- * written, measured, and taken back out — the body then arrived two frames
- * after the title, because the screen no longer had a second pass in which
- * to settle, and one frame of a title over an empty document is the thing
- * this whole file exists to prevent. The read costs a request nobody waits
- * for; the skip cost the frame somebody sees.
+ * A mounted screen joins this read while it is in flight. Once it has
+ * landed, opening still reads again behind the remembered answer. A read
+ * started before a local edit cannot stand in for a newer one.
  */
 export const asked = new Set<string>()
 
@@ -196,14 +190,15 @@ export const wholeRead = (r: Read | null): r is Read => Boolean(r?.task.author_i
  * waiting are the same request, so the screen can wait on what the hover
  * already asked rather than asking again behind it.
  */
-const reading = new Map<string, Promise<Read>>()
+const reading = new Map<string, { at: number; read: Promise<Read> }>()
 /** The read of a task already on its way — the hover's — if there is one. */
-export const readingTask = (taskId: string): Promise<Read> | undefined => reading.get(taskId)
+export const readingTask = (taskId: string): Promise<Read> | undefined => reading.get(taskId)?.read
 export function readTask(taskId: string): Promise<Read> {
-  let r = reading.get(taskId)
-  if (r) return r
+  const going = reading.get(taskId)
+  // A read started before a local edit cannot stand in for its refresh.
+  if (going && newerThanEdit(taskId, going.at)) return going.read
   const askedAt = Date.now()
-  r = api<Read>(`/tasks/${taskId}`)
+  const r = api<Read>(`/tasks/${taskId}`)
     .then((r) => {
       if (!newerThanEdit(taskId, askedAt)) return r
       /* And the pictures in it, while the hand is still on the row: their
@@ -217,8 +212,10 @@ export function readTask(taskId: string): Promise<Read> {
       remember<Read>(`task:${taskId}`, { ...r, time: r.time ?? [] })
       return r
     })
-    .finally(() => reading.delete(taskId))
-  reading.set(taskId, r)
+    .finally(() => {
+      if (reading.get(taskId)?.read === r) reading.delete(taskId)
+    })
+  reading.set(taskId, { at: askedAt, read: r })
   return r
 }
 
