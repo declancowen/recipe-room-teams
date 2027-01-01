@@ -1575,7 +1575,8 @@ const listen = (path) => new Promise((done) => {
 ;(async () => {
   rec({ pid: process.pid, socket, upload: process.env.RECIPE_ROOM_UPLOAD, program: fs.readFileSync(process.env.RECIPE_ROOM_UPLOAD, 'utf8'), first: await ask('git status') })
   // Removing first can trigger shutdown before the replacement has even bound.
-  const staged = require('path').join(__dirname, 'swap.sock')
+  // A sibling is outside the watched directory and on the same filesystem, even with a separate /tmp.
+  const staged = require('path').dirname(socket) + '.swap'
   if (!await listen(staged)) throw new Error('fixture listener failed')
   rec({ staged })
   await new Promise((r) => setTimeout(r, 1500))
