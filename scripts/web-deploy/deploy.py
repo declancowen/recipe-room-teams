@@ -1,4 +1,4 @@
-#!/usr/bin/python3 -I
+#!/usr/bin/python3 -IB
 """Root-owned, installed separately. No shell, source imports or caller-selected paths."""
 import base64
 import datetime as dt
