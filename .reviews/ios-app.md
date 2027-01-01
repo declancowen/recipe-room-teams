@@ -9,7 +9,7 @@
 | Base | 9d5c9686 |
 | Stack | Swift 6, SwiftUI, Foundation URLSession, Security, local Swift package; Node sync/compat/probe scripts |
 | Scope | ios/, ios exclusion in .dockerignore; this ledger and council evidence pack |
-| Authority | Owner-approved design/foundations, Phase 1 and Phase 2 reading only; local commits only |
+| Authority | Owner-approved reading app, then task/chat/creation writes; stop before embedded document editor; local commits only |
 
 ## Hotspots
 
@@ -22,9 +22,9 @@ lifecycle, generated API/words/tokens, sample/live boundaries, local processes.
 | Field | Value |
 |---|---|
 | Started / latest | 2027-01-01 |
-| Turns | 3 (implementation review, integration review, final recheck) |
+| Turns | 4 (first-pass reviews plus follow-on writing foundations) |
 | Source findings | Listed source findings resolved and rechecked at implementation checkpoint 9a1d07d6 |
-| Outcome | Blocked by missing native verification; no release or broad all-clear |
+| Outcome | Task-writing work in progress; resource stop and native verification remain open; no broad all-clear |
 | Independent review | Not run; Opus UI review follows the T3 restart. Council was not invoked. |
 
 ## Turn 4 — 2027-01-01, task-writing foundations in progress
@@ -41,11 +41,21 @@ answers; TaskWriter owns task send/accept/refuse. Completion now uses the same
 overlay path. Board moves translate native destinations to `{list_id, after}`;
 no client sort keys. The native reorder seam adds no visual restyling.
 
-Initial board/draft/request tests passed 38, then the overlay slice passed 42.
-The subsequent label projection, shared draft input and runtime lifecycle changes
-await their expanded gate. Full gates were refused by the resource guard, first
-above load 20 and then above the revised shared limit of 16. No heavy job was
-forced through. All agents now take the shared heavy-job lock per job.
+The expanded package gate passed **48 tests**, including the original 32,
+board translation, scope/draft restoration, immutable retry attempts, preserving
+new typing after send, last-keystroke close, label wire/display separation,
+field overlays and stricter rich-body shapes. Generated sync passed. The generic
+iOS simulator build was **interrupted**, not passed: free disk fell to 11.62 GiB.
+Only its recorded six-PID process tree was stopped (exit 143); its lock, DerivedData
+and completed package build cache were removed. Cleanup recovered 12.17 GiB,
+insufficient headroom for another cold full gate. No new server-write probe has
+run yet, and no new native writing button is exposed.
+
+Earlier gate attempts correctly refused load above 20, then the revised limit
+of 16. The actual gate acquired the shared heavy-job lock at load 11.71. No guard
+was bypassed. Signing, version/build configuration and TestFlight tooling remain
+owned by the parent. Projection.swift and TaskReading.swift are reserved for
+Opus's read-only mappings until the component merge SHA arrives.
 
 Open: isolated-server proof for each write; all forms/composer adapters; refusal
 and stale UI walks; board's nested scrolling drag proof; final source review and

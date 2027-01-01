@@ -69,3 +69,10 @@ import Testing
   let allowed = TaskRights(actions: ["content.edit.any", "task.delete", "task.create"], actor: "a", author: "b")
   #expect(allowed.edit && allowed.delete && allowed.create)
 }
+@Test func emptyDescriptionsAreEditableButMalformedKnownNodesAreLocked() throws {
+  #expect(try RichDoc(value: .null).mayEditNatively)
+  let malformed = try RichDoc(data: Data(#"{"type":"doc","content":[{"type":"text","text":"Not a paragraph"}]}"#.utf8))
+  #expect(!malformed.mayEditNatively)
+  let missingID = try RichDoc(data: Data(#"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"label":"Nobody"}}]}]}"#.utf8))
+  #expect(!missingID.mayEditNatively)
+}

@@ -12,6 +12,8 @@ public struct RichDoc: Sendable {
   // extensions are never flattened out of a body we only partly understand.
   public func encodedUnchanged() -> Data { original }
   public var mayEditNatively: Bool {
+    // A nullable, empty description carries no structure that could be lost.
+    if root == .null { return true }
     guard let encoded = try? JSONEncoder().encode(root),
       let decoded = try? JSONDecoder().decode(JSONValue.self, from: encoded), decoded == root
     else { return false }
@@ -49,6 +51,23 @@ public struct RichDoc: Sendable {
       default: []
       }
     guard Set(node["attrs"].object.keys).isSubset(of: allowedAttributes) else { return false }
+    switch type {
+    case "doc":
+      guard node.object["text"] == nil, node["marks"].array.isEmpty,
+        node["content"].array.allSatisfy({ $0["type"].string == "paragraph" }) else { return false }
+    case "paragraph":
+      guard node.object["text"] == nil, node["marks"].array.isEmpty,
+        node["content"].array.allSatisfy({ ["text", "hardBreak", "mention", "taskref", "docref"].contains($0["type"].string ?? "") }) else { return false }
+      if let blockID = node["attrs"].object["blockId"], blockID != .null, blockID.string == nil { return false }
+    case "text":
+      guard node["text"].string != nil, node.object["content"] == nil else { return false }
+    case "mention", "taskref", "docref":
+      guard node["attrs"]["id"].string?.isEmpty == false, node.object["text"] == nil,
+        node.object["content"] == nil else { return false }
+    case "hardBreak":
+      guard node.object["text"] == nil, node.object["content"] == nil else { return false }
+    default: return false
+    }
     for mark in node["marks"].array {
       guard let type = mark["type"].string, marks.contains(type),
         Set(mark.object.keys).isSubset(of: ["type", "attrs"])

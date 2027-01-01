@@ -52,3 +52,14 @@ import Testing
   try await input.succeeded(retry)
   #expect(input.text == "New words kept for later")
 }
+@Test @MainActor func closingADraftCenterWaitsForItsLastKeystroke() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let key = Drafts.Key(kind: "new-task", target: "project")
+  let center = DraftCenter(store: try Drafts(root: root, actor: "a", workspace: "w"))
+  let input = try await center.input(key)
+  input.title = "Not lost on closing"
+  try await center.close()
+  let reopened = DraftCenter(store: try Drafts(root: root, actor: "a", workspace: "w"))
+  #expect(try await reopened.input(key).title == "Not lost on closing")
+}

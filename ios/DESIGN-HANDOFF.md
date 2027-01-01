@@ -51,3 +51,12 @@ they are not an offline sending queue. Draft writes have monotonic revisions,
 and successful sends cannot erase text typed while a request was in flight.
 Server responses remain authoritative. Hide unavailable actions using server
 capabilities and authorship, never role names.
+
+## Current verification and reserved files
+
+The expanded package gate passed 48 tests and generated sync. Its generic iOS
+build was interrupted at the agreed disk floor; no new write buttons are exposed
+yet. The full task-writing part, local-server mutation probes and native walks
+remain in progress. Projection.swift and TaskReading.swift are temporarily
+reserved for Opus's read-only data mappings; implementation has not changed them.
+Signing, version/build settings and TestFlight tooling stay with the parent.

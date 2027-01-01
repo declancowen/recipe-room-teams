@@ -21,7 +21,10 @@ import RecipeRoomCore
   }
   public func close(clearActor: Bool = false) async throws {
     closed = true
-    for input in inputs.values { input.invalidate() }
+    for input in inputs.values {
+      if !clearActor { try await input.flush() }
+      input.invalidate()
+    }
     inputs.removeAll()
     try await store.close(clearActor: clearActor)
   }
@@ -61,7 +64,13 @@ import RecipeRoomCore
       .replacing("input_revision", with: .number(Decimal(inputRevision + 1)))
     persist()
   }
-  public func flush() async throws { try await saved?.value }
+  public func flush() async throws {
+    while true {
+      let revision = record.revision
+      try await saved?.value
+      if revision == record.revision { return }
+    }
+  }
   public func begin(id: String, retrySameAttempt: Bool = false) async throws -> Attempt {
     guard !closed else { throw Failure.signedOut }
     guard !sending else { throw Failure.refused(status: 409, code: "sending", message: "This is already being sent.") }

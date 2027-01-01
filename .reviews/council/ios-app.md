@@ -154,8 +154,10 @@ made no server changes and found no need to contact production.
 
 Work after `46a2b99c` adds task-write and draft foundations. The first pass
 remains the last completed implementation slice; Part 1 writing is not accepted
-yet. The initial core/overlay run passed 42 tests; subsequent draft-lifecycle and
-label changes await the expanded gate because the shared load guard refused it.
-Native drag/interaction and all isolated-server write proofs remain outstanding.
+yet. The expanded package gate passed 48 tests and generated sync. Its generic
+simulator build was interrupted when disk fell to 11.62 GiB; cleanup of owned
+build data recovered only 12.17 GiB. The recorded build process tree is stopped
+and its shared lock released. Native drag/interaction, the full simulator build
+and all new isolated-server write proofs remain outstanding.
 Read the newest ledger turn and `ios/DESIGN-HANDOFF.md` before reviewing this
 follow-on. No Council or independent review has been run.
