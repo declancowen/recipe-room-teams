@@ -6,8 +6,9 @@ and worker. The repository name and compatibility identifiers remain stable.
 
 ## Proposed web pipeline
 
-[Switch-on and rollback instructions](web-deploy.md) cover only the existing
-production Compose project. Until the owner enables the pipeline, follow
+[Installation and rollback instructions](web-deploy.md) cover only the existing
+production Compose project. The release engineer prepares server access
+and the owner approves the first waiting deployment. Until then follow
 the private manual runbook. Its [proposed amendment](README-deployment.patch)
 is for the operator to review and apply locally after activation.
 
@@ -15,7 +16,9 @@ On a qualifying main push the existing CI workflow tests the fork and builds
 one app and worker image. GitHub verifies the complete served tree as the
 runtime user against an independent build, signs provenance and publishes
 to this repository's GHCR. The production environment gates a forced SSH
-command carrying the commit and immutable digest. The VPS verifies backups,
+command carrying the commit and immutable digest. The approved job supplies
+a short-lived, read-only GitHub token on SSH stdin. The server removes
+its temporary registry login before replacing either process. The VPS verifies backups,
 attestation, image, schema, HTTPS response bodies and worker heartbeat.
 A failed switch restores the previous pair. Schema changes need human
 review. The last manual restarts interrupted HTTP for roughly 11–17 seconds.

@@ -10,7 +10,7 @@
 +
 +Use Actions → Web CI and production on main. Publish checks and signs without activation. Activate takes the original full SHA and sha256 digest from the successful run. Use the previous pair for a rollback. The first local predecessor has no registry digest and needs the retained local image procedure below for a later manual fallback.
 +
-+Only the root-installed forced command can activate a digest. It requires verified encrypted backups, signed main provenance, a byte-checked image and identical migration content and database ledger. Review any schema or production Compose change manually. Do not bypass this by forcing an older image over a newer database.
++Only the root-installed forced command can activate a digest after production approval. Its temporary job credential is removed before switching. Keep no registry token on the VPS. Require verified encrypted backups, signed main provenance, a byte-checked image and identical migration content and database ledger. Review any schema or production Compose change manually.
 +
 +It recreates app first, then worker, with no build, pull, dependency start or startup migration. Verify HTTPS bodies through Caddy and a new worker heartbeat. Record the actual interruption from a separate client. Keep PostgreSQL, Caddy, other sites, named volumes, override and secrets intact. Never paste environment or application logs into Actions.
 +

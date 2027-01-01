@@ -1,174 +1,210 @@
-# Switching on production web releases
+# Recipe Room web releases
 
-This is a proposal for the existing installation. Nothing here installs itself.
-The owner controls activation. The public site is https://teams.reciperoom.io.
-The backend, browser app, phone web app and worker ship in one Linux amd64
-image. Native apps release separately.
+**The owner only approves the first deployment.** When the release engineer
+confirms the build is ready, open [Web CI and production](https://github.com/declancowen/recipe-room-teams/actions/workflows/ci.yml),
+select the waiting run on `main`, click **Review deployments**, select
+**production** and click **Approve and deploy**. The engineer handles all
+setup. No owner-created keys, tokens or passwords are required.
 
-## What the owner needs
+## First release, in order
 
-The owner controls [the GitHub repository](https://github.com/declancowen/recipe-room-teams).
-The server operator is the person with administrator access to the VPS.
-One person can do both jobs. **The first build needs no new secrets.**
-For deployment, the owner adds exactly three secrets to the `production`
-environment. The server also needs one read-only GitHub token of its own.
+1. **Finish the current web release.** Confirm the site is healthy and
+   keep the current app and worker image for recovery.
+2. **The release engineer brings the latest main into this branch.** Review
+   the combined changes, run the checks and freeze the installation bundle
+   from that revision. Review any migration or production Compose difference
+   from the live version separately. It cannot be activated automatically.
+3. **The engineer installs the server command and three secrets** using
+   the steps below. Actions is already enabled and its default token is
+   read-only. Confirm in [Settings → Environments → production](https://github.com/declancowen/recipe-room-teams/settings/environments)
+   that only the `main` branch is allowed, the owner is a required reviewer
+   and the approval can be granted. Leave the protection in place.
+4. **The engineer merges the reviewed pipeline into main.** This workflow
+   file itself triggers testing, building and publication. The run then
+   waits for approval. Check the SHA, digest and private package access
+   before asking the owner to approve. No separate manual publish is needed.
+5. **The owner approves.** The first automatic deployment runs. The engineer
+   monitors the release receipt and HTTPS from another network, checks both
+   backups, the app and worker, login and uploads, and records downtime.
+   Keep the approval rule for subsequent deployments unless explicitly
+   authorised to change it.
 
-| Name | Who supplies it | Where it goes |
-| --- | --- | --- |
-| `WEB_HOST` | The operator supplies the existing SSH hostname or IPv4 address, without a port or scheme. | The repository owner adds it on [Settings → Environments](https://github.com/declancowen/recipe-room-teams/settings/environments) → **production** → **Environment secrets**. |
-| `WEB_KNOWN_HOSTS` | The operator copies one OpenSSH known_hosts line for that exact host using the server's existing Ed25519 public host key. This lets GitHub recognise the real server. | The repository owner adds it on the same **production** page. |
-| `WEB_DEPLOY_KEY` | The owner or operator generates a dedicated SSH key pair on a trusted computer in step 6. The public half goes to the restricted server account. | The repository owner adds the entire private half, including its header and footer, on the same **production** page. |
-| Server download token | The owner, or the operator using their own GitHub account with read access to this package, creates an expiring classic token on [Personal access tokens (classic)](https://github.com/settings/tokens). Select only `read:packages`. | The operator stores it privately on the VPS in step 5. Keep it out of Actions. |
+## Why the merge cannot deploy before approval
 
-GitHub automatically supplies `GITHUB_TOKEN` and the signing identity for
-each publication. Leave app passwords, database credentials and backup
-keys in their existing locations. Never paste them into GitHub. If an
-operator prepares the SSH key for the owner, transfer it privately.
+Only the `deploy` job references the three environment secrets or runs SSH.
+It has `environment: production`, a repository and main-branch guard and
+requires a successful current push image or an explicit `activate` dispatch.
+GitHub applies the required review before this job starts or can read these
+secrets. The workflow contains no checkout or third-party action in that job.
+The build and publication jobs have no deployment identity. Neither a
+failed build nor a `publish` dispatch requests deployment. Even after
+approval a stale push is skipped before opening SSH. These protections rely
+on keeping the production rules and reviewed main workflow intact.
 
-## In order
+## Release engineer setup
 
-1. **Owner — protect main and prepare GitHub.** Review and land this branch while
-   Actions is off. Protect main from force pushes and unreviewed changes,
-   especially workflow, Dockerfile and deploy code. Limit write access to
-   trusted maintainers. Keep the Actions default token read-only and fork
-   access to write tokens and secrets off. Allow the pinned GitHub and pnpm
-   actions on GitHub-hosted Linux runners. The tag-release workflow has
-   its own action requirements. Do not create a repository-wide deploy secret.
-2. **Owner — set the barrier before the first deployment.** On the repository's
-   [Environments page](https://github.com/declancowen/recipe-room-teams/settings/environments),
-   choose **New environment** and create `production`. Under **Deployment
-   branches and tags**, choose **Selected branches and tags** and add a
-   rule for the **branch** `main` only. Leave tags out.
-   Enable Required reviewers for the first release. Choose someone able to
-   approve it, accounting for the self-review setting. If GitHub requires
-   Actions on first, enable it after landing the files, with no keys and no
-   new pushes. Keep the key absent until the branch rule is in place.
-3. **Owner — prove the build without touching the VPS.** Enable Actions for this fork.
-   On [Web CI and production](https://github.com/declancowen/recipe-room-teams/actions/workflows/ci.yml)
-   choose **Run workflow**, `main` and
-   `publish`, leaving the other fields blank. Require green tests, source
-   and runtime inventory agreement, trial startup and signed provenance.
-   CI checks the setup page with the same sign-in parser the server uses
-   to verify a release. A mismatch stops publication.
-   Save the full SHA and digest from the summary. The first publish creates
-   `ghcr.io/declancowen/recipe-room-teams`. For an existing package, grant this repository
-   write access under Manage Actions access.
-4. **Operator — prepare the server privately.** Verify direct
-   SSH reachability on port 22 from the hosted runner network. Keep the
-   current firewall and host key. If this route is unavailable, stop before
-   activation and review a private network or pull-based alternative.
-   Verify Docker, Compose v2, Git, Python 3.11+, systemd, the current
-   backup service and its last successful receipt, and space for both
-   images and backups. Confirm a clean tracked checkout, one full `GIT_SHA`
-   in the mode-0600 environment file, the existing VPS override and the
-   retained current app/worker image. Avoid concurrent manual changes or the
-   daily backup window. Check access to the off-host recovery identity.
-   Upgrade the host's old GitHub CLI (2.45 lacks attestations) using the
-   official distribution. `gh attestation verify --help` must include every
-   flag below. Run these install commands **as root** from a separate,
-   reviewed copy of this release, setting `APP` to the existing absolute app
-   directory from the private runbook. Never change the live checkout to
-   install the tooling.
+Work from a trusted admin connection. Use the existing SSH route on port
+22 and independently verify that hosted runners can use it. Do not open
+the firewall or replace the server's host key. Confirm free space for both
+images, the encrypted backup service, the latest receipt, off-host recovery
+access and a quiet release window. Confirm a clean checkout and matching
+full `GIT_SHA` in its mode-0600 environment file. Do not display its contents.
+The existing checkout operator must be trusted to administer Docker.
 
-   ```sh
-   test -f "$APP/docker-compose.vps.yml" && test -f "$APP/.env" || exit 1
-   install -d -m 0700 /usr/local/lib/recipe-room-web /etc/recipe-room-web /var/lib/recipe-room-web
-   install -m 0700 scripts/web-deploy/deploy.py /usr/local/lib/recipe-room-web/
-   install -m 0600 scripts/web-deploy/public.py /usr/local/lib/recipe-room-web/
-   install -m 0600 scripts/web-deploy/inventory.cjs /etc/recipe-room-web/
-   ln -s "$APP" /etc/recipe-room-web/app
-   ```
+### 1. Prepare the private package and SSH identity
 
-   These three files stay root-owned, outside Git. Review and reinstall
-   them separately whenever their contract changes. The app directory's
-   existing owner must be trusted to administer Docker and able to fetch
-   this public repository over HTTPS.
-5. **Give the VPS read access only.** Keep the package private by default.
-   The GitHub account holder identified above opens their own **Settings →
-   Developer settings → Personal access tokens → Tokens (classic)**. Choose
-   **Generate new token → Generate new token (classic)**, set a name and
-   expiry, select only `read:packages` and generate the token. Copy it once.
-   The operator writes it privately to `/etc/recipe-room-web/github-token` as root, mode
-   0600, without putting it in shell history. No app, backup or GitHub
-   Actions secret receives this token. In a root subshell use the publishing
-   receipt to set `SHA` and `DIGEST`, and set `READER` to the token's account.
+The workflow publishes `ghcr.io/declancowen/recipe-room-teams`. New GHCR
+packages are private by default. If the package already exists, confirm
+**Private** under its package settings and give this repository **Write**
+under **Manage Actions access** before merging. The same repository can
+then download the image with the deployment job's read permission. Confirm
+private visibility and access again after publication. Never make the image
+public to resolve an access failure.
 
-   ```sh
-   (
-     set -eu
-     umask 077
-     export HOME=/var/lib/recipe-room-web
-     unset DOCKER_CONFIG
-     docker login ghcr.io --username "$READER" --password-stdin < /etc/recipe-room-web/github-token
-     GH_TOKEN=$(cat /etc/recipe-room-web/github-token) gh attestation verify \
-       "oci://ghcr.io/declancowen/recipe-room-teams@$DIGEST" --repo declancowen/recipe-room-teams \
-       --signer-workflow declancowen/recipe-room-teams/.github/workflows/ci.yml \
-       --source-ref refs/heads/main --source-digest "$SHA" --deny-self-hosted-runners
-   )
-   ```
+On the engineer's trusted workstation, create one new, dedicated SSH key
+pair. Run these commands in the same private shell session. Supply `WEB_HOST`
+from the private runbook without a port or scheme.
 
-   Check the attestation before enabling the key. Protect the Docker login
-   under the private state directory and rotate both copies before expiry.
-   The existing backup service retains its separate credentials.
-6. **Create a dedicated SSH identity.** On the operator's trusted workstation
-   generate a new Ed25519 key in a private directory with
-   `ssh-keygen -t ed25519 -N '' -f rr-web-actions -C rr-web-actions`.
-   Use it only for this workflow. On the VPS, root creates the locked-password
-   service account with no Docker or administrative group membership.
+```sh
+umask 077
+WORK=$(mktemp -d)
+ssh-keygen -t ed25519 -N '' -f "$WORK/rr-web-actions" -C rr-web-actions
+```
 
-   ```sh
-   useradd --system --no-create-home --home-dir /var/lib/rr-deploy --shell /bin/sh rr-deploy
-   install -d -o root -g root -m 0755 /var/lib/rr-deploy /var/lib/rr-deploy/.ssh
-   ```
+Copy **only the public half** (`rr-web-actions.pub`) to the server through
+the existing admin connection. Also transfer the reviewed `scripts/web-deploy`
+directory to a separate root-owned staging directory outside the running
+checkout. Do not put the private key on the server or in the repository.
 
-   The login shell lets OpenSSH invoke the fixed command. The account has
-   no interactive access. In the root-owned `/var/lib/rr-deploy/.ssh/authorized_keys`
-   (0644), place exactly one line, substituting the new **public** key.
-   Keep both the directory and file unwritable by this account. Disable all
-   other keys, certificates, user environment overrides and password or
-   keyboard-interactive authentication for it. Verify effective sshd policy.
+### 2. Install the server half
 
-   ```text
-   restrict,command="printf '%s' \"$SSH_ORIGINAL_COMMAND\" | /usr/bin/sudo -n /usr/bin/systemd-run --unit=recipe-room-web-release --quiet --collect --wait --pipe /usr/local/lib/recipe-room-web/deploy.py" ssh-ed25519 PUBLIC_KEY_DATA rr-web-actions
-   ```
+Use the existing Ubuntu host with systemd, a kernel supporting non-swappable
+tmpfs, Python 3.11 or newer, Docker Compose v2, Git, OpenSSH, sudo and the
+existing backup unit. Upgrade the old GitHub CLI from 2.45 using its official
+distribution before setup. The installer checks the required verifier flags.
+No interactive GitHub login on the VPS is needed.
 
-   Using `visudo -f /etc/sudoers.d/rr-web` add only this literal command
-   (root-owned 0440) and validate with `visudo -c` and `sudo -l -U rr-deploy`.
+As root, set `APP` to the existing absolute app directory, `BUNDLE` to the
+reviewed staging directory containing `install.sh`, and `PUBLIC_KEY` to the
+absolute path of the transferred public key. Run the single [installer](../scripts/web-deploy/install.sh).
 
-   ```text
-   rr-deploy ALL=(root) NOPASSWD: /usr/bin/systemd-run --unit=recipe-room-web-release --quiet --collect --wait --pipe /usr/local/lib/recipe-room-web/deploy.py
-   ```
+```sh
+bash "$BUNDLE/install.sh" install "$APP" "$PUBLIC_KEY"
+```
 
-   No wildcard or caller-supplied sudo argument is needed. The supplied
-   command travels as bytes on stdin. The script accepts exactly 40 lower-case
-   hex digits, one space, `sha256:` and 64 lower-case hex digits. The unit
-   lets the transaction finish if SSH disconnects. Verify that an empty
-   command, `id`, extra arguments and a forwarding request all fail. Verify
-   that the login has no other sudo grant. Never give it the operator key.
-7. **Owner — add the three environment secrets.** Verify the host fingerprint
-   with the operator through a trusted admin session. Never learn it on first
-   use in CI. Open **Settings → Environments → production**. Confirm that
-   only main is allowed. Under **Environment secrets**, choose **Add secret**
-   for each of `WEB_HOST`, `WEB_KNOWN_HOSTS` and `WEB_DEPLOY_KEY`. Enter the
-   name and value from the table above and save each one. Keep the local
-   private key copy securely or destroy it.
-8. **First activation.** In a quiet window with the operator present, run
-   `activate` on main from the same workflow page. Paste the full commit and
-   digest from step 3. Changes to database migrations require a separate
-   manual release, even with approval. Review the
-   pair before approving. Observe public HTTPS from another network,
-   the Actions summary, the unit and the root-only
-   `/var/lib/recipe-room-web/releases.log`. Check both backups, commit,
-   worker beat, assets, uploads and login. The first predecessor is a
-   local image, so keep its ID and the private manual rollback instructions.
-   Once satisfied, uncheck Required reviewers to allow automatic deployment
-   after qualifying pushes. Leave the branch restriction on. Re-enable
-   reviewers anytime to pause activation, or revoke the authorized key.
-9. **Update the operator notes.** In the private runbook directory, set
-   `PATCH` to the absolute path of the reviewed `docs/README-deployment.patch`.
-   Keep a private copy of the original. Run `patch --dry-run -p1 < "$PATCH"`
-   and inspect the proposed header before applying `patch -p1 < "$PATCH"`.
-   Reconcile any conflicts by hand and keep the historical receipts.
+The same command updates a managed installation or rotates its key. It
+refuses unmanaged paths, a different checkout and an active release. It
+installs the reviewed Python files and inventory outside the app, a locked
+`rr-deploy` account with a fixed program as its login shell, a root-owned
+restricted public key and one no-argument sudo grant. It checks sshd policy,
+validates sudoers, exercises rejected requests through the transient unit
+and installs the key last. It changes no shared sshd settings and starts no
+app services. If a check fails, correct the reported issue and rerun the
+installer. Future changes to the installed files require a separate review
+and reinstall before merging their workflow changes.
+
+### 3. Verify SSH restrictions and add the three secrets
+
+From the trusted admin connection, read the server's existing public key
+with `cat /etc/ssh/ssh_host_ed25519_key.pub` and its fingerprint with
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. On the workstation set
+`HOST_PUBLIC` to the public key's first two fields, separated by one space.
+Check the printed fingerprint independently. Never learn the host key on
+first connection from CI.
+
+```bash
+printf '%s %s\n' "$WEB_HOST" "$HOST_PUBLIC" > "$WORK/known_hosts"
+ssh-keygen -lf "$WORK/known_hosts"
+```
+
+After the fingerprint matches, run these negative tests on the workstation
+in Bash. An authentication or network error does not count as rejection by
+the installed command. The final probe must report forwarding prohibited.
+
+```bash
+probe=(ssh -F /dev/null -T -i "$WORK/rr-web-actions" -o IdentitiesOnly=yes
+       -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15
+       -o UserKnownHostsFile="$WORK/known_hosts")
+printf -v pair '%040d sha256:%064d' 0 0
+for command in '' id "$pair" "$pair extra"; do
+  status=0
+  "${probe[@]}" "rr-deploy@$WEB_HOST" "$command" </dev/null || status=$?
+  [[ "$status" == 2 ]] || { echo "Stop and inspect the rejected request"; exit 1; }
+done
+if "${probe[@]}" -W 127.0.0.1:22 "rr-deploy@$WEB_HOST" </dev/null 2>"$WORK/forward"; then
+  echo 'Unexpected forwarding access'
+  exit 1
+fi
+grep -qi 'administratively prohibited' "$WORK/forward" || exit 1
+```
+
+Using the authorised repository administration session, the engineer
+creates exactly three **environment** secrets on **Settings → Environments
+→ production → Environment secrets**. The equivalent commands below read
+the values from stdin.
+
+```bash
+repo=declancowen/recipe-room-teams
+printf '%s' "$WEB_HOST" | gh secret set WEB_HOST --env production --repo "$repo"
+gh secret set WEB_KNOWN_HOSTS --env production --repo "$repo" < "$WORK/known_hosts"
+gh secret set WEB_DEPLOY_KEY --env production --repo "$repo" < "$WORK/rr-web-actions"
+gh secret list --env production --repo "$repo"
+```
+
+The values are the SSH address, the pinned host line and the dedicated
+private key respectively. Verify the names, then remove the workstation
+copies after secure handoff. Leave database, application and backup secrets
+where they are. No package token or signing key is stored in GitHub secrets.
+
+### 4. How the job credential is used
+
+The image job publishes and signs with its own GitHub identity. After
+approval, GitHub gives the deploy job a separate token with only contents,
+packages and attestations read permission. The SSH command is exactly the
+full 40-character commit, one space and the `sha256:` digest. The job token
+travels separately as one line on encrypted stdin. The forced program
+joins the two with a NUL separator. The server refuses an invalid pair,
+missing or malformed token, over 2,048 token bytes, extra input or a slow
+incomplete request before touching the checkout or starting a backup.
+
+The server checks the encrypted backup first, then verifies the private
+digest with GitHub and pulls it. Only these two commands have access to
+the temporary Docker login. Only the verifier receives `GH_TOKEN`. The
+mode-0700 directory is on a private, non-swappable memory mount under
+the release state directory. Cleanup runs on success, error and handled
+signals. Systemd also discards the mount when the unit ends.
+
+The job has a 45-minute timeout. The initial backup allows ten minutes,
+the verifier 90 seconds and the pull five minutes. Approval waiting precedes
+job start. [The job token expires when the job ends or reaches GitHub's limit](https://docs.github.com/en/actions/concepts/security/github_token).
+An expired credential or inaccessible package fails before activation.
+The checkout change, restart, checks and automatic rollback use local
+images and need no registry credentials.
+
+## Disable or undo
+
+Block new approvals and let any active unit finish. As root on the VPS run
+`bash "$BUNDLE/install.sh" remove`. This revokes the key, removes the
+dedicated sudo rule, user, group and installed files, and leaves the live
+app and private receipts alone. In the engineer's workstation session run
+
+```bash
+for name in WEB_DEPLOY_KEY WEB_KNOWN_HOSTS WEB_HOST; do
+  gh secret delete "$name" --env production --repo declancowen/recipe-room-teams
+done
+```
+
+Remove the staged bundle and transferred public key after verification.
+To retire the installation permanently, archive the private receipts
+securely, then remove the retained management marker and empty release
+state directory. Keep the production environment and branch rules. An
+installation removal does not change the running release. Use the rollback
+procedure below to change versions while the installation is active.
+
+After a successful first deployment, the engineer can apply the reviewed
+`docs/README-deployment.patch` in the private runbook directory. Save a
+private copy first, set `PATCH` to the absolute patch path and run
+`patch --dry-run -p1 < "$PATCH"` before `patch -p1 < "$PATCH"`.
 
 ## Release and recovery
 
@@ -178,8 +214,8 @@ generated-schema check, permission tests, web, plugin, runner, installer and
 deployment tests. The trial builds one image for app and worker and starts both.
 A read-only container as `node` reads all web and migration bytes. Its hashes
 must match the build stage and the independent runner build before publication.
-GitHub attests the tested digest. A unique tag retains the image. Only the
-digest crosses SSH. The owner should keep previous versions and monitor
+GitHub attests the tested digest. A unique tag retains the image.
+The engineer should keep previous versions and monitor
 package, VPS and encrypted backup storage.
 
 There are two main-head checks, before joining the deployment queue and after
