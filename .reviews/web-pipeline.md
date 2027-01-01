@@ -3,7 +3,7 @@
 ## Project context and scope
 
 Public fork `declancowen/recipe-room-teams` on `t3/recipe-room-web-deploy-pipeline`.
-The current review base is `033db5284af029acf7a3bbd96115e119eed16700`.
+The current review base is `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5`.
 Turns 1–3 originally compared against `9d5c96865490544b1672bc8ee4c281a6809fe219`.
 The existing CI, release comment, obsolete webhook deletion, image, trial
 Compose and installer, deploy scripts, tests and operator notes are the
@@ -17,11 +17,37 @@ actual file access, backup identity and partial rollback.
 
 ## Review status
 
-Eight local diff-review turns with architecture-standards and Fallow on
-1 January 2027. Thirteen findings resolved, no open code findings. Reviewed
-implementation `eacd98944b6059c3f055ecf7e1b106042a2c839a`. Hosted and
-production acceptance remains outstanding. The latest design supersedes
-all earlier credential setup and activation proposals.
+Nine review turns on 1 January 2027. Fifteen findings resolved, no open
+code findings. Reviewed implementation `319f0736a88f66d8d185ff875849a0cc64c874b6`.
+The restricted login is installed. Hosted checks and production acceptance
+remain separate steps.
+
+## Turn 9 — Independent review of the merged 0.0.1 pipeline
+
+**Clean follow-up.** Critical risk. Reviewed the 19 paths against
+`a5d6c72b`, including the installed command, permissions, backup and
+recovery sequence, public checks, trial image and approval boundary.
+The implementation diff excluding review records has fingerprint
+`d81fe971cf72510c2720842b2a2566a8d53822fc` using Git hash-object.
+
+* **WEB-14 resolved.** The existing host CLI lacks attestation support.
+  Pin a private verifier inside the managed installation. Verify the
+  archive before extraction and call it by absolute path. Checked its
+  mode, owner and version and compared the shared CLI byte for byte.
+* **WEB-15 resolved.** The publication job relied on manual package
+  visibility checks. Check the repository owner's package before push
+  and require private visibility after the authenticated pull. Exercised
+  private, public, internal, missing, forbidden, offline and error cases
+  at both boundaries.
+* **Validation.** All 12 installer, 14 deployment, three plugin and one
+  inventory tests passed, plus actionlint, ShellCheck and shell syntax.
+  Verified the staged bundle and existing host key. Real SSH rejected
+  shell access, commands, missing or malformed input, extra arguments
+  and forwarding. No release started. The checkout, environment, backup
+  receipt, live containers and SSH service were unchanged.
+* **Limits.** The hosted push, attestation, runner connectivity and
+  actual switch and recovery still need their respective release checks.
+  The owner controls approval. No production release in this turn.
 
 ## Turn 8 — 19:57–20:01 UTC
 
