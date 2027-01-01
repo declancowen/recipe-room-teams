@@ -19,6 +19,7 @@
     "test:transport": "node scripts/transport-smoke.mjs",
     "test:auth": "node scripts/auth-smoke.mjs",
     "test:runtime": "node scripts/runtime-smoke.mjs",
+    "test:packaged": "node scripts/packaged-smoke.mjs",
     "qa:server": "node scripts/local-server.mjs",
     "compare": "node scripts/compare.mjs"
   },

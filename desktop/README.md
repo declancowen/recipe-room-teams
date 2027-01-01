@@ -215,6 +215,8 @@ After packaging, review the exact app resources against that same local server:
 
 ```sh
 node desktop/scripts/compare.mjs packaged 'desktop/dist/mac-arm64/Recipe Room.app'
+# Automated package sign-in/security check, while the QA server is running:
+node desktop/scripts/packaged-smoke.mjs 'desktop/dist/mac-arm64/Recipe Room.app'
 ```
 
 This launcher imports the package's own `app.asar` main process, preload and UI

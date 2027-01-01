@@ -18,7 +18,7 @@ try {
   await writeFile(join(temporary, 'package.json'), JSON.stringify({ ...metadata, main: 'entry.mjs' }))
   await writeFile(
     join(temporary, 'entry.mjs'),
-    `import {app} from 'electron';app.setAsDefaultProtocolClient=()=>true;await import(${JSON.stringify(pathToFileURL(join(archive, 'src/main.js')).href)});`,
+    `import {app} from 'electron';import {readFileSync} from 'node:fs';app.setAsDefaultProtocolClient=()=>true;const archive=${JSON.stringify(archive)};globalThis.qaPackage={build:JSON.parse(readFileSync(archive+'/ui/BUILD-INFO.json','utf8')),metadata:JSON.parse(readFileSync(archive+'/package.json','utf8'))};await import(${JSON.stringify(pathToFileURL(join(archive, 'src/main.js')).href)});`,
   )
   const env = { ...process.env, RECIPE_ROOM_URL: origin, RECIPE_ROOM_BUNDLED: '1', RECIPE_ROOM_USER_DATA: join(temporary, 'profile') }
   delete env.ELECTRON_RUN_AS_NODE
@@ -26,13 +26,11 @@ try {
   const page = await electron.firstWindow()
   await page.waitForFunction(() => window.recipeRoomDesktop?.bundled)
   assert.equal(new URL(page.url()).origin, origin)
-  const packed = await electron.evaluate(async ({ BrowserWindow }, archive) => {
-    const { readFileSync } = await import('node:fs')
-    const build = JSON.parse(readFileSync(archive + '/ui/BUILD-INFO.json', 'utf8'))
-    const metadata = JSON.parse(readFileSync(archive + '/package.json', 'utf8'))
+  const packed = await electron.evaluate(({ BrowserWindow }) => {
+    const { build, metadata } = globalThis.qaPackage
     const { sandbox, contextIsolation, webSecurity, nodeIntegration } = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences()
     return { build, repository: metadata.repository.url, sandbox, contextIsolation, webSecurity, nodeIntegration }
-  }, archive)
+  })
   assert.match(packed.build.commit, /^[a-f0-9]{40}$/)
   assert.equal(packed.build.dirty, false)
   assert.equal(packed.repository, metadata.repository.url)
