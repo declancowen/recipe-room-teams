@@ -25,7 +25,7 @@ try {
   await writeFile(join(temporary, 'package.json'), JSON.stringify({ ...metadata, main: 'entry.mjs' }))
   await writeFile(
     join(temporary, 'entry.mjs'),
-    `import {app,nativeTheme} from 'electron';import {readFileSync} from 'node:fs';globalThis.qaSystemDark=nativeTheme.shouldUseDarkColors;app.on('browser-window-created',(_event,win)=>{if(!globalThis.qaSubject){globalThis.qaSubject=win;globalThis.qaInitialTheme=nativeTheme.themeSource}});app.setAsDefaultProtocolClient=()=>true;const archive=${JSON.stringify(archive)};globalThis.qaPackage={build:JSON.parse(readFileSync(archive+'/ui/BUILD-INFO.json','utf8')),metadata:JSON.parse(readFileSync(archive+'/package.json','utf8'))};await import(${JSON.stringify(pathToFileURL(join(archive, 'src/main.js')).href)});`,
+    `import {app,nativeTheme} from 'electron';import {readFileSync} from 'node:fs';app.on('browser-window-created',(_event,win)=>{if(!globalThis.qaSubject){globalThis.qaSubject=win;globalThis.qaInitialTheme=nativeTheme.themeSource;globalThis.qaSystemDark=nativeTheme.shouldUseDarkColors}});app.setAsDefaultProtocolClient=()=>true;const archive=${JSON.stringify(archive)};globalThis.qaPackage={build:JSON.parse(readFileSync(archive+'/ui/BUILD-INFO.json','utf8')),metadata:JSON.parse(readFileSync(archive+'/package.json','utf8'))};await import(${JSON.stringify(pathToFileURL(join(archive, 'src/main.js')).href)});`,
   )
   const env = { ...process.env, RECIPE_ROOM_URL: origin, RECIPE_ROOM_BUNDLED: '1', RECIPE_ROOM_USER_DATA: join(temporary, 'profile') }
   delete env.ELECTRON_RUN_AS_NODE
@@ -39,12 +39,9 @@ try {
       'legacy saved chrome defaults to System before window creation',
     )
   if (chromeProof) {
-    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
-    for (let i = 0; i < 50; i++) {
-      if (await electron.evaluate(({ nativeTheme }) => nativeTheme.themeSource === 'dark')) break
-      if (i === 49) throw Error('Sign-in did not use dark native chrome.')
-      await page.waitForTimeout(50)
-    }
+    const expected = (await electron.evaluate(() => globalThis.qaSystemDark)) ? 'dark' : 'light'
+    await page.waitForFunction((theme) => document.documentElement.dataset.theme === theme, expected)
+    assert.equal(await electron.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'system', 'sign-in follows the saved choice')
   }
   assert.equal(await page.evaluate(() => window.recipeRoomDesktop.version), metadata.version)
   assert.equal(await electron.evaluate(({ app }) => app.getVersion()), metadata.version)

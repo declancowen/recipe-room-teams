@@ -4,6 +4,7 @@ import type { OnHost } from '../../data/host.js'
 import { HOST_SIGN_IN as W } from '../../words/hostSignIn.js'
 import { AuthShell, ProviderButtons, field, fieldLook, primaryLook } from '../Access.jsx'
 import { Panel, SectionHead } from '../kit.jsx'
+import { applyTheme, readTheme, watchSystem } from '../../data/theme.js'
 
 /**
  * Signing in on a workspace's own domain.
@@ -18,6 +19,10 @@ import { Panel, SectionHead } from '../kit.jsx'
 type Said = { error?: { code?: string; message?: string } }
 
 export function HostSignIn({ host, onDone }: { host: OnHost; onDone: () => void }) {
+  useEffect(() => {
+    applyTheme(readTheme())
+    return watchSystem()
+  }, [])
   const q = new URLSearchParams(location.search)
   const [handoff] = useState(() => q.get('handoff'))
   const [step, setStep] = useState<'email' | 'code'>('email')
