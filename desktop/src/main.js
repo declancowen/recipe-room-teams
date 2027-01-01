@@ -1,4 +1,17 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, screen, session, shell, Notification, dialog, clipboard } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  screen,
+  session,
+  shell,
+  Notification,
+  dialog,
+  clipboard,
+  autoUpdater,
+} from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -393,10 +406,25 @@ if (!app.requestSingleInstanceLock()) {
       }
       updates = new Updates({
         updater: updaterPackage.autoUpdater,
+        nativeUpdater: autoUpdater,
         version: app.getVersion(),
         enabled: false,
-        changed: () => menu(),
-        restart: safeAction,
+        changed: (status) => {
+          if (status === 'failed') quitting = false
+          menu()
+        },
+        restart: (install) =>
+          safeAction(() => {
+            // Squirrel has already validated the update. It closes windows
+            // before app.before-quit, so permit that close only after this save.
+            quitting = true
+            try {
+              install()
+            } catch (error) {
+              quitting = false
+              throw error
+            }
+          }),
         offer: async () =>
           (
             await dialog.showMessageBox(win, {
@@ -448,6 +476,7 @@ async function checkUpdates() {
     unsigned: 'Automatic updates need a signed, installed macOS app. Install the first signed release by hand.',
     checking: 'Checking for an update…',
     downloading: 'An update is downloading in the background.',
+    verifying: 'The downloaded update is being verified.',
     ready: 'An update is ready. Choose Restart to Update when you are ready.',
     current: 'Recipe Room is up to date.',
     failed: 'The update could not be checked or verified. Try again later.',

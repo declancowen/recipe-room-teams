@@ -64,18 +64,24 @@ export async function signedMac(appPath, run = promisify(execFile)) {
 
 // Owns discovery and user consent. electron-updater owns metadata parsing,
 // architecture selection and SHA-512 checks; Squirrel.Mac owns signature
-// validation against the installed app when the user asks to install.
+// validation against the installed app after explicit restart consent, before
+// the final text save and quit. Preparing Squirrel earlier could arm an update
+// for an ordinary quit even if the person chose Later.
 export class Updates {
-  constructor({ updater, version, enabled, request = fetch, changed = () => {}, restart, offer = async () => false }) {
-    Object.assign(this, { updater, version, enabled, request, changed, restart, offer })
+  constructor({ updater, nativeUpdater, version, enabled, request = fetch, changed = () => {}, restart, offer = async () => false }) {
+    Object.assign(this, { updater, nativeUpdater, version, enabled, request, changed, restart, offer })
     this.state = enabled ? 'idle' : 'unsigned'
     this.selected = null
+    this.nativeReady = null
     updater.autoDownload = false
     updater.autoInstallOnAppQuit = false
     updater.allowDowngrade = false
     updater.allowPrerelease = false
     updater.logger = { info() {}, warn() {}, error() {} }
-    updater.on('error', () => this.set('failed'))
+    updater.on('error', () => {
+      this.nativeReady = null
+      this.set('failed')
+    })
     updater.on('update-not-available', () => this.set('current'))
     updater.on('update-available', (info) => {
       if (!this.selected || !validUpdate(info, this.selected, this.version)) return this.set('failed')
@@ -85,7 +91,11 @@ export class Updates {
     updater.on('update-downloaded', async (info) => {
       if (this.state !== 'downloading' || !validUpdate(info, this.selected, this.version)) return this.set('failed')
       this.set('ready')
-      if (await this.offer()) await this.install()
+      try {
+        if (await this.offer()) await this.install()
+      } catch {
+        this.set('failed')
+      }
     })
   }
   set(state) {
@@ -93,7 +103,7 @@ export class Updates {
     this.changed(state)
   }
   async check() {
-    if (!this.enabled || ['checking', 'downloading', 'ready'].includes(this.state)) return this.state
+    if (!this.enabled || ['checking', 'downloading', 'verifying', 'ready'].includes(this.state)) return this.state
     this.set('checking')
     try {
       // Server releases use vX.Y.Z in this same repo. The stock GitHub
@@ -127,6 +137,45 @@ export class Updates {
   }
   async install() {
     if (this.state !== 'ready') return false
-    return this.restart(() => this.updater.quitAndInstall())
+    this.set('verifying')
+    try {
+      // autoInstallOnAppQuit=false keeps Squirrel unarmed until this explicit
+      // install request. Save words after verification, including any typed
+      // while the native signature check was in progress.
+      await this.prepareNative()
+      if (this.state !== 'verifying') return false
+      this.set('ready')
+      return await this.restart(() => this.updater.quitAndInstall())
+    } catch {
+      this.set('failed')
+      return false
+    }
+  }
+  prepareNative() {
+    if (this.nativeReady === this.selected && this.selected) return Promise.resolve()
+    return new Promise((resolve, reject) => {
+      if (!this.nativeUpdater) return reject(Error('Native update validation is unavailable.'))
+      const finish = (error) => {
+        clearTimeout(timer)
+        this.nativeUpdater.removeListener('update-downloaded', ready)
+        this.nativeUpdater.removeListener('error', failed)
+        if (error) reject(error)
+        else {
+          this.nativeReady = this.selected
+          resolve()
+        }
+      }
+      const ready = () => finish()
+      const failed = () => finish(Error('Native update validation failed.'))
+      const timer = setTimeout(failed, 15 * 60_000)
+      timer.unref?.()
+      this.nativeUpdater.once('update-downloaded', ready)
+      this.nativeUpdater.once('error', failed)
+      try {
+        this.nativeUpdater.checkForUpdates()
+      } catch {
+        failed()
+      }
+    })
   }
 }

@@ -54,6 +54,12 @@ test('signed-app gate refuses invalid signatures, ad hoc signing and a different
 })
 function fixture({ enabled = true, request = async () => new Response(JSON.stringify([release])) } = {}) {
   const updater = new EventEmitter()
+  const nativeUpdater = new EventEmitter()
+  let prepared = 0
+  nativeUpdater.checkForUpdates = () => {
+    prepared++
+    nativeUpdater.emit('update-downloaded')
+  }
   updater.setFeedURL = (value) => {
     updater.feed = value
   }
@@ -68,6 +74,7 @@ function fixture({ enabled = true, request = async () => new Response(JSON.strin
   let restarted = false
   const updates = new Updates({
     updater,
+    nativeUpdater,
     version: '0.1.2',
     enabled,
     request,
@@ -78,7 +85,7 @@ function fixture({ enabled = true, request = async () => new Response(JSON.strin
       return true
     },
   })
-  return { updater, updates, states, restarted: () => restarted }
+  return { updater, nativeUpdater, updates, states, restarted: () => restarted, prepared: () => prepared }
 }
 test('checks and downloads quietly, waits for explicit restart, never installs on quit', async () => {
   const f = fixture()
@@ -91,9 +98,26 @@ test('checks and downloads quietly, waits for explicit restart, never installs o
   await new Promise((r) => setImmediate(r))
   assert.equal(f.updates.state, 'ready')
   assert.equal(f.restarted(), false)
+  assert.equal(f.prepared(), 0, 'Later must not arm Squirrel to install on a normal quit')
   await f.updates.install()
+  assert.equal(f.prepared(), 1)
   assert.equal(f.restarted(), true)
   assert.equal(f.updater.installed, true)
+})
+test('native signature validation happens after consent and before the final text save or quit', async () => {
+  const f = fixture()
+  await f.updates.check()
+  f.updater.emit('update-downloaded', info)
+  f.nativeUpdater.checkForUpdates = () => {}
+  const installing = f.updates.install()
+  assert.equal(f.updates.state, 'verifying')
+  assert.equal(f.restarted(), false)
+  assert.equal(await f.updates.install(), false, 'duplicate restart requests cannot overlap')
+  f.nativeUpdater.emit('error', Error('wrong signing identity'))
+  assert.equal(await installing, false)
+  assert.equal(f.updates.state, 'failed')
+  assert.equal(f.restarted(), false)
+  assert.equal(f.updater.installed, undefined)
 })
 test('checksum/signature errors, invalid metadata, feed errors and unsigned app fail closed', async () => {
   const f = fixture()

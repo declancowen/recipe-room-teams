@@ -146,3 +146,46 @@ real API/Postgres password/refresh/three streams/upload/download/picture/desktop
 push; notification routing, Dock, hidden-window restore, stored offline shelf,
 text persistence and no service workers. The final canonical snapshot, full
 Fallow counts, native menu reload and package results follow in Turn 3.
+
+## Turn 3 evidence — 2027-01-01
+
+Canonical source checkpoint: bd2c525480edadbc431dbe777749503e38f0981f. The
+subsequent review fixed D014 (native update window/quit ordering and final save),
+D015 (autocomplete masking a password field name) and D016 (codesign delaying the
+first window). Full details and the exact state invariants are append-preserved
+in the ledger. The native verifier is armed only after explicit restart consent;
+after it completes, save current words and flush, permit native close, install.
+This follows actual MacUpdater 6.8.11 source. Unsigned event tests prove ordering,
+not the platform's live signature validation. The new desktop suite passes25/25.
+
+Analyzer results at bd2c: full4459, dead864, production1012, duplication431groups
+(4.56%), health3117 static findings. Changed audit vs8b exits0/warn, zero new dead
+or duplicate code and22 new static complexity advisories. Explicit security guards,
+startup orchestration and native Account rendering were reviewed as owner-local
+branches rather than hidden with suppressions or split merely to lower metrics.
+Production's four DesktopSignIn method warnings are disproved by IPC/callback
+callers and real runtime tests. The full original-base audit exits1/fail because
+six renamed export identities in the separately owned rename base appear new to
+the analyzer. They have no desktop delta. They are named in the ledger and were
+reported to their owner. This pack does not assert a clean cumulative static gate.
+The fix dry run produced667 suggestions and applied0; no policy/config edits.
+
+Commands used (2027-01-01), all from this worktree, serial:
+
+- `npm test --prefix desktop`:25pass/0fail after the update fix.
+- `node --import tsx --test --test-concurrency=1 'web/test/*.test.ts' 'web/test/cloud/*.test.ts'`:270pass/0fail at the merged rename base.
+- `pnpm --filter @tracker/web typecheck`:passed.
+- `npm run build:ui --prefix desktop`:passed; normal existing chunk-size warnings.
+- `npm run test:transport --prefix desktop`:passed, four real loopback websocket paths and protected transport.
+- `ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" npm run test:auth --prefix desktop`:passed native strict callbacks/cancellation/frame isolation.
+- `DESKTOP_OFFLINE_PROOF=1 node desktop/scripts/runtime-smoke.mjs --with-server`:passed actual local API/Postgres, native menu text handshake and stored offline task after owned server shutdown.
+- `npm audit --prefix desktop --omit=dev --json`:0vulnerabilities.
+- `RAYON_NUM_THREADS=1 npx --yes fallow@4.2.0 --format json --quiet --explain`:exit1 inventory4459.
+- Same prefix plus `dead-code`, `dead-code --production`, `duplication`, `health`:exit1/1/0/0 and counts above.
+- Same prefix plus `audit --base 8b9ff624`:exit0/warn; original9d5c9686 audit:exit1/fail, with upstream rename attribution above.
+- `RAYON_NUM_THREADS=1 npx --yes fallow@4.2.0 fix --dry-run --format json --quiet`:exit0,667suggestions/0applied. The4.2CLI rejected obsolete fix flags; retry used its own documented interface.
+
+Final package and merged-UI evidence follow in Turn4. The unchanged production
+app keeps HTTPS/configuration guards. For exact packaged-resource comparison,
+`compare.mjs packaged <Recipe Room.app>` uses the pinned Electron runtime and
+isolated loopback profile, without modifying the app or registering OS schemes.

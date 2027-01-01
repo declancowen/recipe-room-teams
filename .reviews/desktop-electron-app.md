@@ -13,6 +13,80 @@ real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
 
+## Turn 3 — 2027-01-01
+
+Snapshot: `bd2c525480edadbc431dbe777749503e38f0981f` plus the update-lifecycle
+and packaged-resource launcher working changes. Outcome: new High finding fixed,
+release verification still gated. Risk High; confidence medium until the final
+merged UI, package and repeat pass. No all-clear is claimed at this turn.
+
+Pass A traced actual electron-updater 6.8.11 MacUpdater behavior, not only a mock.
+D014 High: Squirrel closes windows before normal before-quit handling. The app's
+hide-on-close and ordinary quit protection could block the chosen update; text
+typed during native preparation also needed a final save. Fixed sequence:
+explicit Restart choice, Squirrel verification, fresh renderer save/flush, set
+the native quitting flag, then quitAndInstall. A failure restores the ordinary
+quit guard. Later never prepares Squirrel: preparing it early could arm an
+ordinary quit despite autoInstallOnAppQuit=false. A new state test verifies no
+preparation on Later, validation before final save/quit, duplicate-request refusal
+and wrong-signer error without restart. Actual signing rejection remains gated.
+
+D015 Low: recovery checked autocomplete before name, so autocomplete=off could
+mask a password-named input. Both fields are now checked independently; the
+existing recovery regression test includes this negative variant. D016 Medium:
+signed-app inspection delayed initial window creation. The window now opens
+before codesign inspection; updates remain disabled until it succeeds.
+
+Pass B rechecked ownership after canonical naming: package metadata is the single
+repository source for build/runtime URLs, with a matching workflow guard test.
+Only recipeRoomDesktop/recipe-room IPC/arguments are exposed. No production
+configuration exception was added for review. The comparison launcher imports
+an unchanged app.asar through the pinned Electron runtime with a disposable
+profile and development-only local origin. The production app ignores overrides.
+
+Validation on this turn: 25/25 desktop units, 270/270 web units, typecheck, web
+build, real Electron transport/auth and full real local server/offline acceptance
+passed. The runtime smoke additionally clicks native View -> Reload, waits for
+the real nonce save handshake, then verifies recovery and the offline shelf.
+The canonical server label was tested only in a disclosed disposable copy; its
+public vector matches V2Y-8WE. Parent-owned matching branch is not yet merged.
+
+Fallow 4.2.0 inventories at the bd2c snapshot, all serial, one Rayon thread:
+full 4,459 findings; dead code 864; production dead code 1,012; duplication 431
+groups / 4.56%; health 3,117 findings with estimated coverage. Full/dead/production
+exit 1 for repository debt, duplication/health exit 0. Production's four
+DesktopSignIn method candidates are false positives: main-process IPC and both
+callback handlers call them directly, and native runtime tests exercise them.
+No desktop unused files/dependencies/exports or unresolved imports were reported.
+
+Changed audit vs 8b9ff624: exit 0/warn; no introduced dead code/duplication,
+22 introduced estimated-coverage/complexity advisories, 11 worsened metrics.
+The guards remain local to their authority; breaking each conditional into a
+helper would redistribute decisions and widen ownership rather than simplify it.
+Inherited deviceOf, API error handling and user-agent duplication remain intact.
+No analyzer config, baselines, ignores or suppression markers were changed.
+Fix dry-run: 667 suggested fixes, zero applied, exit 0. Fallow 4.2 rejected the
+skill's obsolete --explain/--yes fix flags; retried with its documented plain
+--dry-run interface. Those tool errors were not treated as passing checks.
+
+The required total-branch audit vs 9d5c9686 exits 1/fail. Its six introduced export
+identities belong to the merged product rename, unchanged by desktop vs8b:
+runner recipeRoomServer/AGY_RECIPE_ROOM_SERVER/ACP_RECIPE_ROOM_SERVER, import
+RECIPE_ROOM_IMPORTS/recipeRoomReport, and translation IMPORT_RECIPE_ROOM duplicate.
+The names changed while their prior dead/duplicate status remained. Upstream
+owner was informed; this branch does not remove public symbols in runner or
+expand a desktop task into unrelated cleanup. This is an explicit cumulative
+gate failure, not a repository-clean result.
+
+Branch-totality proof: reread main/preload/bundle/policy/auth/update and build
+entry points, the seven desktop-owned web changes and both workflows; revisited
+non-delta server auth/device/file/header and web refresh/offline/router owners.
+Both download paths, cold links, hidden/normal/native-update quit ordering,
+worker removal, actor wipe, password variants and signing consent were challenged.
+No signing or OS capability is inferred from a mock. Remaining final pass:
+merge authorized UI SHA, rebuild, desktop rechecks, unsigned package and exact
+packaged-resource local launch, analyzer rerun, then report all release gates.
+
 ## Turn 2 — 2027-01-01
 
 Snapshot: implementation checkpoint `8cd53509` and authorized integration

@@ -137,6 +137,9 @@ prereleases, and points electron-updater at the selected GitHub Release's normal
 ZIP/DMG asset basenames and contain SHA-512 hashes. electron-updater verifies
 archive checksums. Squirrel.Mac checks the new app's signing identity against the
 installed app before installation. A failed verification leaves the app running.
+Squirrel is prepared only after **Restart to Update** is explicitly chosen;
+choosing Later leaves ordinary quits unarmed. Once native verification finishes,
+the app saves the latest words, then allows the updater to close its windows.
 No GitHub token is shipped. If desktop releases become buried behind 300 newer
 server releases, expand discovery deliberately before shipping another update.
 
@@ -207,6 +210,19 @@ in `server/scripts/dev.ts`; sign in separately to each. At most two windows are
 needed. Quit both when done; neither launcher uses the installed app or its data.
 Use the browser at that same loopback address for the third comparison only after
 closing one Electron window.
+
+After packaging, review the exact app resources against that same local server:
+
+```sh
+node desktop/scripts/compare.mjs packaged 'desktop/dist/mac-arm64/Recipe Room.app'
+```
+
+This launcher imports the package's own `app.asar` main process, preload and UI
+using the same pinned Electron runtime, a disposable profile and development-only
+loopback configuration. It leaves the `.app` unchanged and prevents OS protocol
+registration. Launching the `.app` directly instead uses its production HTTPS
+configuration; do not do that for local acceptance. Automatic updates stay off
+in this isolated unsigned review launch.
 
 The old archive's bridge/channel/argument names are adjusted in that temporary
 copy so the renamed web interface can recognize it. Its loading, window, menus
