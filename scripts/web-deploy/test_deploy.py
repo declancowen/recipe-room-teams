@@ -1,4 +1,5 @@
 """Use real release logic, files and HTTP assertions with fake commands and TLS."""
+import base64
 import contextlib
 import datetime as dt
 import hashlib
@@ -15,6 +16,14 @@ import deploy as d
 OLD, NEW = "a" * 40, "b" * 40
 DIGEST = "sha256:" + "c" * 64
 PAIR = NEW + " " + DIGEST
+TOKEN = "ghs_" + "test_only_" * 4 + "header.payload.signature"
+LOGIN = base64.b64encode(("github-actions[bot]:" + TOKEN).encode()).decode()
+
+
+def request(pair=PAIR, token=TOKEN):
+    return io.BytesIO((pair + "\0" + token + "\n").encode())
+
+
 LEGACY = "recipe-room:" + OLD
 IMAGE = "ghcr.io/declancowen/recipe-room-teams@"
 PRIOR = IMAGE + "sha256:" + "d" * 64
@@ -54,7 +63,22 @@ class Host:
         if name in self.faults:
             raise RuntimeError("private failure")
 
-    def command(self, *args, stdin="", token=None, **options):
+    def command(self, *args, stdin="", token=None, auth=None, **options):
+        assert TOKEN not in repr(args) + stdin
+        if args[0] == "findmnt":
+            assert Path(args[-1]) == d.STATE / "auth"
+            return "tmpfs" if "disk" not in self.faults else "ext4"
+        if args[0] == "gh" or args[:2] == ("docker", "pull"):
+            path = Path(auth)
+            assert path.parent == d.STATE / "auth" and path.stat().st_mode & 0o777 == 0o700
+            config = path / "config.json"
+            assert config.stat().st_mode & 0o777 == 0o600
+            assert json.loads(config.read_bytes()) == {"auths": {"ghcr.io": {"auth": LOGIN}}}
+            assert token == (TOKEN if args[0] == "gh" else None)
+            if "expired" in self.faults:
+                raise RuntimeError("unauthorized " + TOKEN)
+        else:
+            assert not token and not auth and not list((d.STATE / "auth").iterdir())
         if args[0] == "runuser":
             assert "core.hooksPath=/dev/null" in args
             op = args[7]
@@ -93,7 +117,6 @@ class Host:
             assert args[args.index("--repo") + 1] == "declancowen/recipe-room-teams"
             assert all(a in args for a in (NEW, "refs/heads/main", "declancowen/recipe-room-teams/.github/workflows/ci.yml",
                                            "--deny-self-hosted-runners"))
-            assert token == "read-only"
             self.fail("signature")
         elif args[:2] == ("docker", "pull"):
             assert args[2] == CANDIDATE
@@ -193,20 +216,25 @@ class Release(unittest.TestCase):
                 patch.object(d.public.http.client, "HTTPSConnection", return_value=host), \
                 patch.object(d.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as output:
             Path("app").symlink_to(".")
-            Path("github-token").write_text("read-only")
+            Path("auth").mkdir(mode=0o700)
             Path("inventory.cjs").write_text("trusted")
             Path(".env").write_bytes(ENV + (b"GIT_SHA=duplicate\n" if "duplicate" in faults else b""))
             Path(".env").chmod(0o600)
             d.RECEIPT.write_bytes(b"{}")
             if faults:
                 with self.assertRaises((ValueError, RuntimeError)):
-                    d.main(PAIR)
+                    d.main(request())
             else:
-                self.assertEqual(d.main(PAIR), 0)
+                self.assertEqual(d.main(request()), 0)
             host.receipt = Path("releases.log").read_text()
             self.assertNotIn("still-private", output.getvalue() + host.receipt)
             self.assertNotIn("private failure", output.getvalue() + host.receipt)
-            self.assertNotIn("read-only", output.getvalue() + host.receipt)
+            self.assertEqual(list(Path("auth").iterdir()), [])
+            for secret in (TOKEN, LOGIN):
+                self.assertNotIn(secret, output.getvalue() + host.receipt)
+                for path in Path.cwd().rglob("*"):
+                    if path.is_file():
+                        self.assertNotIn(secret.encode(), path.read_bytes())
             self.assertEqual(Path(".env").stat().st_mode & 0o777, 0o600)
             if "duplicate" not in faults and "ROLLBACK FAILED" not in host.receipt:
                 self.assertEqual(Path(".env").read_bytes(), ENV if faults else ENV.replace(OLD.encode(), NEW.encode()))
@@ -215,13 +243,28 @@ class Release(unittest.TestCase):
     def test_boundary(self):
         for pair in ("", NEW, PAIR + "\n", PAIR.upper(), PAIR + " x", " " + PAIR, PAIR[:-1],
                      PAIR.replace(" ", "  "), "main latest", PAIR + "; true"):
-            self.assertEqual(d.main(pair), 2)
+            self.assertEqual(d.main(request(pair)), 2)
+
+    def test_token_refused_before_any_state_access(self):
+        raw = request().getvalue()
+        bad = (b"", PAIR.encode(), raw[:-1], raw + b"\n", raw + b"x", raw.replace(b"\0", b"\n"),
+               raw.replace(b"\0", b"\0\0"), raw.replace(b"ghs_", b"ghp_"), raw.replace(b".", b"\xff"))
+        with patch.object(d.os, "chdir") as enter, patch.object(d, "command") as call:
+            for data in bad:
+                self.assertEqual(d.main(io.BytesIO(data)), 2)
+            for token in ("", "ghs_", "ghs_" + "x" * 35, "ghs_" + "x" * 2045, TOKEN + " ", TOKEN + "\r",
+                          TOKEN + "\n" + TOKEN, TOKEN + ";echo", TOKEN + "\0", TOKEN + "="):
+                self.assertEqual(d.main(request(token=token)), 2)
+            enter.assert_not_called()
+            call.assert_not_called()
 
     def test_good(self):
         for previous in (LEGACY, PRIOR):
             host = self.exercise(prior=previous)
             self.assertEqual(host.backups, 2)
-            self.assertEqual(host.calls[:2], ["backup a", "signature"])
+            self.assertEqual(host.calls[0], "backup a")
+            self.assertLess(host.calls.index("signature"), host.calls.index("pull"))
+            self.assertLess(host.calls.index("pull"), host.calls.index("checkout b"))
             self.assertEqual(host.starts, [("app", CANDIDATE), ("worker", CANDIDATE)])
             self.assertIn("Deployed " + NEW, host.receipt)
             self.assertIn("Previous " + OLD + " " + previous, host.receipt)
@@ -230,7 +273,7 @@ class Release(unittest.TestCase):
     def test_preflight(self):
         for reason in ("dirty", "duplicate", "backup a", "stale", "no recovery", "unverified", "signature",
                        "fetch", "merge-base", "diff", "pull", "inventory a", "inventory b", "root",
-                       "volume", "edited", "missing", "checkout b"):
+                       "volume", "edited", "missing", "checkout b", "disk", "expired"):
             with self.subTest(reason=reason):
                 host = self.exercise(reason)
                 self.assertEqual(host.starts, [])
@@ -294,7 +337,7 @@ class Release(unittest.TestCase):
             with Path("releases.log").open("a") as log:
                 d.fcntl.flock(log, d.fcntl.LOCK_EX)
                 with self.assertRaises(BlockingIOError):
-                    d.main(PAIR)
+                    d.main(request())
 
 
 if __name__ == "__main__":

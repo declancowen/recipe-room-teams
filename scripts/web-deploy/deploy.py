@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -I
 """Root-owned, installed separately. No shell, source imports or caller-selected paths."""
+import base64
 import datetime as dt
 import fcntl
 import json
@@ -30,14 +31,33 @@ def require(condition):
         raise ValueError("release guard")
 
 
-def command(*args, stdin="", token=None, logs=False, timeout=90):
+def command(*args, stdin="", token=None, auth=None, logs=False, timeout=90):
     env = {"PATH": "/usr/local/bin:/usr/bin:/usr/sbin:/bin", "HOME": str(STATE)}
+    if auth:
+        env.update(HOME=auth, DOCKER_CONFIG=auth, GH_CONFIG_DIR=auth, XDG_CACHE_HOME=auth,
+                   TMPDIR=auth, GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1")
     if token:
         env["GH_TOKEN"] = token
     result = subprocess.run(args, input=stdin, text=True, env=env, timeout=timeout, check=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT if logs else subprocess.PIPE,
                             umask=0o022 if args[0] == "runuser" else 0o077)
     return result.stdout.strip()
+
+
+def fetch_image(sha, ref, token):
+    # The fixed systemd unit provides an isolated, non-swappable tmpfs here.
+    mount = STATE / "auth"
+    require(command("findmnt", "-n", "-o", "FSTYPE", "--mountpoint", str(mount)) == "tmpfs")
+    with tempfile.TemporaryDirectory(dir=mount) as auth:
+        # Supply Docker's standard login record directly. No persistent credential helper.
+        login = base64.b64encode(("github-actions[bot]:" + token).encode()).decode()
+        with (Path(auth) / "config.json").open("x") as config:
+            os.fchmod(config.fileno(), 0o600)
+            json.dump({"auths": {"ghcr.io": {"auth": login}}}, config)
+        command("gh", "attestation", "verify", "oci://" + ref, "--repo", REPO,
+                "--signer-workflow", REPO + "/.github/workflows/ci.yml", "--source-ref", "refs/heads/main",
+                "--source-digest", sha, "--deny-self-hosted-runners", token=token, auth=auth)
+        command("docker", "pull", ref, timeout=300, auth=auth)
 
 
 def git(*args):
@@ -185,7 +205,7 @@ def switch(sha, ref, image, postgres, report, *, rollback=False):
     schema(inventory)
 
 
-def deploy(sha, digest, report):
+def deploy(sha, digest, token, report):
     ref = IMAGE + digest
     old = git("rev-parse", "HEAD")
     require(re.fullmatch(SHA, old) and not git("status", "--porcelain", "--untracked-files=no"))
@@ -201,11 +221,7 @@ def deploy(sha, digest, report):
         report("Local predecessor. Use the private manual rollback procedure for this first release")
     report("Checking encrypted backup")
     report("Verified backup " + backup(old))
-    report("Checking main provenance")
-    command("gh", "attestation", "verify", "oci://" + ref, "--repo", REPO,
-            "--signer-workflow", REPO + "/.github/workflows/ci.yml", "--source-ref", "refs/heads/main",
-            "--source-digest", sha, "--deny-self-hosted-runners",
-            token=(CONFIG / "github-token").read_text().strip())
+    report("Checking main ancestry")
     git("fetch", "--no-tags", "--no-recurse-submodules", "https://github.com/" + REPO + ".git", "refs/heads/main")
     git("merge-base", "--is-ancestor", sha, "FETCH_HEAD")
     report("Checking compatibility. Migration or production Compose changes need operator review")
@@ -214,7 +230,9 @@ def deploy(sha, digest, report):
     report("Checking retained and candidate images and migration ledger")
     prior = inspect_image(previous, old)
     require(prior[0] == app["Image"])
-    command("docker", "pull", ref, timeout=300)
+    report("Verifying main provenance and pulling the private image")
+    fetch_image(sha, ref, token)
+    del token
     candidate = inspect_image(ref, sha)
     require(prior[1]["migrations"] == candidate[1]["migrations"])
     schema(candidate[1])
@@ -241,9 +259,15 @@ def deploy(sha, digest, report):
         raise
 
 
-def main(pair):
-    if not re.fullmatch(SHA + " " + DIGEST, pair):
+def main(stream):
+    # One 112-byte SSH command, NUL, one bounded installation-token line, EOF.
+    # Installation tokens include both the old short and new stateless formats.
+    frame = stream.readline(2163)
+    if not re.fullmatch(rb"[a-f0-9]{40} sha256:[a-f0-9]{64}\0ghs_[A-Za-z0-9._-]{36,2044}\n", frame) or stream.read(1):
         return 2
+    signal.alarm(0)
+    pair, token = frame[:-1].decode("ascii").split("\0")
+    del frame
     os.chdir((CONFIG / "app").resolve(strict=True))
     with (STATE / "releases.log").open("a") as receipt:
         fcntl.flock(receipt, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -260,17 +284,23 @@ def main(pair):
                 pass
 
         report("Requested " + pair)
-        deploy(*pair.split(" "), report)
+        deploy(*pair.split(" "), token, report)
     return 0
+
+
+def interrupted(*_):
+    raise InterruptedError("release interrupted")
 
 
 if __name__ == "__main__":
     try:
-        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM):
+            signal.signal(sig, interrupted)
         os.umask(0o077)
         if len(sys.argv) != 1:
             sys.exit(2)
-        sys.exit(main(sys.stdin.buffer.read(113).decode("ascii")))
+        signal.alarm(15)
+        sys.exit(main(sys.stdin.buffer))
     except Exception:
         # Neither Docker output, command exceptions nor application logs may cross SSH.
         sys.exit("Release failed. Inspect the private release log.")
