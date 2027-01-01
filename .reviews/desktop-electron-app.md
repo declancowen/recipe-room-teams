@@ -13,6 +13,74 @@ real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
 
+## Turn 6 — 2027-01-01 — interim handback
+
+Code target: `e0ebf3d8`, integrating the corrected main a5d6c72b. Package source
+remains clean `ea9023d5b478ef8ea08059639323f27c93375c4e`. The owner transferred
+traffic-light design and screenshots to a separate agent and requested handback
+before its SHA arrives. Outcome: partial acceptance; no release all-clear. Final
+design integration, one final unsigned build and final runtime/static gates are
+still required. Signing/installed OS acceptance remain separate release gates.
+
+Pass A rechecked the cumulative trust boundary and its sibling acquisition paths:
+session bypass fetch, sandboxed network HTML, missing bundle assets, permission
+and sender checks, main versus file-frame navigation, both file downloads,
+provider cancellation/return parsing, cold app links, retained workers, account
+wipe/recovery and update save/verification/quit ordering. No new desktop Critical
+or High correctness finding was identified in this pass. This statement does not
+replace the unproven signed/installed acceptance checks.
+
+Pass B and Fallow found D022 Low: expectedTeam was exported only for tests.
+Kept the production constant private and made tests read the public package
+metadata. D023 Low: the side/centre packaged acceptance repeated five assertions.
+The two placements now run through the same sequence, preserving their order and
+checks. Both changes are in e0ebf3d8. Post-change unit and static reruns were
+attempted but not launched because another agent held the shared heavy-job lock;
+the Mac then rose above60 load. These reruns are pending, not passing evidence.
+No analyzer config, thresholds, suppressions or baseline files were changed.
+
+Fallow4.2.0 at cca3a531 before those two cleanups, serial/one Rayon thread:
+full4,211 findings (exit1), dead863 (exit1), production1,015 (exit1), health2,870
+with static-estimated coverage (exit0). The full inventory includes431 clone
+groups/4.55%. Standalone `dupes` is an obsolete skill alias and returned exit2;
+the correct `duplication` rerun is pending. Fix dry-run exit0 suggested666 fixes
+and applied zero. This tool error is not a passing duplication check.
+
+Desktop audit against integrated main a5d6c72b: exit0/warn, zero introduced dead
+code, one introduced duplicate (D023),28 introduced complexity/estimated-coverage
+advisories and11 worsened metrics. Production additionally flagged the dynamic
+sign-mac.cjs hook and test-only expectedTeam export. D022 removes the latter;
+the hook is used by signed-local.mjs's builder option and checked by the package
+guard, with dummy-hook tests. It belongs to the build, not the installed bundle.
+The four existing DesktopSignIn method candidates remain directly called through
+main-process IPC/callbacks and covered by auth/runtime proof. None was hidden.
+
+Original-base audit against9d5c9686: exit1/fail; six introduced dead/duplicate
+export identities remain in the independently merged rename: recipeRoomServer,
+AGY_RECIPE_ROOM_SERVER, ACP_RECIPE_ROOM_SERVER, RECIPE_ROOM_IMPORTS,
+recipeRoomReport and IMPORT_RECIPE_ROOM. Their paths are runner, web import and
+translation owners. Desktop does not remove those public names or claim that the
+cumulative repository gate passes. Raw output is retained outside Git for review.
+
+Current direct checks:30/30 desktop units and275/275 web units plus typecheck pass
+before D022/D023; no web source changed after that check. Exact interim package
+sign-in/security/minimum toolbar/side-centre editor acceptance passes at ea9023d5.
+The latest full local backend/offline runtime retry stopped during startup because
+another agent owned8811/5471; no Electron was launched by that retry. Previous
+full runtime/PDF/offline and native auth/transport proofs remain checkpointed in
+earlier turns, not relabelled as final-build results. Native active/inactive
+appearance screenshots remain unproven here and are now independently owned.
+
+Handoff order: merge only the supplied design SHA, run desktop/web gates and
+post-cleanup Fallow lenses under the shared lock/load ceiling, build one clean
+final unsigned0.0.1 arm64 package, verify archive metadata/architecture/checksums,
+run the packaged acceptance and full local runtime with offline mode once the
+other agent releases8811/5471, then update this pack. Do not merge later phone
+work or the separately held server rename branch without authorization. No
+signing, keychain query/export, notarization, workflow, publishing or production
+test was performed. All implementation-owned processes and windows are stopped;
+the other agent's server/database and heavy-job lock were left alone.
+
 ## Turn 5 — 2027-01-01
 
 Snapshot: `ea9023d5b478ef8ea08059639323f27c93375c4e`, after merging corrected

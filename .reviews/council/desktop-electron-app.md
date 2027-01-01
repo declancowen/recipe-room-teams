@@ -3,6 +3,66 @@
 This pack is for a reviewer without the implementation conversation. It contains
 no credentials or machine-specific home paths. No council has been run.
 
+## Current acceptance status — 2027-01-01
+
+This is an interim handoff, not a release-ready verdict. The owner requested a
+separate traffic-light design commit, then one final unsigned build and runtime
+pass. Implementation-owned processes/windows are stopped. Another agent's local
+server/database and the shared Mac heavy-job lock were left alone. High machine
+load prevented the final post-cleanup rerun; it is explicitly pending.
+
+The interim clean ea9023d5 arm64 app, DMG and ZIP are in desktop/dist. Exact
+packaged main/preload/UI passed local password sign-in, canonical repository,
+version0.0.1 and security-preference checks. Tasks toolbar fits1024x640 with tools
+open; View/Filter and side/centre editor block menus pass.30 desktop units,
+275 web units and typecheck pass before two subsequent static cleanups in
+e0ebf3d8 (private signing constant; shared placement test sequence). Repeat them
+after integrating the design commit. No native appearance screenshot is claimed.
+
+At cca3a531 Fallow4.2.0 reported full4,211, dead863, production1,015 and
+health2,870 findings with estimated coverage. Full/dead/production exit1;
+health exit0. Full inventory includes431 clone groups/4.55%. Fix dry-run
+suggested666 fixes and applied0. The obsolete standalone `dupes` alias failed;
+rerun `duplication`. Desktop audit vs a5d6c72b exits0/warn, zero introduced dead
+code, one new five-line duplicate (then fixed),28 new complexity advisories.
+Original-base audit still exits1 on six independently merged rename identities
+in runner/import/translation; no cumulative repository all-clear is claimed.
+The production-only dynamic sign-mac.cjs candidate is a real builder hook,
+excluded from the installed app. No analyzer policy was weakened.
+
+Desktop version is0.0.1; the old0.1.2 wrapper must be quit/replaced manually.
+Identity/data paths stay stable, and later desktop versions count up separately.
+Draft creation and publication both set latest=false. Explicit architecture CLI
+selection and lipo verification replace misleading nested builder arch lists;
+only arm64 unsigned artifacts are retained locally. Intel signed proof is pending.
+
+Protected desktop-release needs exactly CSC_LINK, CSC_KEY_PASSWORD,
+APPLE_API_KEY_P8, APPLE_API_KEY_ID and APPLE_API_ISSUER. Expected public team is
+Y4RT2Q3K9R. CI decodes the API key into a private temporary path for APPLE_API_KEY,
+signs/notarizes/verifies both architectures and removes the key. The owner-only
+local command uses an ignored0600 settings file with the complete approved
+fingerprint and an external API-key path. A small hook preserves that hash through
+the pinned builder's existing signer; duplicate names cannot select an identity.
+All identity tests use invented inputs. No real keychain query/export, signing,
+notarization or release workflow was executed.
+
+Native theme now receives the user's Light/Dark/System choice, persists it before
+the first window and keeps System following macOS. Legacy state defaults System.
+Forced-dark access screens synchronize native appearance without overwriting the
+preference; sign-in follows its existing saved theme. Unit tests simulate both
+system appearances and deferred explicit-to-System transitions. Independent
+visual acceptance is pending; Playwright appearance emulation must be disabled
+for real native System checks.
+
+Next: integrate only the design SHA supplied by the owner, repeat the pending
+gates, build/inspect the final clean unsigned package and run packaged plus full
+local offline acceptance once8811/5471 are free. The temporary QA server can
+adjust the coordinated sign-in code label in a disposable copy; this does not
+prove an older deployed server accepts the new label. The matching server/web
+rename is an independent release dependency, not an authorized merge here.
+Real provider credentials, installed notifications/links, signing/notarization,
+native wrong-signer rejection and a signed update remain owner-run release gates.
+
 ## Exact review target
 
 - Canonical release repository: `https://github.com/declancowen/recipe-room-teams` (owner-managed rename; the implementation did not change the git remote).
@@ -10,8 +70,10 @@ no credentials or machine-specific home paths. No council has been run.
 - Integrated rename base: `8b9ff624`; merge commit `89d33a66`.
 - Implementation checkpoint: `8cd53509`.
 - Working branch: `t3/recipe-room-real-electron-desktop-app`.
-- Latest interim code/package source: `ea9023d5b478ef8ea08059639323f27c93375c4e`.
-  Final artifact waits for the owner-requested independent traffic-light design.
+- Latest interim code target: `e0ebf3d8`; interim package source:
+  `ea9023d5b478ef8ea08059639323f27c93375c4e`. Two static-review cleanups in the
+  code target still need their post-change checks. Final artifact waits for the
+  owner-requested independent traffic-light design.
 - Corrected upstream interface: main `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5`,
   including e7dffb4e's task-description race fix; merge `c28e7c7a`.
   Later phone-only changes are expressly excluded.
