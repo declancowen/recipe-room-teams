@@ -3,6 +3,7 @@ import { PHONE_TABS as W } from '../words/phoneTabs.js'
 import { INSTANCE } from '../words/instance.js'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Panel, Hairline } from './kit.jsx'
+import { setMakeSpot } from './kit/lists.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
 import type { WorkspaceLook } from './WorkspaceMark.jsx'
 import { useWorkspaces, waitingElsewhere } from '../data/workspaces.js'
@@ -13,15 +14,18 @@ import { edition } from '../edition.jsx'
 /**
  * The places, along the foot of a phone.
  *
- * My tasks, Projects, Chat, Search and More, in a bar across the foot: the
- * work's own ground with the line every column has, and the place you are in
- * filled as the sidebar fills its row. The column down the side came over the
+ * My tasks, Projects, Chat, Search and More, in a rounded bar that floats
+ * over the foot of the work, as the phone's own apps have theirs: the work
+ * runs on under it and fades out behind it, and the place you are in has its
+ * mark filled in, with nothing drawn round it. The column down the side came over the
  * work as a drawer behind a button in the bar's far corner; below 640 it is
  * this instead, and the drawer is a tablet's.
  *
  * Fixed over the foot of the work rather than under it, so every screen's
  * scroller is the window's own; `--foot` is how far up the work's last row
- * stands so it can still be reached.
+ * stands so it can still be reached. What is round the bar is the work's to
+ * press, not the bar's. Beside it is the one thing the screen makes, as a
+ * disc of the bar's own height — `setMakeSpot`.
  */
 const PLACES_AT = ['my', 'projects-all', 'chat', 'search', 'more'] as const
 
@@ -62,8 +66,8 @@ export function PhoneTabs({
         onClick={() => onGo(key)}
         /* The word close under its glyph, one mark rather than two, and
            what is not lit steps back to the third ink. */
-        className="flex h-12 min-w-px flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--r-row)]"
-        style={{ color: on ? 'var(--ink)' : 'var(--ink-3)', background: on ? 'var(--side-on)' : undefined }}
+        className="flex h-12 min-w-px flex-1 flex-col items-center justify-center gap-0.5 rounded-full"
+        style={{ color: on ? 'var(--ink)' : 'var(--ink-3)' }}
       >
         <span className="relative flex size-6 items-center justify-center">
           <Icon name={icon} size={22} />
@@ -92,20 +96,22 @@ export function PhoneTabs({
     )
   }
   return (
-    <nav
-      data-phone-tabs
-      aria-label={W.places}
-      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-line bg-canvas px-2 pt-1.5"
+    <div
+      data-phone-foot
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex gap-2 px-4 pt-5"
       style={{ paddingBottom: 'var(--foot-gap)' }}
     >
-      {/* "Tasks": the tab is a word under a glyph, and "My" is what the
-          glyph already says — they are the ones on you. */}
-      {tab(0, 'tasks', W.tasks)}
-      {tab(1, 'folder', HEADS.projects)}
-      {tab(2, 'chat', W.chat, waiting)}
-      {tab(3, 'search', W.search)}
-      {tab(4, 'ellipsis', W.more, 0, elsewhere)}
-    </nav>
+      <nav data-phone-tabs aria-label={W.places} className="pointer-events-auto flex min-w-px flex-1 rounded-full p-1">
+        {/* "Tasks": the tab is a word under a glyph, and "My" is what the
+            glyph already says — they are the ones on you. */}
+        {tab(0, 'tasks', W.tasks)}
+        {tab(1, 'folder', HEADS.projects)}
+        {tab(2, 'chat', W.chat, waiting)}
+        {tab(3, 'search', W.search)}
+        {tab(4, 'ellipsis', W.more, 0, elsewhere)}
+      </nav>
+      <div ref={setMakeSpot} data-phone-make className="pointer-events-auto flex empty:hidden" />
+    </div>
   )
 }
 

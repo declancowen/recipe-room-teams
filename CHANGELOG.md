@@ -16,6 +16,11 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+### Changed
+
+- **On a phone, the bar along the bottom floats.** It is a rounded bar of
+  its own, and lists run on under it.
+
 ## [0.0.1] - 2027-01-01
 
 Recipe Room's first version of its own. It is newer than 1.12.0: the

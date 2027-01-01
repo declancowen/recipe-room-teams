@@ -682,10 +682,11 @@ export function Tasks({
   )
 
   const newAction =
-    /* Not on a phone's Tasks, where a task is made from the menu down
-             the side. The Calendar keeps it there: an event is made nowhere
-             else on a phone, whose list by day has no days to press. */
-    canMake && (wide || asCalendar) && (
+    /* Not on a tablet's Tasks, where a task is made from the menu down
+             the side; a phone has the disc beside its tabs. The Calendar
+             keeps it: an event is made nowhere else there, whose list by
+             day has no days to press. */
+    canMake && (wide || phone || asCalendar) && (
       <NewButton
         /* On the Calendar it opens on an event, and says so. */
         label={asCalendar ? EVENTS.newEvent : MAKE.newTask}

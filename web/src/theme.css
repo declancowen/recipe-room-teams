@@ -1226,11 +1226,11 @@ html:lang(ja) :is(h1, h2, h3) {
 /*
  * The tabs across a phone's foot.
  *
- * `--foot-gap` is the ground under them: most of the home indicator's height
- * where there is one, so they stand clear of it, and six where there is not.
- * `--foot` is the bar whole — its line, the six over a tab, the tab's 48 and
- * that ground — and so how far up anything at the foot of the screen stands
- * clear of it: the end of every list, the line to write on, the undo toast. Nought above 640;
+ * They float, in a rounded bar of their own. `--foot-gap` is the air under
+ * it: most of the home indicator's height where there is one, so it stands
+ * clear of it, and twelve where there is not. `--foot` is that air, the bar's
+ * 56 and eight over it — and so how far up anything at the foot of the screen
+ * stands clear of it: the end of every list, the line to write on, the undo toast. Nought above 640;
  * inside a room, where there are no tabs, the indicator's height.
  */
 :root {
@@ -1240,8 +1240,8 @@ html:lang(ja) :is(h1, h2, h3) {
 @media (max-width: 639px) {
   :root {
     /* The indicator itself is the lowest thirteen of its thirty-four. */
-    --foot-gap: max(6px, env(safe-area-inset-bottom, 0px) - 10px);
-    --foot: calc(55px + var(--foot-gap));
+    --foot-gap: max(12px, env(safe-area-inset-bottom, 0px) - 12px);
+    --foot: calc(64px + var(--foot-gap));
   }
   /* With the keyboard up there are no tabs and no indicator under the
      line to write on — `data/keyboard.ts` — so it sits on the keys, with
@@ -1253,8 +1253,62 @@ html:lang(ja) :is(h1, h2, h3) {
   /* Put away, not left to the keys to cover: an installed iPhone app shrinks
      its window to the top of them, and the tabs came up with its foot, over
      the line being written on. */
-  :root[data-keyboard] [data-phone-tabs] {
+  :root[data-keyboard] [data-phone-foot] {
     display: none;
+  }
+}
+/* The work goes out softly behind the bar rather than being cut by it. */
+[data-phone-foot] {
+  background: linear-gradient(to top, var(--canvas) 20%, transparent);
+}
+[data-phone-tabs] {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+/* The place you are in: its own mark filled in. A lens and three dots have
+   nothing to fill, so those two are drawn heavier, and a tick is cut out of
+   its disc. */
+[data-phone-tabs] [aria-current='page'] svg {
+  overflow: visible;
+}
+[data-phone-tabs] [aria-current='page'] g {
+  fill: currentColor;
+}
+[data-phone-tabs] [data-testid='tab-my'][aria-current='page'] path {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.4;
+}
+[data-phone-tabs] [data-testid='tab-search'][aria-current='page'] g {
+  fill: none;
+  stroke-width: 3;
+}
+[data-phone-tabs] [data-testid='tab-more'][aria-current='page'] g {
+  stroke-width: 3;
+}
+/* Whatever shape a screen's own button has, beside the tabs it is a disc of
+   the bar's height: the mark to see and its words to hear. */
+[data-phone-make] [data-control] {
+  width: 56px;
+  height: 56px;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border-radius: 9999px !important;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--glass-shadow);
+  font-size: 0;
+}
+[data-phone-make] [data-control] svg {
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-phone-tabs] {
+    background: var(--surface);
+    backdrop-filter: none;
   }
 }
 
@@ -4019,8 +4073,8 @@ img[draggable='false'] {
   overflow: visible;
 }
 /* The room the add window is centred in — `Dialog`'s `stage`. On a
-   phone it hangs from where a large window opens, so the keys coming up
-   take room from its foot and never move its top. */
+   phone it is a sheet held from its top, so the keys coming up take room
+   from its foot and never move its head. */
 [data-staged-room] {
   --staged-h: min(720px, calc(var(--app-h) - var(--keys-dock) - var(--above) - 32px));
   height: calc(var(--app-h) - var(--keys-dock));
@@ -4036,9 +4090,10 @@ img[draggable='false'] {
    (the author, on an iPhone). */
 @media (max-width: 639px) {
   [data-staged-room] {
-    --staged-h: calc(var(--app-h) - var(--keys-dock) - var(--above) - var(--dialog-top) - 16px);
+    --staged-h: calc(var(--app-h) - var(--above) - 8px);
     top: var(--vv-top, 0px);
-    padding-top: calc(var(--above) + var(--dialog-top));
+    height: var(--app-h);
+    padding-top: calc(var(--above) + 8px);
     align-items: flex-start;
   }
   :root[data-keyboard] [data-stage-band] {

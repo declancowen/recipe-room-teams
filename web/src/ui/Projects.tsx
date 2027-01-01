@@ -409,8 +409,9 @@ function ProjectCard({
           </span>
         )}
       </div>
-      {/* Two lines kept whether or not they are filled, so the cards of a row line up. */}
-      <p className="line-clamp-2 min-h-[2.9em] text-sm leading-[1.45] text-ink-2">{p.description}</p>
+      {/* Two lines kept whether or not they are filled, so the cards of a row
+          line up; a phone has one card to a row. */}
+      <p className="line-clamp-2 min-h-[2.9em] max-sm:min-h-0 max-sm:empty:hidden text-sm leading-[1.45] text-ink-2">{p.description}</p>
       {figures && (
         <div className="flex items-center gap-2.5 text-xs tabular-nums text-ink">
           <span aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-track">

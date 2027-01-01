@@ -2562,9 +2562,13 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
   expect(tab.height).toBeGreaterThanOrEqual(44)
   const search = (await page.getByTestId('tab-search').boundingBox())!
   expect(search.height).toBeGreaterThanOrEqual(44)
-  /* One bar across the foot, with nothing of the work showing under it. */
+  /* One rounded bar floating over the foot, with the screen's own button a
+     disc beside it: as far in from either side, and clear of the bottom. */
   const foot = (await page.locator('[data-phone-tabs]').boundingBox())!
-  expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, page.viewportSize()!.width, page.viewportSize()!.height])
+  const disc = (await page.locator('[data-phone-make] [data-control]').boundingBox())!
+  const screen = page.viewportSize()!
+  expect([foot.x, screen.width - disc.x - disc.width, screen.height - foot.y - foot.height]).toEqual([16, 16, 12])
+  expect([disc.y, disc.width, disc.height]).toEqual([foot.y, foot.height, foot.height])
 
   /*
    * And the tab row says that it scrolls.

@@ -86,9 +86,9 @@ export function Dialog({
   /** What stands where the title does — the place the thing will live. */
   head?: React.ReactNode
   /**
-   * On a phone, a window that makes something slides up from the foot rather
-   * than standing over the work. A large one is the height of the screen,
-   * with Cancel and the footer's actions across its top, above the keys.
+   * On a phone every window slides up from the foot rather than standing
+   * over the work. This is for a large one that makes something: Cancel and
+   * the footer's actions go across its top, above the keys.
    */
   sheet?: boolean
   /**
@@ -96,7 +96,7 @@ export function Dialog({
    * band across the window's top while the form is filled in under it.
    * The window is centred and its height fixed
    * from the first frame, so nothing the stage or a step holds can move its
-   * edge; on a phone the band is a strip.
+   * edge; on a phone it is a sheet and the band a strip.
    */
   stage?: React.ReactNode
   /**
@@ -227,9 +227,9 @@ export function Dialog({
     /* One column, in the middle of what can be seen: the stage a band
        across its top, with the window's title and its close in that band,
        and the step under it. Its height is fixed from the first frame, so
-       neither the stage nor a step can move an edge. On a phone it hangs
-       from the top instead (`[data-staged-room]` in the theme): the keys
-       coming up shorten it from below, and a centred window would jump. */
+       neither the stage nor a step can move an edge. On a phone it is a
+       sheet, held from the top (`[data-staged-room]` in the theme): the keys
+       coming up shorten it from below, and its head never moves. */
     return createPortal(
       <div data-leaving={leaving || undefined} className="fixed inset-0 z-50">
         <Scrim onPress={leave} />
@@ -238,9 +238,10 @@ export function Dialog({
           <div
             data-dialog-panel
             data-staged
-            className="pointer-events-auto relative flex w-[min(440px,calc(100vw-16px))] overflow-hidden bg-[var(--staged-ground)]"
+            data-sheet={phone ? '' : undefined}
+            className="pointer-events-auto relative flex w-[440px] max-sm:w-full overflow-hidden bg-[var(--staged-ground)]"
             style={{
-              borderRadius: 'var(--r-panel)',
+              borderRadius: phone ? '12px 12px 0 0' : 'var(--r-panel)',
               boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
               height: 'var(--staged-h)',
             }}
@@ -298,6 +299,7 @@ export function Dialog({
               <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
                 {footer}
               </div>
+              {phone && <div data-sheet-foot aria-hidden className="shrink-0" />}
             </div>
           </div>
         </div>
@@ -307,17 +309,16 @@ export function Dialog({
   }
 
   /* On a phone it stands on the foot of the screen, which the keys push up. */
-  const foot: React.CSSProperties | null =
-    sheet && phone
-      ? {
-          alignSelf: 'flex-end',
-          width: '100%',
-          maxHeight: 'calc(var(--app-h) - var(--above) - 8px)',
-          marginBottom: 'calc(100dvh - var(--app-h))',
-          background: 'var(--chrome)',
-          borderRadius: '12px 12px 0 0',
-        }
-      : null
+  const foot: React.CSSProperties | null = phone
+    ? {
+        alignSelf: 'flex-end',
+        width: '100%',
+        [large ? 'height' : 'maxHeight']: 'calc(var(--app-h) - var(--above) - 8px)',
+        marginBottom: 'calc(100dvh - var(--app-h))',
+        background: 'var(--chrome)',
+        borderRadius: '12px 12px 0 0',
+      }
+    : null
   return createPortal(
     <div
       data-leaving={leaving || undefined}
@@ -376,7 +377,7 @@ export function Dialog({
               data-testid="dialog-close"
               aria-label={BAR.close}
               onClick={leave}
-              className="ml-auto flex size-6 items-center justify-center text-ink-3"
+              className="ml-auto flex size-6 items-center justify-center max-sm:-mr-2 max-sm:size-9 text-ink-3"
               style={{ borderRadius: 'var(--r-row)' }}
             >
               <Icon name="plus" size={14} style={{ transform: 'rotate(45deg)' }} />

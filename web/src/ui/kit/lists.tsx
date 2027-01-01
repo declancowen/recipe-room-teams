@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, Fragment, createContext, useContext } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, Fragment, createContext, useContext, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { KIT as W } from '../../words/kit.js'
 import { type IconName, Icon } from '../glyphs.jsx'
@@ -326,6 +326,28 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
   return node ? createPortal(children, node) : null
 }
 
+/*
+ * The disc beside a phone's tabs: the one thing a screen makes, under the
+ * thumb and not on a row of its own over the work. `PhoneTabs` says where it
+ * is; where there are no tabs the button stays in the head.
+ */
+let disc: HTMLElement | null = null
+const heard = new Set<() => void>()
+export function setMakeSpot(el: HTMLElement | null): void {
+  disc = el
+  for (const f of heard) f()
+}
+function Made({ children }: { children: React.ReactNode }) {
+  const spot = useSyncExternalStore(
+    (f) => {
+      heard.add(f)
+      return () => heard.delete(f)
+    },
+    () => disc,
+  )
+  return spot ? createPortal(children, spot) : children
+}
+
 /**
  * The head of a page: its name over a line about it, the one thing made here
  * at the top right, and a row of what is asked of the work under both.
@@ -356,7 +378,7 @@ export function PageHead({
       data-steady={flush || undefined}
       className={`flex w-full min-w-px shrink-0 flex-col ${flush ? 'overflow-hidden' : ''}`}
     >
-      <div className={`flex items-start gap-3 pt-5 pb-3 ${flush ? 'px-[var(--gutter)]' : ''}`}>
+      <div className={`flex items-start gap-3 pt-5 pb-3 max-sm:pt-2 max-sm:pb-0 ${flush ? 'px-[var(--gutter)]' : ''}`}>
         <div className="min-w-px flex-1">
           <h1
             className="truncate max-lg:hidden text-title font-semibold text-ink"
@@ -366,7 +388,11 @@ export function PageHead({
           </h1>
           {under && <div className="mt-1 flex min-w-px items-center gap-1.5 truncate text-sm text-ink-2">{under}</div>}
         </div>
-        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+        {action && (
+          <div className="flex shrink-0 items-center gap-2">
+            <Made>{action}</Made>
+          </div>
+        )}
       </div>
       {children && (
         /* Eight less on the left: a control's words, not its ground, stand on the name's edge. */
@@ -443,7 +469,9 @@ export function ToolHead({ title, action, children }: { title: string; action?: 
         </>
       ) : (
         <>
-          <span className="mr-auto flex min-w-px items-center gap-3">{action}</span>
+          <span className="mr-auto flex min-w-px items-center gap-3">
+            <Made>{action}</Made>
+          </span>
           {children}
         </>
       )}

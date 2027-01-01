@@ -440,11 +440,14 @@ export function Chat({
   )
   /* Drawn whole: the name and the people are filled in when they arrive,
      and a channel picked changes them in place. */
+  /* On a phone inside a project its controls are on the row over it, beside
+     the tab menu, so the name has this one and is not cut to two letters. */
   const headRow = (
     <div data-room-head className="flex min-w-px flex-1 items-center">
       {titled}
+      {inProject && phone && <span aria-hidden className="flex-1" />}
       {!(conversationId && phone) && people}
-      {controls}
+      {!(inProject && phone) && controls}
     </div>
   )
   /* A thread or what was shared over the room on a narrow window: the
@@ -453,9 +456,13 @@ export function Chat({
 
   return (
     <AgentMessagesThing.Provider value={roomId ? roomThing(roomId) : null}>
-      {/* On a phone the row under the project's name is the tab menu and New
-          chat, and the room's head is a row of its own under it. */}
-      {inProject && <ToolHead title={LABEL.messages ?? ''}>{phone ? newChannel : headRow}</ToolHead>}
+      {/* On a phone the row under the project's name is the tab menu and the
+          room's controls, and its name and people are a row under it. */}
+      {inProject && (
+        <ToolHead title={LABEL.messages ?? ''} action={phone && newChannel}>
+          {phone ? !covered && controls : headRow}
+        </ToolHead>
+      )}
       {inProject && phone && (
         <div
           className={`-mx-[var(--gutter)] flex h-11 shrink-0 items-center border-b border-line px-[calc(var(--gutter)-8px)] ${covered ? 'hidden' : ''}`}
