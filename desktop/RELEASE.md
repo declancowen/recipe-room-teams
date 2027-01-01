@@ -54,8 +54,9 @@ and its installed Info.plist requires macOS13.0. We package the prebuilt runtime
 this workflow does not compile Electron or require a newer Xcode SDK.
 All five action commit pins were checked against their upstream repositories.
 
-The owner confirms the five secrets, team API-key permission, desktop-v* tag
-policy and required environment approval are configured. This is owner-supplied
+The owner confirms the five secrets, team API-key permission and desktop-v* tag
+policy are configured. Required reviewers have been removed; tagged release jobs
+run without a manual approval step. This is owner-supplied
 confirmation, not inspection of secret values. CSC_LINK must contain the approved
 Developer ID Application certificate **and private key** as a base64-encoded,
 password-protected .p12; CSC_KEY_PASSWORD unlocks it. APPLE_API_KEY_P8 is base64 of the

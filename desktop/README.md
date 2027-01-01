@@ -263,16 +263,16 @@ For the first release, keep this order:
    including the matching `recipe-room-desktop-code` provider contract. Verify
    that deployment before continuing. Keep the web bridge's installed-app alias
    until the old app is replaced.
-4. Only then create `desktop-v0.0.1` on that reviewed main commit. Approve the
-   protected desktop workflow, which builds and verifies signed installers.
+4. Only then create `desktop-v0.0.1` on that reviewed main commit. The tagged
+   desktop workflow builds and verifies signed installers automatically.
 
 The local provider-code test must use the merged server source without the QA
 launcher's disposable label patch. An older deployed server cannot validate the
 new app's display code, even though password sign-in still works.
 
-Create a GitHub **environment named `desktop-release`**, add required reviewers,
-restrict deployment tags to `desktop-v*`, and protect those tags from unreviewed
-creation or replacement. Review the tagged commit before approving the environment.
+Use the GitHub **environment named `desktop-release`**, restricted to deployment
+tags `desktop-v*`. The owner has removed required reviewers: there is no manual
+approval step. Keep the signing secrets scoped to that tag-only environment.
 Add exactly these environment secrets through GitHub Settings → Environments;
 never paste their values into chat, the repository or a workflow file:
 
