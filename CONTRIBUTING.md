@@ -12,6 +12,6 @@ in [SECURITY.md](SECURITY.md).
 
 The original project is [Tuff](https://github.com/usetuff/tuff). This fork keeps
 its [AGPL-3.0-only license](LICENSE), copyright and source history. The upstream
-Tuff name and logo are not covered by that license. Recipe Room uses its own
+Recipe Room name and logo are not covered by that license. Recipe Room uses its own
 name and the MIT-licensed Heroicons bubble described in
 [the asset guide](docs/branding.md).

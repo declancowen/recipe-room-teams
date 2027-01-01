@@ -242,7 +242,7 @@ test('setup is refused without the token and with a wrong one, and guesses run o
     method: 'PUT',
     from,
     setup: 'nope'.repeat(10),
-    body: { via: 'resend', key: 're_abcdefgh12345', sender: 'Tuff <t@example.com>' },
+    body: { via: 'resend', key: 're_abcdefgh12345', sender: 'Recipe Room <t@example.com>' },
   })
   assert.equal(wrongMail.status, 403)
   assert.deepEqual(await owners(), [])
@@ -418,9 +418,9 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
     host: 'smtp.example.com',
     port: 587,
     security: 'starttls',
-    user: 'tuff@example.com',
+    user: 'recipe-room@example.com',
     password: SMTP_PASSWORD,
-    sender: 'Tuff <tuff@example.com>',
+    sender: 'Recipe Room <recipe-room@example.com>',
   }
   const saved = await call('/auth/setup/mail', { method: 'PUT', setup: TOKEN, from: fresh(), body: smtp })
   assert.equal(saved.status, 200, saved.raw)
@@ -430,9 +430,9 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
     host: 'smtp.example.com',
     port: 587,
     security: 'starttls',
-    user: 'tuff@example.com',
+    user: 'recipe-room@example.com',
     secret_set: true,
-    sender: 'Tuff <tuff@example.com>',
+    sender: 'Recipe Room <recipe-room@example.com>',
   })
   await leaksNothing(saved.raw, 'PUT /auth/setup/mail')
   /* Sealed at rest, and opened only by the server's key. */
@@ -464,11 +464,11 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
   const kept = await call('/api/instance/mail', {
     method: 'PUT',
     token,
-    body: { mail: { ...noPassword, sender: 'tuff@example.com' }, password: PASSWORD },
+    body: { mail: { ...noPassword, sender: 'recipe-room@example.com' }, password: PASSWORD },
   })
   assert.equal(kept.status, 200, kept.raw)
   assert.equal(kept.body.mail_setup.secret_set, true)
-  assert.equal(kept.body.mail_setup.sender, 'tuff@example.com')
+  assert.equal(kept.body.mail_setup.sender, 'recipe-room@example.com')
   await leaksNothing(kept.raw, 'PUT /api/instance/mail')
   const [still] = await owner<{ p: string }[]>`select smtp_password_enc as p from instance_mail`
   assert.equal(open('mail', still!.p), SMTP_PASSWORD)
@@ -490,7 +490,7 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
   const resend = await call('/api/instance/mail', {
     method: 'PUT',
     token,
-    body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'Tuff <tuff@example.com>' }, password: PASSWORD },
+    body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'Recipe Room <recipe-room@example.com>' }, password: PASSWORD },
   })
   assert.equal(resend.status, 200, resend.raw)
   assert.deepEqual(
@@ -523,12 +523,12 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
     /* What Resend is given: one person, both parts as they were made, and
        a subject of one line, as an SMTP server is. */
     const body = { to: 'ana@example.com', text: 'Ana’s\ntext', html: '<p>“Ana”</p>' }
-    const headers = { 'List-Unsubscribe': '<https://tuff.example.com/off>' }
+    const headers = { 'List-Unsubscribe': '<https://recipe-room.example.com/off>' }
     assert.equal(await send({ ...body, subject: 'Your export of A\r\nBcc: x is ready', replyTo: 'bea@example.com', headers }), true)
     assert.deepEqual(given, {
       ...body,
       to: ['ana@example.com'],
-      from: 'Tuff <tuff@example.com>',
+      from: 'Recipe Room <recipe-room@example.com>',
       subject: 'Your export of A Bcc: x is ready',
       reply_to: 'bea@example.com',
       headers,
@@ -536,7 +536,7 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
   } finally {
     globalThis.fetch = realFetch
   }
-  const once = { auth: `Bearer ${RESEND_KEY}`, from: 'Tuff <tuff@example.com>' }
+  const once = { auth: `Bearer ${RESEND_KEY}`, from: 'Recipe Room <recipe-room@example.com>' }
   assert.deepEqual(asked, [once, once])
 
   /* Read by another process — the worker — as the database has it. */
@@ -559,7 +559,7 @@ test('changing mail in Server settings asks the owner to prove it is them; the s
     method: 'PUT',
     setup: TOKEN,
     from: fresh(),
-    body: { via: 'resend', key: RESEND_KEY, sender: 'tuff@example.com' },
+    body: { via: 'resend', key: RESEND_KEY, sender: 'recipe-room@example.com' },
   })
   assert.equal(viaSetup.status, 200, viaSetup.raw)
   const made = await call('/auth/setup/owner', {
@@ -575,7 +575,7 @@ test('changing mail in Server settings asks the owner to prove it is them; the s
     security: 'tls',
     user: 'u',
     password: 'p-p-p-p',
-    sender: 'tuff@example.com',
+    sender: 'recipe-room@example.com',
   }
   const row = async () => (await owner<{ via: string | null }[]>`select via from instance_mail`)[0]?.via ?? null
 
@@ -639,12 +639,12 @@ test('only an owner sets mail up: a member, a token and the service are told not
     workspace_name: 'Mem',
     workspace_slug: `mem-${uid()}`,
   })
-  const body = { mail: { via: 'resend', key: RESEND_KEY, sender: 'tuff@example.com' }, password: PASSWORD }
+  const body = { mail: { via: 'resend', key: RESEND_KEY, sender: 'recipe-room@example.com' }, password: PASSWORD }
   assert.equal((await call('/api/instance/mail', { method: 'PUT', token: member.access_token, body })).status, 404)
   assert.equal((await call('/api/instance/mail', { method: 'DELETE', token: member.access_token })).status, 404)
   /* The database refuses the application role with no owner and no token. */
   const [r] = await owner<{ said: string }[]>`
-    select instance_mail_write(null, 'resend', null, null, null, null, null, 'sealed', true, 'tuff@example.com') as said`
+    select instance_mail_write(null, 'resend', null, null, null, null, null, 'sealed', true, 'recipe-room@example.com') as said`
   assert.equal(r!.said, 'forbidden')
   assert.equal((await owner<{ n: number }[]>`select count(*)::int as n from instance_mail`)[0]!.n, 0)
   Object.assign(edition, service)
@@ -665,7 +665,7 @@ test('what the form takes: SMTP ports, no plain text with a password or far away
     security: 'tls',
     user: 'u',
     password: 'p-p-p-p',
-    sender: 'tuff@example.com',
+    sender: 'recipe-room@example.com',
   }
   assert.equal((await put({ ...base, port: 5432 })).body.error.code, 'bad_port')
   assert.equal((await put({ ...base, port: 80 })).body.error.code, 'bad_port')
@@ -675,13 +675,13 @@ test('what the form takes: SMTP ports, no plain text with a password or far away
   assert.equal((await put({ ...base, host: 'metadata.google.internal' })).body.error.code, 'bad_host')
   assert.equal((await put({ ...base, security: 'none' })).body.error.code, 'plain_not_allowed')
   assert.equal((await put({ ...base, security: 'none', user: null, password: null })).body.error.code, 'plain_not_allowed', 'far away')
-  assert.equal((await put({ ...base, sender: 'Tuff <a@example.com>, b@example.com' })).body.error.code, 'bad_sender')
+  assert.equal((await put({ ...base, sender: 'Recipe Room <a@example.com>, b@example.com' })).body.error.code, 'bad_sender')
   assert.equal((await put({ ...base, sender: 'x@example.com\r\nBcc: y@example.com' })).body.error.code, 'bad_sender')
   assert.equal((await put({ ...base, extra: 1 })).status, 400)
   assert.equal(mailHost('SMTP.Example.COM.'), 'smtp.example.com')
   assert.equal(mailHost('[fe80::1]'), null)
   /* And what is sent with: TLS from the first byte, STARTTLS demanded, plain only nearby with nobody to sign in. */
-  const from = { name: 'Tuff', address: 'tuff@example.com' }
+  const from = { name: 'Recipe Room', address: 'recipe-room@example.com' }
   const o = (security: 'tls' | 'starttls' | 'none', host = 'smtp.example.com', user: string | null = 'u') =>
     savedSmtpOptions({ via: 'smtp', host, port: 587, security, user, password: user ? 'p' : null, from })
   assert.deepEqual([o('tls').secure, o('tls').requireTLS], [true, false])
@@ -702,7 +702,7 @@ test('a mail server on the server’s own network is refused at save and at ever
     security: 'starttls',
     user: 'u',
     password: 'p-p-p-p',
-    sender: 'tuff@example.com',
+    sender: 'recipe-room@example.com',
   }
   for (const host of [
     'inside.example.com',
@@ -756,7 +756,7 @@ test('a mail server on the server’s own network is refused at save and at ever
       security: 'starttls',
       user: 'u',
       password: 'p',
-      from: { name: '', address: 'tuff@example.com' },
+      from: { name: '', address: 'recipe-room@example.com' },
     },
     '93.184.216.34',
   )
@@ -790,7 +790,7 @@ test('SMTP_ALLOW_PRIVATE=1 lets a relay of one’s own through — never link-lo
       security: 'none',
       user: null,
       password: null,
-      sender: 'tuff@example.com',
+      sender: 'recipe-room@example.com',
     })
     assert.equal(relay.status, 200, relay.raw)
     assert.equal(relay.body.mail_setup.security, 'none')
@@ -802,7 +802,7 @@ test('SMTP_ALLOW_PRIVATE=1 lets a relay of one’s own through — never link-lo
       security: 'starttls',
       user: 'u',
       password: 'p-p-p-p',
-      sender: 'tuff@example.com',
+      sender: 'recipe-room@example.com',
     })
     assert.equal(inside.status, 200, inside.raw)
     for (const host of ['meta.example.com', 'meta6.example.com']) {
@@ -813,7 +813,7 @@ test('SMTP_ALLOW_PRIVATE=1 lets a relay of one’s own through — never link-lo
         security: 'starttls',
         user: 'u',
         password: 'p-p-p-p',
-        sender: 'tuff@example.com',
+        sender: 'recipe-room@example.com',
       })
       assert.equal(r.body.error.code, 'private_host', host)
     }
@@ -835,7 +835,10 @@ test('the environment wins: shown as set there, read-only, and never its passwor
   })
   const token = made.body.access_token as string
   try {
-    ;(env as { smtp: unknown }).smtp = readSmtp(`smtps://mailer:${SMTP_PASSWORD}@smtp.env.example:465`, 'Tuff <tuff@env.example>')
+    ;(env as { smtp: unknown }).smtp = readSmtp(
+      `smtps://mailer:${SMTP_PASSWORD}@smtp.env.example:465`,
+      'Recipe Room <recipe-room@env.example>',
+    )
     const whole = await call('/api/instance', { token })
     assert.deepEqual(whole.body.mail_setup, {
       source: 'env',
@@ -845,13 +848,13 @@ test('the environment wins: shown as set there, read-only, and never its passwor
       security: 'tls',
       user: 'mailer',
       secret_set: true,
-      sender: 'Tuff <tuff@env.example>',
+      sender: 'Recipe Room <recipe-room@env.example>',
     })
     await leaksNothing(whole.raw, 'GET /api/instance with SMTP_URL')
     const put = await call('/api/instance/mail', {
       method: 'PUT',
       token,
-      body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'tuff@example.com' }, password: PASSWORD },
+      body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'recipe-room@example.com' }, password: PASSWORD },
     })
     assert.equal(put.status, 409)
     assert.equal(put.body.error.code, 'mail_from_env')
@@ -860,7 +863,7 @@ test('the environment wins: shown as set there, read-only, and never its passwor
 
     ;(env as { smtp: unknown }).smtp = null
     ;(env as { resendApiKey: string }).resendApiKey = RESEND_KEY
-    process.env.MAIL_FROM = 'Tuff <tuff@env.example>'
+    process.env.MAIL_FROM = 'Recipe Room <recipe-room@env.example>'
     const resend = await call('/api/instance', { token })
     assert.equal(resend.body.mail_setup.source, 'env')
     assert.equal(resend.body.mail_setup.via, 'resend')

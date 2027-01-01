@@ -119,7 +119,7 @@ export function RoomPeople({
                       }}
                       className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-row)] opacity-0 transition-opacity on-group-hover:opacity-100 focus-visible:opacity-100 mouse:hover:bg-[var(--hover)] text-ink-2"
                     >
-                      <Icon name="bubble" size={16} />
+                      <Icon name="chat" size={16} />
                     </button>
                   )}
                 </div>

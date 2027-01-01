@@ -32,7 +32,7 @@ async function call<T>(page: Page, path: string, method = 'GET', body?: unknown,
 }
 
 /** Two tasks named in one message, in the project's first channel or a conversation with Sam. */
-async function named(page: Page, direct = false) {
+async function named(page: Page, direct = false, intro = '') {
   await login(page)
   await openProject(page, 'Website')
   const stamp = `${Date.now()}`.slice(-7)
@@ -46,6 +46,7 @@ async function named(page: Page, direct = false) {
   const field = line(page)
   await expect(field).toBeVisible({ timeout: 15_000 })
   await field.click()
+  if (intro) await page.keyboard.type(intro)
   for (const t of titles) {
     await page.keyboard.type(` @${t.toLowerCase()}`)
     await expect(page.locator('[data-mention-list] [data-task-row]')).toHaveCount(1)
@@ -114,12 +115,12 @@ test('the next card, Back, Close and a reload each land where they say', async (
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await opensIn(page, 'side')
-  const { titles, said, card } = await named(page)
+  const { titles, said, card } = await named(page, false, 'Compare')
   const room = page.url()
   const title = page.getByTestId('task-title')
 
   /* The name in the words opens it as the card does. */
-  await said.locator('button[data-taskref]').filter({ hasText: titles[0] }).click()
+  await said.locator('button[data-taskref]').first().click()
   await expect(title).toHaveValue(titles[0])
   await card(titles[1]).click({ position: { x: 20, y: 20 } })
   await expect(title).toHaveValue(titles[1])
@@ -214,7 +215,7 @@ test('a change made over the conversation is on its card, and a delete is offere
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await opensIn(page, 'centre')
-  const { titles, card } = await named(page)
+  const { titles, said: message, card } = await named(page)
   await card(titles[0]).click()
   await expect(task(page)).toHaveAttribute('data-task-in', 'centre')
   await page.getByTestId('mark-complete').click()
@@ -228,8 +229,13 @@ test('a change made over the conversation is on its card, and a delete is offere
   await page.getByTestId('delete-task').click()
   await expect(task(page)).toHaveCount(0)
   await expect(card(titles[1])).toHaveCount(0)
+  /* A lost card keeps its name. The other task still has its own card. */
+  await expect(message.locator('[data-message-body]')).toBeVisible()
+  await expect(message.locator('[data-message-body]')).toContainText(titles[1])
+  await expect(message.locator('[data-message-body]')).not.toContainText(titles[0])
   await page.locator('[data-undo-toast]').getByRole('button').click()
   await expect(card(titles[1])).toBeVisible()
+  await expect(message.locator('[data-message-body]')).toBeHidden()
 })
 
 test('a task slow to arrive comes with its way back', async ({ page }) => {
@@ -424,5 +430,27 @@ test.describe('on a phone', () => {
     await expect(task(page)).toHaveCount(0)
     expect(page.url()).toBe(room)
     await expect(card).toBeVisible()
+    /* The card is the only visible part of this message. Holding it must
+       still offer the words, including the title, for copying and selection. */
+    const touch = await page.context().newCDPSession(page)
+    const hold = async () => {
+      /* The row slides down as the previous sheet closes. Let it settle
+         before taking the coordinates of the next press. */
+      await card.tap({ trial: true })
+      const box = (await card.boundingBox())!
+      const at = { x: box.x + 24, y: box.y + 46 }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+      await expect(page.locator('[data-message-sheet]')).toBeVisible()
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForTimeout(150)
+    }
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await hold()
+    await page.getByTestId('copy-message-text').tap()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(title)
+    await expect(page.locator('[data-message-sheet]')).toHaveCount(0)
+    await hold()
+    await page.getByTestId('select-message-text').tap()
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toContain(title)
   })
 })

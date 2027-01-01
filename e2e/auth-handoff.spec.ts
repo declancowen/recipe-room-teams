@@ -59,7 +59,7 @@ test('the native Google and optional OIDC buttons use the bridge, can cancel and
     Object.assign(window, {
       qaNative: state,
       qaAnswer: (value: unknown) => answer?.(value),
-      tuffDesktop: {
+      recipeRoomDesktop: {
         auth: {
           start: async (provider: string) => {
             state.provider = provider
@@ -177,7 +177,7 @@ test('closing the mounted Account proof dialog cancels deferred refresh prefligh
     Object.assign(window, {
       qaLinkCalls: calls,
       qaLinkFinish: (value: unknown) => finish?.(value),
-      tuffDesktop: {
+      recipeRoomDesktop: {
         auth: {
           cancel: () => calls.push('cancel'),
           link: async () => {
@@ -253,7 +253,7 @@ test('an invitation opened in the independent app carries its token through the 
   )
   await page.addInitScript(() =>
     Object.assign(window, {
-      tuffDesktop: {
+      recipeRoomDesktop: {
         auth: {
           start: async (_provider: string, _headers: unknown, invite?: string) => {
             Object.assign(window, { qaInvite: invite })

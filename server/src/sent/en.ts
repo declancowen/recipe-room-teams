@@ -1,5 +1,5 @@
 /**
- * Everything Tuff sends out, in English — `docs/specs/languages.md`,
+ * Everything Recipe Room sends out, in English — `docs/specs/languages.md`,
  * "Mail and pushes": every letter, every push, and the line a note carries,
  * which the inbox, the push and the digest read as it was written.
  *
@@ -370,7 +370,7 @@ export const SENT = {
   },
   /* The link that confirms a request from a feedback page — `http/feedback.ts`. */
   feedback: {
-    /* Neutral, and from Tuff: a page's name in the From or the subject
+    /* Neutral, and from Recipe Room: a page's name in the From or the subject
              would let anybody with a page write "PayPal" where an inbox
              puts its trust. The name is in the body only. */
     subject: 'Confirm your request',

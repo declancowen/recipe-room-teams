@@ -16,7 +16,8 @@ import RecipeRoomCore
   public private(set) var failure: Failure?
   private var ticker: Task<Void, Never>?
   private var activeWindows = Set<String>()
-  public var needsCode = false
+  public private(set) var needsCode = false
+  public private(set) var signInMessage: String?
   public var signingIn = false
   public private(set) var switchingWorkspace = false
   public private(set) var signingOut = false
@@ -76,6 +77,7 @@ import RecipeRoomCore
   public func signIn(email: String, password: String, code: String, tab: String) async {
     guard !signingIn else { return }
     signingIn = true
+    signInMessage = nil
     defer { signingIn = false }
     do {
       try await client.login(email: email, password: password, code: code, tab: tab)
@@ -83,10 +85,21 @@ import RecipeRoomCore
       needsCode = false
       await acceptSession()
       await loadShell()
-    } catch let error as Failure {
-      if case .refused(_, let code, _) = error, code == "totp_required" { needsCode = true }
-      failure = error
-    } catch { failure = .unreachable }
+    } catch {
+      signInMessage = Self.signInMessage(error, askedCode: needsCode)
+      if case Failure.refused(_, "totp_required", _) = error { needsCode = true }
+    }
+  }
+  /// What to say when signing in fails, in the web's words (`signIn.tsx`).
+  static func signInMessage(_ error: any Error, askedCode: Bool) -> String? {
+    switch error as? Failure {
+    case .refused(_, "totp_required", _): askedCode ? Words.App.APP.codeDidNotWork : nil
+    case .refused(_, "unauthorized", _), .refused(_, "invalid", _): Words.App.APP.wrongPassword
+    case .unreachable: NativeWords.signInUnreachable
+    case .some(let failure): failure.message
+    // The phone refused to keep the session: its own number is the only clue.
+    case nil: "\(NativeWords.signInNotKept) (\((error as NSError).code))"
+    }
   }
   public func enter(_ workspace: String, tab: String) async throws {
     guard !switchingWorkspace else {

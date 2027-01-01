@@ -51,14 +51,14 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
   mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
   writeFileSync(join(home, '.config', 'recipe-room', 'server'), 'https://room.example', { mode: 0o600 })
   const calls = []
-  const tuff = { answer, status, throws: null, raw: null }
+  const recipeRoom = { answer, status, throws: null, raw: null }
   const fetch = async (url, init) => {
     calls.push({ url, method: init.method, auth: init.headers.authorization, body: init.body ? JSON.parse(init.body) : null })
-    if (tuff.throws) throw tuff.throws
+    if (recipeRoom.throws) throw recipeRoom.throws
     return {
-      ok: tuff.status >= 200 && tuff.status < 300,
-      status: tuff.status,
-      text: async () => tuff.raw ?? JSON.stringify(tuff.answer),
+      ok: recipeRoom.status >= 200 && recipeRoom.status < 300,
+      status: recipeRoom.status,
+      text: async () => recipeRoom.raw ?? JSON.stringify(recipeRoom.answer),
     }
   }
   let clock = Date.parse('2026-12-06T10:00:00Z')
@@ -74,7 +74,7 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
     home,
     cwd,
     calls,
-    tuff,
+    recipeRoom,
     ctx,
     tick: (ms) => (clock += ms),
     posts: () => calls.filter((c) => c.method === 'POST').map((c) => c.body),
@@ -517,7 +517,7 @@ test('Claude Code after a Stop: every tool refused but Recipe Room’s report to
 
 test('the set_status that first hears of the stop is not the report: the agent still gets to say where it got to', async () => {
   const t = setup()
-  t.tuff.answer = STOP
+  t.recipeRoom.answer = STOP
   const out = await handle(
     claude(t.cwd, {
       hook_event_name: 'PostToolUse',
@@ -571,10 +571,10 @@ test('a stop lifted starts the count over', async () => {
   const pre = () => handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'p' }), t.ctx())
   await pre()
   await pre()
-  t.tuff.answer = { stop: false }
+  t.recipeRoom.answer = { stop: false }
   t.tick(FRESH_MS + 1)
   assert.equal(await pre(), null)
-  t.tuff.answer = STOP
+  t.recipeRoom.answer = STOP
   t.tick(FRESH_MS + 1)
   assert.equal((await pre()).continue, undefined, 'one refusal since, not three')
 })
@@ -582,10 +582,10 @@ test('a stop lifted starts the count over', async () => {
 test('Recipe Room down, slow, failing or answering nonsense: every call goes through, and the last good answer stands', async () => {
   for (const fault of ['throws', 'status', 'garbage', 'shape']) {
     const t = setup()
-    if (fault === 'throws') t.tuff.throws = new Error('ECONNREFUSED')
-    if (fault === 'status') t.tuff.status = 502
-    if (fault === 'garbage') t.tuff.raw = '<html>'
-    if (fault === 'shape') t.tuff.raw = JSON.stringify({ stop: 'yes' })
+    if (fault === 'throws') t.recipeRoom.throws = new Error('ECONNREFUSED')
+    if (fault === 'status') t.recipeRoom.status = 502
+    if (fault === 'garbage') t.recipeRoom.raw = '<html>'
+    if (fault === 'shape') t.recipeRoom.raw = JSON.stringify({ stop: 'yes' })
     assert.equal(
       await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'a' }), t.ctx()),
       null,
@@ -780,7 +780,7 @@ test('a subagent’s stop is its own: asked for by its key, and the turn the hoo
     ],
   )
   /* A stop on a subagent's task is nothing to the parent. */
-  t.tuff.answer = { stop: false }
+  t.recipeRoom.answer = { stop: false }
   assert.equal(
     await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'q' }), t.ctx()),
     null,
@@ -893,7 +893,7 @@ test('SessionStart says how many tasks have a scheduled run waiting, in fixed wo
   )
   assert.ok(!everything(out).includes(said))
 
-  t.tuff.answer = { notifications: [note('scheduled', T2)] }
+  t.recipeRoom.answer = { notifications: [note('scheduled', T2)] }
   const one = await handle(codex(t.cwd, { hook_event_name: 'SessionStart', source: 'startup' }), t.ctx({ argv: CODEX }))
   assert.equal(
     one.hookSpecificOutput.additionalContext,
@@ -908,25 +908,25 @@ test('SessionStart says only the upload command with no scheduled run waiting, w
   const start = (extra = {}) => handle(claude(t.cwd, { hook_event_name: 'SessionStart', source: 'startup', ...extra }), t.ctx())
   const only = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: uploadSaid() } }
   assert.deepEqual(await start(), only)
-  t.tuff.answer = { stop: false }
+  t.recipeRoom.answer = { stop: false }
   assert.deepEqual(await start(), only)
-  t.tuff.raw = 'not json'
+  t.recipeRoom.raw = 'not json'
   assert.deepEqual(await start(), only)
-  t.tuff.raw = null
-  t.tuff.status = 500
+  t.recipeRoom.raw = null
+  t.recipeRoom.status = 500
   assert.deepEqual(await start(), only)
-  t.tuff.status = 200
-  t.tuff.throws = new Error('offline')
+  t.recipeRoom.status = 200
+  t.recipeRoom.throws = new Error('offline')
   assert.deepEqual(await start(), only)
-  t.tuff.throws = null
+  t.recipeRoom.throws = null
   const asked = t.calls.length
-  t.tuff.answer = { notifications: [{ kind: 'scheduled', object_type: 'task', object_id: '0b6f3f9e-4c2a-4f7e-9d1a-2a7c5e8b9f01' }] }
+  t.recipeRoom.answer = { notifications: [{ kind: 'scheduled', object_type: 'task', object_id: '0b6f3f9e-4c2a-4f7e-9d1a-2a7c5e8b9f01' }] }
   assert.deepEqual(await start({ agent_id: A, agent_type: 'general-purpose' }), only)
   assert.equal(t.calls.length, asked, 'a subagent asks nothing')
   /* A token a hook may not send for: the session stops asking, at its start too. */
-  t.tuff.status = 403
+  t.recipeRoom.status = 403
   await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'toolu_1' }), t.ctx())
-  t.tuff.status = 200
+  t.recipeRoom.status = 200
   const before = t.calls.length
   assert.equal(await start({ source: 'resume' }), null)
   assert.equal(t.calls.length, before)
@@ -940,11 +940,11 @@ test('a held stop is not lifted by the answer to a call that bound the session e
   assert.equal((await pre('a')).hookSpecificOutput.permissionDecision, 'deny')
   /* The agent's own set_status on another task — a report tool, let through — and an answer that says no stop. */
   assert.equal(await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', ...setStatus('ABC-9'), tool_use_id: 'b' }), t.ctx()), null)
-  t.tuff.answer = { stop: false }
+  t.recipeRoom.answer = { stop: false }
   await handle(claude(t.cwd, { hook_event_name: 'PostToolUse', ...setStatus('ABC-9'), tool_use_id: 'b' }), t.ctx())
   assert.equal(t.posts().at(-1).bind, 'ABC-9')
   /* Still held — but asked about again before the next tool, not twenty seconds on: the server still says stop, so it is refused. */
-  t.tuff.answer = STOP
+  t.recipeRoom.answer = STOP
   assert.equal((await pre('c')).hookSpecificOutput.permissionDecision, 'deny')
   assert.equal(gets(), 2, 'asked at once, with no time gone by')
   assert.equal(t.calls.at(-1).method, 'GET')
@@ -952,7 +952,7 @@ test('a held stop is not lifted by the answer to a call that bound the session e
   assert.equal((await pre('d')).hookSpecificOutput.permissionDecision, 'deny')
   assert.equal(gets(), 2)
   /* A held stop that a bind's answer said nothing about, when a person did set the agent going again: lifted at the very next tool. */
-  t.tuff.answer = { stop: false }
+  t.recipeRoom.answer = { stop: false }
   await handle(claude(t.cwd, { hook_event_name: 'PostToolUse', ...setStatus('ABC-10'), tool_use_id: 'e' }), t.ctx())
   assert.equal(await pre('f'), null)
   assert.equal(gets(), 3)
@@ -961,9 +961,9 @@ test('a held stop is not lifted by the answer to a call that bound the session e
   const upre = (tool_use_id) =>
     handle(claude(u.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id }), u.ctx())
   assert.equal((await upre('a')).hookSpecificOutput.permissionDecision, 'deny')
-  u.tuff.answer = { stop: false }
+  u.recipeRoom.answer = { stop: false }
   await handle(claude(u.cwd, { hook_event_name: 'PostToolUse', ...setStatus('ABC-9'), tool_use_id: 'b' }), u.ctx())
-  u.tuff.throws = new Error('down')
+  u.recipeRoom.throws = new Error('down')
   assert.equal((await upre('c')).hookSpecificOutput.permissionDecision, 'deny')
 })
 

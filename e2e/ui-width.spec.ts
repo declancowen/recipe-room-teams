@@ -72,7 +72,7 @@ async function mockedWorkspace(page: Page, companions = false) {
       )
       localStorage.setItem('tools-width-shut', '1')
       localStorage.setItem('push-offered', 'e2e')
-      localStorage.setItem('tuff:stats-shut', '0')
+      localStorage.setItem('recipe-room:stats-shut', '0')
     },
     { actor, workspace },
   )

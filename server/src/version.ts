@@ -1,5 +1,5 @@
 /*
- * Which release of Tuff this is.
+ * Which release of Recipe Room this is.
  *
  * The one place the version is written. The release script changes the
  * line below and nothing else does; `/health` reports it, the image is
@@ -11,7 +11,7 @@
  * number: the commit (`COMMIT`) says how far past it a build is. `0.0.0`
  * means nothing has been released yet.
  */
-export const VERSION = '1.12.0'
+export const VERSION = '0.0.1'
 
 /*
  * The commit this build came from, seven characters, or `unknown`. Railway

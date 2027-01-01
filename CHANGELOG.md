@@ -16,6 +16,27 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [0.0.1] - 2027-01-01
+
+Recipe Room's first version of its own. It is newer than 1.12.0: the
+numbers from 1.0.0 to 1.12.0 below are Tuff's, which Recipe Room is built
+on, and Recipe Room counts from here.
+
+### Added
+
+- **A Filter button** to the right of Sort on task views. When the bar runs
+  short of room its buttons show icons without words.
+- **Previews in chat** for the tasks and web links people mention.
+
+### Changed
+
+- The app, its agent tools and its mail are named Recipe Room.
+- The create and toolbar buttons are smaller and the same height.
+- A task opened from a list shows its title and known details immediately.
+  Editing starts once the full task is available, so typing while it loads
+  cannot overwrite a saved description. A fully cached task is editable
+  straight away.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added
@@ -848,7 +869,8 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/declancowen/recipe-room-teams/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/declancowen/recipe-room-teams/releases/tag/v0.0.1
 [1.12.0]: https://github.com/usetuff/tuff/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/usetuff/tuff/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/usetuff/tuff/compare/v1.9.0...v1.10.0

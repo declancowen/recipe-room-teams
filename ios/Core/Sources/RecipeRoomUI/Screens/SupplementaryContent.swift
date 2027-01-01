@@ -99,46 +99,71 @@ struct SearchContent: View {
   var queryChanged: ((String) -> Void)?
   @LocalState private var query = ""
   var body: some View {
-    VStack(alignment: .leading, spacing: Metrics.large) {
-      HStack {
-        Glyph(.search)
-        TextField(Words.Common.BAR.search, text: $query).textFieldStyle(.plain).onChange(of: query)
-        { _, new in queryChanged?(new) }
-      }.padding(Metrics.medium).frame(minHeight: Metrics.touch).background(Tokens.control.color)
-        .clipShape(RoundedRectangle(cornerRadius: Tokens.rField)).overlay(
-          RoundedRectangle(cornerRadius: Tokens.rField).stroke(
-            Tokens.lineStrong.color, lineWidth: Metrics.line))
-      if query.isEmpty { SectionLabel(text: Words.Common.HEADS.projects) }
-      RecordRows(rows: data.rows, actions: actions)
+    VStack(alignment: .leading, spacing: 0) {
+      LineField(prompt: Words.Common.BAR.search, text: $query, icon: .search)
+        .padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
+        .frame(maxWidth: Metrics.inspector + Metrics.gutter * 2)
+        .onChange(of: query) { _, new in queryChanged?(new) }
       if query.isEmpty {
-        SectionLabel(text: NativeWords.goTo)
+        if !data.rows.isEmpty {
+          SectionLabel(text: Words.Common.HEADS.projects).padding(.horizontal, Metrics.gutter)
+            .padding(.top, Metrics.medium).padding(.bottom, Metrics.tiny)
+          RecordRows(rows: data.rows, actions: actions, boxed: false)
+        }
+        SectionLabel(text: NativeWords.goTo).padding(.horizontal, Metrics.gutter)
+          .padding(.top, Metrics.large).padding(.bottom, Metrics.tiny)
         RecordRows(
-          rows: [ScreenID.myTasks, .reports, .projects, .inbox, .people, .settings].map {
-            .init(id: $0.rawValue, title: $0.title, icon: $0.icon, destination: $0)
-          }, actions: actions)
+          rows: [ScreenID.myTasks, .inbox, .conversations].map {
+            .init(id: $0.rawValue, title: $0.title, icon: $0.glyph, destination: $0)
+          }, actions: actions, boxed: false)
+      } else if data.rows.isEmpty && data.state != .loading {
+        EmptyContent(title: NativeWords.noMatches, bodyText: "", art: .loupe)
+      } else {
+        RecordRows(rows: data.rows, actions: actions, boxed: false)
       }
     }.onAppear { query = data.query }.onChange(of: data.query) { _, value in
       if query != value { query = value }
-    }.padding(Metrics.gutter)
+    }
   }
 }
 struct MoreContent: View {
   let data: ScreenData
   let actions: ScreenActions
   var body: some View {
-    VStack(alignment: .leading, spacing: Metrics.large) {
+    VStack(alignment: .leading, spacing: Metrics.gutter) {
       Panel {
-        DisplayRowContent(
-          row: .init(
-            title: data.subtitle.isEmpty ? NativeWords.product : data.subtitle,
-            icon: .projects, destination: .workspace)
-        ) { actions.open(.workspace, nil) }
+        Button {
+          actions.open(.workspace, nil)
+        } label: {
+          HStack(spacing: Metrics.medium) {
+            BrandMark().padding(7).frame(width: 36, height: 36)
+              .background(Tokens.sunken.color, in: RoundedRectangle(cornerRadius: Tokens.rCard))
+            VStack(alignment: .leading, spacing: 1) {
+              Text(data.subtitle.isEmpty ? NativeWords.product : data.subtitle).roomType(.row)
+                .fontWeight(.semibold)
+              Text(ScreenID.workspace.title).roomType(.meta).foregroundStyle(Tokens.ink3.color)
+            }
+            Spacer(minLength: 0)
+            Glyph(.choose, size: 16)
+          }.padding(Metrics.medium).contentShape(Rectangle())
+        }.buttonStyle(RowPress())
       }
       RecordRows(
-        rows: [ScreenID.newTask, .reports, .people, .settings, .about].map {
-          .init(id: $0.rawValue, title: $0.title, icon: $0.icon, destination: $0)
+        rows: [ScreenID.inbox, .reports, .people, .settings].map {
+          .init(id: $0.rawValue, title: $0.title, icon: $0.glyph, destination: $0)
         }, actions: actions)
-    }.padding(Metrics.gutter)
+      RecordRows(
+        rows: [
+          .init(
+            id: ScreenID.about.rawValue, title: ScreenID.about.title, icon: ScreenID.about.glyph,
+            destination: .about)
+        ], actions: actions)
+      if let signOut = actions.signOut {
+        QuietButton(title: NativeWords.signOut, color: Tokens.danger.color, action: signOut)
+          .padding(.leading, Metrics.medium)
+      }
+    }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
+      .frame(maxWidth: Tokens.measure, alignment: .leading).frame(maxWidth: .infinity)
   }
 }
 struct OptionsContent: View {
@@ -221,6 +246,7 @@ public struct ScreenContent: View {
   public let data: ScreenData
   public let actions: ScreenActions
   public let scrolls: Bool
+  @Environment(\.form) private var form
   public init(
     screen: ScreenID, data: ScreenData, actions: ScreenActions = .init(), scrolls: Bool = true
   ) {
@@ -232,24 +258,37 @@ public struct ScreenContent: View {
   public var body: some View {
     StateContent(
       state: data.state, errorMessage: data.errorMessage, available: data.available,
-      emptyTitle: emptyTitle, emptyBody: emptyBody, retry: actions.future
+      emptyTitle: emptyTitle, emptyBody: emptyBody, art: emptyArt, retry: again
     ) {
       if screen == .conversation || screen == .thread || screen == .findRoom {
         ConversationContent(screen: screen, data: data, actions: actions, scrolls: scrolls)
       } else if screen.isStandalone || !scrolls {
         content
+      } else if screen == .board || ownsItsScroll {
+        content
       } else {
         ScrollView {
-          VStack {
-            content.frame(maxWidth: .infinity, alignment: .topLeading)
-            if data.hasMore {
-              RoomButton(title: NativeWords.loadMore, action: actions.more).padding(Metrics.gutter)
-            }
+          content.frame(maxWidth: .infinity, alignment: .topLeading)
+          if data.hasMore {
+            QuietButton(title: NativeWords.loadMore, action: actions.more)
+              .padding(Metrics.gutter)
+          }
+        }
+        .swipeActionsContainer().scrollDismissesKeyboard(.interactively)
+        .modifier(Refreshes(actions: actions))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if form == .compact && (screen == .task || screen == .taskOver) {
+            TaskFoot(data: data, actions: actions)
           }
         }
       }
     }.foregroundStyle(Tokens.ink.color).background(Tokens.chrome.color).roomType()
   }
+  /// Trying again reads again. It opened the web before.
+  private func again() {
+    if let refresh = actions.refresh { Task { await refresh() } } else { actions.future() }
+  }
+  private var ownsItsScroll: Bool { screen.isCreation }
   @ViewBuilder private var content: some View {
     switch screen {
     case .arrival:
@@ -261,7 +300,8 @@ public struct ScreenContent: View {
         title: NativeWords.notHere, bodyText: Words.TaskDetail.TASK_DETAIL.notFound, icon: .search)
     case .nowhere:
       EmptyContent(title: screen.title, bodyText: Words.Nowhere.NOWHERE.cantCreate)
-      RoomButton(title: NativeWords.openWeb, action: actions.future).padding(Metrics.gutter)
+      RoomButton(title: NativeWords.openWeb, icon: .globe, action: actions.future)
+        .frame(maxWidth: .infinity)
     case .update:
       EmptyContent(title: screen.title, bodyText: NativeWords.updateBody, icon: .warning)
     case .projects: ProjectsContent(data: data, actions: actions)
@@ -270,8 +310,15 @@ public struct ScreenContent: View {
     case .task, .taskOver: TaskContent(data: data, actions: actions)
     case .conversations: ConversationsContent(data: data, actions: actions)
     case .document, .version, .announcement: ReadingContent(data: data, actions: actions)
-    case .newTask, .newProject, .newConversation:
-      CreateContent(screen: screen, data: data, actions: actions)
+    case .newTask: SurfaceSample(.newTask)
+    case .newProject: SurfaceSample(.newProject)
+    case .newConversation: SurfaceSample(.newChannel)
+    case .roomPeople: RoomDetails(data: data, actions: actions)
+    case .inbox:
+      RecordRows(
+        rows: data.rows, actions: actions, boxed: false, leading: [.markRead, .markUnread],
+        menu: [.markRead, .markUnread, .copyLink])
+    case .announcements: RecordRows(rows: data.rows, actions: actions, boxed: false)
     case .settings, .profile, .preferences, .notifications, .quietHours, .device, .about,
       .diagnostics, .projectSettings:
       SettingsContent(screen: screen, actions: actions)
@@ -282,8 +329,8 @@ public struct ScreenContent: View {
     case .more: MoreContent(data: data, actions: actions)
     case .comments:
       VStack(alignment: .leading, spacing: Metrics.medium) {
-        ComposerContent(placeholder: NativeWords.commentPlaceholder, actions: actions)
-        ForEach(data.messages) { MessageContent(message: $0, actions: actions) }
+        CommentList(messages: data.messages, actions: actions)
+        ComposerContent(placeholder: NativeWords.addComment, actions: actions)
       }.padding(Metrics.gutter)
     case .projectHome:
       VStack(alignment: .leading, spacing: Metrics.large) {
@@ -296,15 +343,7 @@ public struct ScreenContent: View {
           actions: actions)
       }.padding(Metrics.gutter)
     case .timeline: TimelineContent(data: data, actions: actions)
-    case .files:
-      VStack(alignment: .leading, spacing: Metrics.medium) {
-        HStack {
-          Chip(text: Words.Docs.DOCS.type, icon: .filter)
-          Chip(text: Words.Docs.DOCS.recent, icon: .clock)
-          Spacer()
-        }
-        RecordRows(rows: data.rows, actions: actions)
-      }.padding(Metrics.gutter)
+    case .files: RecordRows(rows: data.rows, actions: actions, boxed: false)
     case .filters, .reactions, .emoji, .gifs, .reminder, .approval, .event, .docAccess, .notify,
       .leaveRoom, .filePreview:
       OptionsContent(screen: screen, data: data, actions: actions)
@@ -316,5 +355,31 @@ public struct ScreenContent: View {
   }
   private var emptyBody: String {
     screen == .myTasks ? Words.MyTasks.MY_TASKS.noneAssignedBody : ""
+  }
+  private var emptyArt: ArtName? {
+    switch screen {
+    case .myTasks: .inbox
+    case .projects, .projectHome: .crate
+    case .inbox: .cubbies
+    case .conversations, .conversation, .thread: .talk
+    case .files, .deletedFiles, .document: .holder
+    case .announcements, .announcement: .pinboard
+    case .calendar, .myCalendar: .desk
+    case .taskList, .board, .timeline: .board
+    case .activity, .reports: .abacus
+    case .search: .loupe
+    default: nil
+    }
+  }
+}
+/// Pulled down, where the app can read again.
+private struct Refreshes: ViewModifier {
+  let actions: ScreenActions
+  func body(content: Content) -> some View {
+    if let refresh = actions.refresh {
+      content.refreshable { await refresh() }
+    } else {
+      content
+    }
   }
 }

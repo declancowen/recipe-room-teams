@@ -169,7 +169,7 @@ export function membersScreen({
               />
             ) : (
               /* On a workspace's own domain, which keeps inviting shut: a link
-               to this screen at usetuff.com, with the arrow that says it
+               to this screen at teams.reciperoom.io, with the arrow that says it
                leaves. */
               away && (
                 <a
@@ -180,7 +180,7 @@ export function membersScreen({
                   rel="noreferrer"
                   title={TOP_BAR.opensAt(new URL(away).host)}
                   aria-label={`${W.invitePeople} — ${TOP_BAR.opensAt(new URL(away).host)}`}
-                  className="flex h-8 shrink-0 items-center gap-2 rounded-[var(--r-row)] bg-track px-3 text-sm font-medium text-ink"
+                  className="flex h-7 shrink-0 items-center gap-2 rounded-[var(--r-row)] bg-track px-3 text-sm font-medium text-ink max-sm:h-8"
                 >
                   {W.invitePeople}
                   <Icon name="away" size={14} className="text-ink-2" />

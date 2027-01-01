@@ -47,7 +47,7 @@ COPY . .
 # The client is a static build; the server is type-checked and compiled.
 # `pnpm build` at the root does both — the same command CI runs, so a green
 # CI means a buildable image.
-RUN pnpm build
+RUN pnpm build && node scripts/web-deploy/inventory.cjs > inventory.json
 
 # ------------------------------------------------------------- deps
 # What production needs, and only that, installed on the platform it will
@@ -77,9 +77,9 @@ WORKDIR /app
 # The release workflow adds the version, the commit and the date.
 LABEL org.opencontainers.image.title="Recipe Room" \
       org.opencontainers.image.description="A project manager for small teams and their AI agents: tasks, chat, docs and announcements." \
-      org.opencontainers.image.url="https://github.com/declancowen/tuff" \
-      org.opencontainers.image.source="https://github.com/declancowen/tuff" \
-      org.opencontainers.image.documentation="https://github.com/declancowen/tuff/blob/main/docs/self-hosting.md" \
+      org.opencontainers.image.url="https://github.com/declancowen/recipe-room-teams" \
+      org.opencontainers.image.source="https://github.com/declancowen/recipe-room-teams" \
+      org.opencontainers.image.documentation="https://github.com/declancowen/recipe-room-teams/blob/main/docs/self-hosting.md" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
 # Not root. A process that can write its own code is one an injection can
@@ -113,6 +113,7 @@ COPY --from=build /app/server/migrations ./server/migrations
 # The built client, which the server serves: one origin for the app and the
 # API, so there is no CORS and no second place to deploy.
 COPY --from=build /app/web/dist ./web/dist
+COPY --from=build /app/inventory.json ./inventory.json
 
 # Where uploads land until the storage driver is S3-compatible. A named
 # volume is mounted here in production — without one an upload is lost on
@@ -125,7 +126,7 @@ ENV STORAGE_DIR=/data/storage
 #
 # No `VOLUME /backups` here, though it would keep a dump past a container
 # made without a volume: Railway refuses to build a Dockerfile with
-# `VOLUME` in it, and usetuff.com and the Railway template are built from
+# `VOLUME` in it, and teams.reciperoom.io and the Railway template are built from
 # this one. The app looks instead: a /backups that is not a mount point
 # gets no dump, and the log and Server settings say why.
 ENV BACKUP_DIR=/backups
@@ -147,6 +148,7 @@ RUN apk add --no-cache postgresql17-client \
 # in the environment instead.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 
 USER node
 EXPOSE 8787

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { drawnWhole, login, viewAnswers } from './helpers.js'
+import { drawnWhole, login, filterAnswers, viewAnswers } from './helpers.js'
 
 /**
  * Events. Made from days drawn on a project's
@@ -400,22 +400,23 @@ test('the View panel’s Show: Events by default, with the tasks’ parts of the
   await expect(tk).toHaveCount(0)
   await expect(page.getByTestId('calendar-show-events')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('calendar-show-tasks')).toHaveAttribute('aria-pressed', 'false')
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   /* What applies to tasks is not offered: no Status, Labels or Show on each task;
      the person filter is People. */
   await expect(page.getByTestId('view-status')).toHaveCount(0)
   await expect(page.getByTestId('view-labels')).toHaveCount(0)
-  await expect(page.getByTestId('shows-id')).toBeHidden()
-  await expect(page.getByTestId('view-panel')).toContainText('People')
-  await expect(page.getByTestId('view-panel')).not.toContainText('Assigned to')
-  await viewAnswers(page, false)
+  await expect(page.getByTestId('view-menu')).toHaveCount(0)
+  await expect(page.getByTestId('filter-panel')).toContainText('People')
+  await expect(page.getByTestId('filter-panel')).not.toContainText('Assigned to')
+  await filterAnswers(page, false)
   /* Tasks switched on beside Events: the task comes, and so do the panel's parts for it. */
   await page.getByTestId('calendar-show-tasks').click()
   await expect(tk).toBeVisible()
   await expect(ev).toBeVisible()
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-status')).toBeVisible()
   await expect(page.getByTestId('view-labels')).toBeVisible()
+  await viewAnswers(page, true)
   await expect(page.getByTestId('shows-id')).toBeVisible()
   await viewAnswers(page, false)
   /* Events off: tasks alone. Then Tasks off too, the last one on: Events

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * A Tuff archive's shape, version 1.
+ * A Recipe Room archive's shape, version 1.
  * What the export writes and the import reads, in one place:
  * two copies of a format are two formats.
  *
@@ -13,7 +13,11 @@ import { z } from 'zod'
  * under it.
  */
 
-export const FORMAT = 'tuff-export'
+export const FORMAT = 'recipe-room-export'
+export const MANIFEST = 'recipe-room-export.json'
+// Keep old archive files readable for their full retention lifetime.
+export const LEGACY_FORMAT = 'tuff-export'
+export const LEGACY_MANIFEST = 'tuff-export.json'
 export const VERSION = 1
 
 /*
@@ -32,7 +36,7 @@ export const LEFT_OUT_NAMED = 200
 const REF = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 /** Every name an entry may have; anything else refuses the archive. */
 export const ENTRY_NAMES = new RegExp(
-  `^(tuff-export\\.json|people\\.json|channels\\.json|channel-files\\.ndjson|channels/${REF}\\.ndjson|` +
+  `^((?:recipe-room|tuff)-export\\.json|people\\.json|channels\\.json|channel-files\\.ndjson|channels/${REF}\\.ndjson|` +
     `projects/${REF}/(project\\.json|tasks\\.ndjson|posts\\.ndjson|docs\\.ndjson|events\\.ndjson|messages/${REF}\\.ndjson)|files/${REF})$`,
 )
 
@@ -48,7 +52,7 @@ const Number_ = z.number().int().min(1).max(10_000_000).nullable()
 const Emails = z.array(z.string().max(254)).max(10_000)
 
 export const Manifest = z.object({
-  format: z.literal(FORMAT),
+  format: z.enum([FORMAT, LEGACY_FORMAT]),
   version: z.number().int(),
   exported_at: z.string().max(40),
   server_version: z.string().max(40).optional(),

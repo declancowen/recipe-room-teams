@@ -15,6 +15,7 @@ import {
   settleThenReload,
   shownAs,
   statusOf,
+  filterAnswers,
   viewAnswers,
   pickView,
   pickDate,
@@ -1178,8 +1179,7 @@ test('work belongs to a named list, and a new task lands in the one on screen', 
   const listName = `Week one ${Date.now()}`
   await makeList(page, listName)
 
-  /* Narrowing is a field in the View panel now, beside the other answers
-     about how the work is looked at. */
+  /* The Filter menu is closed again before pressing New task. */
   await narrowTo(page, listName)
 
   const title = `In the list ${Date.now()}`
@@ -1449,10 +1449,9 @@ test('the list can be narrowed to one person, and ticking a row does not move it
 
   /* Nothing here is mine, so "Mine" empties it.
 
-     Asked through the view panel beside the list, which is where every
-     answer about how this list is being looked at lives on a wide screen.
-     Shut until asked for, so asked for here. */
-  await viewAnswers(page, true)
+     Asked through the Filter menu, which is where what narrows a list
+     lives on a wide screen. Shut until asked for, so asked for here. */
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"mine\"]').click()
   await expect(page.locator('[data-task]')).toHaveCount(0)
@@ -3154,12 +3153,14 @@ test('a task can be thrown away, and a list can be given a better name', async (
   })
 
   /* And the new name is what the screen offers to narrow by — the chips
-     across the top are a field in the View panel now. */
+     across the top are a field in the Filter panel now. */
   await page.getByTestId('tool-tasks').click()
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-which-list')).toContainText(`Week one ${stamp}`, {
     timeout: 15_000,
   })
+
+  await filterAnswers(page, false)
 
   // And a task made by mistake was a row somebody looked at every day:
   // `DELETE /api/tasks/:id` was never called either.
@@ -3989,11 +3990,11 @@ test('a person downloads their data, and deleting the account says what would go
   await openAccount(page, 'leave')
   const download = page.waitForEvent('download')
   await page.getByTestId('data-copy').click()
-  expect((await download).suggestedFilename()).toMatch(/^tuff-data-\d{4}-\d{2}-\d{2}\.json$/)
+  expect((await download).suggestedFilename()).toMatch(/^recipe-room-data-\d{4}-\d{2}-\d{2}\.json$/)
   // This account runs the product and owns workspaces with people in them:
   // either is said, and nothing offers to delete.
   await page.getByTestId('data-delete').click()
-  await expect(page.getByTestId('data-delete-ask')).toContainText(/First give someone else|You run Tuff/, { timeout: 15_000 })
+  await expect(page.getByTestId('data-delete-ask')).toContainText(/First give someone else|You run Recipe Room/, { timeout: 15_000 })
   await expect(page.getByTestId('data-delete-yes')).toHaveCount(0)
 })
 
@@ -4475,7 +4476,9 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
   /* Which columns a row carries is not in the address: it is how somebody
      likes it drawn, the same kind of question as how wide their sidebar is,
      and a link should not rearrange the rows of whoever opens it. */
+  await viewAnswers(page, true)
   await page.getByTestId('shows-due').click()
+  await viewAnswers(page, false)
   await expect(page).not.toHaveURL(/shows/)
 
   /*
@@ -4565,12 +4568,13 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
    * either, so the button undid everything except the thing somebody could
    * see.
    */
+  await filterAnswers(page, true)
   await page.getByTestId('view-which-list').selectOption({ index: 1 })
   await expect(page).toHaveURL(/list=/)
-  await expect(page.locator('[data-view-changed]')).toHaveCount(1, { timeout: 15_000 })
-  await page.getByTestId('view-reset').click()
+  await expect(page.getByTestId('filter-menu')).toContainText('1', { timeout: 15_000 })
+  await page.getByTestId('filter-clear').click()
   await expect(page.getByTestId('view-which-list')).toHaveValue('all', { timeout: 15_000 })
-  await expect(page.locator('[data-view-changed]')).toHaveCount(0)
+  await expect(page.getByTestId('filter-menu')).not.toContainText('1')
 })
 
 test('a row under the pointer is lit, not boxed, and a press moves nothing', async ({ page }) => {
@@ -4820,12 +4824,12 @@ test('the board is looked at through the same menu, minus what it cannot answer'
    * whether finished work belonged — so the same two answers described two
    * different projects, and only one of them was the one asked for.
    */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"mine\"]').click()
   await expect(page.locator('[data-card]')).toHaveCount(0, { timeout: 15_000 })
 
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"all\"]').click()
   await page.keyboard.press('Escape')
@@ -4837,8 +4841,9 @@ test('the board is looked at through the same menu, minus what it cannot answer'
    * direction have no meaning here — a control that does nothing where it
    * lands is the fault the project's handbook names about `?view=`.
    */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-who')).toBeVisible()
+  await viewAnswers(page, true)
   await expect(page.getByTestId('shows-due')).toBeVisible()
   /* Ordering and Direction were refused on the same grounds as Grouping
      and are offered now: an order *and* a free hand at once is the lie,
@@ -5736,10 +5741,11 @@ test('a list carries the mark it is given', async ({ page }) => {
     timeout: 15_000,
   })
   await page.getByTestId('tool-tasks').click()
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-which-list')).toContainText(`Waiting ${stamp}`, {
     timeout: 15_000,
   })
+  await filterAnswers(page, false)
 
   // A task put in it wears that mark, and the six defaults all differ.
   await make(page, page.getByTestId('create-new-task'), `Held ${stamp}`)
@@ -8040,27 +8046,20 @@ test('the tasks screen takes the width, and does not change it between its views
         ' const bar = document.querySelector("[data-tool-bar]").getBoundingClientRect();' +
         ' const body = document.querySelector("[data-tool-body]").getBoundingClientRect();' +
         ' const room = document.querySelector("[data-tool-body]").parentElement.getBoundingClientRect();' +
-        /* The control at the right end of the bar, which is the one that
-           has to meet the work's edge. It was the New task pill until that
-           became a round plus beside the title; the View button is the
-           rightmost thing on the bar now. */
-        ' const made = document.querySelector("[data-testid=\'view-menu\']");' +
+        /* New task is at the right edge of the bar. */
+        ' const made = document.querySelector("[data-testid=\'create-new-task\']");' +
         ' const button = made ? made.getBoundingClientRect() : null;' +
-        /* Against the sheet itself, not against the body minus its padding.
-           The pane inside reserves twelve down its right for the scrollbar
-           whether or not it scrolls, and the body's right padding pays that
-           reservation back so the sheet's two margins match. Deriving the
-           work's edge by subtracting the padding therefore lands twelve
-           short of where the work is drawn. The sheet is the edge a person
-           sees the bar line up with, so it is the one to measure. */
+        /* The sheet now runs edge to edge. Its rows carry the gutter. */
         ' const made2 = document.querySelector("[data-sheet]");' +
         ' const sheet = made2 ? made2.getBoundingClientRect() : null;' +
+        ' const row = document.querySelector("[data-task-row]");' +
+        ' const end = row && row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);' +
         ' return { bar: Math.round(bar.width), body: Math.round(body.width),' +
         '   room: Math.round(room.width), left: Math.round(body.left - room.left),' +
         '   right: Math.round(room.right - body.right),' +
         '   sheetLeft: sheet ? Math.round(sheet.left - body.left) : null,' +
         '   sheetRight: sheet ? Math.round(body.right - sheet.right) : null,' +
-        '   edge: (button && sheet) ? Math.round(button.right - sheet.right) : 0 } })()',
+        '   edge: (button && row) ? Math.round(button.right - end) : null } })()',
     ) as Promise<{
       bar: number
       body: number
@@ -8069,15 +8068,16 @@ test('the tasks screen takes the width, and does not change it between its views
       right: number
       sheetLeft: number | null
       sheetRight: number | null
-      edge: number
+      edge: number | null
     }>
 
   /* And with the list actually drawn. `create-new-task` is on the bar, which
      is there before the work under it, so measuring on that alone read a
      screen with no sheet on it and compared the bar against nothing. */
-  await expect(page.locator('[data-sheet]')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('[data-sheet] [data-task-row]').first()).toBeVisible({ timeout: 20_000 })
 
   const list = await measure()
+  expect(list.edge).not.toBeNull()
   /*
    * The board has to take the width — columns of cards are not lines of
    * text, and held to 1200 a board of five lists showed three on a screen
@@ -8088,18 +8088,9 @@ test('the tasks screen takes the width, and does not change it between its views
   expect(list.body).toBeGreaterThan(1400)
   // The bar over the work ends where the work ends, or the controls on it
   // float somewhere the tasks are not.
-  expect(Math.abs(list.edge)).toBeLessThanOrEqual(1)
+  expect(Math.abs(list.edge!)).toBeLessThanOrEqual(1)
 
-  /*
-   * And the work's own two margins match.
-   *
-   * The pane the list scrolls in reserves twelve down its right for the
-   * scrollbar whether or not it is scrolling, and the sheet is painted
-   * inside that reservation. So the sheet sat twenty-four from the left and
-   * thirty-six from the right, and with the View panel shut that is a list
-   * that does not reach its own margin. The body's right padding pays the
-   * track back; these two numbers are what says it still does.
-   */
+  /* The sheet spans the pane evenly. */
   expect(list.sheetLeft).not.toBeNull()
   expect(list.sheetRight).not.toBeNull()
   expect(Math.abs((list.sheetLeft as number) - (list.sheetRight as number))).toBeLessThanOrEqual(1)
@@ -12491,7 +12482,7 @@ test('the palette finds a room by its name, and keeps what was opened and asked'
 test('the list narrows by label, and says so in its address', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   const chip = page.locator('[data-view-label]').first()
   await expect(chip).toBeVisible({ timeout: 15_000 })
   const before = await page.locator('[data-task]').count()
@@ -13834,7 +13825,7 @@ test('an import from Jira asks for its site, email and token, and refuses a site
 /*
  * Files dropped on a task — `docs/specs/drop-files.md`: anywhere on the
  * screen lights it and goes in at the end of the description; on the words
- * it goes between the blocks where it was let go; a miss stays in Tuff.
+ * it goes between the blocks where it was let go; a miss stays in Recipe Room.
  */
 test('a picture dropped anywhere on a task goes into its description, and a miss stays in the product', async ({ page }) => {
   await login(page)
@@ -13969,7 +13960,7 @@ test('back from connecting, the account says how it went and the address forgets
   await login(page)
   const ws = new URL(page.url()).pathname.split('/')[1]
   await page.goto(`/${ws}/account?ways=taken`)
-  await expect(page.getByTestId('ways-said')).toHaveText('That account already signs in to another Tuff account.')
+  await expect(page.getByTestId('ways-said')).toHaveText('That account already signs in to another Recipe Room account.')
   /* The old address settles on the section the way back belongs to. */
   await expect(page).toHaveURL(new RegExp(`/${ws}/settings/security$`))
 })
@@ -13985,12 +13976,12 @@ async function openConnect(page: Page) {
 }
 
 /*
- * Agents: a group of their own in Members,
- * connected from the plus, shown once what they hold, opened beside the
- * list as a person is, offered as an agent when a task is given, and
- * disconnected after asking. And no longer in the workspace's settings.
+ * Members keeps agents on their own tab. Connecting one shows its
+ * credentials once and opens its page. It can then be assigned a task
+ * and disconnected after confirmation. The list returns when its page
+ * is closed.
  */
-test('an agent is connected from the plus in Members, opened beside the list, offered for a task, and disconnected', async ({ page }) => {
+test('an agent is connected from the plus in Members, opened on its page, offered for a task, and disconnected', async ({ page }) => {
   await login(page)
   await page.getByTestId('nav-members').click()
   await expect(page).toHaveURL(/\/members(\/[0-9a-f-]{36})?$/)
@@ -14000,7 +13991,7 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   const asked = page.getByTestId('agent-connect')
   await asked.getByTestId('agent-name').fill(name)
   await asked.locator('[data-agent-reach="webhook"]').click()
-  await asked.getByTestId('agent-url').fill('https://93.184.215.14/tuff')
+  await asked.getByTestId('agent-url').fill('https://93.184.215.14/recipe-room')
   await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
@@ -14009,17 +14000,21 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await expect(made.getByTestId('agent-token')).toContainText('tok_')
   await expect(made.getByTestId('agent-secret')).toContainText('whs_')
   await made.getByRole('button', { name: 'Done' }).click()
-  // Opened beside the list, at the address a person has.
+  // Opened on its own page, at the address a person has.
   const row = page.locator('[data-members-column] [data-agent]').filter({ hasText: name })
-  await expect(row).toContainText('Webhook')
   const open = page.locator('[data-agent-open]')
   /* Its name is a field for whoever manages it. */
   await expect(open.getByTestId('agent-name')).toHaveValue(name, { timeout: 15_000 })
   await expect(open.locator('[data-agent-projects]')).toContainText('Website')
   /* On its Settings, where how it is reached is. */
   await expect(page).toHaveURL(/\/members\/[0-9a-f-]{36}\?tab=settings$/)
-  await expect(row).toHaveAttribute('data-selected', /.*/)
-  // In the agents' group, not among the people.
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  await open.getByTestId('agent-back').click()
+  await expect(row).toHaveAttribute('data-agent', id)
+  await expect(row).toContainText('Webhook')
+  // Check the other tab once its list is on screen.
+  await page.getByTestId('members-tab-people').click()
+  await expect(page.locator('[data-person]').first()).toBeVisible()
   await expect(page.locator('[data-person]').filter({ hasText: name })).toHaveCount(0)
   // Nor in the workspace's settings any more.
   await openSettings(page)
@@ -14059,21 +14054,25 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   )
   await expect(shown.getByTestId('agent-plugin-setup')).not.toContainText('export RECIPE_ROOM_AGENT_TOKEN')
   await expect(shown.getByTestId('agent-steps-on')).toContainText('"send_steps": true')
-  // A second way in to the same Tuff is a second identity the model may pick: said beside the plugin.
+  // A second way in to the same Recipe Room is a second identity the model may pick: said beside the plugin.
   await expect(shown.getByTestId('agent-plugin-alone')).toContainText('remove that connection first')
   await shown.locator('[data-agent-client="cursor"]').click()
   await expect(shown.getByTestId('agent-mcp-setup')).toContainText('"mcpServers"')
   await expect(shown.getByTestId('agent-plugin-setup')).toHaveCount(0)
   await expect(shown.getByTestId('agent-prompt')).toContainText('my_tasks')
   await shown.getByRole('button', { name: 'Done' }).click()
-  await expect(page.locator('[data-members-column] [data-agent]').filter({ hasText: mcpName })).toContainText('MCP')
+  await expect(open.getByTestId('agent-name')).toHaveValue(mcpName)
+  await open.getByTestId('agent-back').click()
+  const mcpRow = page.locator('[data-members-column] [data-agent]').filter({ hasText: mcpName })
+  await expect(mcpRow).toContainText('MCP')
 
   // Disconnected after asking, from its page.
-  await page.getByTestId('nav-members').click()
   await row.click()
+  await expect(open).toHaveAttribute('data-agent-open', id)
   await page.locator('[data-agent-open]').getByTestId('agent-menu').click()
   await page.getByTestId('agent-disconnect').click()
   await page.getByTestId('agent-disconnect-go').click()
+  await expect(mcpRow).toBeVisible()
   await expect(row).toHaveCount(0, { timeout: 15_000 })
 })
 
@@ -14670,7 +14669,7 @@ test('a board card keeps a title with nowhere to break inside its edge', async (
    * Broken anywhere now, and every line inside the card.
    */
   const stamp = Date.now()
-  const title = `Edge ${stamp} https://usetuff.com/studio/site/files/7?view=board&from=an-address-with-nowhere-to-break Supercalifragilisticexpialidociousnessofthewholething${stamp}`
+  const title = `Edge ${stamp} https://teams.reciperoom.io/studio/site/files/7?view=board&from=an-address-with-nowhere-to-break Supercalifragilisticexpialidociousnessofthewholething${stamp}`
   await make(page, page.getByTestId('create-new-task'), title)
   await shownAs(page, 'board')
   const card = page.locator('[data-card]').filter({ hasText: `Edge ${stamp}` })

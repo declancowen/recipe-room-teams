@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Puts a backup of the database back.
 #
-#   scripts/restore.sh tuff-1.2.0-m301-20261120-101500.dump   # one the server took, in the db-backups volume
-#   scripts/restore.sh backups/tuff-2026-01-31.dump            # a dump of your own, on this machine
+#   scripts/restore.sh recipe-room-1.2.0-m301-20261120-101500.dump   # one the server took, in the db-backups volume
+#   scripts/restore.sh backups/recipe-room-2026-01-31.dump            # a dump of your own, on this machine
 #
 #   --yes   don't ask first (needed when nobody is at the terminal)
 #
@@ -124,7 +124,7 @@ restore pg_restore -U tracker -d postgres --create --exit-on-error
 trap - INT TERM ERR
 
 bold "Restored."
-version=$(printf '%s' "$(basename "$src")" | sed -n 's/^tuff-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)-.*/\1/p')
+version=$(printf '%s' "$(basename "$src")" | sed -En 's/^(recipe-room|tuff)-([0-9]+\.[0-9]+\.[0-9]+)-.*/\2/p')
 cat <<EOF
   The database before this restore is kept as $old.
 

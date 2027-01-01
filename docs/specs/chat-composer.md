@@ -36,7 +36,25 @@ task body uses, so what it sends is drawn by `Doc` like every other body.
   them, in one list to the arrows, from the first letter after `@`; the pick
   is the `taskref` that `#` writes, with its card under the message. Only
   tasks everybody in the room can open. Digits alone are a time — "@5" — and
-  offer nothing: a number is named with `#`.
+  offer nothing: a number is named with `#`. Spaces and dashes need not be
+  typed: "@onepage" finds "One page" and "One-page", from four letters. A word
+  that is nobody's name and no task here says so — *No matching tasks in
+  projects you share* — and Enter still sends it as it is.
+- **A link to another site brings its card**, as in a comment: the page's
+  picture, name and a line about it, read by the server (`GET /api/preview`).
+  It stands over the line with *Hide preview*, which leaves the link alone
+  and *Show preview* in its place, and goes with the message;
+  one sent before its card came is on the screen at once, and waits up to a
+  second and a half for it. The first link only, not one in a quote or in
+  code, and none for this app's own addresses. An edit keeps it, with a bin.
+- **Previews** are put away and brought back under a message by whoever reads
+  it, for themselves and on that device (`data/previews.ts`): *Hide preview*
+  comes up with the pointer, *Show preview* stays. A task is its card or its
+  name, never both: with the card shown, a sentence keeps the handle alone
+  (*Can you finish WEB-27 today?*) and a message that is only a task is the
+  card alone; hidden, the name is whole. Another site's address always stays,
+  with its card under it or not. A task with no card to draw — deleted, or
+  not this reader's — keeps its name.
 - **A task's own link, pasted**, becomes that task's chip, asked of the same
   list: a task somebody in the room cannot open stays a link, and so does an
   address in another workspace.

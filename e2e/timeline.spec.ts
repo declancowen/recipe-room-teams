@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
-import { login, drawnWhole, make, viewAnswers } from './helpers.js'
+import { login, drawnWhole, make, filterAnswers, viewAnswers } from './helpers.js'
 
 /**
  * The timeline. A third drawing beside List and
@@ -444,18 +444,18 @@ test('the board’s View answers hide rows, a row carried to another band change
   await page.locator('[data-band] button').first().hover()
   await expect.poll(ground).not.toBe(quiet)
 
-  /* The View menu's labels: a task without the label is not a row. The
+  /* The Filter menu's labels: a task without the label is not a row. The
      panel opens with focus left on the button that opened it, not on a
      control inside it. */
-  await viewAnswers(page, true)
-  expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="view-panel"]'))).toBe(false)
+  await filterAnswers(page, true)
+  expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="filter-panel"]'))).toBe(false)
   await page.locator(`[data-view-label="${label}"]`).click()
   await expect(page.locator(`[data-timeline-row="${loose.id}"]`)).toHaveCount(0)
   await expect(page.locator(`[data-timeline-row="${brief.id}"]`)).toBeVisible()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/timeline-view-panel.png` })
   await page.locator(`[data-view-label="${label}"]`).click()
   await expect(page.locator(`[data-timeline-row="${loose.id}"]`)).toBeVisible()
-  await viewAnswers(page, false)
+  await filterAnswers(page, false)
 
   /* Given from its row, with the List row's own picker: the menu, a
      person, and the server holds it — the task did not open. */

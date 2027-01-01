@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { add, drawnWhole, login, make, openProject, shownAs, pickView, viewAnswers } from './helpers.js'
+import { add, drawnWhole, login, make, openProject, shownAs, pickView, filterAnswers, viewAnswers } from './helpers.js'
 
 /* An 80 × 40 PNG of one colour: twice as wide as it is tall, so its frame
    on a card is half the card's width high. */
@@ -359,13 +359,13 @@ test('a card and a row say the start of the description, when asked', async ({ p
   await expect(page.locator('[data-excerpt]')).toHaveCount(0)
 })
 
-test('the assignee filter stays above View and remains usable as the screen narrows', async ({ page }) => {
+test('the assignee filter stays above its menu and remains usable as the screen narrows', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
 
   for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: 844 })
-    await page.getByTestId('view-menu').click()
+    await filterAnswers(page, true)
     const who = page.getByTestId('view-who')
     await expect(who).toBeVisible()
     await who.scrollIntoViewIfNeeded()
@@ -403,7 +403,7 @@ test('the assignee filter stays above View and remains usable as the screen narr
     await page.locator('[data-who-option="all"]').click()
     await expect(who).toHaveAttribute('data-who-filter', 'all')
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('view-panel')).toBeHidden()
+    await expect(page.getByTestId('view-panel').or(page.getByTestId('filter-panel'))).toBeHidden()
   }
 })
 
@@ -412,6 +412,7 @@ test('a task context menu keeps its added tab action and delete row inside the w
   await login(page)
   await openProject(page, 'Website')
   await shownAs(page, 'list')
+  await make(page, page.getByTestId('create-new-task'), `Context menu ${Date.now()}`)
   const row = page.locator('[data-task]').first()
   await row.click({ modifiers: ['ControlOrMeta'] })
   await expect(row).toHaveAttribute('data-taken', '')
@@ -437,4 +438,61 @@ test('a task context menu keeps its added tab action and delete row inside the w
   await expect(row).toHaveAttribute('data-taken', '')
   await page.keyboard.press('Escape')
   await expect(row).not.toHaveAttribute('data-taken', '')
+})
+
+test('the bar’s controls drop their words, not its button, where there is no room for both', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await login(page)
+  await openProject(page, 'Website')
+  await page.getByTestId('tool-tasks').click()
+  await page.getByTestId('view-timeline').click()
+  const order = ['view-menu', 'view-sort', 'filter-menu'].map((id) => page.getByTestId(id))
+  const at = async () => Promise.all(order.map(async (c) => (await c.boundingBox())!.x))
+  const words = page.getByTestId('filter-menu').getByText('Filter')
+  /* How far the last thing in the row ends from the window's edge. */
+  const room = () => page.getByTestId('create-new-task').evaluate((b) => Math.round(window.innerWidth - b.getBoundingClientRect().right))
+
+  /* Filter follows Sort. */
+  const [view, sort, filter] = await at()
+  expect(view! < sort! && sort! < filter!).toBe(true)
+  const gutter = await room()
+  await expect.poll(async () => (await words.boundingBox())!.width).toBeGreaterThan(10)
+
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await expect.poll(async () => (await words.boundingBox())!.width).toBeLessThan(2)
+  await expect.poll(room).toBe(gutter)
+  await expect(page.getByRole('button', { name: 'Filters' })).toBeVisible()
+
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await expect.poll(async () => (await words.boundingBox())!.width).toBeGreaterThan(10)
+})
+
+test('the View dot and Reset count the same timeline and calendar switches', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  await openProject(page, 'Website')
+  await page.getByTestId('tool-tasks').click()
+  await page.getByTestId('view-timeline').click()
+
+  const dot = page.getByTestId('view-menu').locator('[data-view-changed]')
+  const reset = page.getByTestId('view-reset')
+  async function check(key: string) {
+    await viewAnswers(page, true)
+    const toggle = page.getByTestId(`shows-${key}`)
+    await expect(toggle).toBeVisible()
+    await expect(dot).toHaveCount(0)
+    await expect(reset).toHaveCount(0)
+    await toggle.click()
+    await expect(dot).toBeVisible()
+    await reset.click()
+    await expect(dot).toHaveCount(0)
+    await expect(reset).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await viewAnswers(page, false)
+  }
+  await check('id')
+  await check('who')
+  await page.getByTestId('tool-calendar').click()
+  await page.getByTestId('calendar-show-tasks').click()
+  await check('repeats')
 })

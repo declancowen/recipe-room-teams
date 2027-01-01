@@ -9,7 +9,7 @@
  * Run with: RECIPE_ROOM_TOKEN=tok_... RECIPE_ROOM_URL=http://localhost:8787
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { siteOf, tuffServer } from './tools.js'
+import { siteOf, recipeRoomServer } from './tools.js'
 
 const token = process.env.RECIPE_ROOM_TOKEN
 /* Without the slashes at its end, `https://x.example/` and `https://x.example//`
@@ -38,4 +38,4 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   return body
 }
 
-await tuffServer(call, base).connect(new StdioServerTransport())
+await recipeRoomServer(call, base).connect(new StdioServerTransport())

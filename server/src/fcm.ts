@@ -95,6 +95,7 @@ export async function askAndroid(token: string, told: Told, send: Send = viaFetc
         android: {
           priority: 'high',
           notification: {
+            // Installed Android clients registered the tuff notification channel; keep its identity.
             channel_id: 'tuff',
             ...(t.tag ? { tag: t.tag } : {}),
             ...(t.unread === undefined ? {} : { notification_count: t.unread }),

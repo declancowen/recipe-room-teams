@@ -17,7 +17,7 @@ import { underWay, workingAgent } from '../data/agentWorking.js'
 import { WhoPick, usePhone, useWide, whoOf } from './kit.jsx'
 import { given, viewOf, drawnSort, holdVotes, letVotesGo, votesOf } from './tasks/model.jsx'
 import { NewButton, NewDialog, type What } from './New.jsx'
-import { ROW_CONTROL, Segments, ToolHead } from './kit.jsx'
+import { ROW_CONTROL, ROW_WORD, Segments, ToolHead } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 import { TaskDetail } from './TaskDetail.jsx'
 import type { TaskIn } from '../data/taskPeek.js'
@@ -676,7 +676,9 @@ export function Tasks({
       onPick={onNavigate}
       subtasks={subtasks}
       eventsOnly={view === 'calendar' && !phone && show === 'events'}
-    />
+    >
+      {!asCalendar && <ViewRow on={view} group={group} sort={sort} dir={dir} onPick={onNavigate} />}
+    </View>
   )
 
   const newAction =
@@ -731,11 +733,16 @@ export function Tasks({
             {wide && (
               <>
                 {looking}
-                <ViewRow on={view} group={group} sort={sort} dir={dir} onPick={onNavigate} />
                 {view === 'timeline' && (
-                  <button type="button" data-testid="timeline-today" onClick={() => timeline.toToday.current()} className={ROW_CONTROL}>
+                  <button
+                    type="button"
+                    data-testid="timeline-today"
+                    title={TIMELINE.today}
+                    onClick={() => timeline.toToday.current()}
+                    className={ROW_CONTROL}
+                  >
                     <Icon name="target" size={14} />
-                    {TIMELINE.today}
+                    <span className={ROW_WORD}>{TIMELINE.today}</span>
                   </button>
                 )}
                 <span aria-hidden className="flex-1" />

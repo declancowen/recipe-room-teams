@@ -196,7 +196,7 @@ export const alive = (pid) => {
  * A fake Recipe Room. `runs` are handed out by claim, one each; `handle(path,
  * body, calls)` may answer any call first with `{ status, body }`.
  */
-export async function fakeTuff({ runs = [], handle = () => null, hold = 80 } = {}) {
+export async function fakeRecipeRoom({ runs = [], handle = () => null, hold = 80 } = {}) {
   const calls = []
   const queue = [...runs]
   const server = createServer((req, res) => {
@@ -271,11 +271,11 @@ export const aRun = (over = {}) => ({
 })
 
 /** A runner against `tuff`, with a stub CLI at `cliPath`. */
-export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings = {}, env = {}, timings = {}, deps = {} } = {}) {
+export function runnerFor(recipeRoom, { cli = 'claude', cliPath, dir = tmp(), settings = {}, env = {}, timings = {}, deps = {} } = {}) {
   const log = []
   const s = {
     file: join(dir, 'runner.json'),
-    server: tuff.url,
+    server: recipeRoom.url,
     token: TOKEN,
     cli,
     dir,

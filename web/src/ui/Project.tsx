@@ -131,7 +131,7 @@ export type ProjectProps = {
   /** Whose echo to ignore on the socket. */
   meId: string
   /** On a workspace's own domain that keeps inviting shut, this project's
-      settings at usetuff.com, for its Invite someone new — `inviteAway`. */
+      settings at teams.reciperoom.io, for its Invite someone new — `inviteAway`. */
   inviteAway?: string | null | undefined
   /** And for its Add people — `staffAway`. */
   staffAway?: string | null | undefined

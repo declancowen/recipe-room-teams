@@ -520,11 +520,11 @@ test('issues and tasks are kept the same both ways', async () => {
   await app.request(`/api/projects/${project}/tasks`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ title: 'Made in Tuff' }),
+    body: JSON.stringify({ title: 'Made in Recipe Room' }),
   })
   await githubOut()
   const opened = sent.find((x) => x.method === 'POST' && x.path === '/repos/acme/web/issues')
-  assert.equal(opened?.body?.title, 'Made in Tuff')
+  assert.equal(opened?.body?.title, 'Made in Recipe Room')
 })
 
 test('a person named on GitHub is a mention here, and a link stops when its person cannot act', async () => {
@@ -1040,7 +1040,7 @@ test('a sub-issue added or removed on GitHub nests the task here, one level deep
   await drain()
   assert.ok(!sent.some((x) => x.path.includes('sub_issue')))
 
-  // #3 under #2, which is a subtask here: Tuff keeps one level, and says so — once.
+  // #3 under #2, which is a subtask here: Recipe Room keeps one level, and says so — once.
   for (let i = 0; i < 2; i++) {
     await event(w, repo, {
       action: 'sub_issue_added',
@@ -1708,7 +1708,7 @@ test('a comment written or changed on a workspace’s own domain goes as the app
         await tx`update comment set body = ${tx.json(doc(text) as never)} where id = ${id}`
       }),
     )
-  // Written at usetuff.com: as them. Changed on the host before it is synced again: not.
+  // Written at teams.reciperoom.io: as them. Changed on the host before it is synced again: not.
   const said = await api('POST', `/api/tasks/${task}/comments`, theirs, { body: doc('mine') })
   assert.equal(said.status, 201)
   await drain()
@@ -1739,7 +1739,7 @@ test('a comment written or changed on a workspace’s own domain goes as the app
   assert.ok(!comments().some(asThem))
   assert.ok(comments().some((s) => s.method === 'POST' && asApp(s) && s.body?.body === '**Ada** on Recipe Room:\n\nnew on the host'))
 
-  // And at usetuff.com again it is theirs.
+  // And at teams.reciperoom.io again it is theirs.
   sent.length = 0
   assert.equal((await api('POST', `/api/tasks/${task}/comments`, theirs, { body: doc('mine again') })).status, 201)
   await drain()

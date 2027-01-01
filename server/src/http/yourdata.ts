@@ -131,7 +131,7 @@ yourData.get('/me/export', async (c) => {
   const cameFrom = (await edition.cameFrom?.mine(me)) ?? null
 
   const day = new Date().toISOString().slice(0, 10)
-  c.header('content-disposition', `attachment; filename="tuff-data-${day}.json"`)
+  c.header('content-disposition', `attachment; filename="recipe-room-data-${day}.json"`)
   return c.json({
     exported_at: new Date().toISOString(),
     about: 'Everything Recipe Room keeps about you, from your account and every workspace you are in. Files are listed, not included.',

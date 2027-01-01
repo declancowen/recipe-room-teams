@@ -3,7 +3,7 @@
 # starts this:
 #
 #   - the image for linux/amd64 and linux/arm64, pushed to
-#     ghcr.io/declancowen/tuff as X.Y.Z, X.Y and latest;
+#     ghcr.io/declancowen/recipe-room-teams as X.Y.Z, X.Y and latest;
 #   - build provenance (SLSA) and an SBOM, attached to the image by
 #     BuildKit, and a provenance attestation signed through GitHub's
 #     Sigstore, checkable with `gh attestation verify`;

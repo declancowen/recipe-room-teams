@@ -67,7 +67,7 @@ export function Choices({
   type Said = { answer: number | null; text: string | null; by: string | null }
   const [picked, setPicked] = useState<Said | null>(null)
   /* Not taken: sent again, or — asked on the workspace's own domain of an
-     agent that may push — answered at usetuff.com. */
+     agent that may push — answered at teams.reciperoom.io. */
   const [failed, setFailed] = useState<'again' | 'elsewhere' | null>(null)
   /* The field under the buttons: null while it is the line "Other…". */
   const [other, setOther] = useState<string | null>(null)
@@ -279,7 +279,7 @@ export function Choices({
         ))}
       {failed && (
         <span data-not-answered={failed} className="text-xs text-danger">
-          {failed === 'elsewhere' ? W.answerAtUsetuff : W.couldNotAnswer}
+          {failed === 'elsewhere' ? W.answerAtRecipeRoom : W.couldNotAnswer}
         </span>
       )}
     </div>

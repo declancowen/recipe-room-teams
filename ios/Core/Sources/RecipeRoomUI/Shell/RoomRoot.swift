@@ -12,6 +12,8 @@ public struct RoomRoot: View {
   @Environment(\.scenePhase) private var scenePhase
   @LocalState private var refresh: Task<Void, Never>?
   public init(runtime: RoomRuntime) {
+    // Before the first page is drawn: registered later, it came up in Apple’s font.
+    Type.registerFonts()
     _window = LocalState(initialValue: WindowModel(runtime: runtime))
   }
   private var connected: some View {
@@ -29,7 +31,8 @@ public struct RoomRoot: View {
           SignInContent(
             actions: .init(future: {
               window.web = URL(string: "/forgot", relativeTo: window.runtime.server)?.absoluteURL
-            }), error: window.runtime.failure?.message, asksCode: window.runtime.needsCode
+            }), error: window.runtime.signInMessage ?? window.runtime.failure?.message,
+            asksCode: window.runtime.needsCode, busy: window.runtime.signingIn
           ) { email, password, code in
             Task {
               await window.runtime.signIn(
@@ -53,6 +56,7 @@ public struct RoomRoot: View {
     .task {
       let restoring = restoredPath
       Type.registerFonts()
+      RoomLooks.apply()
       await window.runtime.loadShell(tab: window.tabID)
       if window.runtime.signedIn,
         let url = URL(string: restoring, relativeTo: window.runtime.server), !restoring.isEmpty
@@ -122,17 +126,9 @@ public struct RoomRoot: View {
         }
       )
       .sheet(item: Binding(get: { window.sheet }, set: { window.sheet = $0 })) { sheet in
-        NavigationStack {
-          NativeSheet(window: window, screen: sheet).navigationTitle(sheet.title)
-            .toolbar {
-              ToolbarItem(placement: .cancellationAction) {
-                Button(Words.Common.BAR.close) { window.sheet = nil }
-              }
-            }
-        }.tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).background(
-          Tokens.chrome.color
-        )
-        .roomType()
+        RoomSheet(title: sheet.title, close: { window.sheet = nil }) {
+          NativeSheet(window: window, screen: sheet)
+        }
       }
       .roomQuickLook(url: Binding(get: { window.preview }, set: { window.preview = $0 }))
       .roomWebSheet(
@@ -176,25 +172,34 @@ public struct RoomRoot: View {
         })
     ) {
       ForEach(MainTab.allCases, id: \.self) { tab in
-        Tab(tab.title, systemImage: tab.icon.symbol, value: SidebarPlace.tab(tab)) {
+        Tab(value: SidebarPlace.tab(tab)) {
           navigation(form: form)
+        } label: {
+          Label {
+            Text(tab.title)
+          } icon: {
+            tab.image(selected: selected(form: form) == .tab(tab))
+              .environment(\.symbolVariants, .none)
+          }
         }.badge(tab == .chat ? window.runtime.unreadMessages : 0)
       }
       if form != .compact {
         TabSection(Words.Common.HEADS.projects) {
           ForEach(window.runtime.projects, id: \.id) { project in
-            Tab(
-              project.name, systemImage: Icon.projects.symbol,
-              value: SidebarPlace.project(project.id)
-            ) { navigation(form: form) }
+            Tab(value: SidebarPlace.project(project.id)) {
+              navigation(form: form)
+            } label: {
+              Label { Text(project.name) } icon: { Icon.projects.image() }
+            }
           }
         }
         TabSection(Words.Chats.CHATS.head) {
           ForEach(window.runtime.rooms.filter { $0.othersGone != true }, id: \.id) { room in
-            Tab(
-              room.name ?? room.others ?? "", systemImage: Icon.chat.symbol,
-              value: SidebarPlace.room(room.id)
-            ) { navigation(form: form) }.badge(room.unread?.integer ?? 0)
+            Tab(value: SidebarPlace.room(room.id)) {
+              navigation(form: form)
+            } label: {
+              Label { Text(room.name ?? room.others ?? "") } icon: { Icon.chat.image() }
+            }.badge(room.unread?.integer ?? 0)
           }
         }
       }
@@ -202,23 +207,25 @@ public struct RoomRoot: View {
       \.horizontalSizeClass, form == .compact ? .compact : .regular)
   }
   private func pushed(_ form: Form) -> Bool {
-    form == .compact
-      && [.task, .taskOver, .document, .announcement, .conversation, .thread].contains(
-        window.screen)
+    form == .compact && ScreenBar.isObject(window.screen)
+  }
+  /// The list an object was opened from, kept under it for the way back.
+  private var under: ScreenID {
+    switch window.screen {
+    case .task: .taskList
+    case .document: .files
+    case .announcement: .announcements
+    default: .conversations
+    }
   }
   private func navigation(form: Form) -> some View {
     NavigationStack {
       Group {
         if pushed(form) {
           ScreenContent(
-            screen: window.screen == .task
-              ? .taskList
-              : window.screen == .document
-                ? .files : window.screen == .announcement ? .announcements : .conversations,
-            data: window.screen == .task ? window.taskListSnapshot : ScreenData(),
+            screen: under, data: under == .taskList ? window.taskListSnapshot : ScreenData(),
             actions: actions(form: form)
-          )
-          .navigationTitle(window.tab.title)
+          ).navigationTitle(window.tab.title)
         } else {
           current(form: form)
         }
@@ -228,81 +235,74 @@ public struct RoomRoot: View {
       ) { current(form: form) }
     }
   }
-  private func current(form: Form) -> some View {
+  @ViewBuilder private func current(form: Form) -> some View {
+    let data = window.snapshot
+    let actions = self.actions(form: form)
     Group {
       if (window.screen == .task || window.screen == .taskOver) && form == .roomy {
         HStack(spacing: 0) {
           if window.screen == .taskOver {
             ScreenContent(
-              screen: .conversation, data: window.conversationSnapshot, actions: actions(form: form)
-            )
+              screen: .conversation, data: window.conversationSnapshot, actions: actions)
           } else {
-            ScreenContent(
-              screen: .taskList, data: window.taskListSnapshot, actions: actions(form: form))
+            // Beside a task the list is a narrow column, whatever the window is.
+            ScreenContent(screen: .taskList, data: window.taskListSnapshot, actions: actions)
+              .environment(\.form, .compact)
           }
-          Rule().frame(width: Metrics.line)
-          ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
-            .frame(
-              width: Metrics.inspector)
+          Rectangle().fill(Tokens.line.color).frame(width: Metrics.line)
+          ScreenContent(screen: window.screen, data: data, actions: actions)
+            .frame(width: Metrics.inspector)
         }
       } else if window.screen == .about {
         NativeSheet(window: window, screen: .about)
       } else if !window.phase2Screen {
-        VStack {
-          EmptyContent(title: NativeWords.readOnly, bodyText: window.screen.title)
-          RoomButton(title: NativeWords.openWeb, icon: .globe, action: window.showWeb)
-        }
+        EmptyContent(
+          title: window.screen.title, bodyText: NativeWords.readOnly, icon: window.screen.glyph,
+          action: NativeWords.openWeb, act: window.showWeb
+        ).frame(maxHeight: .infinity)
       } else if window.screen == .search {
-        SearchContent(
-          data: window.snapshot, actions: actions(form: form),
-          queryChanged: { query in
-            refresh?.cancel()
-            refresh = Task {
-              do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
-              await window.search(query)
-            }
-          })
+        ScrollView {
+          SearchContent(
+            data: data, actions: actions,
+            queryChanged: { query in
+              refresh?.cancel()
+              refresh = Task {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                await window.search(query)
+              }
+            })
+        }.scrollDismissesKeyboard(.immediately).background(Tokens.chrome.color)
       } else {
-        ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
+        ScreenContent(screen: window.screen, data: data, actions: actions)
       }
     }
     .safeAreaInset(edge: .top) { if window.runtime.answers.offline { OfflineBand() } }
-    .navigationTitle(window.snapshot.title)
-    .roomTitleMode()
+    .roomBar(window.screen, data: data, form: form, actions: actions)
     .toolbar {
       ToolbarItem(placement: .navigation) {
-        if !pushed(form) && window.screen != window.tab.screen {
-          IconButton(icon: .back, label: Words.Common.BAR.close, action: window.back)
+        if !pushed(form) && !window.screen.isRoot {
+          Button(action: window.back) { BarGlyph(icon: .back) }
+            .accessibilityLabel(Words.Common.BAR.close)
+        }
+      }
+      if window.screen == .conversation {
+        ToolbarItem(placement: .principal) {
+          RoomTitle(data: data) { window.open(.roomPeople, nil) }
         }
       }
       ToolbarItemGroup(placement: .primaryAction) {
-        if window.snapshot.canComplete {
-          IconButton(
-            icon: window.snapshot.completed ? .task : .statusBacklog, label: NativeWords.done
-          ) { Task { await window.complete() } }
-        }
-        IconButton(icon: .bell, label: ScreenID.inbox.title) { window.open(.inbox, nil) }
-        Menu {
-          if window.projectID != nil {
-            Button(ScreenID.taskList.title) { window.open(.taskList, nil) }
-            Button(ScreenID.files.title) { window.open(.files, nil) }
-            Button(ScreenID.announcements.title) { window.open(.announcements, nil) }
-          }
-          Button(NativeWords.openWeb, action: window.showWeb)
-          Button(ScreenID.search.title) { window.choose(.search) }.keyboardShortcut(
-            "k", modifiers: .command)
-          Button(ScreenID.workspace.title) { window.open(.workspace, nil) }
-          Button(ScreenID.about.title) { window.open(.about, nil) }
-          Button(Words.Common.HEADS.signOut) { Task { await window.runtime.signOut() } }
-        } label: {
-          Glyph(.more)
-        }.accessibilityLabel(ScreenID.more.title)
+        ScreenBarItems(screen: window.screen, data: data, actions: actions)
       }
+    }
+    .background {
+      // Search from a keyboard, wherever the window is.
+      Button(ScreenID.search.title) { window.choose(.search) }
+        .keyboardShortcut("k", modifiers: .command).opacity(0).accessibilityHidden(true)
     }
   }
   private func actions(form: Form) -> ScreenActions {
-    .init(
-      open: window.open, complete: { Task { await window.complete() } }, future: window.showWeb,
+    var actions = ScreenActions(
+      open: open, complete: { Task { await window.complete() } }, future: window.showWeb,
       earlier: { Task { await window.loadEarlier() } },
       myTab: { tab in window.go(.my(workspace: window.workspace, tab: tab, calendar: false)) },
       readLatest: {
@@ -312,6 +312,27 @@ public struct RoomRoot: View {
       },
       more: { Task { await window.loadMore() } }, newer: { Task { await window.loadNewer() } },
       recent: window.showRecent, writesOnWeb: true, taskControl: window.taskControl)
+    actions.refresh = { await window.load() }
+    actions.signOut = { Task { await window.runtime.signOut() } }
+    return actions
+  }
+  /// What has no screen here yet opens at its own address on the web, and not
+  /// on a page that only says so.
+  private func open(_ screen: ScreenID, _ id: String?) {
+    let workspace = window.workspace
+    let address: Address? =
+      switch screen {
+      case .people: .people(workspace: workspace, person: nil)
+      case .personCard: id.map { .people(workspace: workspace, person: $0) }
+      case .reports: .reports(workspace: workspace, query: [:])
+      case .settings: .settings(workspace: workspace, section: nil)
+      default: nil
+      }
+    if let address {
+      window.web = address.url(server: window.runtime.server)
+    } else {
+      window.open(screen, id)
+    }
   }
 }
 extension WindowModel {
@@ -322,7 +343,7 @@ extension WindowModel {
     let page = runtime.answers.answer(
       RecipeRoomCore.Path("/api/conversations/\(room)/messages?limit=30"), as: API.MessagePage.self
     ).value
-    d.messages = (page?.messages ?? []).map(Self.message)
+    d.messages = (page?.messages ?? []).map(DisplayMapping(self).message)
     return d
   }
   var taskListSnapshot: ScreenData {
@@ -331,9 +352,8 @@ extension WindowModel {
     let page = runtime.answers.answer(
       RecipeRoomCore.Path("/api/projects/\(projectID)/tasks"), as: API.TaskPage.self
     ).value
-    d.rows = (page?.tasks ?? []).map {
-      .init(id: $0.id, title: $0.title, icon: .statusBacklog, destination: .task)
-    }
+    d.title = runtime.allProjects.first { $0.id == projectID }?.name ?? ""
+    if let page { list(page, DisplayMapping(self), to: &d) }
     return d
   }
   var phase2Screen: Bool {

@@ -73,6 +73,24 @@ export type Label = {
   color?: string | null
 }
 
+/**
+ * The colour it was given, or the one its id works out.
+ *
+ * The hash is not a fallback in the sense of a worse answer — it is what
+ * every label had before a colour could be chosen, and it still decides
+ * for every label nobody has an opinion about. What choosing adds is the
+ * three words a workspace starts with looking like what they mean:
+ * The labels spec has the argument and a overruling of
+ * it.
+ */
+export function tintNumber(label: Pick<Label, 'id' | 'color'>): number {
+  const chosen = label.color ? TINT_AT.get(label.color) : undefined
+  if (chosen !== undefined) return chosen
+  let hash = 0
+  for (const ch of label.id) hash = (hash * 31 + ch.charCodeAt(0)) % 100_000
+  return hash % 10
+}
+
 /** One word, in its own colour. */
 /**
  * A word in its own colour, as a pill.
@@ -104,33 +122,18 @@ export function LabelChip({
    *
    * `shrink-0` by default, because a chip that narrows in a panel with room
    * to spare is a chip being squeezed for no reason. On a list row there is
-   * a fixed column and two of them plus a count rarely fit it — "Bug" and
-   * "Improvement" need about 160 of 150 — so the *last* one is allowed to
-   * narrow and its own ellipsis does the rest. Only the last: let both
-   * shrink and the shortfall is divided between them, which turns a
-   * three-letter word into "B…" to save a long one that still does not
-   * fit.
+   * a fixed column and two of them plus a count rarely fit it, so they give
+   * way in turn: `first` narrows before the other does, `last` only once it
+   * has nothing left. Shared evenly, a three-letter word became "B…" to save
+   * a long one that still did not fit.
    */
   tight = false,
 }: {
   label: Label
   size?: number
-  tight?: boolean
+  tight?: boolean | 'first' | 'last'
 }) {
-  /*
-   * The colour it was given, or the one its id works out.
-   *
-   * The hash is not a fallback in the sense of a worse answer — it is what
-   * every label had before a colour could be chosen, and it still decides
-   * for every label nobody has an opinion about. What choosing adds is the
-   * three words a workspace starts with looking like what they mean:
-   * The labels spec has the argument and a overruling of
-   * it.
-   */
-  let hash = 0
-  for (const ch of label.id) hash = (hash * 31 + ch.charCodeAt(0)) % 100_000
-  const chosen = label.color ? TINT_AT.get(label.color) : undefined
-  const n = chosen ?? hash % 10
+  const n = tintNumber(label)
   return (
     <span
       data-label={label.id}
@@ -138,7 +141,9 @@ export function LabelChip({
          I-beam for selecting it, and a word nobody copies advertising
          itself as reachable is the same fault the task's number had. The
          row under it is a link, and that is what the hand is aiming at. */
-      className={`inline-flex h-5 cursor-default items-center px-2 font-medium select-none ${tight ? 'min-w-0 shrink' : 'shrink-0'}`}
+      className={`inline-flex h-5 cursor-default items-center px-2 font-medium select-none ${
+        tight === 'first' ? 'min-w-0 shrink-[999]' : tight ? 'min-w-0 shrink' : 'shrink-0'
+      }`}
       style={{
         fontSize: size - 1,
         color: `var(--tint-${n}-ink)`,

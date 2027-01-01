@@ -28,6 +28,20 @@ The name and the plus are there before the tab's data is: Activity and
 Settings draw their bar while the feed and the five sections load, so the
 bar does not fill in a beat late.
 
+## Filter and View
+
+The row under the name asks, in order: **View**, how the tasks are drawn,
+Group, Sort, and **Filter**, which tasks are shown. Filter says how many
+questions are narrowing the list and has a Clear; View wears a dot when it
+is off its default and has a Reset. Both are drawn from one body,
+`ViewAnswers`. Under the three-column width they are one button.
+
+Where the row is short of room, in a narrow window or a longer language,
+these controls are their glyphs alone, and then List, Board and Timeline
+are too, so the button at the end is never pushed off the edge.
+It is measured after every draw and every resize, in `ToolHead`. Every
+button in a bar is the switcher's height, 28 pixels, and 32 on a phone.
+
 ## On a phone
 
 The name is the tab menu's, so `PageTitle` keeps only the plus.

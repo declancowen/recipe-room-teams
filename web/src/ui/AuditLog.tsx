@@ -215,6 +215,7 @@ function device(ua: string | null): string | null {
             : /Linux/.test(ua)
               ? 'Linux'
               : null
+  // Retained sign-in records and older installations still use the original user agent.
   const browser = /Edg\//.test(ua)
     ? 'Edge'
     : /Firefox\//.test(ua)
@@ -223,7 +224,7 @@ function device(ua: string | null): string | null {
         ? 'Chrome'
         : /Safari\//.test(ua)
           ? 'Safari'
-          : /RecipeRoom|Tuff/i.test(ua)
+          : /\b(?:Recipe ?Room|Tuff)\b/i.test(ua)
             ? 'Recipe Room'
             : null
   return browser && system ? A.logOn(browser, system) : (browser ?? system)

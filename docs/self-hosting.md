@@ -27,13 +27,13 @@ server. It needs Docker, `openssl` and `curl`, and:
 | | |
 | --- | --- |
 | Run it again | `scripts/setup.sh --try` starts the same install, with its data and its port. |
-| Stop it | `docker compose -p tuff-try-<six> -f docker-compose.try.yml --env-file .env.try stop`, with the name the script prints (it prints the whole line). |
+| Stop it | `docker compose -p recipe-room-try-<six> -f docker-compose.try.yml --env-file .env.try stop`, with the name the script prints (it prints the whole line). |
 | Start fresh | `scripts/setup.sh --try --fresh` lists what it would delete — the database, the uploaded files and `.env.try` — and deletes them only when you type `delete`. It deletes only volumes labelled with this folder, and nothing when there is no `.env.try` naming them. |
 
 **It keeps to itself.** It reads and writes `.env.try`, never `.env`, and
-runs as a compose project of its own, `tuff-try-` and six characters of
+runs as a compose project of its own, `recipe-room-try-` and six characters of
 the folder's path, with its own volumes and its own image
-(`tuff:try-` and the same six). A real install in the same folder is never
+(`recipe-room:try-` and the same six). A real install in the same folder is never
 touched. Name the project on every `docker compose` command for it
 (`-p`), as the script does: a `COMPOSE_PROJECT_NAME` set in your shell
 would otherwise win.
@@ -126,10 +126,10 @@ in it reaches the app and the worker. After a change, run
 | Variable | Meaning |
 | -------- | ------- |
 | `COMPOSE_FILE` | `docker-compose.prod.yml`, so that a plain `docker compose` uses it. Add `:docker-compose.build.yml` to build from source (below). |
-| `TUFF_VERSION` | Informational source version. It never selects an upstream image. |
+| `RECIPE_ROOM_VERSION` | Informational source version. It never selects an upstream image. |
 | `GIT_SHA` | Full source commit; setup/update write it. For manual builds, pass `GIT_SHA=$(git rev-parse HEAD)`. |
 | `DOMAIN` | The name Caddy serves and gets a certificate for, like `app.example.com`. `localhost` gets a certificate of Caddy's own; to try Recipe Room on your computer, [`setup.sh --try`](#try-it-on-your-computer) is simpler. |
-| `APP_URL` | **Required.** The address people open, like `https://app.example.com`; the server refuses to start without it. Links in emails — a password reset among them — are made from it and never from the request's `Host`, which whoever sends the request writes. Links in emails and the sign-in providers' redirects use it, and so do what has no request to read an address from: Slack's messages (Slack stays off without it) and the link previewer, which tells the sites it reads `TuffBot/1.0 (+APP_URL)`. Include the port if it is not 443. |
+| `APP_URL` | **Required.** The address people open, like `https://app.example.com`; the server refuses to start without it. Links in emails — a password reset among them — are made from it and never from the request's `Host`, which whoever sends the request writes. Links in emails and the sign-in providers' redirects use it, and so do what has no request to read an address from: Slack's messages (Slack stays off without it) and the link previewer, which tells the sites it reads `RecipeRoomBot/1.0 (+APP_URL)`. Include the port if it is not 443. |
 | `POSTGRES_PASSWORD` | Password of `tracker`, the database owner. |
 | `APP_DB_PASSWORD` | Password of `tracker_app`. |
 | `WORKER_DB_PASSWORD` | Password of `tracker_worker`. |
@@ -161,7 +161,7 @@ ports are Traefik's, and these four name its side:
 | `TRAEFIK_NETWORK` | `traefik` | The external Docker network Traefik is on. The app joins it. |
 | `TRAEFIK_ENTRYPOINT` | `websecure` | Traefik's HTTPS entrypoint. |
 | `TRAEFIK_CERTRESOLVER` | `letsencrypt` | The certificate resolver that gets the certificate for `DOMAIN`. |
-| `TRAEFIK_ROUTER` | `tuff` | The name of Recipe Room's router, middlewares and service in Traefik. Another one for a second Recipe Room on the same Traefik. |
+| `TRAEFIK_ROUTER` | `recipe-room` | The name of Recipe Room's router, middlewares and service in Traefik. Another one for a second Recipe Room on the same Traefik. |
 
 ### Mail
 
@@ -191,7 +191,7 @@ change them.
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
 | `SMTP_URL` | none | Your SMTP server: `smtps://user:password@host:465` for TLS, or `smtp://user:password@host:587` for STARTTLS, which is then required. Percent-encode `@`, `:` and `/` in the user and password. Nothing after the port. |
-| `MAIL_FROM` | none | Who emails are from: `tuff@example.com` or `Recipe Room <tuff@example.com>`. Required whenever mail is set up, with `SMTP_URL` or `RESEND_API_KEY`: without it the app and the worker refuse to start. There is no default sender. |
+| `MAIL_FROM` | none | Who emails are from: `recipe-room@example.com` or `Recipe Room <recipe-room@example.com>`. Required whenever mail is set up, with `SMTP_URL` or `RESEND_API_KEY`: without it the app and the worker refuse to start. There is no default sender. |
 | `RESEND_API_KEY` | none | Send through [Resend](https://resend.com) instead. Used only when `SMTP_URL` is not set. |
 | `SMTP_ALLOW_PRIVATE` | off | `1` lets a mail server saved in Server settings be at a private address — a relay of your own, like a `postfix` container. Never link-local or a cloud's metadata address. |
 | `CODE_HOSTS_ALLOW_PRIVATE` | off | `1` lets a project connect to a GitLab or Gitea of your own at a private address, over https or plain http. Never link-local or a cloud's metadata address, and never plain http to a public one. |
@@ -248,7 +248,7 @@ test email.
 
 Where an email or a screen would send somebody for help — to bring back a
 deleted workspace, or about an email or password change they did not
-make — it tells them to ask the owner of this server, not usetuff.com.
+make — it tells them to ask the owner of this server, not teams.reciperoom.io.
 
 ### Files
 
@@ -306,7 +306,7 @@ of `.env` on one that had them. If the log says the kept key will not open,
 it names the key that sealed it and the fix; the server never replaces it
 on its own (see [Rotating the secrets](#rotating-the-secrets)).
 
-Push reaches browsers and the installed web app. The iPhone and Android
+Push reaches browsers and the installed web app. The upstream iPhone and Android
 apps talk only to usetuff.com, so they get nothing from your server, and
 your server does not claim its links for them: `/.well-known/apple-app-site-association`
 is served only when `APPLE_APP_ID` names an app of your own
@@ -403,7 +403,7 @@ make yourself. Without them, Settings says they are not set up here.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | Cloudflare Turnstile keys. A project's public feedback page refuses every message without them. |
 | `ORIGIN_SECRET` | none | Only if Cloudflare is in front: see the proxy notes below. |
 | `PROXY_HOPS` | `2` | How many entries at the end of `X-Forwarded-For` your own proxies write. `1` behind a single proxy that appends (nginx with `$proxy_add_x_forwarded_for`, an AWS load balancer). See [Behind a proxy of your own](#behind-a-proxy-of-your-own). |
-| `TUFF_IMAGE` | Unused by this fork | The supported compose route builds this checkout; it never infers a registry image. |
+| `RECIPE_ROOM_IMAGE` | Unused by this fork | The supported compose route builds this checkout; it never infers a registry image. |
 | `TRY_LOCALHOST` | off | Only for [trying Recipe Room on your computer](#try-it-on-your-computer), which sets it. Never on a server: with any `APP_URL` but `http://localhost` or `http://127.0.0.1` the app refuses to start. |
 | `UPDATE_CHECK` | on | `off` stops the daily request for the latest release — see [Hearing of a new version](#hearing-of-a-new-version). |
 | `BACKUP_RETENTION_DAYS` | `30` | How long the backups taken before migrating are kept. At least 1; empty or not a number is the default. See [Backups](#backups). |
@@ -442,7 +442,7 @@ Everything else goes out only once you set it up:
 
 And to addresses that people on your server give it:
 
-- links posted in chat, read for a preview, as `TuffBot/1.0 (+APP_URL)`;
+- links posted in chat, read for a preview, as `RecipeRoomBot/1.0 (+APP_URL)`;
 - the GitLab or Gitea a project is linked to — gitlab.com or your own —
   with the token pasted there, to read the repository and add or remove
   its webhook (`CODE_HOSTS_ALLOW_PRIVATE=1` lets it be on your network);
@@ -681,14 +681,14 @@ source revision (downgrades/branch changes require manual recovery review), dirt
 version arguments that do not match the checkout. It builds both services from
 the same source while the old containers serve. A failed build changes no
 running container or `.env`. After a successful build it records `GIT_SHA`,
-`TUFF_VERSION` and the source compose files atomically, then starts the local
+`RECIPE_ROOM_VERSION` and the source compose files atomically, then starts the local
 image with `--no-build --pull never`. It verifies both the running version and
 commit, and that app and worker have identical image IDs. Custom compose
 overrides require manual review; the supported Traefik overlay is retained.
 
 The app backs up before migrations and refuses to migrate if that backup fails.
 The updater waits past its ordinary five-minute deadline while the app reports
-a backup or migration in progress. `TUFF_UPDATE_WAIT` controls that deadline.
+a backup or migration in progress. `RECIPE_ROOM_UPDATE_WAIT` controls that deadline.
 If verification fails it prints log and recovery commands. **Migrations only
 move forward**: restore a pre-update dump with `scripts/restore.sh` before
 running older code. Keep previous images and off-machine backups until verified.
@@ -730,7 +730,7 @@ after an update, almost always — it backs the database up first, with
 `pg_dump` in Postgres's own format, into the `db-backups` volume:
 
 ```
-/backups/tuff-1.2.0-m301-20261120-101500.dump   # the version it ran before, its newest migration, the date and time (UTC)
+/backups/recipe-room-1.2.0-m301-20261120-101500.dump   # the version it ran before, its newest migration, the date and time (UTC)
 ```
 
 - **Only when something is pending.** A restart of the same version takes
@@ -765,7 +765,7 @@ To list them, or copy one off the machine:
 
 ```bash
 docker compose exec postgres ls -l /backups
-docker compose cp app:/backups/tuff-1.2.0-m301-20261120-101500.dump .
+docker compose cp app:/backups/recipe-room-1.2.0-m301-20261120-101500.dump .
 ```
 
 They live on the same disk as the database. They undo an update that went
@@ -777,7 +777,7 @@ backups below, somewhere else.
 One command, with the backup's name:
 
 ```bash
-scripts/restore.sh tuff-1.2.0-m301-20261120-101500.dump
+scripts/restore.sh recipe-room-1.2.0-m301-20261120-101500.dump
 ```
 
 It checks the file is a whole dump before it changes anything, stops the
@@ -806,13 +806,13 @@ The database, in Postgres's own format:
 
 ```bash
 mkdir -p -m 700 backups
-(umask 077; docker compose exec -T postgres pg_dump -U tracker -d tracker --format=custom > backups/tuff-$(date +%F).dump)
+(umask 077; docker compose exec -T postgres pg_dump -U tracker -d tracker --format=custom > backups/recipe-room-$(date +%F).dump)
 ```
 
 The attached files, when they are on the `uploads` volume:
 
 ```bash
-docker compose cp app:/data/storage backups/tuff-files-$(date +%F)
+docker compose cp app:/data/storage backups/recipe-room-files-$(date +%F)
 ```
 
 And `.env`, which holds the database passwords and the push key.
@@ -823,9 +823,9 @@ commit, then run `docker compose up -d --build` once so the database and roles
 exist. Restore files and the dump, then restart the matching image:
 
 ```bash
-docker compose cp backups/tuff-files-2026-01-31/. app:/data/storage
+docker compose cp backups/recipe-room-files-2026-01-31/. app:/data/storage
 docker compose exec -u root app chown -R node:node /data/storage
-scripts/restore.sh backups/tuff-2026-01-31.dump
+scripts/restore.sh backups/recipe-room-2026-01-31.dump
 docker compose up -d --no-build --pull never
 ```
 

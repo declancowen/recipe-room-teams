@@ -5,8 +5,15 @@ import SwiftUI
 extension WindowModel {
   public var snapshot: ScreenData {
     var d = ScreenData()
-    if screen == .projects { d.archived = runtime.archivedProjects.map(Self.projectRow) }
+    let show = DisplayMapping(self)
+    if screen == .projects { d.archived = runtime.archivedProjects.map(show.projectRow) }
     d.title = screen.title
+    if screen.isRoot {
+      d.unreadInbox =
+        runtime.answers.answer("/api/inbox", as: API.Inbox.self).value?.notifications.filter {
+          $0.readAt == nil
+        }.count ?? 0
+    }
     if case .search(_, let q) = address { d.query = q ?? "" }
     if case .chat(let c) = address { d.anchor = c.message }
     if notHere {
@@ -23,16 +30,16 @@ extension WindowModel {
       screen == .projects ? "/api/projects" : screen == .conversations ? "/api/conversations" : nil
     guard let path = requestedPath ?? shellPath else {
       if screen == .projects {
-        d.rows = runtime.projects.map(Self.projectRow)
+        d.rows = runtime.projects.map(show.projectRow)
         d.hasMore =
           runtime.answers.answer("/api/projects", as: API.ProjectPage.self).value?.nextCursor != nil
         d.canCreate = Can(runtime.me?.can ?? []).allows("project.create")
       } else if screen == .conversations {
-        d.rows = runtime.rooms.filter { $0.othersGone != true }.map(Self.roomRow)
+        d.rows = runtime.rooms.filter { $0.othersGone != true }.map(show.roomRow)
       } else if screen == .more {
         d.subtitle = runtime.me?.workspace.name ?? ""
       } else if screen == .search {
-        d.rows = runtime.projects.map(Self.projectRow)
+        d.rows = runtime.projects.map(show.projectRow)
       }
       if [.task, .taskOver, .taskList, .document, .announcement, .files].contains(screen) {
         d.available = false
@@ -61,11 +68,9 @@ extension WindowModel {
     case .myTasks:
       if let value = runtime.answers.answer(path, as: API.MyTaskList.self).value {
         d.rows = value.tasks.map {
-          .init(
-            id: $0.id, title: $0.title,
-            detail: "\($0.projectKey)-\($0.number)" + ($0.dueOn.map { " · " + $0 } ?? ""),
-            icon: .statusBacklog, completed: $0.completedAt != nil, destination: .task,
-            group: Self.dueGroup($0.dueOn))
+          var row = show.myTask($0)
+          row.group = Self.dueGroup($0.dueOn)
+          return row
         }
         d.groups = [
           DisplayRow(id: "overdue", title: Words.Stats.STATS.overdue, icon: .clock),
@@ -83,25 +88,7 @@ extension WindowModel {
       }
     case .taskList, .board:
       if let value = runtime.answers.answer(path, as: API.TaskPage.self).value {
-        let lists =
-          runtime.answers.answer(
-            RecipeRoomCore.Path("/api/projects/\(projectID ?? "")/lists"),
-            as: API.ListsInProject.self
-          ).value?.lists ?? []
-        let query: [String: String] = if case .project(let p) = address { p.query } else { [:] }
-        let people =
-          runtime.answers.answer("/api/people", as: API.PeopleList.self).value?.people ?? []
-        let cycles =
-          runtime.answers.answer(
-            RecipeRoomCore.Path("/api/projects/\(projectID ?? "")/cycles"),
-            as: API.CyclesInProject.self
-          ).value?.cycles ?? []
-        TaskReading.apply(
-          value.tasks, lists: lists, people: people, cycles: cycles, query: query,
-          me: runtime.me?.actor.id ?? "", to: &d)
-        d.canCreate = Can(runtime.allProjects.first(where: { $0.id == projectID })?.can ?? [])
-          .allows(
-            "task.create")
+        list(value, show, to: &d)
       }
     case .task, .taskOver:
       if let value = runtime.answers.answer(path, as: API.TaskRead.self).value {
@@ -131,11 +118,10 @@ extension WindowModel {
           task.labels?.map(\.name).joined(separator: ", ") ?? Words.Common.FACTS.labels,
           task.priority ?? Words.Common.FACTS.priority, task.dueOn ?? Words.Common.FACTS.due,
         ]
-        let blockers: [DisplayRow] = (task.blockedBy ?? []).map {
-          Self.relatedRow($0, blocked: true)
-        }
-        let blocked: [DisplayRow] = (task.blocks ?? []).map { Self.relatedRow($0, blocked: false) }
-        d.related = blockers + blocked
+        d.fields = show.fields(task, list: lists.first { $0.id == task.listID })
+        d.related =
+          (task.blockedBy ?? []).map { show.related($0, blocked: true) }
+          + (task.blocks ?? []).map { show.related($0, blocked: false) }
         if task.subscribed == true {
           d.details.append(
             .init(id: "subscription", title: Words.Common.MORE.subscribed, icon: .bell))
@@ -155,85 +141,67 @@ extension WindowModel {
             detail: $0.spentOn + ($0.note.map { " · " + $0 } ?? ""), icon: .clock)
         }
         d.blocks = RichProjection.blocks(task.body)
-        d.messages = (value.comments ?? []).map(Self.comment)
-        d.steps = (value.steps ?? []).map {
-          .init(
-            id: $0.id, title: $0.title, detail: $0.dueOn ?? "", icon: .statusBacklog,
-            completed: $0.doneAt != nil, destination: .task)
-        }
+        d.messages = (value.comments ?? []).map(show.comment)
+        d.steps = (value.steps ?? []).map(show.step)
       }
     case .conversation, .thread:
       if let value = runtime.answers.answer(path, as: API.MessagePage.self).value {
-        d.title = roomTitle
-        d.messages = value.messages.map(Self.message)
+        d.title = roomTitle(show)
+        d.room = show.room
+        d.messages = show.markUnread(value.messages.map(show.message))
         d.hasNewer = value.newerCursor != nil
         if case .chat(let chat) = address, let parent = chat.thread,
           let item = runtime.answers.answer(
             RecipeRoomCore.Path("/api/messages/\(parent)"), as: API.MessageRead.self
           ).value?.message
         {
-          let people =
-            runtime.answers.answer("/api/people", as: API.PeopleList.self).value?.people ?? []
-          let name = people.first(where: { $0.actorID == item.authorID })?.name ?? ""
+          let by = item.authorID.flatMap { show.faces[$0] }
           var header = DisplayMessage(
-            id: item.id, name: name, initials: String(name.prefix(2)),
-            time: Self.time(item.createdAt), text: RichProjection.plain(item.body))
+            id: item.id, name: by?.name ?? "", initials: by?.initials ?? "",
+            time: DisplayDate.time(item.createdAt), text: RichProjection.plain(item.body))
           header.blocks = RichProjection.blocks(item.body)
+          header.face = by
+          header.at = Moments.parse(item.createdAt)
           d.messages.insert(header, at: 0)
         }
       }
     case .files:
       if let value = runtime.answers.answer(path, as: API.FilesInProject.self).value {
-        d.rows = value.files.map {
-          .init(
-            id: $0.id, title: $0.name, detail: $0.authorName ?? "", icon: .doc,
-            destination: $0.kind == "folder" ? .files : .document)
-        }
+        d.rows = value.files.map(show.file)
       }
     case .document:
       if let value = runtime.answers.answer(path, as: API.FileRead.self).value {
         d.title = value.file.name
         d.subtitle = value.file.authorName ?? ""
+        d.author = show.face(value.file.authorID, value.file.authorName)
+        d.writtenAt = DisplayDate.ago(value.file.updatedAt)
         d.blocks = RichProjection.blocks(value.file.body)
-        d.messages = (value.comments ?? []).map(Self.comment)
+        d.messages = (value.comments ?? []).map(show.comment)
         if value.file.upload == true {
           d.blocks.append(.attachment(value.file.id, value.file.name))
         }
       }
     case .announcements:
       if let value = runtime.answers.answer(path, as: API.PostPage.self).value {
-        d.rows = value.posts.map {
-          .init(
-            id: $0.id, title: $0.title, detail: $0.authorName ?? "", icon: .bell,
-            destination: .announcement)
-        }
+        d.rows = value.posts.map(show.post)
       }
     case .announcement:
       if let value = runtime.answers.answer(path, as: API.PostRead.self).value {
         d.title = value.post.title
         d.subtitle = value.post.authorName ?? ""
+        d.author = show.face(
+          value.post.authorID, value.post.authorName, value.post.authorAvatarURL)
+        d.writtenAt = DisplayDate.ago(value.post.publishedAt ?? value.post.createdAt)
         d.blocks = RichProjection.blocks(value.post.body)
-        d.messages = (value.comments ?? []).map(Self.comment)
+        d.messages = (value.comments ?? []).map(show.comment)
       }
     case .inbox:
       if let value = runtime.answers.answer(path, as: API.Inbox.self).value {
-        d.rows = value.notifications.map {
-          .init(
-            id: $0.id, title: $0.what ?? $0.title ?? "", detail: $0.title ?? $0.excerpt ?? "",
-            icon: .bell, badge: $0.readAt == nil ? "•" : "",
-            destination: $0.objectType == "conversation"
-              ? .conversation : $0.objectType == "task" ? .task : .document)
-        }
+        d.rows = value.notifications.map(show.note)
       }
     case .search:
       if let value = runtime.answers.answer(path, as: API.SearchResults.self).value {
-        d.rows = value.results.map {
-          .init(
-            id: $0.id, title: $0.title ?? "", detail: $0.snippet ?? "",
-            icon: $0.type == "task" ? .task : .doc,
-            destination: $0.type == "task"
-              ? .task : $0.type == "message" ? .conversation : .document)
-        }
+        d.rows = value.results.map(show.hit)
       }
     case .about:
       if let health = runtime.answers.answer(path, as: ServerHealth.self).value {
@@ -249,17 +217,55 @@ extension WindowModel {
         ]
       }
     case .projects:
-      d.rows = runtime.projects.map(Self.projectRow)
+      d.rows = runtime.projects.map(show.projectRow)
       d.canCreate = Can(runtime.me?.can ?? []).allows("project.create")
-    case .conversations: d.rows = runtime.rooms.filter { $0.othersGone != true }.map(Self.roomRow)
+    case .conversations: d.rows = runtime.rooms.filter { $0.othersGone != true }.map(show.roomRow)
     default: break
     }
+    d.summary = summary(d)
     if d.rows.isEmpty && d.messages.isEmpty && d.blocks.isEmpty && d.subtitle.isEmpty
       && d.state == .ready && ![ScreenID.more, .settings, .about].contains(screen)
     {
       d.state = .empty
     }
     return d
+  }
+  /// A project's tasks as the list, the board and the list beside a task show
+  /// them: the same rows, narrowed the same way.
+  func list(_ value: API.TaskPage, _ show: DisplayMapping, to d: inout ScreenData) {
+    let lists =
+      runtime.answers.answer(
+        RecipeRoomCore.Path("/api/projects/\(projectID ?? "")/lists"),
+        as: API.ListsInProject.self
+      ).value?.lists ?? []
+    let query: [String: String] = if case .project(let p) = address { p.query } else { [:] }
+    let people =
+      runtime.answers.answer("/api/people", as: API.PeopleList.self).value?.people ?? []
+    let cycles =
+      runtime.answers.answer(
+        RecipeRoomCore.Path("/api/projects/\(projectID ?? "")/cycles"),
+        as: API.CyclesInProject.self
+      ).value?.cycles ?? []
+    TaskReading.apply(
+      value.tasks, lists: lists, people: people, cycles: cycles, query: query,
+      me: runtime.me?.actor.id ?? "",
+      key: runtime.allProjects.first(where: { $0.id == projectID })?.key ?? "",
+      faces: show.faces, to: &d)
+    d.canCreate = Can(runtime.allProjects.first(where: { $0.id == projectID })?.can ?? [])
+      .allows(
+        "task.create")
+  }
+  /// What stands under a large title.
+  private func summary(_ d: ScreenData) -> String {
+    switch screen {
+    case .myTasks: d.subtitle
+    case .projects: d.hasMore ? "" : Words.App.APP.nProjects(String(d.rows.count))
+    case .conversations:
+      runtime.unreadMessages > 0
+        ? Words.Chats.CHATS.nUnread(String(runtime.unreadMessages))
+        : Words.Chats.CHATS.nChats(String(d.rows.count))
+    default: ""
+    }
   }
   private static func dueGroup(_ day: String?) -> String {
     guard let day else { return "undated" }
@@ -268,55 +274,10 @@ extension WindowModel {
       format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     return day < today ? "overdue" : day == today ? "today" : "upcoming"
   }
-  private static func relatedRow(_ task: API.TaskRelated, blocked: Bool) -> DisplayRow {
-    let handle = task.projectKey + "-" + String(task.number)
-    let detail =
-      blocked ? Words.TaskDetail.TASK_DETAIL.blockedBy : Words.TaskDetail.TASK_DETAIL.blocks
-    return DisplayRow(
-      id: task.id, title: task.title, detail: detail + " · " + handle,
-      completed: task.completedAt != nil, destination: .task)
-  }
-  static func message(_ m: API.MessageInRoom) -> DisplayMessage {
-    var result = DisplayMessage(
-      id: m.id, name: m.authorName, initials: String(m.authorName.prefix(2)).uppercased(),
-      time: time(m.createdAt), text: RichProjection.plain(m.body), replies: count(m.replies),
-      deleted: m.deleted == true)
-    result.blocks = RichProjection.blocks(m.body)
-    result.reactions = (m.reactions ?? []).map { $0.emoji + " " + String($0.actors.count) }
-    return result
-  }
-  static func comment(_ c: API.CommentOnObject) -> DisplayMessage {
-    var result = DisplayMessage(
-      id: c.id, name: c.authorName, initials: String(c.authorName.prefix(2)).uppercased(),
-      time: time(c.createdAt), text: RichProjection.plain(c.body))
-    result.blocks = RichProjection.blocks(c.body)
-    result.reactions = (c.reactions ?? []).map { $0.emoji + " " + String($0.actors.count) }
-    return result
-  }
-  private var roomTitle: String {
-    if case .chat(let c) = address {
-      return runtime.rooms.first(where: { $0.id == c.room })?.name ?? NativeWords.chat
-    }
-    return NativeWords.chat
-  }
-  private static func projectRow(_ p: API.ProjectInList) -> DisplayRow {
-    .init(
-      id: p.id, title: p.name, icon: .projects, badge: p.key, destination: .taskList,
-      tint: p.markTint ?? 9)
-  }
-  private static func roomRow(_ r: API.ConversationInList) -> DisplayRow {
-    .init(
-      id: r.id, title: r.name ?? r.others ?? "", icon: .chat,
-      badge: count(r.unread) > 0 ? String(count(r.unread)) : "", destination: .conversation)
-  }
-  private static func count(_ count: API.Count?) -> Int { count?.integer ?? 0 }
-  private static func time(_ value: String) -> String {
-    guard let date = Moments.parse(value) else { return value }
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en")
-    f.dateStyle = .none
-    f.timeStyle = .short
-    return f.string(from: date)
+  private func roomTitle(_ show: DisplayMapping) -> String {
+    guard case .chat(let c) = address, let room = runtime.rooms.first(where: { $0.id == c.room })
+    else { return NativeWords.chat }
+    return show.roomName(room)
   }
 }
 @MainActor enum RichProjection {

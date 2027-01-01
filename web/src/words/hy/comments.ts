@@ -27,7 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Ձեր պատասխանը',
   sendAnswer: 'Ուղարկել պատասխանը',
   couldNotAnswer: 'Չհաջողվեց ուղարկել Ձեր պատասխանը։ Նորից փորձեք։',
-  answerAtUsetuff: 'Այս էջից հնարավոր չէ պատասխանել այս հարցին։',
+  answerAtRecipeRoom: 'Այս էջից հնարավոր չէ պատասխանել այս հարցին։',
   replaced: 'Փոխարինվել է ավելի նոր հարցումով',
   closedBy: (name: string) => `Փակել է՝ ${name}`,
   mergedBy: (name: string) => `Միավորել է՝ ${name}`,

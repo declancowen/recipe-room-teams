@@ -32,7 +32,7 @@ export type Purpose =
   /* Not a signature: what a refresh's successor token is made from, so it
      can be made again for the same request asked twice. */
   | 'refresh-successor'
-  /* A provider's start sealed on a workspace's own domain for usetuff.com
+  /* A provider's start sealed on a workspace's own domain for teams.reciperoom.io
      to open. */
   | 'host-handoff'
   /* A link to a workspace's whole archive, for its one person. */
@@ -42,6 +42,7 @@ export type Purpose =
 
 const made = new Map<Purpose, Buffer>()
 
+// The tuff derivation label must stay stable for existing signed links and tokens.
 export function keyFor(purpose: Purpose): Buffer {
   let k = made.get(purpose)
   if (!k) {

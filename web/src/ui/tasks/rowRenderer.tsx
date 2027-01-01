@@ -17,6 +17,20 @@ import { type ListShape } from './useListShape.js'
 import { tabIn } from '../WindowTabs.jsx'
 
 /**
+ * How many labels a row names: two, or one where the first is too long to
+ * leave a second a few letters to be read by.
+ *
+ * ponytail: widths from the letter count, not measured — out by a letter at
+ * most, and the chips shorten to what there is whatever this answers.
+ */
+export function chipsFor(labels: { name: string }[]): 1 | 2 {
+  const wide = (name: string) => 16 + [...name].reduce((w, c) => w + (c > '\u2e80' ? 12 : 6.6), 0)
+  const [first, second] = labels
+  if (!first || !second) return 1
+  return wide(first.name) + 8 + Math.min(wide(second.name), 50) + (labels.length > 2 ? 26 : 0) <= 150 ? 2 : 1
+}
+
+/**
  * One row of the list, drawn from the screen's state.
  */
 export function rowRenderer({
@@ -337,33 +351,23 @@ export function rowRenderer({
           */}
           {drawn.labels && anyLabels && (t.labels?.length ?? 0) > 0 && (
             /*
-             * And the chips may narrow rather than be cut.
-             *
-             * The column is 150 and a chip is as wide as its word, so two
-             * of them plus the count overflow on ordinary names: "Bug" and
-             * "Improvement" want about 160. Overflowing a `justify-end` box
-             * clips at the *left*, so what showed was a first label with
-             * its beginning sliced off — "ug" where "Bug" was.
-             *
-             * Widening the column only moves the pair that does it. So the
-             * chips carry `tight` here: the first gives up width and its
-             * own `truncate` ends it with an ellipsis, which is a word cut
-             * short on purpose rather than a chip with a piece missing.
+             * Two names at most, each shortened when the column is short of
+             * room and neither cut: the second gives way first. Where the
+             * first leaves no room for a few letters of a second, the second
+             * is in the count instead — `chipsFor`.
              */
-            <span className="flex h-5 shrink-0 items-center gap-2 overflow-hidden sm:w-[150px] sm:justify-end">
-              {(t.labels ?? []).slice(0, 2).map((l, i, all) => (
-                /* Only the last of them gives way. Letting both shrink
-                   divides the shortfall between them, so a three-letter
-                   word became "B…" beside a long one that still did not
-                   fit — two words spoiled to save one. The first keeps the
-                   width its word needs and the one beside it is shortened
-                   to what is left. */
-                <LabelChip key={l.id} label={l} tight={i === all.length - 1} />
+            <span
+              data-row-labels
+              title={t.labels!.map((l) => l.name).join(', ')}
+              className="flex h-5 shrink-0 items-center gap-2 overflow-hidden sm:w-[150px] sm:justify-end"
+            >
+              {t.labels!.slice(0, chipsFor(t.labels!)).map((l, i) => (
+                <LabelChip key={l.id} label={l} tight={i === 0 ? 'last' : 'first'} />
               ))}
-              {(t.labels?.length ?? 0) > 2 && (
+              {t.labels!.length > chipsFor(t.labels!) && (
                 /* How many more there are, which is a mark like the chips
                    it follows rather than a word to take. */
-                <span className="shrink-0 cursor-default text-sm select-none text-ink-3">+{(t.labels?.length ?? 0) - 2}</span>
+                <span className="shrink-0 cursor-default text-sm select-none text-ink-3">+{t.labels!.length - chipsFor(t.labels!)}</span>
               )}
             </span>
           )}

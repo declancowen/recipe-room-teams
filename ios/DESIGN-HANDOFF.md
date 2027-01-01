@@ -84,3 +84,86 @@ The parent also reserves Package.swift resource handling, Client.login and
 RoomRuntime.signIn for its TestFlight/sign-in fixes until its merge SHA arrives.
 Part 3 push is planned in `PUSH-PLAN.md`; server support already exists and needs
 an evidence-based gap audit before another migration or sender is added.
+
+# Design handoff: what to plug into
+
+From the design branch. Every surface below is finished to look at and does
+nothing by itself: values in, callbacks out. `SurfaceSamples.swift` builds each
+one, and `Gallery <folder> --surfaces [name]` draws it.
+
+## Surfaces
+
+| Surface | File | Give it | It calls |
+| --- | --- | --- | --- |
+| `Composer` | `Screens/Composer.swift` | `ComposerState`, whether it is being written in, and your editor in its slot | `ComposerCalls` |
+| `PlainComposer` | same | a `Binding<String>` in place of an editor | `ComposerCalls` |
+| `RoomSheet` | `Screens/Sheets.swift` | title, the word that confirms, `canConfirm`, `busy` | `close`, `act` |
+| `NewTaskForm` | `Screens/CreateForms.swift` | title, project, `[TaskField]`, attachments, `failure`, and the description's editor in its slot | `pickProject`, `pickField(kind)`, `attach`, `removeAttachment`, `retryAttachment` |
+| `NewProjectForm` | same | name, tools, `failure` | bindings only |
+| `NewConversationForm` | same | channel or direct, name, chosen people, `failure` | bindings only |
+| `ChoiceList` | `Screens/Sheets.swift` | choices, the chosen ids, `many`, a "none" row | `pick(ids)`, `make(name)` for a new label |
+| `DayPicker` | same | the day, today | `pick(day or nil)` |
+| `WordsEditor` | same | text, `failure`, and `theirs` when somebody else changed it | `takeTheirs`, `keepMine` |
+| `ConfirmForm` | same | title, words, `destroys`, `busy`, `failure` | `act`, `close` |
+| `CommentList`, `CommentThread` | `Screens/Comments.swift` | `[DisplayMessage]`; an answer names its comment in `parent` | `ScreenActions.row`, `.react` |
+
+How your states map to them:
+
+- `DraftInput.sending` is `ComposerState.phase = .sending`. `failure` and
+  `uncertain` are `.held(why)`: the words stay, the reason is under them, and
+  "Try again" calls `send`, where you reuse the stored attempt.
+- Read only is `.readOnly(why)`. The whole field is then a button to the web.
+- A locked description: leave `ScreenActions.editWords` nil and the page offers
+  no way to edit it.
+- On a phone every window is a `RoomSheet`, which rises from the foot of the
+  screen; a wide window centres the same form. Put nothing in a centred card.
+
+To stand your composer in a conversation, a thread or a task, set
+`ScreenActions.composer = AnyView(...)`. Without it a screen draws the read-only
+field, or a plain one in Gallery.
+
+## What a screen offers
+
+`ScreenActions.offers` names what works. Nothing outside it is drawn, so an
+action appears the moment it is added and there is never a dead one.
+
+| `RowAction` | Where | `row(action, id)` gets |
+| --- | --- | --- |
+| `complete` | tap on a task's mark, swipe right, held menu | task id |
+| `assignee`, `due` | swipe left on a task, held menu | task id |
+| `status`, `priority`, `labels`, `copyLink`, `delete` | held menu on a task or card | task id |
+| `reply`, `react` | swipe left on a message, held menu, a comment's foot | message or comment id |
+| `copyText`, `taskFromMessage`, `markUnread`, `edit`, `delete` | held menu on a message | message or comment id |
+| `retry`, `discard` | under a message that was not sent | message id |
+| `markRead`, `markUnread` | swipe right on a room or a notification | room or notification id |
+| `mute` | swipe left on a room, held menu | room id |
+
+`edit` and `delete` are offered on a person's own words only. When the server
+says something finer, set `DisplayMessage.offers` and it wins.
+
+Other callbacks on `ScreenActions`: `field(kind)` when a fact on a task is
+pressed (while it is nil, unset facts are not shown), `editWords(isTitle)`,
+`react(messageID, emoji)` to add or take back one emoji, `refresh` for pulling
+down and for "Try again", and `signOut`.
+
+## Optional fields, and where each comes from
+
+Filled now from what the server already sends, in `DisplayMapping.swift` and
+`TaskReading.swift`: a row's status, due day, priority, handle, faces, labels,
+sub-task progress, project mark, unread count and excerpt; a message's moment,
+face, `mine`, `edited`, reactions, repliers and first unread line; a comment's
+parent; a task's fields; a document's author and time.
+
+Left empty, because no answer the app reads holds it. The view leaves it out:
+
+| Field | What it would show | What it needs |
+| --- | --- | --- |
+| `DisplayRow.progress` on a project | "3 of 12 · 2 late" and its line | counts in the project list, or `/api/reports` |
+| `DisplayRow.excerpt`, `.time` on a room | the last thing said, and when | the last message in the conversation list |
+| `DisplayRoom.count`, faces of a channel | "5 people" under its name | the channel's members |
+| `DisplayMessage.card` | the task a message names, as a card | the task behind the mention |
+| `DisplayMessage.delivery` | "Sending", "Not sent" | your optimistic messages |
+
+Room details: the name in a conversation's bar opens `.roomPeople`. `RoomDetails`
+draws it (search, shared, notifications, people, leave); until the app has the
+members it goes to the web.

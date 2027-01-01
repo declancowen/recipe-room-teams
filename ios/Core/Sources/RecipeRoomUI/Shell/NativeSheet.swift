@@ -6,41 +6,68 @@ struct NativeSheet: View {
   let screen: ScreenID
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Metrics.large) {
-        if screen == .workspace {
-          ForEach(window.workspaces, id: \.id) { workspace in
-            DisplayRowContent(
-              row: .init(
-                id: workspace.id, title: workspace.name, detail: workspace.slug, icon: .projects,
-                badge: workspace.slug == window.workspace ? NativeWords.done : "")
-            ) { Task { await window.switchWorkspace(workspace.id) } }.disabled(
-              window.runtime.switchingWorkspace)
-          }
-        } else if screen == .about {
-          RecordRows(rows: window.snapshot.rows, actions: .init())
-          RoomButton(title: NativeWords.source, icon: .link) {
-            window.web = URL(string: "https://github.com/declancowen/recipe-room-teams")
-          }
-          RoomButton(title: NativeWords.diagnostics, icon: .doc) { window.sheet = .diagnostics }
-          RoomButton(title: NativeWords.clearKept, icon: .archive) {
-            Task {
-              await window.runtime.answers.clearKept()
-              await window.runtime.previews.clear()
+      VStack(alignment: .leading, spacing: Metrics.gutter) {
+        switch screen {
+        case .workspace:
+          Panel {
+            ForEach(window.workspaces, id: \.id) { workspace in
+              let here = workspace.slug == window.workspace
+              Button {
+                Task { await window.switchWorkspace(workspace.id) }
+              } label: {
+                HStack(spacing: Metrics.medium) {
+                  Avatar(face: .init(id: workspace.id, name: workspace.name), size: Metrics.tile)
+                  Text(workspace.name).roomType(.row).fontWeight(here ? .semibold : .regular)
+                    .multilineTextAlignment(.leading)
+                  Spacer(minLength: 0)
+                  if here { Glyph(.check, size: 16, color: Tokens.ink.color) }
+                }.padding(.horizontal, Metrics.medium).frame(minHeight: 52)
+                  .contentShape(Rectangle())
+              }.buttonStyle(RowPress()).disabled(window.runtime.switchingWorkspace)
+                .accessibilityAddTraits(here ? .isSelected : [])
+              if workspace.id != window.workspaces.last?.id {
+                Rule(inset: Metrics.medium * 2 + Metrics.tile)
+              }
             }
           }
-        } else if screen == .diagnostics {
+        case .about:
+          RecordRows(rows: window.snapshot.rows, actions: .init())
+          RecordRows(rows: about, actions: .init(open: { _, id in press(id) }))
+        case .diagnostics:
           ForEach(window.runtime.answers.diagnostics.keys.sorted(), id: \.self) { path in
-            Text(path).roomType(.mono)
-            Text(window.runtime.answers.diagnostics[path] ?? "").textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(path).roomType(.mono).foregroundStyle(Tokens.ink3.color)
+              Text(window.runtime.answers.diagnostics[path] ?? "").roomType(.small)
+            }.textSelection(.enabled)
           }
-        } else if screen == .filters {
+        case .filters:
           RecordRows(rows: filterRows, actions: .init())
           RoomButton(title: NativeWords.openWeb, icon: .globe, action: window.showWeb)
+        default: EmptyView()
         }
-      }.padding(Metrics.gutter)
-    }.background(Tokens.chrome.color)
+      }.padding(Metrics.gutter).frame(maxWidth: Tokens.measure, alignment: .leading)
+        .frame(maxWidth: .infinity)
+    }.background(Tokens.surface.color)
       .roomWebSheet(
         url: Binding(get: { window.sheet != nil ? window.web : nil }, set: { window.web = $0 }))
+  }
+  private var about: [DisplayRow] {
+    [
+      .init(id: "source", title: NativeWords.source, icon: .code, destination: .about),
+      .init(id: "diagnostics", title: NativeWords.diagnostics, icon: .doc, destination: .about),
+      .init(id: "clear", title: NativeWords.clearKept, icon: .trash, destination: .about),
+    ]
+  }
+  private func press(_ id: String?) {
+    switch id {
+    case "source": window.web = URL(string: "https://github.com/declancowen/recipe-room-teams")
+    case "diagnostics": window.sheet = .diagnostics
+    default:
+      Task {
+        await window.runtime.answers.clearKept()
+        await window.runtime.previews.clear()
+      }
+    }
   }
   private var filterRows: [DisplayRow] {
     guard case .project(let p) = window.address else { return [] }

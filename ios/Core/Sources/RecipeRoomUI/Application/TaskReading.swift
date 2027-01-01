@@ -6,8 +6,25 @@ import RecipeRoomCore
 @MainActor enum TaskReading {
   static func apply(
     _ tasks: [API.TaskInProject], lists: [API.ListInProject], people: [API.PersonInWorkspace],
-    cycles: [API.CycleInProject], query: [String: String], me: String, to data: inout ScreenData
+    cycles: [API.CycleInProject], query: [String: String], me: String, key: String = "",
+    faces: [String: DisplayFace] = [:], to data: inout ScreenData
   ) {
+    let named = Dictionary(lists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    func status(_ id: String?) -> DisplayStatus? {
+      id.flatMap { named[$0] }.map { .init(name: $0.name, mark: $0.icon, color: $0.color) }
+    }
+    func shown(_ t: API.TaskInProject, in group: String) -> DisplayRow {
+      var row = DisplayRow(
+        id: t.id, title: t.title, icon: .statusBacklog, completed: t.completedAt != nil,
+        destination: .task, group: group,
+        labels: (t.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) })
+      row.handle = key.isEmpty ? String(t.number) : key + "-" + String(t.number)
+      row.status = status(t.listID)
+      row.priority = t.priority.flatMap(DisplayPriority.init)
+      row.due = .day(t.dueOn, done: t.completedAt != nil)
+      row.faces = (t.assigneeIDS ?? t.assigneeID.map { [$0] } ?? []).compactMap { faces[$0] }
+      return row
+    }
     data.tasks.values = query
     data.tasks.people = people.map { .init(id: $0.actorID, title: $0.name, icon: .person) }
     data.tasks.lists = lists.map { .init(id: $0.id, title: $0.name, icon: .statusBacklog) }
@@ -103,25 +120,23 @@ import RecipeRoomCore
     for task in ordered {
       for (id, title) in bands(task) {
         if seen.insert(id).inserted {
-          groups.append(.init(id: id, title: title, icon: .statusBacklog))
+          var head = DisplayRow(id: id, title: title, icon: .statusBacklog)
+          if group == "list" { head.status = status(id) }
+          groups.append(head)
         }
-        rows.append(
-          .init(
-            id: task.id, title: task.title,
-            detail: String(task.number) + (task.dueOn.map { " · " + $0 } ?? ""),
-            icon: .statusBacklog, completed: task.completedAt != nil, destination: .task, group: id,
-            labels: (task.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) })
-        )
-        for child in (children[task.id] ?? []).filter({ fits($0) || fits(task) }).sorted(by: {
+        let steps = children[task.id] ?? []
+        var row = shown(task, in: id)
+        if !steps.isEmpty {
+          row.progress = .init(
+            done: steps.filter { $0.completedAt != nil }.count, total: steps.count)
+        }
+        rows.append(row)
+        for child in steps.filter({ fits($0) || fits(task) }).sorted(by: {
           ($0.sortKey ?? "") < ($1.sortKey ?? "")
         }) {
-          rows.append(
-            .init(
-              id: child.id, title: child.title, detail: "↳ " + String(child.number),
-              icon: .statusBacklog, completed: child.completedAt != nil, destination: .task,
-              group: id,
-              labels: (child.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) })
-          )
+          var step = shown(child, in: id)
+          step.isStep = true
+          rows.append(step)
         }
       }
     }

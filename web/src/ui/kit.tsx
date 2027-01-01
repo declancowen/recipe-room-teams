@@ -62,6 +62,7 @@ export {
   PageHead,
   ToolHead,
   ROW_CONTROL,
+  ROW_WORD,
   Find,
 } from './kit/lists.jsx'
 export { RowPick } from './kit/rowPick.jsx'
@@ -70,7 +71,7 @@ export { useNaming, Composer } from './kit/composer.jsx'
 export { WIDE, useWide, PHONE, usePhone, useWidth, COLUMN_MS, SIDE_WIDTH, SIDE_TRAVEL, useColumn, Resizer } from './kit/layout.jsx'
 export { Scrim, Dialog } from './kit/dialog.jsx'
 export type { Framed } from './kit/dialog.jsx'
-export { inWindow, tintOf, LabelChip, LabelPick } from './kit/labels.jsx'
+export { inWindow, tintOf, tintNumber, LabelChip, LabelPick } from './kit/labels.jsx'
 export type { Label } from './kit/labels.jsx'
 export { whoOf, namesOf, WhoPick, ProjectPick } from './kit/pickers.jsx'
 export { PRIORITIES, PriorityMark, PRIORITY_SAID, PriorityPick } from './kit/priority.jsx'

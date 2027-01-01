@@ -14,7 +14,7 @@
 # the setup link that creates your account.
 #
 # It keeps to itself: `.env.try` and a compose project of its own
-# (tuff-try-<six characters>), never `.env`, so a real install in this
+# (recipe-room-try-<six characters> for new installs), never `.env`, so a real install in this
 # folder is never touched. It always builds this checkout of the Recipe Room fork.
 # docs/self-hosting.md, "Try it on your computer", says more.
 set -euo pipefail
@@ -22,7 +22,8 @@ cd "$(dirname "$0")/.."
 root=$(pwd -P)
 
 ENV_FILE=.env.try
-WAIT=${TUFF_TRY_WAIT:-300}
+# Legacy TUFF_TRY_* options remain readable for existing try installs.
+WAIT=${RECIPE_ROOM_TRY_WAIT:-${TUFF_TRY_WAIT:-300}}
 
 say()  { printf '%s\n' "$*"; }
 bold() { if [ -t 1 ]; then printf '\033[1m%s\033[0m\n' "$*"; else printf '%s\n' "$*"; fi; }
@@ -59,13 +60,12 @@ case "$root" in
 esac
 
 # Six characters of this folder's path, so two checkouts never share an
-# install. Kept in .env.try once chosen. Only ever a name of this shape —
-# never a real install's, such as tuff-try or projecttracker, whatever
-# TUFF_TRY_PROJECT or a hand-edited .env.try says.
+# install. Keep the saved name for existing projects. Validate the shape
+# even when RECIPE_ROOM_TRY_PROJECT or a hand-edited .env.try supplies it.
 hash=$(printf %s "$root" | openssl dgst -sha256 -r | cut -c1-6)
 project=$(stored COMPOSE_PROJECT_NAME)
-[ -n "$project" ] || project=${TUFF_TRY_PROJECT:-tuff-try-$hash}
-[[ "$project" =~ ^tuff-try-[0-9a-f]{6}$ ]] || die "\"$project\" isn't a try install's name (tuff-try- and six of 0-9a-f), so this leaves it alone."
+[ -n "$project" ] || project=${RECIPE_ROOM_TRY_PROJECT:-${TUFF_TRY_PROJECT:-recipe-room-try-$hash}}
+[[ "$project" =~ ^(recipe-room|tuff)-try-[0-9a-f]{6}$ ]] || die "\"$project\" isn't a try install's name (recipe-room-try- or its legacy name and six of 0-9a-f), so this leaves it alone."
 
 # A project of that name started from other files is somebody else's
 # install, and is not ours to start, stop or delete.
@@ -79,10 +79,10 @@ fi
 # Everything the compose file asks for, given only as placeholders: enough
 # for `down`, which reads no value.
 placeholders() {
-  env POSTGRES_PASSWORD=x APP_DB_PASSWORD=x WORKER_DB_PASSWORD=x JWT_SECRET=x APP_URL=http://localhost TRY_PORT=1024 TRY_ROOT="$root" TUFF_TRY_IMAGE="tuff:try-$hash" "$@"
+  env POSTGRES_PASSWORD=x APP_DB_PASSWORD=x WORKER_DB_PASSWORD=x JWT_SECRET=x APP_URL=http://localhost TRY_PORT=1024 TRY_ROOT="$root" RECIPE_ROOM_TRY_IMAGE="recipe-room:try-$hash" "$@"
 }
 # The project's volumes, and those of them this folder's try install made:
-# docker-compose.try.yml labels each with the folder (tuff.try.root).
+# The legacy tuff.try.root volume label is retained so existing volumes can still be identified safely.
 volumes() { docker volume ls -q --filter "label=com.docker.compose.project=$project" | sort | tr '\n' ' ' | sed 's/ *$//'; }
 ours() { docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=tuff.try.root=$root" | sort | tr '\n' ' ' | sed 's/ *$//'; }
 
@@ -193,8 +193,8 @@ COMPOSE_FILE=docker-compose.try.yml
 # Written on the volumes, so --fresh deletes only this folder's.
 TRY_ROOT='$root'
 
-TUFF_TRY_IMAGE=$image
-TUFF_TRY_PULL=$pull
+RECIPE_ROOM_TRY_IMAGE=$image
+RECIPE_ROOM_TRY_PULL=$pull
 GIT_SHA=$sha
 
 TRY_PORT=$port
@@ -225,7 +225,7 @@ encryption_key=$(keep ENCRYPTION_KEY 32)
 dc() {
   env -u POSTGRES_PASSWORD -u APP_DB_PASSWORD -u WORKER_DB_PASSWORD -u JWT_SECRET -u ENCRYPTION_KEY \
     -u APP_URL -u SETUP_TOKEN -u TRY_PORT -u TRY_ROOT -u COMPOSE_FILE -u COMPOSE_PROJECT_NAME -u COMPOSE_PROFILES \
-    TUFF_TRY_IMAGE="$image" TUFF_TRY_PULL="$pull" GIT_SHA="$sha" \
+    RECIPE_ROOM_TRY_IMAGE="$image" RECIPE_ROOM_TRY_PULL="$pull" GIT_SHA="$sha" \
     docker compose --env-file "$ENV_FILE" -p "$project" -f "$root/docker-compose.try.yml" "$@"
 }
 
@@ -240,7 +240,10 @@ if [ "$first" = 1 ]; then
 else
   say "Starting this folder's try install again, with its data, at http://localhost:$port."
 fi
-if [ "$pull" = build ]; then dc up -d --build; else dc up -d; fi
+# Both services export the same image. Parallel Compose builds can collide.
+dc build app
+pull=never
+dc up -d --no-build
 
 waited=0
 until curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; do

@@ -17,6 +17,23 @@ import SwiftUI
       try contacts(directory)
       return
     }
+    if args.contains("--surfaces") {
+      let named = args.firstIndex(of: "--surfaces").flatMap {
+        args.indices.contains($0 + 1) ? Surface(rawValue: args[$0 + 1]) : nil
+      }
+      for surface in named.map({ [$0] }) ?? Surface.allCases {
+        for dark in [false, true] {
+          try autoreleasepool {
+            try shot(
+              SheetStandIn(surface: surface).environment(
+                \.roomTextScale, args.contains("--large-type") ? 2 : 1), width: 393, height: 852,
+              dark: dark,
+              file: directory + "/surface-\(dark ? "dark" : "light")-\(surface.rawValue).png")
+          }
+        }
+      }
+      return
+    }
     let requested = args.firstIndex(of: "--screen").flatMap {
       args.indices.contains($0 + 1) ? ScreenID(rawValue: args[$0 + 1]) : nil
     }

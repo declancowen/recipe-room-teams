@@ -8,7 +8,8 @@ import { useAttach } from '../kit.jsx'
 /* One pair of these for the whole product. Chat had its own copy of both,
    which is exactly the drift `data/doc.ts` was written to stop — and the copy
    here could not have carried a file if one had arrived. */
-import { asDoc } from '../../data/doc.js'
+import { asDoc, withCard } from '../../data/doc.js'
+import { type Card } from '../LinkCard.jsx'
 import { type ChatComposerHandle, ChatComposer } from '../ChatComposer.jsx'
 import { sharedGif } from '../../data/gifs.js'
 import { type Message, hand } from './lines.jsx'
@@ -353,7 +354,7 @@ export function ThreadPane({
                     tray={attach.strip}
                     holding={attach.held.length > 0 || attach.uploading}
                     dropping={attach.over}
-                    onSend={(doc, text) => void send(doc, text)}
+                    onSend={(doc, text, card) => void send(doc, text, card)}
                     onGif={(g, q) => sharedGif(g.slug, q)}
                     onPaste={(data, back) => attach.take(data, back)}
                     {...(onTyping ? { onTyping } : {})}
@@ -379,6 +380,9 @@ export function ThreadPane({
 /** Messages this window has put on the screen and the server does not have
     yet, by id: a reply to one waits for it (`useSend`). */
 export const sending = new Map<string, Promise<void>>()
+/* Only commits to the same conversation wait for one another. A following
+   line must not reach the server ahead of one waiting for its preview. */
+const lastInRoom = new Map<string, Promise<void>>()
 
 /**
  * After the message's own send, when it is still on its way — and at once
@@ -423,7 +427,7 @@ export function useSend({
   also?: React.RefObject<boolean>
   onAlso?: { put: (m: Message) => void; drop: (id: string) => void }
 }) {
-  return async function send(written: { type: 'doc'; content: unknown[] }, text: string) {
+  return async function send(written: { type: 'doc'; content: unknown[] }, text: string, coming?: Promise<Card | null> | null) {
     // Words, or a file, or both: a picture sent with nothing typed is a
     // thing somebody meant to send.
     const gif = written.content.some((n) => (n as { type?: string }).type === 'gif')
@@ -432,7 +436,11 @@ export function useSend({
     /* Until it is the server's, a reply to it waits — below. From here,
        because a message held for its file is on its way too. */
     let landed = () => {}
-    sending.set(id, new Promise<void>((done) => (landed = done)))
+    const previous = lastInRoom.get(roomId)
+    const sent = new Promise<void>((done) => (landed = done))
+    sending.set(id, sent)
+    lastInRoom.set(roomId, sent)
+    const restore = field.current?.set
     const waiting = attach.uploading
     const held = attach.spend()
     /* What was written, formatting and mentions and all, with the held
@@ -466,19 +474,18 @@ export function useSend({
      * once, and the message leaves when the file is the project's — not
      * without it, which is what Enter did before.
      */
-    if (waiting) {
-      await attach.ready().catch((e: unknown) => {
-        /* Its file never went up: nothing of it is coming, and a reply to
-           it waits no longer. */
-        sending.delete(id)
-        landed()
-        throw e
-      })
-      held.push(...attach.spend())
-      doc = { type: 'doc', content: [...written.content, ...asDoc('', held).content] }
-      setMessages((had) => had.map((m) => (m.id === id ? ({ ...m, body: doc, uploading: false } as Message) : m)))
-    }
     try {
+      if (waiting) {
+        await attach.ready()
+        held.push(...attach.spend())
+        doc = { type: 'doc', content: [...written.content, ...asDoc('', held).content] }
+      }
+      const card = coming ? await coming : null
+      if (card) doc = withCard(doc, card)
+      if (waiting || card) {
+        setMessages((had) => had.map((m) => (m.id === id ? ({ ...m, body: doc, uploading: false } as Message) : m)))
+      }
+      if (previous) await previous
       /*
        * A reply to a message still on its way waits for it.
        *
@@ -512,12 +519,13 @@ export function useSend({
       setMessages((had) => had.filter((m) => m.id !== id))
       if (alsoInRoom) onAlso?.drop(id)
       unpick(roomThing(roomId), id)
-      field.current?.set(written)
+      restore?.(written)
       // And the picture that was on it: the bytes are uploaded already, so
       // this is the strip remembering them rather than another upload.
       attach.restore(held)
     } finally {
       sending.delete(id)
+      if (lastInRoom.get(roomId) === sent) lastInRoom.delete(roomId)
       landed()
     }
   }

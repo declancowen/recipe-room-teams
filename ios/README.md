@@ -193,7 +193,9 @@ Ready screens: 393×852 and 375×667 phones, 1194×834 and 834×1194 iPads,
 507×834 narrow window, both themes, at 2× pixels. State variants cover empty,
 loading, offline, error and long at phone width; full images expose long content.
 `--screen task` narrows a render; `--large-type` applies a gallery text scale,
-which does not replace native Dynamic Type testing.
+which does not replace native Dynamic Type testing. `--surfaces [name]` draws
+what has no screen of its own (the composer, pickers, forms, comments, a
+confirmation) in the phone's sheet; `DESIGN-HANDOFF.md` says what each takes.
 
 `--recorded` feeds 14 reading destinations
 through the production Client → Answers → WindowModel projection, using a local
@@ -203,8 +205,9 @@ stand-in sidebar, adjacent panes and action states are still sample chrome;
 the recorded mode proves data projection, not the app's capability/reading gates.
 
 Read `DESIGN-DIFFERENCES.md` and the external `index.md` alongside the PNGs.
-The images are not simulator evidence. They intentionally precede the later
-Opus design review. Font licences are bundled under `Resources/Fonts/OFL.txt`;
+The images are not simulator evidence. Icons and art come from the web's source:
+`scripts/sync.mjs` runs `scripts/drawings.mjs`, which writes the names listed in
+`Design/Icons.swift` to `Drawings.generated.swift` with Lucide's licence. Font licences are bundled under `Resources/Fonts/OFL.txt`;
 Heroicons' licence accompanies the original arrival mark; app source is AGPL.
 
 The design inventory is 680 ready images, 680 phone state images and 136 full

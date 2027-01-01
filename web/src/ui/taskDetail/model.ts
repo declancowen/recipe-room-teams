@@ -155,31 +155,29 @@ export function seen(row: {
  * for something that was about to be asked for anyway, and only once per
  * task.
  *
- * The screen that opens next still asks again, and that is deliberate. It
- * looks like an obvious saving not to: the prefetch landed milliseconds ago
- * on the same connection, so a second identical read is a round trip whose
- * answer is already on screen. Skipping it on a young enough answer was
- * written, measured, and taken back out — the body then arrived two frames
- * after the title, because the screen no longer had a second pass in which
- * to settle, and one frame of a title over an empty document is the thing
- * this whole file exists to prevent. The read costs a request nobody waits
- * for; the skip cost the frame somebody sees.
+ * A mounted screen joins this read while it is in flight. Once it has
+ * landed, opening still reads again behind the remembered answer. A read
+ * started before a local edit cannot stand in for a newer one.
  */
 export const asked = new Set<string>()
 
 /*
- * When each task was last changed on this screen. A read asked for before
+ * A per-task revision, so even a read and edit in the same millisecond
+ * are ordered. A read asked for before
  * that moment answers with the task as it was, and remembering it would put
  * the past back over the change — which a slow read arriving after an edit
  * did, so the task opened again on its old title.
  */
-export const editedAt = new Map<string, number>()
-export const newerThanEdit = (taskId: string, askedAt: number) => (editedAt.get(taskId) ?? 0) <= askedAt
+const edits = new Map<string, number>()
+export const taskRevision = (taskId: string) => edits.get(taskId) ?? 0
+export function markEdited(taskId: string): void {
+  edits.set(taskId, taskRevision(taskId) + 1)
+}
 
 export function near(taskId: string): void {
   if (asked.has(taskId)) return
   const had = recall<Read>(`task:${taskId}`)
-  if (had && had.task.author_id) return
+  if (wholeRead(had?.task)) return
   asked.add(taskId)
   void readTask(taskId).catch(() => asked.delete(taskId))
 }
@@ -189,23 +187,26 @@ export function near(taskId: string): void {
  * row a list seeded it from — which has no body, no parts and no comments,
  * and is told apart by having no author.
  */
-export const wholeRead = (r: Read | null): r is Read => Boolean(r?.task.author_id)
+export const wholeRead = (task: Full | null | undefined): boolean => Boolean(task?.author_id)
 
 /*
  * One read of a task in the air at a time: the hover's and the screen's
  * waiting are the same request, so the screen can wait on what the hover
  * already asked rather than asking again behind it.
  */
-const reading = new Map<string, Promise<Read>>()
+const reading = new Map<string, { at: number; read: Promise<Read> }>()
 /** The read of a task already on its way — the hover's — if there is one. */
-export const readingTask = (taskId: string): Promise<Read> | undefined => reading.get(taskId)
+export const readingTask = (taskId: string): Promise<Read> | undefined => {
+  const going = reading.get(taskId)
+  return going?.at === taskRevision(taskId) ? going.read : undefined
+}
 export function readTask(taskId: string): Promise<Read> {
-  let r = reading.get(taskId)
-  if (r) return r
-  const askedAt = Date.now()
-  r = api<Read>(`/tasks/${taskId}`)
+  const going = readingTask(taskId)
+  if (going) return going
+  const askedAt = taskRevision(taskId)
+  const r = api<Read>(`/tasks/${taskId}`)
     .then((r) => {
-      if (!newerThanEdit(taskId, askedAt)) return r
+      if (askedAt !== taskRevision(taskId)) return r
       /* And the pictures in it, while the hand is still on the row: their
          links came with the task, so their bytes can be on their way before
          the screen that draws them exists. */
@@ -217,8 +218,10 @@ export function readTask(taskId: string): Promise<Read> {
       remember<Read>(`task:${taskId}`, { ...r, time: r.time ?? [] })
       return r
     })
-    .finally(() => reading.delete(taskId))
-  reading.set(taskId, r)
+    .finally(() => {
+      if (reading.get(taskId)?.read === r) reading.delete(taskId)
+    })
+  reading.set(taskId, { at: askedAt, read: r })
   return r
 }
 
@@ -239,7 +242,7 @@ export function readHistory(taskId: string): Promise<Event[]> {
 }
 
 /** Whether what is kept about a task is enough to draw its screen whole. */
-export const drawable = (taskId: string): boolean => wholeRead(recall<Read>(`task:${taskId}`))
+export const drawable = (taskId: string): boolean => wholeRead(recall<Read>(`task:${taskId}`)?.task)
 
 /*
  * When a press last stopped waiting for a task — see `taskReady`. A screen
@@ -263,7 +266,7 @@ export const waitedFor = (taskId: string): boolean => Date.now() - (waitedAt.get
  */
 export function taskReady(taskId: string): Promise<void> {
   if (drawable(taskId)) return Promise.resolve()
-  const read = (readingTask(taskId) ?? readTask(taskId)).then(
+  const read = readTask(taskId).then(
     () => undefined,
     () => undefined,
   )

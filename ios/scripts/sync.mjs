@@ -5,6 +5,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { drawings } from './drawings.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const main = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
 const dependencies = process.env.RECIPE_ROOM_NODE_MODULES ?? [join(root,'node_modules'),join(main,'node_modules')].find(existsSync);
@@ -82,6 +83,14 @@ web.known({workspace:'studio',projects:[{id:'project-1',slug:'website'}]});
 const room='11111111-1111-4111-8111-111111111111';
 const addresses=['/studio','/studio/?tab=created','/studio/?view=calendar','/studio/projects','/studio/search?q=hello%20world','/studio/notifications','/studio/more','/studio/settings/preferences','/studio/account','/studio/chat',`/studio/chat/${room}`,`/studio/chat/${room}/${room}/${room}`,'/studio/website','/studio/website/tasks?view=board&who=mine','/studio/website/tasks/41','/studio/website/files/folder/12?type=docs','/studio/website/files/7','/studio/website/posts/8','/studio/website/events/9', '/studio/members/agents','/studio/reports?view=unassigned'];
 await emit('ios/Core/Tests/RecipeRoomCoreTests/Fixtures/addresses.json',JSON.stringify(addresses.map(input=>({input,route:web.parse(input),canonical:web.format(web.parse(input))})),null,2)+'\n');
+// The web's icons and empty-state drawings, as native paths.
+const read = path => readFile(join(root,path),'utf8');
+const icons = await read(`${ui}/Design/Icons.swift`);
+const art = await esbuild.build({entryPoints:[join(root,'web/src/ui/illustrations/art.ts')],bundle:true,format:'esm',platform:'node',write:false});
+const { drawing } = await import(`data:text/javascript;base64,${Buffer.from(art.outputFiles[0].text).toString('base64')}`);
+const artNames = icons.match(/enum ArtName[^{]*\{\s*case ([^\n]+)/)[1].split(',').map(name=>name.trim());
+await emit(`${ui}/Design/Drawings.generated.swift`,drawings({glyphs:await read('web/src/ui/glyphs.tsx'),icons,art:drawing,artNames}));
+await emit(`${ui}/Resources/LUCIDE-LICENSE`,await read('web/public/lucide-LICENSE.txt'));
 // Read every colour through Chromium's actual computed CSS, then a canvas
 // pixel to resolve oklch and color-mix into sRGB. No handwritten colour maths.
 const css=(await readFile(join(root,'web/src/theme.css'),'utf8')).replace(/^@import .*;$/gm,'').replaceAll('@theme inline',':root').replaceAll('@theme',':root');

@@ -9,7 +9,7 @@ let package = Package(
                .executable(name: "Probe", targets: ["Probe"])],
     targets: [
         .target(name: "RecipeRoomCore"),
-        .target(name: "RecipeRoomUI", dependencies: ["RecipeRoomCore"], resources: [.copy("Resources")],
+        .target(name: "RecipeRoomUI", dependencies: ["RecipeRoomCore"], resources: [.process("Resources")],
                 swiftSettings: [.defaultIsolation(MainActor.self)]),
         .executableTarget(name: "Gallery", dependencies: ["RecipeRoomUI"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .executableTarget(name: "Probe", dependencies: ["RecipeRoomCore"]),

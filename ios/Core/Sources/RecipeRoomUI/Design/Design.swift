@@ -38,30 +38,43 @@ public enum Metrics {
   public static let icon: CGFloat = Tokens.textXl
   public static let avatar: CGFloat = Tokens.controlH
   public static let line: CGFloat = 1
+  /// What a control shows; what a finger can press is always `touch`.
+  public static let control: CGFloat = 34
+  public static let glyph: CGFloat = 18
+  public static let face: CGFloat = 24
+  public static let tile: CGFloat = 28
+  public static let field: CGFloat = 46
 }
-public enum TypeStyle { case body, small, caption, title, display, heading, mono }
+/// The web's sizes (`theme.css`). `body` is for reading and writing; `row` is a
+/// line in a list; `meta` is what stands under or beside it.
+public enum TypeStyle {
+  case body, row, small, meta, caption, badge, title, display, heading, bar, mono
+}
 public enum Type {
   public static func font(_ style: TypeStyle, form: Form, scale: CGFloat = 1) -> Font {
     let size: CGFloat
     switch style {
-    case .body: size = form == .compact ? Tokens.textLg : Tokens.textBase
-    case .small: size = Tokens.textMd
+    case .body, .bar: size = Tokens.textLg
+    case .row, .small: size = Tokens.textMd
+    case .meta: size = Tokens.textSm
     case .caption: size = Tokens.textXs
+    case .badge: size = Tokens.textBadge
     case .title: size = Tokens.textTitle
     case .display: size = Tokens.textDisplay
     case .heading: size = Tokens.textXl
     case .mono: size = Tokens.textSm
     }
-    return style == .mono
-      ? .system(size: size * scale, design: .monospaced)
-      : .custom("Geist-Regular", size: size * scale, relativeTo: .body)
+    return .custom(
+      style == .mono ? "GeistMono-Regular" : "Geist-Regular", size: size * scale, relativeTo: .body)
   }
   public static func registerFonts() {
-    guard
-      let url = Bundle.module.url(
-        forResource: "Geist-Regular", withExtension: "ttf", subdirectory: "Resources/Fonts")
-    else { return }
-    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    // Each weight the web draws is its own face: one file alone has no true
+    // semibold, and headings came out as regular.
+    for name in ["Geist-Regular", "Geist-Medium", "Geist-SemiBold", "GeistMono-Regular"] {
+      if let url = Bundle.module.url(forResource: name, withExtension: "ttf") {
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      }
+    }
   }
 }
 private struct RoomType: ViewModifier {
@@ -76,60 +89,6 @@ extension View {
   public func roomType(_ style: TypeStyle = .body) -> some View { modifier(RoomType(style: style)) }
 }
 
-public enum Icon: String, CaseIterable, Sendable {
-  case task, projects, chat, search, more, bell, person, people, settings, plus, close, back, next,
-    send, attachment, calendar, doc, board, timeline, reports, check, statusBacklog, priority,
-    label, clock, thread, emoji, globe, link, warning, archive, folder, expand, collapse, filter,
-    compose, image, play
-  public var symbol: String {
-    switch self {
-    case .task: "checkmark.circle"
-    case .projects, .folder: "folder"
-    case .chat: "bubble.left.and.bubble.right"
-    case .search: "magnifyingglass"
-    case .more: "ellipsis"
-    case .bell: "bell"
-    case .person: "person"
-    case .people: "person.2"
-    case .settings: "gearshape"
-    case .plus: "plus"
-    case .close: "xmark"
-    case .back: "chevron.left"
-    case .next: "chevron.right"
-    case .send: "paperplane.fill"
-    case .attachment: "paperclip"
-    case .calendar: "calendar"
-    case .doc: "doc.text"
-    case .board: "rectangle.split.3x1"
-    case .timeline: "chart.bar.xaxis"
-    case .reports: "chart.bar"
-    case .check: "checkmark"
-    case .statusBacklog: "circle.dashed"
-    case .priority: "line.3.horizontal.decrease"
-    case .label: "tag"
-    case .clock: "clock"
-    case .thread: "text.bubble"
-    case .emoji: "face.smiling"
-    case .globe: "globe"
-    case .link: "link"
-    case .warning: "exclamationmark.triangle"
-    case .archive: "archivebox"
-    case .expand: "arrow.up.left.and.arrow.down.right"
-    case .collapse: "sidebar.right"
-    case .filter: "slider.horizontal.3"
-    case .compose: "square.and.pencil"
-    case .image: "photo"
-    case .play: "play.circle"
-    }
-  }
-}
-public struct Glyph: View {
-  let icon: Icon
-  public init(_ icon: Icon) { self.icon = icon }
-  public var body: some View {
-    Image(systemName: icon.symbol).foregroundStyle(Tokens.ink3.color).accessibilityHidden(true)
-  }
-}
 public enum NativeWords {
   public static let runs = "Agent runs"
   public static let approval = "Approval needed"
@@ -183,7 +142,9 @@ public enum NativeWords {
   public static let channel = Words.Channels.CHANNELS.`channel`
   public static let direct = Words.Channels.CHANNELS.`directMessage`
   public static let channelName = Words.Channels.CHANNELS.`nameExample`
-  public static let forgotPassword = "Forgot password?"
+  public static let signInUnreachable =
+    "Couldn’t reach Recipe Room. Check your connection and try again."
+  public static let signInNotKept = "This device couldn’t save your sign-in. Try again."
   public static let interfaceLanguage = Words.Account.ACCOUNT.`interfaceLanguage`
   public static let english = "English"
   public static let sampleMonth = "January 2027"

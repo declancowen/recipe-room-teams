@@ -151,18 +151,18 @@ for (const t of ['ru', 'uk', 'ko', 'zh-CN', 'zh-TW', 'hy', 'hi', 'ja'] as const)
 test('a letter is marked with its language, its HTML and its text saying the same', () => {
   for (const t of TONGUES) {
     const w = SENT_IN[t]
-    const l = letter([w.factorOn.what, w.factorOn.then], { label: w.factorOn.open, url: 'https://usetuff.com/' }, t)
+    const l = letter([w.factorOn.what, w.factorOn.then], { label: w.factorOn.open, url: 'https://teams.reciperoom.io/' }, t)
     const n = note(
       [w.invite.invited('⟦a⟧', '⟦b⟧')],
-      { label: w.invite.join, url: 'https://usetuff.com/invite/x' },
+      { label: w.invite.join, url: 'https://teams.reciperoom.io/invite/x' },
       [w.invite.expires(7)],
       t,
     )
     const d = digestLetter(
       '⟦a⟧',
-      [{ workspace: 'Acme', title: '⟦t⟧', line: '⟦l⟧', url: 'https://usetuff.com/x' }],
+      [{ workspace: 'Acme', title: '⟦t⟧', line: '⟦l⟧', url: 'https://teams.reciperoom.io/x' }],
       0,
-      'https://usetuff.com/off',
+      'https://teams.reciperoom.io/off',
       t,
     )
     for (const m of [l, n, d]) {
@@ -175,14 +175,14 @@ test('a letter is marked with its language, its HTML and its text saying the sam
       assert.ok(l.html.includes(html), `${t}: the HTML has “${s}”`)
       if (s !== w.letter.fallback.replace(/\s*\S$/, '')) assert.ok(l.text.includes(s), `${t}: the text has “${s}”`)
     }
-    assert.ok(n.text.includes(w.invite.join) && n.html.includes('https://usetuff.com/invite/x'), `${t}: the note's link`)
+    assert.ok(n.text.includes(w.invite.join) && n.html.includes('https://teams.reciperoom.io/invite/x'), `${t}: the note's link`)
     assert.ok(d.text.includes(w.digest.stop) && d.html.includes('⟦t⟧'), `${t}: the digest`)
   }
 })
 
 /* The one picture a letter has: beside the product's name, and never in a workspace's own letter or a note. */
-env.appUrl = 'https://usetuff.com'
-const MARK = '<img src="https://usetuff.com/icon-512.png" width="22" alt="" '
+env.appUrl = 'https://teams.reciperoom.io'
+const MARK = '<img src="https://teams.reciperoom.io/icon-512.png" width="22" alt="" '
 
 /* What a reader sees of the HTML: no style, no tag, the entities read. */
 const seen = (html: string) =>
@@ -197,8 +197,8 @@ const seen = (html: string) =>
 
 test('a stranger’s text in any place of a letter, a note or a digest is words and never markup', () => {
   const evil = `"><img src=x onerror=1> </td>&amp;'⟦x⟧$&`
-  const url = `https://usetuff.com/a?b="><script>'&c=1`
-  const href = 'https://usetuff.com/a?b=&quot;&gt;&lt;script&gt;&#39;&amp;c=1'
+  const url = `https://teams.reciperoom.io/a?b="><script>'&c=1`
+  const href = 'https://teams.reciperoom.io/a?b=&quot;&gt;&lt;script&gt;&#39;&amp;c=1'
   const item = { workspace: evil, title: evil, line: evil, url }
   for (const t of TONGUES) {
     for (const [m, times] of [
@@ -217,7 +217,7 @@ test('a stranger’s text in any place of a letter, a note or a digest is words 
 test('six digits from the inbox are set apart and still one run of digits, in every language', () => {
   for (const t of TONGUES) {
     const w = SENT_IN[t].mailCode
-    const m = letter([w.code('048392'), w.whoLeave], { label: w.open, url: 'https://usetuff.com' }, t, '048392')
+    const m = letter([w.code('048392'), w.whoLeave], { label: w.open, url: 'https://teams.reciperoom.io' }, t, '048392')
     assert.equal(m.html.match(/<strong[^>]*>048392<\/strong>/g)?.length, 1, t)
     assert.ok(m.text.startsWith(w.code('048392')), `${t}: the text is as it was`)
   }
@@ -225,14 +225,19 @@ test('six digits from the inbox are set apart and still one run of digits, in ev
 
 test('a letter is whole without its style sheet, and fetches the app’s mark and typeface and nothing else', () => {
   for (const m of [
-    letter(['a', 'b'], { label: 'c', url: 'https://usetuff.com/x' }),
-    digestLetter('a', [{ workspace: 'w', title: 't', line: '', url: 'https://usetuff.com/x' }], 2, 'https://usetuff.com/off'),
+    letter(['a', 'b'], { label: 'c', url: 'https://teams.reciperoom.io/x' }),
+    digestLetter(
+      'a',
+      [{ workspace: 'w', title: 't', line: '', url: 'https://teams.reciperoom.io/x' }],
+      2,
+      'https://teams.reciperoom.io/off',
+    ),
   ]) {
     assert.equal(m.html.split(MARK).length, 2, 'the mark, once')
     /* The same addresses for everybody, whoever the letter is to. */
     assert.deepEqual(
       [...m.html.matchAll(/url\('([^']*)'\)/g)].map((u) => u[1]),
-      ['latin', 'latin-ext', 'cyrillic'].map((f) => `https://usetuff.com/fonts/geist-${f}-wght-normal.woff2`),
+      ['latin', 'latin-ext', 'cyrillic'].map((f) => `https://teams.reciperoom.io/fonts/geist-${f}-wght-normal.woff2`),
     )
     assert.doesNotMatch(m.html.replace(MARK, '').replace(/url\('[^']*'\)/g, ''), /<img|<link|url\(|@import/)
     /* Whatever the dark sheet changes has its light colour written on it. */
@@ -242,14 +247,14 @@ test('a letter is whole without its style sheet, and fetches the app’s mark an
       assert.match(tag, /style="[^"]*(?:color:|background:|border-top:1px solid )#/, tag)
   }
   /* A workspace that wears its own name is not under the product's mark, and a server mail clients cannot reach by https names none. */
-  const branded = digestLetter('a', [], 1, 'https://usetuff.com/off', 'en', 'Acme')
+  const branded = digestLetter('a', [], 1, 'https://teams.reciperoom.io/off', 'en', 'Acme')
   assert.doesNotMatch(branded.html, /<img|Recipe Room/)
   env.appUrl = 'http://localhost:5180'
   try {
     const m = letter(['a'], { label: 'c', url: 'http://localhost:5180/x' })
     assert.ok(!/<img|url\(/.test(m.html) && m.html.includes('>Recipe Room<'), 'the name alone')
   } finally {
-    env.appUrl = 'https://usetuff.com'
+    env.appUrl = 'https://teams.reciperoom.io'
   }
 })
 

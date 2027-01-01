@@ -4,7 +4,7 @@ import { LINK_CARD as W } from '../words/linkCard.js'
 /** A link's card. */
 export type Card = { url: string; title: string; description: string | null; image: string | null; site: string | null }
 
-export function LinkCard({ card, onRemove }: { card: Card; onRemove?: () => void }) {
+export function LinkCard({ card, onHide }: { card: Card; onHide?: () => void }) {
   return (
     <div className="py-1" data-link-card>
       {/* The picture on top at the shape Open Graph makes it — 1200 by 630 —
@@ -14,8 +14,9 @@ export function LinkCard({ card, onRemove }: { card: Card; onRemove?: () => void
         href={card.url}
         target="_blank"
         rel="noreferrer noopener"
-        className="flex max-w-[400px] flex-col overflow-hidden transition-colors mouse:hover:bg-[var(--hover)]"
-        style={{ borderRadius: 12, boxShadow: 'inset 0 0 0 1px var(--line)' }}
+        className="flex max-w-[440px] flex-col overflow-hidden transition-colors mouse:hover:bg-[var(--hover)]"
+        /* As wide and as round as a task's card, which it may stand over. */
+        style={{ borderRadius: 'var(--r-card)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
       >
         {card.image?.startsWith('/api/preview/image?') && (
           /* A picture behind the site's own sign-in — a private file's
@@ -33,17 +34,23 @@ export function LinkCard({ card, onRemove }: { card: Card; onRemove?: () => void
           {card.description && <span className="line-clamp-2 text-sm text-ink-2">{card.description}</span>}
         </span>
       </a>
-      {onRemove && (
-        <button
-          type="button"
-          data-testid="remove-link-card"
-          aria-label={W.removePreview}
-          onClick={onRemove}
-          className="mt-1 text-sm text-ink-3"
-        >
-          {W.removePreview}
-        </button>
-      )}
+      {onHide && <PreviewToggle shown onPress={onHide} />}
     </div>
+  )
+}
+
+/** Hide preview under one that is shown, and Show preview in the place of one that is not. */
+export function PreviewToggle({ shown, onPress, className = '' }: { shown: boolean; onPress: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      data-testid={shown ? 'hide-preview' : 'show-preview'}
+      /* The line being written on keeps the caret. */
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPress}
+      className={`mt-1 self-start text-left text-sm text-ink-3 mouse:hover:text-ink ${className}`}
+    >
+      {shown ? W.hidePreview : W.showPreview}
+    </button>
   )
 }

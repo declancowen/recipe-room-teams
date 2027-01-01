@@ -62,7 +62,7 @@ async function listed(token: string): Promise<string[]> {
   return ((await r.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name)
 }
 const said = (r: Result) => r.content.map((c) => c.text ?? '').join('\n')
-const HOOK = 'https://93.184.215.14/tuff'
+const HOOK = 'https://93.184.215.14/recipe-room'
 const words = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 const texts = (body: unknown) =>
   ((body as { content?: { content?: { text?: string }[] }[] }).content ?? []).map((b) => (b.content ?? []).map((t) => t.text).join(''))

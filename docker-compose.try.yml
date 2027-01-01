@@ -29,8 +29,10 @@ x-roles: &roles
 
 # Both processes are the same locally built fork image, isolated by checkout.
 x-image: &image
-  image: ${TUFF_TRY_IMAGE:?run scripts/setup.sh --try}
-  pull_policy: ${TUFF_TRY_PULL:-build}
+  # Compose evaluates nested required values even when the outer value is set.
+  # Read old trial files too. If neither name is set, keep one project-local tag.
+  image: ${RECIPE_ROOM_TRY_IMAGE:-${TUFF_TRY_IMAGE:-${COMPOSE_PROJECT_NAME}:try}}
+  pull_policy: ${RECIPE_ROOM_TRY_PULL:-${TUFF_TRY_PULL:-build}}
   build:
     context: .
     args:
@@ -85,7 +87,9 @@ services:
 volumes:
   pgdata:
     labels:
+      # Keep the legacy volume identity to avoid orphaning existing trial data.
       tuff.try.root: ${TRY_ROOT:?run scripts/setup.sh --try}
   uploads:
     labels:
+      # Keep the legacy volume identity to avoid orphaning existing trial data.
       tuff.try.root: ${TRY_ROOT:?run scripts/setup.sh --try}

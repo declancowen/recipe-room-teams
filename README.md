@@ -22,8 +22,8 @@ no fallback to an upstream image or installer.
 Install Docker with Compose 2.24 or newer, Git, OpenSSL and curl, then:
 
 ```bash
-git clone --branch main https://github.com/declancowen/tuff.git
-cd tuff
+git clone --branch main https://github.com/declancowen/tuff.git recipe-room
+cd recipe-room
 scripts/setup.sh --try
 ```
 
@@ -42,8 +42,8 @@ of memory and your own domain pointed at it. Open ports 80 and 443 for Caddy.
 Replace `app.example.com` and the owner address with your real values:
 
 ```bash
-git clone --branch main https://github.com/declancowen/tuff.git
-cd tuff
+git clone --branch main https://github.com/declancowen/tuff.git recipe-room
+cd recipe-room
 scripts/setup.sh app.example.com you@example.com
 docker compose up -d --build
 ```
@@ -163,9 +163,11 @@ The server is at `http://localhost:8787`, the Vite client at
 the normal checks. `pnpm check` runs server tests and browser flows against the
 local development database. Trial/production containers do not use that database.
 
-The packages and database roles retain `tracker`, and internal cookies, storage
-keys, the server's `TUFF_` variables and `window.tuffDesktop` remain compatibility
-contracts. A visual rebrand does not migrate or rename those contracts.
+The packages and database roles retain `tracker`. Durable cookie, key-derivation
+and database identities stay compatible with earlier builds. New integrations
+use Recipe Room names; old OAuth scopes, archive formats, browser keys and the
+installed `window.tuffDesktop` bridge remain accepted. See the
+[compatibility evidence](.reviews/council/old-name-removal.md) for retirement conditions.
 
 ## License and provenance
 

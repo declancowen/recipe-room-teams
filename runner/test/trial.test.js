@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { forHello } from '../src/cli.js'
 import { ANSWER_MOST, answerOf, argv, prompt, TRIAL_CLIS, TRIAL_DENIED, TRIAL_WHY, trialOf, trialToken } from '../src/fields.js'
 import { judge, TRIAL_REFUSED } from '../src/guard.js'
-import { aRun, fakeTuff, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
+import { aRun, fakeRecipeRoom, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
 const TRIAL_TOKEN = `tok_${'a'.repeat(43)}`
 const aTrial = (over = {}) => aRun({ trial: true, trial_token: TRIAL_TOKEN, ...over })
@@ -157,16 +157,16 @@ test('the hello says which CLIs take a trial; the claim names them', async (t) =
 
   const dir = tmp()
   const cliPath = stub(dir, 'claude', { lines: LINES })
-  const tuff = await fakeTuff({ runs: [] })
-  const { runner } = runnerFor(tuff, { cli: 'claude', cliPath })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const { runner } = runnerFor(recipeRoom, { cli: 'claude', cliPath })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/claim').length, 5000, 'claim')
-  assert.deepEqual(tuff.of('/api/runner/claim')[0].body.trial, TRIAL_CLIS)
-  const hello = tuff.of('/api/runner/hello')[0].body
+  await until(() => recipeRoom.of('/api/runner/claim').length, 5000, 'claim')
+  assert.deepEqual(recipeRoom.of('/api/runner/claim')[0].body.trial, TRIAL_CLIS)
+  const hello = recipeRoom.of('/api/runner/hello')[0].body
   assert.equal(hello.clis.find((c) => c.name === 'claude').trial, true)
 })
 
@@ -174,24 +174,24 @@ async function trialScenario(t, { run = aTrial(), cli = 'claude', settings = {} 
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = stub(dir, cli, { lines: LINES, record })
-  const tuff = await fakeTuff({ runs: [run] })
-  const { runner } = runnerFor(tuff, { cli, cliPath, settings })
+  const recipeRoom = await fakeRecipeRoom({ runs: [run] })
+  const { runner } = runnerFor(recipeRoom, { cli, cliPath, settings })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  return { tuff, record }
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  return { recipeRoom, record }
 }
 
 test('a trial run: plan mode, the trial’s own token and never the agent’s, nothing approved, and its last message sent with the finish', async (t) => {
-  const { tuff, record } = await trialScenario(t, { run: aTrial({ allowed: ['git.push'] }), settings: { preset: 'trusted' } })
-  const [finish] = tuff.of(/\/finish$/)
+  const { recipeRoom, record } = await trialScenario(t, { run: aTrial({ allowed: ['git.push'] }), settings: { preset: 'trusted' } })
+  const [finish] = recipeRoom.of(/\/finish$/)
   assert.equal(finish.body.outcome, 'done')
   assert.equal(finish.body.answer, 'Step 1: read ACM-41.\nStep 2: close ACM-40 and post in #general.')
   /* The runner's own calls are still the agent's. */
-  for (const c of tuff.calls) assert.equal(c.auth, `Bearer ${TOKEN}`)
+  for (const c of recipeRoom.calls) assert.equal(c.auth, `Bearer ${TOKEN}`)
 
   const [r] = records(record)
   const mode = r.argv.indexOf('--permission-mode')
@@ -208,7 +208,7 @@ test('a trial run: plan mode, the trial’s own token and never the agent’s, n
   const first = records(record).find((x) => x.stdin)?.stdin
   assert.ok(first.message.content.startsWith(TRIAL_WHY))
   /* Its steps never carry the trial's token either. */
-  assert.ok(!JSON.stringify(tuff.calls.map((c) => c.body)).includes(TRIAL_TOKEN))
+  assert.ok(!JSON.stringify(recipeRoom.calls.map((c) => c.body)).includes(TRIAL_TOKEN))
 })
 
 test('a trial under Codex: the read-only sandbox and the trial’s token in its environment', async (t) => {
@@ -221,10 +221,10 @@ test('a trial under Codex: the read-only sandbox and the trial’s token in its 
 test('a trial with no token of its own, or in a CLI without a no-change mode, does not start', async (t) => {
   const none = await trialScenario(t, { run: aTrial({ trial_token: undefined }) })
   assert.equal(records(none.record).length, 0, 'the CLI never started')
-  assert.equal(none.tuff.of(/\/finish$/)[0].body.error_code, 'trial_no_token')
-  assert.equal(none.tuff.of(/\/finish$/)[0].body.outcome, 'failed')
+  assert.equal(none.recipeRoom.of(/\/finish$/)[0].body.error_code, 'trial_no_token')
+  assert.equal(none.recipeRoom.of(/\/finish$/)[0].body.outcome, 'failed')
 
   const agy = await trialScenario(t, { cli: 'agy', run: aTrial({ id: RUN_ID }) })
   assert.equal(records(agy.record).length, 0)
-  assert.equal(agy.tuff.of(/\/finish$/)[0].body.error_code, 'trial_unsupported')
+  assert.equal(agy.recipeRoom.of(/\/finish$/)[0].body.error_code, 'trial_unsupported')
 })

@@ -25,7 +25,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'Não foi possível baixar o arquivo. Tente de novo.',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Exportação do Recipe Room',
   where:
     'Escolha o arquivo .zip que o Recipe Room criou quando o espaço de trabalho foi exportado. Nada é importado até você clicar em Importar.',
