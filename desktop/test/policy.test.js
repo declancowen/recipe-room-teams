@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds, sameScreen } from '../src/policy.js'
+import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds, sameScreen, fileLink } from '../src/policy.js'
+
+test('protected file frames and downloads keep the exact server origin and file route', () => {
+  const origin = 'https://app.example.invalid'
+  assert.equal(fileLink(origin + '/api/blob/local.pdf?proof=local', origin), true)
+  for (const value of [
+    'https://other.invalid/api/blob/local.pdf',
+    origin + '/api/foreign-page',
+    origin + '/auth/start',
+    origin + '/api/blobs/local.pdf',
+    origin + '/api/blob/../foreign-page',
+  ])
+    assert.equal(fileLink(value, origin), false)
+})
 
 test('development defaults and packaged HTTPS config (never the environment)', () => {
   assert.equal(appURL({ packaged: false }), 'http://localhost:5180/')

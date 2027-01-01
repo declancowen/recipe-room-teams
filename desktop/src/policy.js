@@ -21,6 +21,12 @@ export function sameOrigin(value, origin) {
   }
 }
 
+// A file stays in the authenticated Chromium session. It may be displayed in
+// an unprivileged child frame, or downloaded without navigating the app page.
+export function fileLink(value, origin) {
+  return sameOrigin(value, origin) && new URL(value).pathname.startsWith('/api/blob/')
+}
+
 export function externalURL(value) {
   try {
     const url = new URL(value)

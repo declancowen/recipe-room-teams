@@ -54,7 +54,9 @@ await writeFile(
 // Substitute only the OS notification adapter in a disposable copy. Electron's
 // native constructor does not expose a stable writable constructor/prototype.
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
-await writeFile(join(fixture, 'src/main.js'), "import { Notification } from './qa-notification.js'\n" + main.replace('Notification, ', ''))
+const adapted = main.replace(/\bNotification,\s*/, '')
+if (adapted === main) throw Error('Cannot isolate the native notification adapter in the runtime fixture.')
+await writeFile(join(fixture, 'src/main.js'), "import { Notification } from './qa-notification.js'\n" + adapted)
 await writeFile(
   join(fixture, 'src/qa-notification.js'),
   `import {EventEmitter} from 'node:events';export class Notification extends EventEmitter {static isSupported(){return true} constructor(options){super();this.options=options} show(){globalThis.qaNotices.push(this)} close(){this.emit('close')}}`,
@@ -162,6 +164,27 @@ try {
       img.onerror = () => done(0)
       img.src = imageLink.url
     })
+    const ink = 'BT /F1 12 Tf 20 100 Td (Local desktop preview) Tj ET\n'
+    const objects = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 240] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      `<< /Length ${ink.length} >>\nstream\n${ink}endstream`,
+    ]
+    let pdf = '%PDF-1.4\n'
+    const offsets = []
+    for (const [index, object] of objects.entries()) {
+      offsets.push(pdf.length)
+      pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
+    }
+    const xref = pdf.length
+    pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+    pdf += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+    const documents = new FormData()
+    documents.append('file', new File([pdf], 'desktop-preview.pdf', { type: 'application/pdf' }))
+    const pdfFile = await (await fetch('/api/projects/' + project.id + '/uploads', { method: 'POST', headers, body: documents })).json()
+    const pdfLink = await (await fetch('/api/files/' + pdfFile.id + '/url', { headers })).json()
     await window.recipeRoomDesktop.notifications(true)
     const registration = await fetch('/api/push', {
       method: 'POST',
@@ -181,7 +204,7 @@ try {
     if (!refresh.ok) throw Error('refresh failed ' + refresh.status)
     const fresh = await refresh.json()
     localStorage.setItem('session', JSON.stringify(fresh))
-    return { sockets: sockets.length, bytes, picture, project: project.slug, room: room.id, workspace: s.workspace_id }
+    return { sockets: sockets.length, bytes, picture, pdf: pdfLink.url, project: project.slug, room: room.id, workspace: s.workspace_id }
   })
   assert.equal(checks.sockets, 3)
   assert.equal(checks.bytes, 'desktop local bytes')
@@ -214,6 +237,17 @@ try {
   }
   assert.equal(readFileSync(join(fixture, 'download.txt'), 'utf8'), 'desktop local bytes')
   console.log('PASS: native file download keeps the app session cookie and saves the original bytes')
+  const pdfURL = new URL(checks.pdf, origin).href
+  const preview = page.waitForEvent('framenavigated', { predicate: (frame) => frame.url() === pdfURL })
+  await page.evaluate((url) => {
+    const frame = document.createElement('iframe')
+    frame.dataset.qaPdf = 'true'
+    frame.src = url
+    document.body.append(frame)
+  }, pdfURL)
+  await preview
+  await page.locator('iframe[data-qa-pdf]').evaluate((frame) => frame.remove())
+  console.log('PASS: protected PDF preview commits in an unprivileged child frame')
   await page.reload()
   await page.locator('[data-top-bar]').waitFor()
   await page.waitForFunction(() => window.qaPersonalTick, undefined, { timeout: 35_000 })

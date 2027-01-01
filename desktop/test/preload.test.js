@@ -39,6 +39,7 @@ test('preload exposes no native surface to foreign origins or subframes', () => 
   assert.equal(page({ origin: 'https://other.invalid' }).bridge, undefined)
   assert.equal(page({ frame: false }).bridge, undefined)
   assert.equal(page({ pathname: '/api/private-page' }).bridge, undefined)
+  assert.equal(page({ pathname: '/api/blob/local.pdf', frame: false }).bridge, undefined)
   assert.equal(page({ pathname: '/auth/oauth/google/callback' }).bridge, undefined)
   assert.equal(page({ origin: 'file://app' }).bridge, undefined)
 })

@@ -38,6 +38,55 @@ try {
   assert.deepEqual([packed.sandbox, packed.contextIsolation, packed.webSecurity, packed.nodeIntegration], [true, true, true, false])
   await signInLocal(page)
   await page.getByText('Packaging mock with the second lockup', { exact: true }).first().waitFor()
+  await page.evaluate(() => {
+    localStorage.setItem('tools-width-shut', '0')
+    localStorage.setItem('open-tasks-in', 'side')
+  })
+  await page.reload()
+  await page.locator('aside [data-project]').filter({ hasText: 'Website' }).first().click()
+  await page.getByTestId('tool-tasks').click()
+  const minimum = await electron.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0]
+    const [width, height] = win.getMinimumSize()
+    win.setSize(width, height)
+    return { width, height }
+  })
+  await page.locator('[data-tools-column]').waitFor()
+  assert.equal(await page.locator('[data-tools-column]').getAttribute('data-folded'), null)
+  await page.waitForFunction(() => {
+    const bar = document.querySelector('[data-tool-row]')
+    if (!bar?.lastElementChild) return false
+    const room = bar.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(bar).paddingRight)
+    return bar.lastElementChild.getBoundingClientRect().right <= room + 1 && document.documentElement.scrollWidth <= innerWidth + 1
+  })
+  await page.getByTestId('view-menu').click()
+  await page.getByTestId('view-panel').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('filter-menu').click()
+  await page.getByTestId('filter-panel').waitFor()
+  await page.keyboard.press('Escape')
+  console.log(`PASS: Tasks toolbar fits the native minimum ${minimum.width}x${minimum.height} with tools open; View and Filter work`)
+  await page.locator('[data-open-task]').first().click()
+  await page.waitForFunction(() => document.querySelector('[data-testid="task-body"]')?.getAttribute('contenteditable') === 'true')
+  const inMargin = () =>
+    page.waitForFunction(() => {
+      const frame = document.querySelector('[data-task-in]')?.getBoundingClientRect()
+      const body = document.querySelector('[data-testid="task-body"]')?.getBoundingClientRect()
+      const plus = document.querySelector('[data-testid="block-menu"]')?.getBoundingClientRect()
+      return frame && body && plus && plus.left >= frame.left && plus.right <= body.left + 1
+    })
+  await page.getByTestId('task-body').click()
+  await inMargin()
+  await page.getByTestId('block-menu').click()
+  await page.getByTestId('block-list').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('task-in-centre').click()
+  await page.getByTestId('task-body').click()
+  await inMargin()
+  await page.getByTestId('block-menu').click()
+  await page.getByTestId('block-list').waitFor()
+  await page.keyboard.press('Escape')
+  console.log('PASS: editor plus stays inside side/centre peeks, clear of words, and opens its block menu')
   console.log(
     `PASS: exact packaged main/preload/UI, clean source ${packed.build.commit}, canonical repository, isolated local password sign-in and stored task; all security preferences retained`,
   )
