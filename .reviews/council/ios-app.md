@@ -177,3 +177,27 @@ New native controls are not yet wired: this is not Part 1 acceptance. Component
 processing and sign-in screen. Device/drag, app build and final integrated review
 remain open. Push is planned after chat, using the existing APNs pipeline unless
 a specific gap requires a separately released server change.
+
+## Integrated task UI checkpoint — 2027-01-02
+
+Final UI/sign-in4357f93e is merged aseac20b3c, including supplied upstream
+main ancestry unchanged. Task creation/steps, field/title/plain-safe description
+sheets, comment/reply composer, per-row completion and board moves are connected.
+63 package tests passed without diagnostics. Generated assets match and all
+5 drift/compatibility tests passed using an already-installed Chromium executable
+after the default browser revision was absent. The fresh integrated isolated
+server passed the full task-write probe, including refusals, stale/locked bodies,
+20 mixed moves and single-send committed-response loss. Its shared processes
+remain up for the coordinator's native acceptance at their request; the ignored
+process record identifies them. No devices/Electron/production API were used by
+this worktree, and no heavy jobs remain active.
+
+The implementation's source review restricts the plain surface further than
+Core rich syntax, preserving paragraph identities and refusing formatting or
+references it would flatten. Task comments cannot replace adjacent chat input;
+scope changes clear presentations and late saves cannot close another sheet.
+Short picker detents derive from options; create input remains above the keyboard
+using native safe areas. Interactive keyboard/sheet/drag acceptance and generic
+iOS compilation are still the coordinator's next checks. Do not call those green
+from the package/API evidence. Chat/push and other creation are explicitly held.
+No Council was invoked.

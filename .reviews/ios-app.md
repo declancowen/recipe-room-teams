@@ -22,10 +22,74 @@ lifecycle, generated API/words/tokens, sample/live boundaries, local processes.
 | Field | Value |
 |---|---|
 | Started / latest | 2027-01-01 |
-| Turns | 4 (first-pass reviews plus follow-on writing foundations) |
+| Turns | 6 (first-pass reviews and integrated task writing) |
 | Source findings | Listed source findings resolved and rechecked at implementation checkpoint 9a1d07d6 |
-| Outcome | Task-writing work in progress; resource stop and native verification remain open; no broad all-clear |
+| Outcome | Task UI and package/API checks green; coordinator native acceptance pending; no broad all-clear |
 | Independent review | Not run; Opus UI review follows the T3 restart. Council was not invoked. |
+
+## Turn 6 — 2027-01-02, integrated task writing checkpoint
+
+**Target:** `eac20b3c` plus the task component adapters in this change.
+**Outcome:** task writing is connected and package/API checks pass; coordinator
+native keyboard, sheet and drag acceptance remains open. Chat and later phases
+are explicitly deferred in this handback. Risk remains high for native writing
+until that acceptance is complete; no general product all-clear is claimed.
+
+The final supplied UI/sign-in SHA `4357f93e` was merged as `eac20b3c`, retaining
+its verified SignIn.swift whole, processed resources/flat bundle paths, Geist
+weights and web glyphs. That supplied history also contains newer upstream main
+across server/web/shared-schema/runner and other protected trees; those imported
+changes were not authored by this implementation. The new implementation diff
+is confined to ios and these previously authorized review ledgers.
+
+Connected surfaces: durable task/step creation with project and typed fact
+choices, title and plain-safe description editing, assignee/label/date/priority/
+status/cycle sheets, comment/reply composer, row-specific completion and board
+moves. Short picker heights derive from their row counts; the new description
+field sits inline to avoid a nested scroll/focus conflict. The native collection
+reorder is enabled only for manual list grouping with editable parent-only rows;
+status changes remain the per-row move fallback. Unsupported start/dependency/
+delete/react controls are not offered as native writes. Task comments never
+replace chat input in the adjacent conversation pane.
+
+Rich safety: the current plain input surface additionally refuses supported rich
+formatting/references/hard breaks it cannot preserve. PlainBodyEditor retains
+unchanged paragraph nodes/IDs and reuses known IDs for changed paragraphs;
+new paragraphs leave identity stamping to the server. Stale body resolution is
+explicit, drafts retain their original base, and a newly unsupported server body
+locks this surface. This is intentionally narrower than the Core RichDoc syntax.
+No partially understood document can reach the whole-body request factory.
+
+**Checks:** integrated `swift test --package-path ios/Core --jobs 1` passed
+**63 tests**, 0 failures; final assignee-policy recheck built in 9.27 s with no
+warnings. Assignee picking follows the project multiple-assignee setting and
+keeps the existing primary order. Earlier integration builds
+caught an invalid DisplayRow initializer and a String/Icon mismatch; both were
+fixed before the green gate. Added regressions cover paragraph identities,
+plain-surface rich refusal, date-line/DST calendar days and task/chat composer
+separation. The first Node drift run reached 4/5: token drift could not launch its default
+missing Chromium1243 executable. No browser was installed; a retry uses the
+already-installed1248 executable through CHROMIUM_PATH: generated assets match
+and all 5 drift/compatibility tests pass. `git diff --check` passes.
+Generic iOS compilation and interactive
+write/keyboard/drag acceptance are delegated to the coordinator's next gate;
+this worktree launched no devices or Electron.
+
+At coordinator release, the helper stopped only its verified recorded old PIDs,
+started a fresh throwaway seeded PostgreSQL/server against integrated sources,
+and reran `Probe --task-writes`: all refusals, stale/locked-body checks,
+create/edit/comment/reply/step/completion, 20 mixed moves, and committed response
+loss reconciliation passed; exactly one wire send per lost response. The probe
+cleaned only its created IDs and signed out. The fresh shared service remains
+up for coordinator acceptance at their request; its ignored process record is
+the authority for cleanup. No production server was contacted. The shared lock
+was released, disk stayed above 12 GiB, and no other owned jobs remain running.
+
+Remaining limits: native reorder is disabled with child rows or non-native sort/
+grouping; rich native editing, task delete/start/dependency writes, attachments,
+chat sending, non-task creation and push remain later work. Unkeyed ambiguous
+create/comment writes preserve input and require a web check before a new send;
+there is no automatic resend or offline queue.
 
 ## Turn 5 — 2027-01-01, task write/model proof before UI integration
 

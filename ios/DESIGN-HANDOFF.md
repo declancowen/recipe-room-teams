@@ -52,14 +52,17 @@ and successful sends cannot erase text typed while a request was in flight.
 Server responses remain authoritative. Hide unavailable actions using server
 capabilities and authorship, never role names.
 
-## Current verification and reserved files
+## Current integration state
 
-The expanded package gate passed 48 tests and generated sync. Its generic iOS
-build was interrupted at the agreed disk floor; no new write buttons are exposed
-yet. The full task-writing part, local-server mutation probes and native walks
-remain in progress. Projection.swift and TaskReading.swift are temporarily
-reserved for Opus's read-only data mappings; implementation has not changed them.
-Signing, version/build settings and TestFlight tooling stay with the parent.
+The final design/sign-in commit `4357f93e` is integrated through `eac20b3c`.
+Its whole verified SignIn screen, processed package resources, flat resource
+paths, Geist weights and web glyphs are retained. Task writing is connected to
+those components; chat sending remains a web handoff. The first integrated
+package gate passed 61 tests. The final gate and server-source proof are recorded
+in the newest review ledger turn. Native task-writing/keyboard/drag acceptance
+belongs to the coordinator; this worktree starts no devices or Electron.
+Projection and TaskReading are released for implementation changes. Signing,
+version/build settings and TestFlight tooling stay with the parent.
 
 ## Task component adapters being built
 
@@ -75,13 +78,13 @@ Signing, version/build settings and TestFlight tooling stay with the parent.
   `rebaseKeepingMine()` / `useServerVersion()` conflict choices. Reopening never
   silently moves an old draft onto the current server version.
 
-These models are being compiled/probed before acceptance. Views may bind their
-input and invoke callbacks, without HTTP or rollback state. Dismiss presentations
+The task models are connected through WritingPresentation and TaskWritingForms.
+Views bind input and invoke callbacks without HTTP or rollback snapshots. Dismiss presentations
 on account/workspace scope change. Enable native task writes separately: do not
 flip the global chat composer off web handoff until Part 2 is wired and tested.
 
-The parent also reserves Package.swift resource handling, Client.login and
-RoomRuntime.signIn for its TestFlight/sign-in fixes until its merge SHA arrives.
+The supplied Package.swift, Client.login and RoomRuntime.signIn fixes are merged.
+Keep the verified sign-in behavior and resource processing intact.
 Part 3 push is planned in `PUSH-PLAN.md`; server support already exists and needs
 an evidence-based gap audit before another migration or sender is added.
 
@@ -167,3 +170,30 @@ Left empty, because no answer the app reads holds it. The view leaves it out:
 Room details: the name in a conversation's bar opens `.roomPeople`. `RoomDetails`
 draws it (search, shared, notifications, people, leave); until the app has the
 members it goes to the web.
+
+## Connected task surfaces and current limits
+
+- Creation and step sheets share NewTaskForm, scoped DraftInput and typed server
+  options. Short pickers use row-count detents and the calendar has its own
+  height; creation uses a full-height sheet. The description sits inline so
+  it neither nests scroll views nor takes initial title focus. Keyboard and
+  picker acceptance must be checked natively.
+- Task field/title sheets save through TaskFieldModel. Description sheets use
+  PlainBodyEditor: unchanged paragraphs keep their nodes and block IDs, changed
+  paragraphs reuse known identities, new paragraphs let the server stamp IDs.
+  Bold, links, mentions, references, hard breaks and richer nodes keep the web
+  editor until a native rich field can preserve them. A changed server body
+  requires an explicit keep/use-server decision; a newly unsupported body locks.
+- Task comment and reply input uses PlainComposer with unsupported tool buttons
+  omitted. Replies are normalized one level. Adjacent chat remains read-only.
+- Task rows gate each action by that row's project capabilities/authorship.
+  MyTasks omits authorship, so own-only actions require opening the task first.
+- Board dragging uses the SDK collection API and server predecessor contract,
+  with an ID-only order overlay. It is enabled only for native/manual/list
+  order and editable parent-only loaded rows; status MoveTo is the fallback.
+  Refusal reveals the latest server order, without a snapshot rollback.
+- A scope change clears presentations. A late save cannot close another
+  presentation. Draft input remains actor/workspace/target scoped.
+
+Chat, non-task creation and push are explicitly outside this handback. No live
+server, distribution signing, upload or additional agent is used here.

@@ -6,9 +6,11 @@ third-party app packages. The app identifier is `teams.reciperoom.mobile`, the
 marketing version is `0.0.1`, and the build is `1`, all set in
 `Config/Base.xcconfig`. Read `RELEASE-NOTES.md` before any release work.
 
-This branch implements the foundations, every native destination's first design,
-the Phase 1 thin slice and Phase 2 readers. It has not been exercised in an iOS
-simulator. Nothing has been pushed, uploaded, deployed or signed for distribution.
+This branch implements the foundations, the native destination designs, the
+Phase 1 thin slice, Phase 2 readers and task writing. The coordinator has checked
+the redesigned reading screens on a simulator; task writing and keyboard
+acceptance are the next native checks. This implementation worktree has not
+pushed, uploaded, deployed or signed for distribution.
 
 ## Source boundaries
 
@@ -23,9 +25,11 @@ executables; they are not included in the app.
 Screens use `@LocalState` (a SwiftUI.State alias), not additional state macros.
 There is one process session and live hub, scoped answers and a route/tab ID per
 window. Form is selected from width; no device-name or idiom check chooses it.
-REST answers are truth; websocket events trigger reads. No offline write queue
-or native rich-text save path exists. Unknown rich JSON stays intact, is labelled
-in the reader and opens on the web.
+REST answers are truth; websocket events trigger reads. Durable input drafts
+are separate from the answer cache and never send themselves. Native description
+saves are limited to plain paragraphs that can be preserved, including existing
+block identities. Formatted, referenced and unknown rich JSON stays intact and
+uses the web editor.
 
 ## What is wired
 
@@ -46,16 +50,16 @@ not mean that its native interaction has passed a simulator walk.
 | projects | Server active and archived projects, paging, capability-based Create handoff. |
 | projectHome | Sample cards/rows design; opens web. |
 | taskList | Server tasks/lists/cycles, label names/colours, address filters/group/sort and child matches. |
-| board | Sample board and shared read projection; app keeps this later-phase tool on web. No drag writes. |
+| board | Server board; native collection reorder for manual list grouping when all loaded rows are editable parents; status picker moves remain available per row. Gesture acceptance is pending. |
 | timeline | Sample wide timeline, compact-width explanation; web. |
 | filters | Current address choices readable/changeable in menus; no saved preferences or server write. |
 | bulk | Sample selection/actions design; web. |
-| task | Server title/body/facts, steps, inline comments, blockers, subscription/reminder/reactions/time; completion PATCH with field rollback. |
+| task | Server reader plus title, plain-safe description, assignees, labels, due day, priority, status and cycle editing; step creation, completion and comment/reply input. Richer existing descriptions keep the web editor. |
 | comments | Server comments inline on task/document/announcement, including read-only reaction counts; standalone sample design. |
 | runs | Sample agent-run list; web. |
 | approval | Sample approval buttons; web. |
-| newTask | Sample creation form; app creation opens web. |
-| taskOver | Server task query route; compact push or wide chat beside task. Reading only. |
+| newTask | Native durable creation form: project, title, plain description, list, people, labels, due day, priority and cycle; Create more and server errors. Step creation fixes the parent project and omits unsupported cycle input. |
+| taskOver | Same task reader/writes, compact push or wide task beside chat; task comments do not replace the adjacent chat composer. |
 | conversations | Server conversation list, unread filter/count, sidebar routes. |
 | conversation | Server pages, older/newer/anchored reading, message re-reads, read marker metadata; disabled native composer opens web. |
 | thread | Server `thread` query plus parent message; pushed native reader. Tablet inspector behaviour remains to be checked/refined. |
@@ -104,10 +108,12 @@ not mean that its native interaction has passed a simulator walk.
 | projectSettings | Sample basic project settings; web. |
 | newProject | Sample creation form; app opens web. |
 
-The only content write in this slice is completion. Session/login/workspace/logout
-and notification/conversation read metadata also use their existing endpoints.
-Sending, comments, task creation, rich editing, attachments, board dragging,
-calendar writes and push registration are deferred.
+Task content writes use the existing server and capability checks. Comment and
+creation endpoints do not provide idempotency keys: ambiguous responses preserve
+words and require checking the web before another creation, without blind retry.
+Chat sending/editing/reactions, non-task creation, attachments, calendar writes,
+formatted native editing and push registration remain deferred by the coordinator.
+Task delete, start date and dependency editing remain on the web.
 
 ## Checks
 
@@ -143,6 +149,12 @@ intentional generated-file drift tests are recorded in the review ledger.
 A generic iOS device build also passed earlier in the implementation; native
 interaction and signing remain unproven.
 
+The 2027-01-02 task integration gate passed 63 Swift tests and 5 Node
+drift/compatibility tests; generated assets match. The isolated write probe
+passed against the integrated server source. Native write, keyboard and drag
+acceptance remains with the coordinator; package and API checks do not establish
+those interactions. See the newest review-ledger turn for exact evidence limits.
+
 ## Isolated server and store proof
 
 Never use the production service for development checks. The helper starts a
@@ -172,7 +184,8 @@ not an iOS relaunch, native Keychain persistence or native reader interaction.
 The server's conversation-read endpoint marks through now, not a supplied
 message ID. The app sends it only at the visible latest edge in an active
 window. Reader-bound file URLs need a bearer-authenticated same-origin blob
-request; the preview adapter does that. No backend files were changed.
+request; the preview adapter does that. No backend files were authored for task writing. The supplied UI integration
+merge includes newer upstream server/schema/web ancestry unchanged.
 
 ## Gallery
 
