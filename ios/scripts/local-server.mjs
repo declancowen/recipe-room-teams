@@ -12,9 +12,16 @@ await mkdir(tooling,{recursive:true});
 const record=join(tooling,'local-processes.json');
 if(process.argv.includes('--stop')) {
  const state=JSON.parse(await readFile(record,'utf8'));
- for(const pid of [state.serverPID,state.postgresPID]) { if(pid) { try { process.kill(pid,'SIGTERM'); } catch(e) { if(e.code!=='ESRCH') throw e; } } }
+ if(state.stopped) { process.stdout.write('The recorded verification processes are already stopped.\n');process.exit(0); }
+ for(const [pid,expected] of [[state.serverPID,join(tooling,'register-loader.mjs')],[state.postgresPID,join(state.temporary,'db')]]) {
+  if(!pid) continue;
+  let command='';
+  try { command=execFileSync('/bin/ps',['-p',String(pid),'-o','command='],{encoding:'utf8',stdio:['ignore','pipe','ignore']}); } catch {continue;}
+  if(!command.includes(expected)) throw new Error('A recorded PID no longer belongs to this verification run; it was not stopped.');
+  try {process.kill(pid,'SIGTERM');} catch(e) {if(e.code!=='ESRCH')throw e;}
+ }
  await writeFile(record,JSON.stringify({...state,stopped:true}));
- process.stdout.write('Sent stop to the recorded local server and Postgres PIDs.\n');process.exit(0);
+ process.stdout.write('Sent stop only to the verified, recorded local server and Postgres PIDs.\n');process.exit(0);
 }
 if(existsSync(record) && !JSON.parse(await readFile(record,'utf8')).stopped) throw new Error('A local verification server is already recorded. Stop it first.');
 if(loadavg()[0]>20) throw new Error('Load above 20; local server not started.');

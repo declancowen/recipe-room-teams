@@ -10,6 +10,10 @@ import Testing
     )
     _ = try JSONDecoder().decode(type, from: Data(contentsOf: url))
   }
+  try decode("health", ServerHealth.self)
+  try decode("archived-projects", API.ProjectPage.self)
+  try decode("cycles", API.CyclesInProject.self)
+  try decode("labels", API.LabelsInProject.self)
   try decode("me", API.Me.self)
   try decode("projects", API.ProjectPage.self)
   try decode("people", API.PeopleList.self)

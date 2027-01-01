@@ -117,10 +117,13 @@ public struct Answer<Value> {
     }
     var byID = Dictionary(
       previous.messages.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-    var order = previous.messages.map(\.id)
     let incomingIDs = incoming.messages.map(\.id)
+    var order =
+      edge == .older
+      ? incomingIDs + previous.messages.map(\.id).filter { !newIDs.contains($0) }
+      : previous.messages.map(\.id)
     for (index, message) in incoming.messages.enumerated() {
-      if byID[message.id] == nil {
+      if !order.contains(message.id) {
         if let anchor = incomingIDs.dropFirst(index + 1).first(where: { order.contains($0) }),
           let at = order.firstIndex(of: anchor)
         {
@@ -257,7 +260,8 @@ public struct Answer<Value> {
       var toKeep = [Path: Data]()
       for (path, entry) in entries {
         guard let data = entry.data,
-          let json = try? JSONDecoder().decode(JSONValue.self, from: data),Self.completion(in:json,id:taskID) != nil
+          let json = try? JSONDecoder().decode(JSONValue.self, from: data),
+          Self.completion(in: json, id: taskID) != nil
         else { continue }
         let changed = Self.replacingTask(in: json, id: taskID, with: row)
         let next = try JSONEncoder().encode(changed)
@@ -285,19 +289,27 @@ public struct Answer<Value> {
       throw error
     }
   }
-  private static func completion(in value:JSONValue,id:String) -> JSONValue? {
-    if value["task"]["id"].string==id { return value["task"]["completed_at"] }
-    return value["tasks"].array.first(where:{$0["id"].string==id})?["completed_at"]
+  private static func completion(in value: JSONValue, id: String) -> JSONValue? {
+    if value["task"]["id"].string == id { return value["task"]["completed_at"] }
+    return value["tasks"].array.first(where: { $0["id"].string == id })?["completed_at"]
   }
-  private static func mappingTask(in value:JSONValue,id:String,_ change:(JSONValue)->JSONValue) -> JSONValue {
-    if value["task"]["id"].string==id { return value.replacing("task",with:change(value["task"])) }
-    guard value["tasks"].array.contains(where:{$0["id"].string==id}) else { return value }
-    return value.replacing("tasks",with:.array(value["tasks"].array.map { $0["id"].string==id ? change($0) : $0 }))
+  private static func mappingTask(
+    in value: JSONValue, id: String, _ change: (JSONValue) -> JSONValue
+  ) -> JSONValue {
+    if value["task"]["id"].string == id {
+      return value.replacing("task", with: change(value["task"]))
+    }
+    guard value["tasks"].array.contains(where: { $0["id"].string == id }) else { return value }
+    return value.replacing(
+      "tasks", with: .array(value["tasks"].array.map { $0["id"].string == id ? change($0) : $0 }))
   }
-  private static func settingCompletion(in value:JSONValue,id:String,to:JSONValue) -> JSONValue {
-    mappingTask(in:value,id:id) { $0.replacing("completed_at",with:to) }
+  private static func settingCompletion(in value: JSONValue, id: String, to: JSONValue) -> JSONValue
+  {
+    mappingTask(in: value, id: id) { $0.replacing("completed_at", with: to) }
   }
-  private static func replacingTask(in value:JSONValue,id:String,with row:JSONValue) -> JSONValue {
-    mappingTask(in:value,id:id) { .object($0.object.merging(row.object) { _,new in new }) }
+  private static func replacingTask(in value: JSONValue, id: String, with row: JSONValue)
+    -> JSONValue
+  {
+    mappingTask(in: value, id: id) { .object($0.object.merging(row.object) { _, new in new }) }
   }
 }

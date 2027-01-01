@@ -24,19 +24,19 @@ public enum ScreenID: String, CaseIterable, Identifiable, Sendable {
     case .myTasks: Words.Common.PLACES.myTasks
     case .myCalendar, .calendar: Words.Settings.SETTINGS.calendar
     case .projects: Words.Common.HEADS.projects
-    case .projectHome: SampleData.projectName
+    case .projectHome: Words.Common.HEADS.projects
     case .taskList: Words.Common.HEADS.tasks
     case .board: Words.Tasks.TASKS.board
     case .timeline: Words.Timeline.TIMELINE.timeline
     case .filters: Words.Docs.DOCS.filters
     case .bulk: NativeWords.select
-    case .task, .taskOver: SampleData.handle
+    case .task, .taskOver: Words.Common.HEADS.tasks
     case .comments: Words.Common.HEADS.comments
     case .runs: NativeWords.runs
     case .approval: NativeWords.approval
     case .newTask: Words.Common.MAKE.newTask
     case .conversations: Words.Chats.CHATS.head
-    case .conversation: SampleData.roomName
+    case .conversation: NativeWords.chat
     case .thread: Words.Chat.CHAT.thread
     case .reactions: NativeWords.reactions
     case .emoji: NativeWords.emoji
@@ -51,18 +51,18 @@ public enum ScreenID: String, CaseIterable, Identifiable, Sendable {
     case .notify: Words.Settings.SETTINGS.notifications
     case .leaveRoom: NativeWords.leaveRoom
     case .announcements: NativeWords.announcements
-    case .announcement: SampleData.announcementTitle
+    case .announcement: NativeWords.announcements
     case .files: NativeWords.files
     case .deletedFiles: Words.Docs.DOCS.recentlyDeleted
-    case .document, .version: SampleData.documentTitle
+    case .document, .version: NativeWords.files
     case .versions: NativeWords.versions
     case .docAccess: NativeWords.docAccess
-    case .filePreview: SampleData.fileName
-    case .event: SampleData.eventTitle
+    case .filePreview: NativeWords.files
+    case .event: Words.Settings.SETTINGS.calendar
     case .inbox: Words.Common.HEADS.notifications
     case .search: Words.Common.BAR.search
     case .people: Words.Common.PLACES.members
-    case .person, .personCard: SampleData.personName
+    case .person, .personCard: Words.Common.PLACES.members
     case .agents: NativeWords.agents
     case .activity: Words.Common.HEADS.activity
     case .reports: Words.Common.PLACES.reports
@@ -143,10 +143,11 @@ public struct DisplayRow: Identifiable, Sendable {
   public var destination: ScreenID?
   public var group: String
   public var tint: Int
+  public var labels: [DisplayLabel]
   public init(
     id: String = UUID().uuidString, title: String, detail: String = "", icon: Icon = .task,
     badge: String = "", completed: Bool = false, destination: ScreenID? = nil, tint: Int = 9,
-    group: String = ""
+    group: String = "", labels: [DisplayLabel] = []
   ) {
     self.id = id
     self.title = title
@@ -157,6 +158,44 @@ public struct DisplayRow: Identifiable, Sendable {
     self.destination = destination
     self.tint = tint
     self.group = group
+    self.labels = labels
+  }
+}
+public struct DisplayLabel: Identifiable, Sendable {
+  public let id: String
+  public let name: String
+  public let color: String?
+  public init(id: String, name: String, color: String? = nil) {
+    self.id = id
+    self.name = name
+    self.color = color
+  }
+  public var tint: Int {
+    let names = [
+      "red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "grey",
+    ]
+    if let color, let chosen = names.firstIndex(of: color) { return chosen }
+    return id.utf16.reduce(0) { ($0 * 31 + Int($1)) % 100_000 } % 10
+  }
+  public static func readable(_ labels: [DisplayLabel]) -> [DisplayLabel] {
+    var seen = Set<String>()
+    return labels.filter {
+      !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        && seen.insert($0.id).inserted
+    }
+  }
+}
+public struct TaskChoices: Sendable {
+  public var values: [String: String] = [:]
+  public var people: [DisplayRow] = []
+  public var lists: [DisplayRow] = []
+  public var labels: [DisplayRow] = []
+  public init() {}
+  public var activeFilters: Int {
+    ["who", "labels", "status", "list"].filter {
+      guard let value = values[$0], !value.isEmpty else { return false }
+      return $0 != "who" || value != "all"
+    }.count
   }
 }
 public struct DisplayMessage: Identifiable, Sendable {
@@ -166,6 +205,7 @@ public struct DisplayMessage: Identifiable, Sendable {
   public var time: String
   public var text: String
   public var replies: Int
+  public var reactions: [String] = []
   public var task: Bool
   public var blocks: [ReadBlock] = []
   public var deleted: Bool
@@ -204,6 +244,9 @@ public enum ReadBlock: Sendable, Identifiable {
 }
 public struct ScreenData: Sendable {
   public var available = true
+  public var tasks = TaskChoices()
+  public var related: [DisplayRow] = []
+  public var details: [DisplayRow] = []
   public var archived: [DisplayRow] = []
   public var hasMore = false
   public var hasNewer = false

@@ -15,12 +15,13 @@ public protocol HTTPTransport: Sendable {
 }
 public final class URLTransport: HTTPTransport, Sendable {
   private let session: URLSession
-  public init() {
+  public init() { session = Self.makeSession() }
+  static func makeSession() -> URLSession {
     let config = URLSessionConfiguration.ephemeral
     config.httpCookieStorage = nil
     config.urlCache = nil
     config.timeoutIntervalForRequest = 60
-    self.session = URLSession(configuration: config, delegate: RedirectPolicy(), delegateQueue: nil)
+    return URLSession(configuration: config, delegate: RedirectPolicy(), delegateQueue: nil)
   }
   public func send(_ request: URLRequest) async throws -> HTTPResponse {
     let (data, response) = try await session.data(for: request)

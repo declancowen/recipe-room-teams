@@ -35,11 +35,33 @@ public struct RichDoc: Sendable {
     guard Set(node.object.keys).isSubset(of: ["type", "attrs", "content", "marks", "text"]) else {
       return false
     }
+    if node.object["attrs"] != nil && node["attrs"] != .null {
+      guard case .object = node["attrs"] else { return false }
+    }
+    for key in ["content", "marks"] where node.object[key] != nil && node[key] != .null {
+      guard case .array = node[key] else { return false }
+    }
+    let allowedAttributes: Set<String> =
+      switch type {
+      case "paragraph": ["blockId"]
+      case "mention": ["id", "label"]
+      case "taskref", "docref": ["id", "label", "title"]
+      default: []
+      }
+    guard Set(node["attrs"].object.keys).isSubset(of: allowedAttributes) else { return false }
     for mark in node["marks"].array {
       guard let type = mark["type"].string, marks.contains(type),
         Set(mark.object.keys).isSubset(of: ["type", "attrs"])
       else { return false }
-      if type == "link", let address = mark["attrs"]["href"].string, !safeLink(address) {
+      if mark.object["attrs"] != nil && mark["attrs"] != .null {
+        guard case .object = mark["attrs"] else { return false }
+      }
+      let attributes = Set(mark["attrs"].object.keys)
+      if type == "link" {
+        guard attributes.isSubset(of: ["href"]), let address = mark["attrs"]["href"].string,
+          safeLink(address)
+        else { return false }
+      } else if !attributes.isEmpty {
         return false
       }
     }

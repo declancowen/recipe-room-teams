@@ -3,7 +3,11 @@ import RecipeRoomUI
 import SwiftUI
 
 @main struct Gallery {
-  @MainActor static func main() throws {
+  @MainActor static func main() async throws {
+    let prepared = try await RecordedGallery.prepare(Array(CommandLine.arguments.dropFirst()))
+    try render(prepared)
+  }
+  @MainActor static func render(_ prepared: [ScreenID: ScreenData]) throws {
     NSApplication.shared.setActivationPolicy(.prohibited)
     Type.registerFonts()
     let directory = CommandLine.arguments.dropFirst().first ?? "renders"
@@ -16,7 +20,8 @@ import SwiftUI
     let requested = args.firstIndex(of: "--screen").flatMap {
       args.indices.contains($0 + 1) ? ScreenID(rawValue: args[$0 + 1]) : nil
     }
-    let screens = requested.map { [$0] } ?? ScreenID.allCases
+    let screens =
+      requested.map { [$0] } ?? ScreenID.allCases.filter { prepared.isEmpty || prepared[$0] != nil }
     let variants = args.contains("--variants")
     let full = args.contains("--full")
     let scale: CGFloat = args.contains("--large-type") ? 2 : 1
@@ -35,8 +40,9 @@ import SwiftUI
             try autoreleasepool {
               let form = RecipeRoomUI.Form.at(width: width)
               try shot(
-                GalleryChrome(screen: screen, state: state, form: form).environment(
-                  \.roomTextScale, scale), width: width, height: height, dark: dark,
+                GalleryChrome(screen: screen, state: state, form: form, projected: prepared[screen])
+                  .environment(
+                    \.roomTextScale, scale), width: width, height: height, dark: dark,
                 file: directory + "/\(name)-\(dark ? "dark" : "light")-\(screen.rawValue).png")
             }
           }

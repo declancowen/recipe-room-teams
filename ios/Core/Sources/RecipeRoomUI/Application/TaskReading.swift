@@ -8,16 +8,23 @@ import RecipeRoomCore
     _ tasks: [API.TaskInProject], lists: [API.ListInProject], people: [API.PersonInWorkspace],
     cycles: [API.CycleInProject], query: [String: String], me: String, to data: inout ScreenData
   ) {
+    data.tasks.values = query
+    data.tasks.people = people.map { .init(id: $0.actorID, title: $0.name, icon: .person) }
+    data.tasks.lists = lists.map { .init(id: $0.id, title: $0.name, icon: .statusBacklog) }
+    let allLabels = DisplayLabel.readable(
+      tasks.flatMap { ($0.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) } })
+    data.tasks.labels = allLabels.map { .init(id: $0.id, title: $0.name, icon: .label) }
     let who = query["who"] ?? "all"
     let labels = Set((query["labels"] ?? "").split(separator: ",").map(String.init))
-    let wantedLists = Set(
-      (query["status"] ?? query["list"] ?? "").split(separator: ",").map(String.init))
+    let wantedStatus = Set((query["status"] ?? "").split(separator: ",").map(String.init))
+    let wantedLists = Set((query["list"] ?? "").split(separator: ",").map(String.init))
     func fits(_ t: API.TaskInProject) -> Bool {
       let ids = t.assigneeIDS ?? t.assigneeID.map { [$0] } ?? []
       let person =
         who == "all"
         || (who == "mine" ? ids.contains(me) : who == "none" ? ids.isEmpty : ids.contains(who))
       return person && (labels.isEmpty || (t.labels ?? []).contains { labels.contains($0.id) })
+        && (wantedStatus.isEmpty || wantedStatus.contains(t.listID ?? ""))
         && (wantedLists.isEmpty || wantedLists.contains(t.listID ?? ""))
     }
     let children = Dictionary(
@@ -68,7 +75,7 @@ import RecipeRoomCore
       case "title": return t.title.lowercased()
       case "due": return t.dueOn ?? "9999"
       case "start": return t.startsOn ?? t.dueOn ?? "9999"
-      case "recent": return t.decidedAt ?? ""
+      case "recent": return t.updatedAt ?? ""
       case "created": return t.createdAt ?? ""
       case "priority":
         return String(["urgent", "high", "medium", "low"].firstIndex(of: t.priority ?? "") ?? 9)
@@ -102,7 +109,8 @@ import RecipeRoomCore
           .init(
             id: task.id, title: task.title,
             detail: String(task.number) + (task.dueOn.map { " · " + $0 } ?? ""),
-            icon: .statusBacklog, completed: task.completedAt != nil, destination: .task, group: id)
+            icon: .statusBacklog, completed: task.completedAt != nil, destination: .task, group: id,
+            labels: (task.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) })
         )
         for child in (children[task.id] ?? []).filter({ fits($0) || fits(task) }).sorted(by: {
           ($0.sortKey ?? "") < ($1.sortKey ?? "")
@@ -111,7 +119,9 @@ import RecipeRoomCore
             .init(
               id: child.id, title: child.title, detail: "↳ " + String(child.number),
               icon: .statusBacklog, completed: child.completedAt != nil, destination: .task,
-              group: id))
+              group: id,
+              labels: (child.labels ?? []).map { .init(id: $0.id, name: $0.name, color: $0.color) })
+          )
         }
       }
     }

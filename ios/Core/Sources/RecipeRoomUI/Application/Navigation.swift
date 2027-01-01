@@ -131,12 +131,14 @@ extension WindowModel {
       await runtime.answers.read("/api/inbox", as: API.Inbox.self, tab: tabID)
     } catch { notice = (error as? Failure)?.message ?? NativeWords.error }
   }
-  func readRoom(allowTaskOverlay:Bool = false) async {
-    guard case .chat(let chat) = address, let room = chat.room, (chat.task == nil || allowTaskOverlay), chat.thread == nil
+  func readRoom(allowTaskOverlay: Bool = false) async {
+    guard case .chat(let chat) = address, let room = chat.room,
+      chat.task == nil || allowTaskOverlay, chat.thread == nil, chat.message == nil
     else { return }
     let path = RecipeRoomCore.Path("/api/conversations/\(room)/messages?limit=30")
     guard !readingRoom,
-      let latest = runtime.answers.answer(path, as: API.MessagePage.self).value?.messages.last?.id,
+      let page = runtime.answers.answer(path, as: API.MessagePage.self).value,
+      page.newerCursor == nil, let latest = page.messages.last?.id,
       latest != lastReadMessage
     else { return }
     readingRoom = true

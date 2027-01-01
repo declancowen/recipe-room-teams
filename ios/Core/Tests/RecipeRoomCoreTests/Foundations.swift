@@ -26,3 +26,16 @@ import Testing
   #expect(known.rawValue == "tasks")
   #expect(unknown == .unknown)
 }
+
+@Test func unknownRichAttributesCannotBeSavedNatively() throws {
+  for json in [
+    #"{"type":"doc","content":[{"type":"paragraph","attrs":{"futureLayout":"columns"},"content":[{"type":"text","text":"Retain me"}]}]}"#,
+    #"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Retain me","marks":[{"type":"bold","attrs":{"futureStyle":"special"}}]}]}]}"#,
+  ] {
+    let original = Data(json.utf8)
+    let doc = try RichDoc(data: original)
+    #expect(!doc.mayEditNatively)
+    #expect(doc.encodedUnchanged() == original)
+    #expect(throws: RichDoc.RichFailure.locked) { try doc.encodingForNativeSave() }
+  }
+}

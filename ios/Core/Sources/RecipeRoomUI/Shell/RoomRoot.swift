@@ -108,42 +108,44 @@ public struct RoomRoot: View {
       Task { await window.runtime.setActive(window: window.tabID, active: false) }
     }
   }
-  public var body:some View {
+  public var body: some View {
     connected
-    .onOpenURL { url in Task { await window.follow(url) } }
-    .environment(
-      \.openURL,
-      OpenURLAction { url in
-        if ["http", "https", "reciperoom-task", "reciperoom-doc"].contains(url.scheme ?? "") {
-          Task { await window.follow(url) }
-          return .handled
-        }
-        return .systemAction
-      }
-    )
-    .sheet(item: Binding(get: { window.sheet }, set: { window.sheet = $0 })) { sheet in
-      NavigationStack {
-        NativeSheet(window: window, screen: sheet).navigationTitle(sheet.title)
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button(Words.Common.BAR.close) { window.sheet = nil }
-            }
+      .onOpenURL { url in Task { await window.follow(url) } }
+      .environment(
+        \.openURL,
+        OpenURLAction { url in
+          if ["http", "https", "reciperoom-task", "reciperoom-doc"].contains(url.scheme ?? "") {
+            Task { await window.follow(url) }
+            return .handled
           }
-      }.tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).background(Tokens.chrome.color)
+          return .systemAction
+        }
+      )
+      .sheet(item: Binding(get: { window.sheet }, set: { window.sheet = $0 })) { sheet in
+        NavigationStack {
+          NativeSheet(window: window, screen: sheet).navigationTitle(sheet.title)
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button(Words.Common.BAR.close) { window.sheet = nil }
+              }
+            }
+        }.tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).background(
+          Tokens.chrome.color
+        )
         .roomType()
-    }
-    .roomQuickLook(url: Binding(get: { window.preview }, set: { window.preview = $0 }))
-    .roomWebSheet(
-      url: Binding(get: { window.sheet == nil ? window.web : nil }, set: { window.web = $0 })
-    )
-    .alert(
-      NativeWords.product,
-      isPresented: Binding(get: { window.notice != nil }, set: { if !$0 { window.notice = nil } })
-    ) {
-      Button(Words.Common.BAR.close) { window.notice = nil }
-    } message: {
-      Text(window.notice ?? "")
-    }
+      }
+      .roomQuickLook(url: Binding(get: { window.preview }, set: { window.preview = $0 }))
+      .roomWebSheet(
+        url: Binding(get: { window.sheet == nil ? window.web : nil }, set: { window.web = $0 })
+      )
+      .alert(
+        NativeWords.product,
+        isPresented: Binding(get: { window.notice != nil }, set: { if !$0 { window.notice = nil } })
+      ) {
+        Button(Words.Common.BAR.close) { window.notice = nil }
+      } message: {
+        Text(window.notice ?? "")
+      }
   }
   private var socketPaths: Set<RecipeRoomCore.Path> {
     var paths: Set<RecipeRoomCore.Path> = ["/ws/me"]
@@ -213,7 +215,8 @@ public struct RoomRoot: View {
               ? .taskList
               : window.screen == .document
                 ? .files : window.screen == .announcement ? .announcements : .conversations,
-            data: window.screen == .task ? window.taskListSnapshot : ScreenData(), actions: actions(form:form)
+            data: window.screen == .task ? window.taskListSnapshot : ScreenData(),
+            actions: actions(form: form)
           )
           .navigationTitle(window.tab.title)
         } else {
@@ -231,13 +234,16 @@ public struct RoomRoot: View {
         HStack(spacing: 0) {
           if window.screen == .taskOver {
             ScreenContent(
-              screen: .conversation, data: window.conversationSnapshot, actions: actions(form:form))
+              screen: .conversation, data: window.conversationSnapshot, actions: actions(form: form)
+            )
           } else {
-            ScreenContent(screen: .taskList, data: window.taskListSnapshot, actions: actions(form:form))
+            ScreenContent(
+              screen: .taskList, data: window.taskListSnapshot, actions: actions(form: form))
           }
           Rule().frame(width: Metrics.line)
-          ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form:form)).frame(
-            width: Metrics.inspector)
+          ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
+            .frame(
+              width: Metrics.inspector)
         }
       } else if window.screen == .about {
         NativeSheet(window: window, screen: .about)
@@ -248,7 +254,7 @@ public struct RoomRoot: View {
         }
       } else if window.screen == .search {
         SearchContent(
-          data: window.snapshot, actions: actions(form:form),
+          data: window.snapshot, actions: actions(form: form),
           queryChanged: { query in
             refresh?.cancel()
             refresh = Task {
@@ -257,7 +263,7 @@ public struct RoomRoot: View {
             }
           })
       } else {
-        ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form:form))
+        ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
       }
     }
     .safeAreaInset(edge: .top) { if window.runtime.answers.offline { OfflineBand() } }
@@ -294,14 +300,18 @@ public struct RoomRoot: View {
       }
     }
   }
-  private func actions(form:Form) -> ScreenActions {
+  private func actions(form: Form) -> ScreenActions {
     .init(
       open: window.open, complete: { Task { await window.complete() } }, future: window.showWeb,
       earlier: { Task { await window.loadEarlier() } },
       myTab: { tab in window.go(.my(workspace: window.workspace, tab: tab, calendar: false)) },
-      readLatest: { if scenePhase == .active { Task { await window.readRoom(allowTaskOverlay:form == .roomy) } } },
+      readLatest: {
+        if scenePhase == .active {
+          Task { await window.readRoom(allowTaskOverlay: form == .roomy) }
+        }
+      },
       more: { Task { await window.loadMore() } }, newer: { Task { await window.loadNewer() } },
-      recent: window.showRecent, writesOnWeb: true)
+      recent: window.showRecent, writesOnWeb: true, taskControl: window.taskControl)
   }
 }
 extension WindowModel {

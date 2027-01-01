@@ -17,17 +17,23 @@ struct CalendarContent: View {
         columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.tiny), count: 7),
         spacing: Metrics.tiny
       ) {
-        ForEach(Array(NativeWords.weekdays.enumerated()), id: \.offset) { _, day in
-          Text(day).roomType(.caption).foregroundStyle(Tokens.ink3.color).frame(maxWidth: .infinity)
-        }
-        ForEach(0..<4, id: \.self) { _ in Color.clear.frame(minHeight: Metrics.touch) }
-        ForEach(1...31, id: \.self) { day in
-          Text(String(day)).roomType(.small).frame(
-            maxWidth: .infinity, minHeight: form == .compact ? Metrics.touch : Metrics.touch * 1.5
-          )
-          .foregroundStyle(day == 1 ? Tokens.onAccent.color : Tokens.ink.color).background(
-            day == 1 ? Tokens.accent.color : Tokens.sunken.color
-          ).clipShape(RoundedRectangle(cornerRadius: Tokens.rRow))
+        // One identity space for the lazy grid. Separate ForEach ranges
+        // reused weekday/day IDs and dropped the month's first six dates.
+        ForEach(0..<42, id: \.self) { cell in
+          if cell < 7 {
+            Text(NativeWords.weekdays[cell]).roomType(.caption).foregroundStyle(Tokens.ink3.color)
+              .frame(maxWidth: .infinity)
+          } else if cell < 11 {
+            Color.clear.frame(minHeight: Metrics.touch)
+          } else {
+            let day = cell - 10
+            Text(String(day)).roomType(.small).frame(
+              maxWidth: .infinity, minHeight: form == .compact ? Metrics.touch : Metrics.touch * 1.5
+            )
+            .foregroundStyle(day == 1 ? Tokens.onAccent.color : Tokens.ink.color)
+            .background(day == 1 ? Tokens.accent.color : Tokens.sunken.color)
+            .clipShape(RoundedRectangle(cornerRadius: Tokens.rRow))
+          }
         }
       }
       SectionLabel(text: NativeWords.today)
@@ -124,7 +130,7 @@ struct MoreContent: View {
       Panel {
         DisplayRowContent(
           row: .init(
-            title: data.subtitle.isEmpty ? SampleData.workspaceName : data.subtitle,
+            title: data.subtitle.isEmpty ? NativeWords.product : data.subtitle,
             icon: .projects, destination: .workspace)
         ) { actions.open(.workspace, nil) }
       }
@@ -247,7 +253,8 @@ public struct ScreenContent: View {
   @ViewBuilder private var content: some View {
     switch screen {
     case .arrival:
-      BrandMark().frame(width: Metrics.touch * 2, height: Metrics.touch * 2).frame(maxWidth:.infinity,maxHeight:.infinity)
+      BrandMark().frame(width: Metrics.touch * 2, height: Metrics.touch * 2).frame(
+        maxWidth: .infinity, maxHeight: .infinity)
     case .signIn: SignInContent(actions: actions)
     case .notThere:
       EmptyContent(

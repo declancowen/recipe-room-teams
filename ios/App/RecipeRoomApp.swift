@@ -13,7 +13,7 @@ import SwiftUI
         } else if let message = model.message {
           Text(message).padding().foregroundStyle(Tokens.ink.color)
         } else {
-          ScreenContent(screen:.arrival,data:ScreenData()).ignoresSafeArea()
+          ScreenContent(screen: .arrival, data: ScreenData()).ignoresSafeArea()
         }
       }.task { await model.start() }
     }

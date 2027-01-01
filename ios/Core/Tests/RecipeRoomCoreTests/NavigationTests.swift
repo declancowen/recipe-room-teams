@@ -69,11 +69,34 @@ private func recorded(_ name: String) throws -> Data {
     runtime: runtime,
     address: .chat(.init(workspace: "studio", room: room, message: parent, thread: parent)))
   await window.load()
-  let request = try #require(await transport.requests.first(where:{$0.url?.path.hasSuffix("/messages")==true}))
+  let request = try #require(
+    await transport.requests.first(where: { $0.url?.path.hasSuffix("/messages") == true }))
   let url = try #require(request.url)
   #expect(
     URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(
       URLQueryItem(name: "thread", value: parent)) == true)
   #expect(!url.absoluteString.contains("at="))
   #expect(window.screen == .thread)
+}
+
+@Test @MainActor func anchoredConversationDoesNotMarkUnseenNewerMessagesRead() async throws {
+  let transport = TestTransport { _, _ in
+    HTTPResponse(data: Data(#"{"ok":true}"#.utf8), status: 200)
+  }
+  let runtime = RoomRuntime(
+    server: try #require(URL(string: "https://fixture.invalid")),
+    context: .init(device: .init(id: "d", key: "k")), secrets: MemorySecrets(),
+    cacheRoot: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+    transport: transport)
+  let json = Data(
+    #"{"messages":[{"id":"last-known","author_name":"A","created_at":"2027-01-01T11:00:00Z","origin":"human","body":{"type":"doc","content":[]}}]}"#
+      .utf8)
+  try runtime.answers.seed(
+    "/api/conversations/room/messages?limit=30",
+    value: JSONDecoder().decode(API.MessagePage.self, from: json))
+  let window = WindowModel(
+    runtime: runtime,
+    address: .chat(.init(workspace: "studio", room: "room", message: "older-anchor")))
+  await window.readRoom()
+  #expect(await transport.requests.isEmpty)
 }

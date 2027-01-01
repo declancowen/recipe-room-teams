@@ -3,7 +3,7 @@ import RecipeRoomCore
 import SwiftUI
 
 extension WindowModel {
-  var snapshot: ScreenData {
+  public var snapshot: ScreenData {
     var d = ScreenData()
     if screen == .projects { d.archived = runtime.archivedProjects.map(Self.projectRow) }
     d.title = screen.title
@@ -110,7 +110,7 @@ extension WindowModel {
         d.title = "\(project?.key ?? "")-\(task.number)"
         d.subtitle = task.title
         d.completed = task.completedAt != nil
-        let rights = Can(project?.can ?? runtime.me?.can ?? [])
+        let rights = Can(project?.can ?? [])
         d.canComplete =
           rights.allows("content.edit.any")
           || (task.authorID == runtime.me?.actor.id && rights.allows("content.edit.own"))
@@ -131,6 +131,29 @@ extension WindowModel {
           task.labels?.map(\.name).joined(separator: ", ") ?? Words.Common.FACTS.labels,
           task.priority ?? Words.Common.FACTS.priority, task.dueOn ?? Words.Common.FACTS.due,
         ]
+        let blockers: [DisplayRow] = (task.blockedBy ?? []).map {
+          Self.relatedRow($0, blocked: true)
+        }
+        let blocked: [DisplayRow] = (task.blocks ?? []).map { Self.relatedRow($0, blocked: false) }
+        d.related = blockers + blocked
+        if task.subscribed == true {
+          d.details.append(
+            .init(id: "subscription", title: Words.Common.MORE.subscribed, icon: .bell))
+        }
+        if let at = task.myReminder?.at {
+          d.details.append(
+            .init(id: "reminder", title: NativeWords.reminder, detail: at, icon: .clock))
+        }
+        d.details += (task.reactions ?? []).map {
+          .init(
+            id: "reaction-" + $0.emoji, title: $0.emoji + " " + String($0.actors.count),
+            detail: ($0.names ?? []).joined(separator: ", "), icon: .emoji)
+        }
+        d.details += (value.time ?? []).map {
+          .init(
+            id: $0.id, title: String($0.minutes) + " min · " + ($0.actorName ?? ""),
+            detail: $0.spentOn + ($0.note.map { " · " + $0 } ?? ""), icon: .clock)
+        }
         d.blocks = RichProjection.blocks(task.body)
         d.messages = (value.comments ?? []).map(Self.comment)
         d.steps = (value.steps ?? []).map {
@@ -215,7 +238,8 @@ extension WindowModel {
     case .about:
       if let health = runtime.answers.answer(path, as: ServerHealth.self).value {
         d.rows = [
-          .init(id: "app", title: NativeWords.product, detail: NativeWords.notReleased, icon: .doc),
+          .init(
+            id: "app", title: NativeWords.product, detail: NativeWords.buildDescription, icon: .doc),
           .init(
             id: "server", title: NativeWords.serverVersion,
             detail: health.version + " · " + health.commit, icon: .globe),
@@ -244,12 +268,21 @@ extension WindowModel {
       format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     return day < today ? "overdue" : day == today ? "today" : "upcoming"
   }
+  private static func relatedRow(_ task: API.TaskRelated, blocked: Bool) -> DisplayRow {
+    let handle = task.projectKey + "-" + String(task.number)
+    let detail =
+      blocked ? Words.TaskDetail.TASK_DETAIL.blockedBy : Words.TaskDetail.TASK_DETAIL.blocks
+    return DisplayRow(
+      id: task.id, title: task.title, detail: detail + " · " + handle,
+      completed: task.completedAt != nil, destination: .task)
+  }
   static func message(_ m: API.MessageInRoom) -> DisplayMessage {
     var result = DisplayMessage(
       id: m.id, name: m.authorName, initials: String(m.authorName.prefix(2)).uppercased(),
       time: time(m.createdAt), text: RichProjection.plain(m.body), replies: count(m.replies),
       deleted: m.deleted == true)
     result.blocks = RichProjection.blocks(m.body)
+    result.reactions = (m.reactions ?? []).map { $0.emoji + " " + String($0.actors.count) }
     return result
   }
   static func comment(_ c: API.CommentOnObject) -> DisplayMessage {
@@ -257,6 +290,7 @@ extension WindowModel {
       id: c.id, name: c.authorName, initials: String(c.authorName.prefix(2)).uppercased(),
       time: time(c.createdAt), text: RichProjection.plain(c.body))
     result.blocks = RichProjection.blocks(c.body)
+    result.reactions = (c.reactions ?? []).map { $0.emoji + " " + String($0.actors.count) }
     return result
   }
   private var roomTitle: String {

@@ -58,7 +58,7 @@ import Testing
   let page = try #require(store.answer(path, as: API.MessagePage.self).value)
   #expect(page.messages.map(\.id) == ["a", "z", "b"])
   #expect(page.nextCursor == "older")
-  #expect(page.messages.first(where:{$0.id=="z"})?.authorName=="After edit")
+  #expect(page.messages.first(where: { $0.id == "z" })?.authorName == "After edit")
 }
 @Test @MainActor func inaccessibleFreshAnswersRemoveKeptContent() async throws {
   let transport = TestTransport { _, _ in
@@ -84,4 +84,31 @@ import Testing
   #expect(API.Count.double(.infinity).integer == 0)
   #expect(API.Count.string("-4").integer == 0)
   #expect(API.Count.string("23").integer == 23)
+}
+
+@Test @MainActor func disjointOlderMessagesStayBeforeTheCurrentPage() async throws {
+  func page(_ ids: [String], _ cursor: String?) throws -> API.MessagePage {
+    let object: [String: Any] = [
+      "messages": ids.map {
+        [
+          "id": $0, "author_name": "A", "created_at": "2027-01-01T11:00:00Z", "origin": "human",
+          "body": ["type": "doc", "content": []],
+        ] as [String: Any]
+      }, "next_cursor": cursor as Any,
+    ]
+    return try JSONDecoder().decode(
+      API.MessagePage.self, from: JSONSerialization.data(withJSONObject: object))
+  }
+  let transport = TestTransport { _, _ in HTTPResponse(data: Data(), status: 200) }
+  let session = Session(secrets: MemorySecrets())
+  let client = Client(
+    base: try #require(URL(string: "https://fixture.invalid")),
+    context: .init(device: .init(id: "d", key: "k")), session: session, transport: transport)
+  let store = Answers(client: client)
+  let path: Path = "/api/conversations/room/messages?limit=30"
+  try store.seed(path, value: page(["n", "o"], "before-n"))
+  try await store.mergeMessages(page(["a", "b"], "before-a"), into: path)
+  #expect(
+    store.answer(path, as: API.MessagePage.self).value?.messages.map(\.id) == ["a", "b", "n", "o"])
+  #expect(store.answer(path, as: API.MessagePage.self).value?.nextCursor == "before-a")
 }

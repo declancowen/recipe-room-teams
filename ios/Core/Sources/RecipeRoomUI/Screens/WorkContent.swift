@@ -28,15 +28,7 @@ struct TaskListContent: View {
           actions.myTab(["assigned", "created", "subscribed"][value])
         }
       } else {
-        HStack {
-          Chip(text: Words.Common.ACTS.list, icon: .task)
-          Spacer()
-          IconButton(icon: .board, label: ScreenID.board.title) { actions.open(.board, nil) }
-          IconButton(icon: .filter, label: ScreenID.filters.title) { actions.open(.filters, nil) }
-          if data.canCreate {
-            IconButton(icon: .plus, label: ScreenID.newTask.title) { actions.open(.newTask, nil) }
-          }
-        }
+        TaskControls(choices: data.tasks, canCreate: data.canCreate, actions: actions)
       }
       ForEach(groups) { group in
         Panel {
@@ -130,6 +122,8 @@ struct TaskContent: View {
         ForEach(data.steps) { row in DisplayRowContent(row: row) { actions.open(.task, row.id) } }
         RoomButton(title: Words.Common.MORE.addSubTask, icon: .plus, action: actions.future)
       }
+      if !data.related.isEmpty { RecordRows(rows: data.related, actions: actions) }
+      if !data.details.isEmpty { RecordRows(rows: data.details, actions: actions) }
       HStack {
         Text(Words.Common.HEADS.comments).fontWeight(.medium)
         Spacer()
@@ -148,27 +142,31 @@ struct BoardContent: View {
   let actions: ScreenActions
   @Environment(\.form) private var form
   var body: some View {
-    ScrollView(.horizontal) {
-      HStack(alignment: .top, spacing: Metrics.medium) {
-        ForEach(groups) { group in
-          VStack(alignment: .leading, spacing: Metrics.medium) {
-            HStack {
-              Glyph(group.icon)
-              Text(group.title).fontWeight(.semibold)
-              Spacer()
-              Text(String(rows(group).count)).foregroundStyle(Tokens.ink3.color)
-            }.padding(Metrics.medium)
-            ForEach(rows(group)) { row in
-              Panel { DisplayRowContent(row: row) { actions.open(.task, row.id) } }
-            }
-            Spacer(minLength: Metrics.large)
-          }.padding(Metrics.small).frame(
-            width: form == .compact ? Metrics.touch * 7 : Metrics.sidebar
-          ).background(Tokens.sunken.color).clipShape(RoundedRectangle(cornerRadius: Tokens.rField))
-        }
-      }.padding(Metrics.gutter)
+    VStack(spacing: 0) {
+      TaskControls(choices: data.tasks, canCreate: data.canCreate, actions: actions).padding(
+        .horizontal, Metrics.gutter)
+      ScrollView(.horizontal) {
+        HStack(alignment: .top, spacing: Metrics.medium) {
+          ForEach(groups) { group in
+            VStack(alignment: .leading, spacing: Metrics.medium) {
+              HStack {
+                Glyph(group.icon)
+                Text(group.title).fontWeight(.semibold)
+                Spacer()
+                Text(String(rows(group).count)).foregroundStyle(Tokens.ink3.color)
+              }.padding(Metrics.medium)
+              ForEach(rows(group)) { row in
+                Panel { DisplayRowContent(row: row) { actions.open(.task, row.id) } }
+              }
+              Spacer(minLength: Metrics.large)
+            }.padding(Metrics.small).frame(
+              width: form == .compact ? Metrics.touch * 7 : Metrics.sidebar
+            ).background(Tokens.sunken.color).clipShape(
+              RoundedRectangle(cornerRadius: Tokens.rField))
+          }
+        }.padding(Metrics.gutter)
+      }
     }
-
   }
   private var groups: [DisplayRow] {
     data.groups.isEmpty

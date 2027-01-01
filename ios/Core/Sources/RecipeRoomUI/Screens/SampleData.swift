@@ -62,7 +62,18 @@ public enum SampleData {
   ]
   public static func data(for screen: ScreenID, state: ContentState = .ready) -> ScreenData {
     var d = ScreenData()
-    d.title = screen.title
+    d.title =
+      switch screen {
+      case .projectHome: projectName
+      case .task, .taskOver: handle
+      case .conversation: roomName
+      case .announcement: announcementTitle
+      case .document, .version: documentTitle
+      case .filePreview: fileName
+      case .event: eventTitle
+      case .person, .personCard: personName
+      default: screen.title
+      }
     d.state = state
     d.messages = sampleMessages
     d.people = people
@@ -89,6 +100,10 @@ public enum SampleData {
     d.canComplete = true
     d.canCreate = true
     switch screen {
+    case .more: d.subtitle = workspaceName
+    case .myTasks:
+      d.groups = [.init(id: "undated", title: Words.Tasks.TASKS.noDueDate)]
+      for index in d.rows.indices { d.rows[index].group = "undated" }
     case .workspace:
       d.rows = [
         .init(id: "studio", title: workspaceName, icon: .projects, badge: NativeWords.done),
@@ -200,12 +215,12 @@ public enum SampleData {
       d.blocks = []
     }
     if state == .long {
-      d.title = screen == .task || screen == .taskOver ? handle : screen.title
       if [.task, .taskOver].contains(screen) { d.subtitle = longTitle }
       d.rows += (0..<24).map {
         .init(
-          id: "long-\($0)", title: longTitle, detail: "ゆき / ليلى · 10 labels · No due date",
-          icon: .task, destination: .task)
+          id: "long-\($0)", title: longTitle, detail: "ゆき / ليلى · No due date",
+          icon: .task, destination: .task,
+          labels: (0..<10).map { .init(id: String($0), name: $0 == 0 ? longTitle : "Label \($0)") })
       }
       d.messages += (0..<24).map {
         .init(

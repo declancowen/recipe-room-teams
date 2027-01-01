@@ -1,11 +1,11 @@
 {
-  "actor": {
-    "id": "01a2d282-902c-727e-bd96-5d1398371029",
-    "name": "Dev",
-    "presence": "away",
-    "timezone": "UTC"
+  "actor" : {
+    "id" : "01a2d282-902c-727e-bd96-5d1398371029",
+    "name" : "Dev",
+    "presence" : "away",
+    "timezone" : "UTC"
   },
-  "can": [
+  "can" : [
     "workspace.create",
     "workspace.enter",
     "workspace.billing",
@@ -84,17 +84,17 @@
     "token.revoke.any",
     "audit.read"
   ],
-  "role": "owner",
-  "settings": {
-    "edit_others_content": "documents_too",
-    "who_creates_projects": "members",
-    "who_invites_people": "owner",
-    "who_sees_members": "members"
+  "role" : "owner",
+  "settings" : {
+    "edit_others_content" : "documents_too",
+    "who_creates_projects" : "members",
+    "who_invites_people" : "owner",
+    "who_sees_members" : "members"
   },
-  "via_mcp": false,
-  "workspace": {
-    "id": "01a2d282-902c-727e-bd96-611ca362e3c1",
-    "name": "Studio",
-    "slug": "studio"
+  "via_mcp" : false,
+  "workspace" : {
+    "id" : "01a2d282-902c-727e-bd96-611ca362e3c1",
+    "name" : "Studio",
+    "slug" : "studio"
   }
 }

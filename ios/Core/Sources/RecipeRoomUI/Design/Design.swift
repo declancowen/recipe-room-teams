@@ -11,7 +11,10 @@ private struct OfflineBandKey: EnvironmentKey { static let defaultValue = true }
 private struct FormKey: EnvironmentKey { static let defaultValue = Form.compact }
 private struct ScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 extension EnvironmentValues {
-  public var roomShowsOfflineBand:Bool { get { self[OfflineBandKey.self] } set { self[OfflineBandKey.self]=newValue } }
+  public var roomShowsOfflineBand: Bool {
+    get { self[OfflineBandKey.self] }
+    set { self[OfflineBandKey.self] = newValue }
+  }
   public var form: Form {
     get { self[FormKey.self] }
     set { self[FormKey.self] = newValue }
@@ -82,7 +85,7 @@ public enum Icon: String, CaseIterable, Sendable {
     switch self {
     case .task: "checkmark.circle"
     case .projects, .folder: "folder"
-    case .chat: "bubble.left"
+    case .chat: "bubble.left.and.bubble.right"
     case .search: "magnifyingglass"
     case .more: "ellipsis"
     case .bell: "bell"
@@ -236,6 +239,14 @@ public enum NativeWords {
   public static let apiVersion = "API version"
   public static let clearKept = "Clear kept data"
   public static let notReleased = "Development build · not uploaded"
+  public static var buildDescription: String {
+    guard
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+        as? String,
+      let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+    else { return notReleased }
+    return version + " (" + build + ") · " + notReleased
+  }
 }
 public struct ColorSheet: View {
   public init() {}

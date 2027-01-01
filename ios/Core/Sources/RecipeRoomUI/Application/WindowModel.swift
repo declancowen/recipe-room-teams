@@ -117,10 +117,8 @@ import RecipeRoomCore
         go(.chat(c))
         return
       }
-      if case .project(var p) = address {
-        p.tool = "tasks"
-        p.object = id
-        go(.project(p))
+      if case .project = address {
+        Task { await openTask(id) }
         return
       }
       let task = runtime.answers.answer(
@@ -154,6 +152,17 @@ import RecipeRoomCore
     default: showWeb()
     }
   }
+  public func taskControl(_ key: String, _ value: String?) {
+    guard case .project(var p) = address else { return }
+    if key == "clearFilters" {
+      for item in ["who", "labels", "status", "list"] { p.query[item] = nil }
+    } else if key == "resetView" {
+      for item in ["view", "group", "sort", "dir"] { p.query[item] = nil }
+    } else {
+      p.query[key] = value
+    }
+    go(.project(p))
+  }
   public func showWeb() { web = address.url(server: runtime.server) }
   public func complete() async {
     guard let objectID else { return }
@@ -168,9 +177,9 @@ import RecipeRoomCore
   public func load() async {
     guard !Task.isCancelled, await runtime.session.current() != nil else { return }
     let version = generation
-    func readVisible<T:Decodable & Sendable>(_ path:RecipeRoomCore.Path,_ type:T.Type) async {
-      guard version==generation,!Task.isCancelled else { return }
-      await self.read(path,type)
+    func readVisible<T: Decodable & Sendable>(_ path: RecipeRoomCore.Path, _ type: T.Type) async {
+      guard version == generation, !Task.isCancelled else { return }
+      await self.read(path, type)
     }
     if address.workspace.isEmpty, let slug = runtime.me?.workspace.slug {
       if case .my(_, let tab, let calendar) = address {
@@ -179,7 +188,8 @@ import RecipeRoomCore
     }
     switch address {
     case .my(_, let tab, _):
-      await readVisible(RecipeRoomCore.Path("/api/my/tasks?tab=\(tab ?? "assigned")"), API.MyTaskList.self)
+      await readVisible(
+        RecipeRoomCore.Path("/api/my/tasks?tab=\(tab ?? "assigned")"), API.MyTaskList.self)
     case .projects: await runtime.loadShell(tab: tabID)
     case .chat(let c):
       if let id = c.task {
@@ -249,7 +259,8 @@ import RecipeRoomCore
           await readVisible(RecipeRoomCore.Path("/api/tasks/\(objectID)"), API.TaskRead.self)
           await page
         } else {
-          await readVisible(RecipeRoomCore.Path("/api/projects/\(project.id)/tasks"), API.TaskPage.self)
+          await readVisible(
+            RecipeRoomCore.Path("/api/projects/\(project.id)/tasks"), API.TaskPage.self)
         }
         _ = await (lists, cycles)
       } else if place.tool == "files" {
@@ -268,7 +279,8 @@ import RecipeRoomCore
         if let objectID {
           await readVisible(RecipeRoomCore.Path("/api/posts/\(objectID)"), API.PostRead.self)
         } else {
-          await readVisible(RecipeRoomCore.Path("/api/projects/\(project.id)/posts"), API.PostPage.self)
+          await readVisible(
+            RecipeRoomCore.Path("/api/projects/\(project.id)/posts"), API.PostPage.self)
         }
       }
     case .inbox: await readVisible("/api/inbox", API.Inbox.self)

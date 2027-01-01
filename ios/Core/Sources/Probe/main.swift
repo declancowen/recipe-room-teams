@@ -9,6 +9,10 @@ actor Heard {
 @main struct Probe {
   static func main() async throws {
     let env = ProcessInfo.processInfo.environment
+    if CommandLine.arguments.contains("--offline"), let folder = env["PROBE_KEPT"] {
+      try await OfflineProbe.reopen(root: URL(fileURLWithPath: folder))
+      return
+    }
     guard let base = URL(string: env["PROBE_SERVER_URL"] ?? "http://127.0.0.1:8821"),
       ["127.0.0.1", "localhost"].contains(base.host ?? ""), base.port == 8821
     else { throw Failure.invalidAddress }
@@ -54,6 +58,14 @@ actor Heard {
     guard let project = projects.projects.first else {
       throw ProbeFailure.failed("The local seed has no projects")
     }
+    let archived = try await client.read("/api/projects?archived=true", as: API.ProjectPage.self)
+    try capture(archived, "archived-projects")
+    let cycles = try await client.read(
+      Path("/api/projects/\(project.id)/cycles"), as: API.CyclesInProject.self)
+    try capture(cycles, "cycles")
+    let labels = try await client.read(
+      Path("/api/projects/\(project.id)/labels"), as: API.LabelsInProject.self)
+    try capture(labels, "labels")
     let lists = try await client.read(
       Path("/api/projects/\(project.id)/lists"), as: API.ListsInProject.self)
     let tasks = try await client.read(
@@ -83,6 +95,31 @@ actor Heard {
     }
     guard let task = tasks.tasks.first else {
       throw ProbeFailure.failed("The local seed has no tasks")
+    }
+    if let folder = env["PROBE_KEPT"] {
+      let workspace = me.workspace.id
+      let root = URL(fileURLWithPath: folder)
+      try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+      try await OfflineProbe.warm(
+        client: client,
+        scope: .init(actor: me.actor.id, workspace: workspace, project: project.id, task: task.id),
+        root: root)
+    }
+    let docs = files.files.filter { $0.kind == "document" }
+    if !docs.isEmpty {
+      for index in 0..<20 {
+        let id = docs[index % docs.count].id
+        let value = try await client.read(Path("/api/files/\(id)"), as: API.FileRead.self)
+        if let body = value.file.body {
+          let doc = try RichDoc(data: JSONEncoder().encode(body))
+          guard doc.encodedUnchanged() == doc.original else {
+            throw ProbeFailure.failed("Document bytes changed during reading")
+          }
+        }
+      }
+      say(
+        "Read 20 document responses across \(docs.count) distinct seeded documents without a decode failure; retained original rich JSON. Native reader interactions remain to be checked."
+      )
     }
     let full = try await client.read(Path("/api/tasks/\(task.id)"), as: API.TaskRead.self)
     try capture(full, "task")

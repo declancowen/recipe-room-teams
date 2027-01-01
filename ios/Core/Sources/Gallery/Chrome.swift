@@ -6,7 +6,8 @@ struct GalleryChrome: View {
   let screen: ScreenID
   let state: ContentState
   let form: RecipeRoomUI.Form
-  var data: ScreenData { SampleData.data(for: screen, state: state) }
+  var projected: ScreenData? = nil
+  var data: ScreenData { projected ?? SampleData.data(for: screen, state: state) }
   var body: some View {
     HStack(spacing: 0) {
       if form != .compact && !screen.isStandalone {

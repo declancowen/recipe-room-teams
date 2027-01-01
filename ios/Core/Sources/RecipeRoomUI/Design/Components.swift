@@ -11,13 +11,16 @@ public struct ScreenActions {
   public var earlier: () -> Void
   public var myTab: (String) -> Void
   public var future: () -> Void
+  public var taskControl: (String, String?) -> Void
   public init(
     open: @escaping (ScreenID, String?) -> Void = { _, _ in }, complete: @escaping () -> Void = {},
     future: @escaping () -> Void = {}, earlier: @escaping () -> Void = {},
     myTab: @escaping (String) -> Void = { _ in }, readLatest: @escaping () -> Void = {},
     more: @escaping () -> Void = {}, newer: @escaping () -> Void = {},
-    recent: @escaping () -> Void = {}, writesOnWeb: Bool = false
+    recent: @escaping () -> Void = {}, writesOnWeb: Bool = false,
+    taskControl: @escaping (String, String?) -> Void = { _, _ in }
   ) {
+    self.taskControl = taskControl
     self.writesOnWeb = writesOnWeb
     self.open = open
     self.complete = complete
@@ -132,6 +135,7 @@ struct DisplayRowContent: View {
               horizontal: false, vertical: true)
           }
         }
+        if !row.labels.isEmpty { WholeLabels(labels: row.labels).frame(maxWidth: Metrics.sidebar) }
         Spacer(minLength: Metrics.tiny)
         if !row.badge.isEmpty {
           Text(row.badge).roomType(.caption).foregroundStyle(Tokens.ink3.color).padding(
@@ -223,5 +227,49 @@ struct StateContent<Content: View>: View {
         content
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
+// Each candidate has an intrinsic width. A pill is either whole or omitted.
+// The final count always remains reachable, including at accessibility sizes.
+struct WholeLabels: View {
+  let labels: [DisplayLabel]
+  var readable: [DisplayLabel] { DisplayLabel.readable(labels) }
+  var body: some View {
+    if !readable.isEmpty {
+      ViewThatFits(in: .horizontal) {
+        candidate(2)
+        candidate(1)
+        count(readable.count)
+      }.accessibilityLabel(readable.map(\.name).joined(separator: ", "))
+    }
+  }
+  private func candidate(_ limit: Int) -> some View {
+    HStack(spacing: Metrics.tiny) {
+      ForEach(Array(readable.prefix(limit))) { label in
+        Text(label.name).roomType(.caption).fixedSize().padding(.horizontal, Metrics.small)
+          .padding(.vertical, Metrics.tiny).foregroundStyle(ink(label.tint).color)
+          .background(ink(label.tint).color.opacity(0.12))
+          .clipShape(RoundedRectangle(cornerRadius: Tokens.rPill))
+      }
+      if readable.count > limit { count(readable.count - limit) }
+    }.fixedSize()
+  }
+  private func count(_ value: Int) -> some View {
+    Text("+\(value)").roomType(.caption).foregroundStyle(Tokens.ink3.color).fixedSize()
+  }
+  private func ink(_ tint: Int) -> ThemeColor {
+    switch tint {
+    case 0: Tokens.tint0Ink
+    case 1: Tokens.tint1Ink
+    case 2: Tokens.tint2Ink
+    case 3: Tokens.tint3Ink
+    case 4: Tokens.tint4Ink
+    case 5: Tokens.tint5Ink
+    case 6: Tokens.tint6Ink
+    case 7: Tokens.tint7Ink
+    case 8: Tokens.tint8Ink
+    default: Tokens.tint9Ink
+    }
   }
 }

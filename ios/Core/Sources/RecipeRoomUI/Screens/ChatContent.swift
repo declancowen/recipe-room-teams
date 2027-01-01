@@ -67,6 +67,14 @@ struct MessageContent: View {
             }.padding(Metrics.medium)
           }
         }
+        if !message.reactions.isEmpty {
+          ViewThatFits(in: .horizontal) {
+            HStack { ForEach(message.reactions, id: \.self) { Chip(text: $0, icon: .emoji) } }
+            VStack(alignment: .leading) {
+              ForEach(message.reactions, id: \.self) { Chip(text: $0, icon: .emoji) }
+            }
+          }
+        }
         if message.replies > 0 {
           Button {
             actions.open(.thread, message.id)

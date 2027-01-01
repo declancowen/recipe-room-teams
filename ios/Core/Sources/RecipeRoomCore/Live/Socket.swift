@@ -15,6 +15,7 @@ actor Socket {
   let client: Client
   let tab: String
   let heard: @Sendable (Change) async -> Void
+  private let networking = URLTransport.makeSession()
   private var connection: URLSessionWebSocketTask?
   private var runner: Task<Void, Never>?
   private var watch: Task<Void, Never>?
@@ -49,7 +50,7 @@ actor Socket {
       do {
         let request = try await client.socketRequest(path, tab: tab)
         guard !stopped, !Task.isCancelled else { break }
-        let next = URLSession.shared.webSocketTask(with: request)
+        let next = networking.webSocketTask(with: request)
         socket = next
         connection = next
         lastWord = Date()

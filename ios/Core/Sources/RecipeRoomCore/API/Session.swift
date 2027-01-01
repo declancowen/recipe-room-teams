@@ -90,9 +90,12 @@ public actor Session {
     generation expected: Int
   ) async throws -> StoredSession {
     struct Body: Encodable { let refresh_token: String }
-    let request = try context.request(
+    var request = try context.request(
       base: base, path: "/auth/refresh", method: .post,
       body: JSONEncoder().encode(Body(refresh_token: old.value.refreshToken)), signIn: true)
+    // Renewal spends a single-use token on arrival. A view disappearing or a
+    // normal sixty-second read deadline must not interrupt its response.
+    request.timeoutInterval = 24 * 60 * 60
     let response: HTTPResponse
     do { response = try await transport.send(request) } catch { throw Failure.unreachable }
     guard generation == expected else { throw Failure.signedOut }

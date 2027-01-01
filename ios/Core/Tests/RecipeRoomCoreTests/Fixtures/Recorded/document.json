@@ -1,63 +1,71 @@
 {
-  "comments": [],
-  "file": {
-    "audience": "project",
-    "author_id": "01a2d282-902c-727e-bd96-5d1398371029",
-    "author_name": "Dev",
-    "body": {
-      "content": [
+  "comments" : [
+
+  ],
+  "file" : {
+    "audience" : "project",
+    "author_id" : "01a2d282-902c-727e-bd96-5d1398371029",
+    "author_name" : "Dev",
+    "body" : {
+      "content" : [
         {
-          "content": [
+          "content" : [
             {
-              "text": "Day one is accounts, the walk-through and lunch with whoever is in. Nothing else.",
-              "type": "text"
+              "text" : "Day one is accounts, the walk-through and lunch with whoever is in. Nothing else.",
+              "type" : "text"
             }
           ],
-          "type": "paragraph"
+          "type" : "paragraph"
         },
         {
-          "content": [
+          "content" : [
             {
-              "text": "Day two to five is one real task on a live project, with somebody to ask. Reading the whole wiki first has never worked and we have tried it three times.",
-              "type": "text"
+              "text" : "Day two to five is one real task on a live project, with somebody to ask. Reading the whole wiki first has never worked and we have tried it three times.",
+              "type" : "text"
             }
           ],
-          "type": "paragraph"
+          "type" : "paragraph"
         }
       ],
-      "type": "doc"
+      "type" : "doc"
     },
-    "created_at": "2026-12-25T18:28:21.638Z",
-    "editor_ids": [],
-    "editors": "all",
-    "for_agents": false,
-    "for_agents_main": false,
-    "id": "01a2d282-90c5-717f-b422-9e9cf4b17b3d",
-    "loose_files": 0,
-    "may_choose_editors": true,
-    "may_edit": true,
-    "may_for_agents": true,
-    "may_share": true,
-    "name": "First week",
-    "number": 2,
-    "project_id": "01a2d282-906e-725e-ae3d-e29659b5644c",
-    "reader_ids": [],
-    "seen": {
-      "by": [],
-      "not_yet": [
+    "created_at" : "2026-12-25T18:28:21.638Z",
+    "editor_ids" : [
+
+    ],
+    "editors" : "all",
+    "for_agents" : false,
+    "for_agents_main" : false,
+    "id" : "01a2d282-90c5-717f-b422-9e9cf4b17b3d",
+    "loose_files" : 0,
+    "may_choose_editors" : true,
+    "may_edit" : true,
+    "may_for_agents" : true,
+    "may_share" : true,
+    "name" : "First week",
+    "number" : 2,
+    "project_id" : "01a2d282-906e-725e-ae3d-e29659b5644c",
+    "reader_ids" : [
+
+    ],
+    "seen" : {
+      "by" : [
+
+      ],
+      "not_yet" : [
         {
-          "actor_id": "01a2d282-906e-725e-ae3d-d0876537854d",
-          "name": "Emily Brooks"
+          "actor_id" : "01a2d282-906e-725e-ae3d-d0876537854d",
+          "name" : "Emily Brooks"
         },
         {
-          "actor_id": "01a2d282-906e-725e-ae3d-cc2355fc5320",
-          "name": "Sam Carter"
+          "actor_id" : "01a2d282-906e-725e-ae3d-cc2355fc5320",
+          "name" : "Sam Carter"
         }
       ]
     },
-    "subscribed": false,
-    "updated_at": "2027-01-01T18:28:21.773Z",
-    "upload": false,
-    "version": 1
+    "subscribed" : false,
+    "updated_at" : "2027-01-01T18:28:21.773Z",
+    "upload" : false,
+    "version" : 1
   }
 }
