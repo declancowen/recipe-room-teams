@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import test from 'node:test'
 
 const source = readFileSync(new URL('../src/preload.cjs', import.meta.url), 'utf8')
-function page({ origin = 'https://app.example.invalid', frame = true } = {}) {
+function page({ origin = 'https://app.example.invalid', frame = true, pathname = '/studio' } = {}) {
   const invokes = [],
     sends = []
   let bridge
@@ -25,7 +25,7 @@ function page({ origin = 'https://app.example.invalid', frame = true } = {}) {
         removeListener() {},
       },
     }),
-    location: { origin, protocol: origin.split(':')[0] + ':' },
+    location: { origin, pathname, protocol: origin.split(':')[0] + ':' },
     process: { argv: ['--tuff-origin=https://app.example.invalid', '--tuff-version=0.1.0'], isMainFrame: frame, platform: 'darwin' },
   })
   return { bridge, invokes, sends }
@@ -34,6 +34,8 @@ function page({ origin = 'https://app.example.invalid', frame = true } = {}) {
 test('preload exposes no native surface to foreign origins or subframes', () => {
   assert.equal(page({ origin: 'https://other.invalid' }).bridge, undefined)
   assert.equal(page({ frame: false }).bridge, undefined)
+  assert.equal(page({ pathname: '/api/private-page' }).bridge, undefined)
+  assert.equal(page({ pathname: '/auth/oauth/google/callback' }).bridge, undefined)
   assert.equal(page({ origin: 'file://app' }).bridge, undefined)
 })
 

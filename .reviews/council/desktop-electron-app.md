@@ -1,0 +1,113 @@
+# Recipe Room Electron implementation: independent review evidence
+
+This pack is for a reviewer without the implementation conversation. It contains
+no credentials or machine-specific home paths. No council has been run.
+
+## Exact review target
+
+- Repository: `https://github.com/declancowen/tuff`.
+- Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`.
+- Working branch: `t3/recipe-room-real-electron-desktop-app`.
+- Turn 1 head: implementation working tree based on that base. A precise committed
+  review head and final validation results will be recorded after verification.
+- Compare with `git diff 9d5c96865490544b1672bc8ee4c281a6809fe219` in this branch.
+  A reviewer must use its own checkout and isolated profiles, never the installed
+  Recipe Room app's data. `desktop/README.md` documents reproducible launchers.
+
+## Request and scope
+
+Build a real Electron desktop app carrying the existing web interface, offline
+reading, native desktop push/Dock integration, strict app links and existing auth
+handoff, version compatibility and consent-based signed updates. Add a protected
+macOS desktop-only GitHub Release workflow as files; do not run or publish it.
+Preserve screens, tabs, window chrome, shortcuts, navigation and permission policy.
+Do not change server, runner, agent-plugin or iOS. Do not push, merge or deploy.
+
+## Architecture and owners
+
+The repo's docs/architecture.md remains the reference: one REST permission model,
+existing session/refresh protocol, existing websocket streams, account/workspace
+IndexedDB shelf, optimistic writes, and handwritten route/tab state.
+Architecture-standards Build Mode (operating modes, design gates, simplicity gate,
+implementation recipes, review checklist and completion guidance) applies to all
+material decisions. Diff-review uses distinct safety and structure passes with
+Fallow dead-code, duplication, health and production lenses. Detailed turns are
+append-preserved in `.reviews/desktop-electron-app.md`.
+
+| Owner | Changed paths and purpose | Invariant and guard/proof |
+| --- | --- | --- |
+| Bundled loading | desktop/src/bundle.js, package/build scripts | Only bundle documents/assets may execute privileged UI. Exact origin, no remote asset fallback, asset-only script CSP, sandboxed network HTML, worker removal. Transport and runtime proof. |
+| Native lifecycle | desktop/src/main.js, preload.cjs, policy.js | Main-frame sender checks, preserved sandbox/isolation/web security, strict link parsers, initialized-before-window guard. Unit and native runtime checks; cold-start recheck pending Turn 1. |
+| Account text | preload.cjs | Account-bound local recovery; exclude credentials; quota refusal; sign-out cannot resurrect data. Recovery unit and runtime checks. |
+| Web adapter | web/src/data/desktop.ts, push.ts, main.tsx, ui/app/useAppPlace.ts | Existing APIs and /ws/me, workspace filter, no new socket; no worker in bundled mode; route events without reload. Real backend runtime and typecheck. |
+| Native Account controls | web/src/ui/account/sessions.tsx, words/desktop.ts | Existing Notifications surface; native badge switch/copy only. Browser path unchanged. Native labels follow the English native menu. |
+| Updates | desktop/src/updates.js, compatibility.js | Stable newer desktop tags only, pinned GitHub release paths, validated metadata, checksum checks, native same-signer installation and explicit restart. Unit/parser/digest proof; signed upgrade remains gated. |
+| Release | desktop workflows, verify-release script, README | Tag equals package version; protected secrets; require Developer ID/notarization; verify both architectures; metadata follows stapling; publish only after all checks. Static review; workflow not executed. |
+
+## Significant decisions
+
+1. Serve bundle files at the configured HTTPS server origin through the Electron
+   session protocol. Reject a separate app scheme plus explicit API base: it
+   would change every origin-derived socket/auth/file/upload path and cookie
+   scope. Chromium preserves TLS, proxies, cookies and request streaming with
+   bypassCustomProtocolHandlers on network requests; no server/CORS change.
+2. Disable service workers in the bundle, clearing only workers/CacheStorage.
+   Reject a cached remote shell: it could replace the shipped interface. Keep
+   the existing per-account/workspace IndexedDB offline reading rules.
+3. Use existing desktop push on /ws/me. Reject APNs, a daemon, an extra socket or
+   converting ordinary events into notifications; server worker remains the
+   authority on quiet hours, visibility and unread eligibility.
+4. Keep reciperoom-desktop returns unchanged and give general recipe-room app
+   links a separate strict path-only scheme. Never accept arbitrary target URLs.
+5. Discover desktop-v release tags explicitly before electron-updater reads
+   normal metadata. Reject stock /latest selection because this public repo also
+   publishes server vX.Y.Z releases. Discovery is bounded to 300 recent releases.
+6. Preserve text locally and refuse restart if saving fails. Reject forcing a
+   restart or assuming every editor already has a structured durable draft.
+   Recovery is manual plain text; structured chat drafts retain their own owner.
+7. Recompute update metadata after DMG stapling. Reject publishing metadata made
+   before signed installer bytes have reached their final form.
+
+## Turn 1 evidence and findings
+
+2027-01-01: desktop tests passed 21/21. Web typecheck passed. Real Electron loopback
+transport passed bundle/deep route, password and refresh bodies, four websocket
+paths, multipart upload, file download, HttpOnly cookie, pictures, network HTML
+sandbox, offline shell and persistent storage. Real local API/PG smoke passed
+password sign-in, refresh, three authenticated streams, file/picture upload and
+read, native download bytes/cookie, desktop registration, deep link, Dock count,
+notification suppression/click routing and account shelf while server stopped.
+Provider handoff contract subset passed after matching its disposable DB policy;
+native auth runtime passed cancellation, duplicate/stale callbacks and subframes.
+
+Stable findings D001-D009 and their fixes are recorded in the review ledger.
+D007/D008 runtime proof and final package/analyzer checks remain pending at Turn 1.
+No signing secrets exist in this evidence pack and the release workflow was not run.
+
+## Accepted trade-offs and remaining proof
+
+- Windows keeps manual updates; this release pipeline targets macOS only.
+- macOS notifications need a running app; closing hides the renderer, quitting
+  ends delivery. OS permission/Focus and installed scheme associations need real
+  signed-device acceptance; local fixtures intercept those OS effects.
+- /health advertises a maximum API version and existing routes accept older
+  headers; honor a future advertised minimum. No server contract changes.
+- Recovery stores typed text locally until sign-out; it can include text already
+  sent. It preserves words rather than rebuilding unsaved dialogs or attachments.
+  A full recovery store blocks restart rather than deleting the oldest words.
+- Native Account controls use English as the native menu does. Browser translations
+  and layouts are unchanged; dedicated native translations can be added separately.
+- Native same-signer rejection, Developer ID signing, notarization, stapling,
+  Gatekeeper, arm64/x64 signed upgrade and live provider/MFA/link acceptance need
+  owner credentials and signed installed test releases. Unit/mock failures and
+  actual checksum rejection are not proof of those live signing outcomes.
+- First updater-enabled release must be installed manually.
+
+## Questions for independent reviewers
+
+Attack the origin/initialization/IPC boundary, retained-worker removal, native
+signature/consent ordering, account recovery lifecycle (including revealed secrets),
+protected downloads, late events after sign-out, multi-workspace push state and
+post-stapling artifact checks. Confirm the interface against browser and base
+wrapper with the two isolated comparison launchers in desktop/README.md. Assess
+whether manual text recovery is sufficiently discoverable before first release.

@@ -36,6 +36,25 @@ export function browserSignIn(value, origin) {
   return sameOrigin(value, origin) && /^\/auth\/oauth\/(google|apple|github|oidc)\/start\/?$/.test(new URL(value).pathname)
 }
 
+// General app links have a separate scheme and cannot become sign-in returns.
+export function recipeLink(value, origin) {
+  try {
+    const u = new URL(value)
+    if (u.protocol !== 'recipe-room:' || u.hostname !== 'open' || u.username || u.password || u.port || u.hash) return null
+    if ([...u.searchParams.keys()].length || !u.pathname.startsWith('/') || u.pathname.startsWith('//')) return null
+    const target = new URL(u.pathname, origin)
+    if (
+      !sameOrigin(target.href, origin) ||
+      /^\/(api|auth|ws|oauth|hooks|mcp|health|digest|\.well-known|assets)(\/|$)/.test(target.pathname)
+    )
+      return null
+    if (/%(?:2f|5c|2e)/i.test(target.pathname) || target.pathname.includes('\\') || /\.[^/]+$/.test(target.pathname)) return null
+    return target.pathname
+  } catch {
+    return null
+  }
+}
+
 export function chromeColors(value) {
   return value &&
     typeof value === 'object' &&
@@ -63,4 +82,12 @@ export function visibleBounds(saved, areas) {
     x: valid ? Math.min(Math.max(saved.x, area.x), area.x + area.width - width) : area.x + Math.round((area.width - width) / 2),
     y: valid ? Math.min(Math.max(saved.y, area.y), area.y + area.height - height) : area.y + Math.round((area.height - height) / 2),
   }
+}
+
+// Query and fragment values highlight/filter the same screen. They do not
+// turn an already visible task or conversation into a background screen.
+export function sameScreen(a, b, origin) {
+  if (!sameOrigin(a, origin) || !sameOrigin(b, origin)) return false
+  const path = value => new URL(value).pathname.replace(/\/$/, '') || '/'
+  return path(a) === path(b)
 }

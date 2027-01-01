@@ -1,0 +1,127 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+const RELEASES = 'https://api.github.com/repos/declancowen/tuff/releases'
+const DOWNLOAD = 'https://github.com/declancowen/tuff/releases/download/'
+const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const parts = (v) => (typeof v === 'string' && stable.test(v) ? v.split('.').map(Number) : null)
+function newer(a, b) {
+  const x = parts(a),
+    y = parts(b)
+  if (!x || !y || [...x, ...y].some((n) => !Number.isSafeInteger(n))) return false
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
+  return false
+}
+function desktopRelease(rows, current) {
+  return (
+    rows
+      .filter(
+        (r) =>
+          !r.draft &&
+          !r.prerelease &&
+          typeof r.tag_name === 'string' &&
+          r.tag_name.startsWith('desktop-v') &&
+          newer(r.tag_name.slice(9), current) &&
+          Array.isArray(r.assets) &&
+          r.assets.some((a) => a.name === 'latest-mac.yml'),
+      )
+      .sort((a, b) => (newer(a.tag_name.slice(9), b.tag_name.slice(9)) ? -1 : 1))[0] ?? null
+  )
+}
+export function validUpdate(info, version, current) {
+  return (
+    info?.version === version &&
+    newer(version, current) &&
+    Array.isArray(info.files) &&
+    info.files.length > 0 &&
+    info.files.every(
+      (f) =>
+        f &&
+        typeof f.url === 'string' &&
+        /^[A-Za-z0-9_.-]+\.(zip|dmg)$/.test(f.url) &&
+        typeof f.sha512 === 'string' &&
+        /^[A-Za-z0-9+/]{86}==$/.test(f.sha512),
+    )
+  )
+}
+export async function signedMac(appPath, run = promisify(execFile)) {
+  try {
+    await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', appPath])
+    const { stderr } = await run('/usr/bin/codesign', ['--display', '--verbose=4', appPath])
+    return (
+      /^Authority=Developer ID Application:/m.test(stderr) &&
+      /^TeamIdentifier=[A-Z0-9]{10}$/m.test(stderr) &&
+      /^Identifier=co\.cowen\.reciperoom$/m.test(stderr)
+    )
+  } catch {
+    return false
+  }
+}
+
+// Owns discovery and user consent. electron-updater owns metadata parsing,
+// architecture selection and SHA-512 checks; Squirrel.Mac owns signature
+// validation against the installed app when the user asks to install.
+export class Updates {
+  constructor({ updater, version, enabled, request = fetch, changed = () => {}, restart, offer = async () => false }) {
+    Object.assign(this, { updater, version, enabled, request, changed, restart, offer })
+    this.state = enabled ? 'idle' : 'unsigned'
+    this.selected = null
+    updater.autoDownload = false
+    updater.autoInstallOnAppQuit = false
+    updater.allowDowngrade = false
+    updater.allowPrerelease = false
+    updater.logger = { info() {}, warn() {}, error() {} }
+    updater.on('error', () => this.set('failed'))
+    updater.on('update-not-available', () => this.set('current'))
+    updater.on('update-available', (info) => {
+      if (!this.selected || !validUpdate(info, this.selected, this.version)) return this.set('failed')
+      this.set('downloading')
+      void updater.downloadUpdate().catch(() => this.set('failed'))
+    })
+    updater.on('update-downloaded', async (info) => {
+      if (this.state !== 'downloading' || !validUpdate(info, this.selected, this.version)) return this.set('failed')
+      this.set('ready')
+      if (await this.offer()) await this.install()
+    })
+  }
+  set(state) {
+    this.state = state
+    this.changed(state)
+  }
+  async check() {
+    if (!this.enabled || ['checking', 'downloading', 'ready'].includes(this.state)) return this.state
+    this.set('checking')
+    try {
+      // Server releases use vX.Y.Z in this same repo. The stock GitHub
+      // provider's /latest would select those. Discover desktop-v tags,
+      // then let electron-updater read that release's normal metadata.
+      const rows = []
+      for (let page = 1; page <= 3; page++) {
+        const r = await this.request(`${RELEASES}?per_page=100&page=${page}`, {
+          headers: { accept: 'application/vnd.github+json' },
+          signal: AbortSignal.timeout(15_000),
+          redirect: 'error',
+        })
+        if (!r.ok) throw Error('release feed unavailable')
+        const items = await r.json()
+        if (!Array.isArray(items)) throw Error('invalid release feed')
+        rows.push(...items)
+        if (items.length < 100) break
+      }
+      const release = desktopRelease(rows, this.version)
+      if (!release) {
+        this.set('current')
+        return this.state
+      }
+      this.selected = release.tag_name.slice(9)
+      this.updater.setFeedURL({ provider: 'generic', url: `${DOWNLOAD}${release.tag_name}/`, useMultipleRangeRequest: false })
+      await this.updater.checkForUpdates()
+    } catch {
+      this.set('failed')
+    }
+    return this.state
+  }
+  async install() {
+    if (this.state !== 'ready') return false
+    return this.restart(() => this.updater.quitAndInstall())
+  }
+}

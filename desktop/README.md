@@ -1,155 +1,241 @@
-# Recipe Room
+# Recipe Room desktop
 
-An independent AGPL-3.0-only Electron shell, written from scratch. One window and
-one webContents; the web app draws its tabs and 44px draggable title strip.
+Recipe Room is an Electron app with its own built interface, native window and
+menus, desktop notifications, Dock unread count and optional signed updates.
+It uses the same React screens and server contracts as the browser. It does not
+bundle a server, database or a second implementation of those screens.
 
-## Run
+The app identity stays `co.cowen.reciperoom`, and its normal data folder remains
+**Recipe Room**. Install the first updater-enabled release by hand. The earlier
+web wrapper cannot update itself into this version.
 
-Use Node 22.12 or later. Start the web app and API separately, then:
+## Build and run
 
-```sh
-cd desktop
-npm ci
-npm start                         # http://localhost:5180
-TUFF_URL=http://localhost:5180 npm start  # optional development override
-npm test
-```
-
-This folder is independent of the pnpm workspace. OS app-data storage is named
-**Recipe Room**. Existing Tuff Desktop local data is not migrated automatically. Window bounds, maximization
-and strip colors are saved in `window.json`; bounds are fitted to a visible display.
-
-## Configure and package
-
-The packaged app targets `https://teams.reciperoom.io`. That origin must serve
-the deployed app before an installer is released. Check these before shipping:
-
-- `config.json`: `url` is the deployed **HTTPS** app. Empty/HTTP values fail
-  packaging, including direct electron-builder calls. Packaged apps ignore
-  `TUFF_URL`. Serve the app, API, authentication and WebSocket through that origin.
-- `package.json`: the stable app identity is `co.cowen.reciperoom`, with display name
-  **Recipe Room**. Keep it stable across updates. Increase `version` for each release.
-  Signing, notarization and automatic updates remain unconfigured.
-- `assets/`: ICNS/ICO files use this repo's `web/public/icon-512.png`. Regenerate on
-  macOS with `npm run icons` if the mark changes; no image dependencies. The source is the licensed Heroicons outline bubble;
-  see [brand assets](../docs/branding.md).
+Use Node 22.12 or later and pnpm 9.15.4. From the repository root:
 
 ```sh
-npm run dist:mac  # on macOS: DMG + ZIP, arm64 and x64
-npm run dist:win  # on Windows: NSIS, x64 and arm64
-# Local unpacked macOS build, explicitly unsigned:
-CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack -- --mac --arm64 -c.mac.identity=null
+pnpm install --frozen-lockfile
+npm ci --prefix desktop
+npm run build:ui --prefix desktop
+npm test --prefix desktop
+npm run test:transport --prefix desktop
 ```
 
-Output is in `dist/`. These commands never publish. The shell bundles no server;
-its configured deployment must already be running.
+`build:ui` builds `shared-schema` and `web`, copies the interface to `desktop/ui`,
+and records the source commit, whether the source was dirty, API contract version
+and build time in `ui/BUILD-INFO.json`. Generated files stay out of Git. Packaging
+always rebuilds the interface; the release build refuses dirty source and a stale
+build manifest. The only new runtime dependency is **electron-updater 6.8.11**,
+pinned in both package files, with its transitive semver fixed at **7.8.6** to avoid GHSA-rfgr-cjwv-66j6: it supplies update metadata parsing, architecture
+selection, checksum validation and the platform updater. **ws 8.23.0** is a test-only dependency (the server already uses that version): Node has no built-in WebSocket server, and the transport proof uses real websocket frames rather than a hand-written protocol. No extra web dependency
+or local HTTP server is introduced in the installed app.
 
-## Sign and ship later
-
-The owner signs and deploys it themselves. Keep credentials outside the repo.
-For macOS, they install Xcode command-line tools and their **Developer ID
-Application** certificate/private key in Keychain, or supply `CSC_LINK` and
-`CSC_KEY_PASSWORD` privately. Hardened runtime is enabled. They set `APPLE_ID`,
-`APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` for notarization (or App Store
-Connect API-key credentials), enable `build.mac.notarize: true` and
-`build.forceCodeSigning: true`, and run `npm run dist:mac`. electron-builder signs,
-notarizes and staples. They verify with `codesign --verify --deep --strict`,
-`spctl --assess --type execute` and `xcrun stapler validate`, and test downloaded
-artifacts on both architectures. See the
-[macOS signing guide](https://www.electron.build/v26/docs/features/code-signing/code-signing-mac/).
-
-On Windows they configure Authenticode signing through their certificate's
-hardware token/HSM or cloud service, or an exportable PFX where permitted
-(`CSC_LINK` / `CSC_KEY_PASSWORD`). Enable `build.forceCodeSigning: true`, timestamp
-and verify both the app and installer, and test on Windows. See the
-[Windows signing guide](https://www.electron.build/v26/docs/features/code-signing/code-signing-win/).
-
-They ship signed artifacts on their chosen HTTPS download host, with the license
-and corresponding source for the shipped version, including this shell and build
-instructions. `LICENSE` is copied from this repository. Keep Electron current.
-
-Auto-update is absent. To add it, install `electron-updater` as a runtime
-dependency, configure a real electron-builder `publish` target, then call
-`autoUpdater.checkForUpdatesAndNotify()` after ready only when packaged. Handle
-errors and test signed upgrades before publishing update metadata. Until then,
-they distribute updated installers manually.
-
-## Page contract and limits
-
-The configured origin's main frame gets `window.tuffDesktop`: `version`,
-`platform`, `onCommand(cb)` with unsubscribe, `closeWindow()`, and
-`setChrome({ color, ink })` (both `#rrggbb`), and `auth`. The page subscribes to the agreed
-commands, closes the native window on the last tab, sets drag/no-drag regions and
-reserves controls with `env(titlebar-area-x/y/width/height)`. It calls `setChrome`
-on mount and theme changes. Both platforms enable a 44px overlay; macOS traffic
-lights are positioned at `(12, 15)`, centred with the web controls; Windows controls use the supplied colors.
-The native controls and page tabs share the same 44px row, including when the
-window is narrower than the web app’s desktop breakpoint.
-
-Tab shortcuts are Cmd/Ctrl+T/W, Ctrl+Tab / Ctrl+Shift+Tab and Cmd/Ctrl+1–9.
-Navigation is Cmd+[/] on macOS, Alt+Left/Right on Windows. Sidebar is Ctrl+Cmd+S
-on macOS, Ctrl+Alt+S on Windows. Ctrl+B and Ctrl+Shift+S stay available for editor
-bold/strikethrough; bare `c` and Cmd/Ctrl+K stay with the page.
-
-- Password sign-in uses the existing page flow and persistent storage.
-  Google/Apple/GitHub/OIDC use the system browser through the narrow `auth`
-  bridge. The main process keeps a fresh verifier and opens this deployment's
-  existing `app_client=desktop` start. The browser asks for the code displayed
-  in Recipe Room before offering **Open Recipe Room**. Only the active native
-  attempt exchanges its short-lived, device-bound handoff; MFA and recovery
-  codes are entered in the app. Browser sessions remain independent.
-  Account's **Connect** uses the existing password/code proof, native link
-  ticket and originating session. It changes a way in, without replacing the
-  current session. Leaving the page or closing the window cancels pending work.
-- `auth` exposes only `start`, `wait`, `code`, `link`, `waitLink` and `cancel`.
-  IPC requires the configured origin's main frame. The return scheme is
-  `reciperoom-desktop`, with only `signin?handoff=hof_…` or
-  `linked?linked=lkd_…` accepted during an active matching attempt. It accepts
-  no target URL or general navigation/request command. Tickets are one-use;
-  cancellation, expiry and unexpected returns cannot install a session.
-- Same-origin `window.open` / `target=_blank` navigates the existing webContents;
-  it creates no page tab or native window. Other origins (including workspace
-  domains) and `mailto:` open externally. Other schemes and foreign frame
-  navigations are blocked.
-- Failed document loads show a local light/dark page with **Try again**. API-only
-  failures use the page's own error UI; a production service worker may serve
-  cached content instead of the local offline page.
-- Downloads, spellcheck and file pickers retain Electron defaults; page file
-  drag/drop is preserved. Only own-origin notifications, sanitized clipboard
-  writes and fullscreen are allowed. Clipboard reads, camera, microphone,
-  geolocation and other permissions are denied. Native/background push delivery
-  is not configured.
-- macOS was exercised locally. Windows, signing and notarization were not tested
-  here. Linux is reported by the bridge but has no packaging target.
-
-## Authentication release acceptance
-
-Serve web, `/auth`, `/api` and WebSocket paths through the configured HTTPS
-origin. Set backend `APP_URL` to exactly that origin and use the same origin in
-desktop `config.json`. Register Google's **web** callback as
-`https://YOUR-DOMAIN/auth/oauth/google/callback` and its authorized JavaScript
-origin as `https://YOUR-DOMAIN`. The provider does not redirect to the custom
-desktop scheme; the backend/browser completes that handoff. Apple, GitHub and
-OIDC are optional and appear only when configured, each with the corresponding
-`/auth/oauth/{provider}/callback` under this deployment.
-
-`build.protocols` registers `reciperoom-desktop` in packaged artifacts. Install
-the signed app before testing **Open Recipe Room** from a browser. Check both
-an already-running app and an app launched from the link on macOS and Windows;
-a cold app has no pending verifier and cannot redeem the old link. Start again in the app.
-Verify Google with a new invitation and an existing password account, MFA,
-recovery codes, cancel/retry, expired return, logout/relaunch, and Account's
-Connect/Remove. Use actual deployment credentials and verified Resend sender
-for that final acceptance; keep them outside this repository.
-
-The optional local runtime test uses a separate QA app/storage and ephemeral
-loopback port. It intercepts OS protocol registration and real browser opening:
+Ordinary development still works with Vite and its same-origin proxy:
 
 ```sh
-ELECTRON_PATH=/path/to/Electron pnpm test:desktop-auth
+TUFF_URL=http://localhost:5180 npm start --prefix desktop
 ```
 
-It exercises the real main/preload modules and the `open-url` and
-`second-instance` handlers, including cancelled, repeated and stale callbacks.
-It does not establish an installed OS association or a real provider login.
-See [the auth verification ledger](../.audits/auth-flows.md) for exact evidence.
+For the bundled interface against a local server, use a separate data directory:
+
+```sh
+profile=$(mktemp -d)
+RECIPE_ROOM_BUNDLED=1 RECIPE_ROOM_USER_DATA="$profile" \
+  TUFF_URL=http://127.0.0.1:8811 npm start --prefix desktop
+```
+
+These overrides apply only to development. Installed builds always load their
+bundled interface and the HTTPS origin in `config.json`; they ignore `TUFF_URL`
+and the data-directory override. Keep that configuration an origin, without a
+path, query, embedded credentials or fragment.
+
+```sh
+# macOS: DMG and ZIP for arm64 and x64, never publishes
+npm run dist:mac --prefix desktop
+# Local unpacked arm64 build, explicitly unsigned; updates stay disabled
+CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack --prefix desktop -- \
+  --mac --arm64 -c.mac.identity=null
+```
+
+Outputs are in `desktop/dist`. Windows packaging remains available through
+`dist:win`; there is no Windows signing or release pipeline in this change and
+Windows updates remain manual. Linux has no packaging target.
+
+## How loading stays safe
+
+The app's Electron **session protocol handler** serves the bundled page and assets
+at the configured server origin. `/api`, `/auth`, `/ws`, OAuth exchanges and
+uploads still reach that exact server through Chromium's network stack. Cookies,
+TLS checks, streaming requests and the existing first-frame websocket auth remain
+in place. No CORS exception or server change is needed. A custom app scheme with
+an explicit API base would change every origin-based socket, upload, auth and
+file path, and separate the file cookie from the page; it offers no benefit here.
+
+Only documents supplied by the bundle receive `window.tuffDesktop`, and only the
+main frame may use IPC. The main process also checks the sender and frame on
+every call. API/auth documents cannot navigate the privileged window; an API HTML
+response is sandboxed with scripts disabled. The bundle's script policy permits
+only its local `/assets/` files and hashed inline bootstrap scripts. A missing
+asset never falls back to a remote deployment. External links still open in the
+system browser. Download links under `/api/blob/` use the app's own session,
+including its file cookie, and save without navigating a privileged page.
+
+`webSecurity`, `contextIsolation` and `sandbox` stay on; `nodeIntegration`, remote
+execution, webviews, camera, microphone and clipboard reads stay off. The auth
+bridge keeps its original fixed vocabulary. General app links use
+`recipe-room://open/studio/project/tasks/42`. The separate
+`reciperoom-desktop://signin?handoff=hof_…` and `linked?linked=lkd_…` return parser
+still accepts only its original shapes during a matching native attempt. App
+links accept paths only, with no target URL, query, credentials or auth/API route.
+
+The **service worker is disabled inside the bundled app**. Otherwise a worker
+retained by the wrapper could replace the shipped interface with a server build.
+On startup the app removes only workers and their CacheStorage, preserving
+localStorage, IndexedDB, account data and drafts. The browser keeps its worker.
+Offline reading uses the existing account/workspace shelf and offline band;
+pictures and files are still unavailable offline according to the app's rules.
+
+## Native behavior and settings
+
+Tabs, shortcuts, the 44px draggable strip, traffic lights, window bounds and theme
+colors retain their existing contracts. The window opens immediately. Closing a
+macOS window hides it so its existing `/ws/me` connection can keep hearing desktop
+push; quitting ends delivery. This is not APNs and cannot notify while the app is
+quit. There is no background daemon or extra socket.
+
+Account → Notifications uses the existing switch and test button to register the
+server's `desktop` device kind. Worker-selected `push` events arrive on `/ws/me`;
+the app never turns ordinary activity into extra notifications. The native
+Desktop menu also controls notifications and the Dock unread count. A notification
+for the same screen (including a highlighted reply or filtered URL) in the focused window is suppressed; clicking another opens
+its path in the existing renderer. Native presentation still depends on macOS
+notification permission and Focus settings. **Open at Login is off by default**
+and is available in the Desktop menu of an installed app.
+
+The updater checks in the background after launch and every six hours, downloads
+quietly, and offers **Later** or **Restart to Update**. The app menu also has
+**Check for Updates** and **Restart to Update**. It never forces a restart and
+`autoInstallOnAppQuit` is disabled. Only a signed, installed macOS app checks.
+Unsigned development builds say why checking is unavailable.
+
+Desktop tags are `desktop-vX.Y.Z`, separate from the server's `vX.Y.Z` releases.
+The stock GitHub updater's `/latest` can select a server release, so a small
+selector reads at most 300 public releases, ignores server tags, drafts and
+prereleases, and points electron-updater at the selected GitHub Release's normal
+`latest-mac.yml`. Metadata must match the selected newer version, name only local
+ZIP/DMG asset basenames and contain SHA-512 hashes. electron-updater verifies
+archive checksums. Squirrel.Mac checks the new app's signing identity against the
+installed app before installation. A failed verification leaves the app running.
+No GitHub token is shipped. If desktop releases become buried behind 300 newer
+server releases, expand discovery deliberately before shipping another update.
+
+`/health` is checked without delaying startup. Its `api_version` is the server's
+maximum accepted header version: the existing server accepts older versions.
+Compatible versions keep working. A newer bundled API or an advertised future
+`min_api_version` outside the bundle's range produces a plain native message
+with a way to check for updates. An unreachable server means offline, not an
+ended session or an incompatible version. No cached data is removed.
+
+Before a reload, quit or update restart, the app asks the renderer to preserve
+its typed text and flushes browser storage. As each text input, textarea or
+editable body changes, a recovery copy is saved locally for the signed-in account;
+password and authentication fields are excluded. This also protects editors that
+have no durable draft of their own. If storage cannot save it, the requested
+restart is refused. **File → Copy Recovered Text** copies it for manual recovery.
+Existing structured chat drafts keep their own normal restoration. Recovery is
+plain text, not an automatic reconstruction of an unsaved dialog, attachment or
+editor selection. Signing out removes recovery along with other `tracker:` data.
+No recovery text is sent to the native process except on that explicit copy action.
+
+## Local acceptance and screen comparison
+
+Nothing below uses production or the installed `/Applications/Recipe Room.app`.
+The server script starts its own temporary Postgres on **5471**, migrates and seeds
+only that database, then starts the API on **8811**. It ignores inherited server
+credentials and never runs the destructive server `pretest` script. On macOS set
+`LC_ALL=C` (the script does), and use Homebrew PostgreSQL 16; `POSTGRES_BIN` can
+select another installation. Stop the controller PID it prints to remove its
+server, database and private temporary logs.
+
+```sh
+node desktop/scripts/local-server.mjs --auth-contract
+# In another terminal, after it says ready:
+node desktop/scripts/runtime-smoke.mjs
+# A transport-only loopback fixture, after stopping the real QA server:
+npm run test:transport --prefix desktop
+# The native handoff runtime fixture uses its own ephemeral loopback port:
+ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" \
+  node desktop/scripts/auth-smoke.mjs
+```
+
+For the offline acceptance, run `DESKTOP_OFFLINE_PROOF=1 node
+desktop/scripts/runtime-smoke.mjs --with-server` to let the test start and stop its own disposable server. The smoke then
+reloads the app with the server unavailable and checks the stored view.
+
+To compare screens against the same local server, first run `build:ui` and
+`local-server.mjs`, then in two terminals:
+
+```sh
+node desktop/scripts/compare.mjs old
+node desktop/scripts/compare.mjs new
+```
+
+`old` archives only `desktop/` from **9d5c9686** into a temporary directory; `new`
+uses this branch's bundled interface. Both target `http://127.0.0.1:8811`, use
+separate disposable app-data folders and intercept OS protocol registration.
+They share only server-side data. The local fixture account is the one documented
+in `server/scripts/dev.ts`; sign in separately to each. At most two windows are
+needed. Quit both when done; neither launcher uses the installed app or its data.
+Use the browser at that same loopback address for the third comparison only after
+closing one Electron window.
+
+## Desktop release workflow and exact secrets
+
+`.github/workflows/desktop-release.yml` is configuration only until the owner
+runs it. It triggers on `desktop-v*` tags or a manual run naming an existing tag,
+and verifies the tag against `desktop/package.json`. With tag-only environment protection, run dispatch from that same tag, for example `gh workflow run desktop-release.yml --ref desktop-v0.1.2 -f tag=desktop-v0.1.2`. It does not trigger the
+server's `release.yml` (`v*.*.*`) and does not deploy the web app.
+
+Create a GitHub **environment named `desktop-release`**, add required reviewers,
+restrict deployment tags to `desktop-v*`, and protect those tags from unreviewed
+creation or replacement. Review the tagged commit before approving the environment.
+Add exactly these environment secrets through GitHub Settings → Environments;
+never paste their values into chat, the repository or a workflow file:
+
+| Secret | How the owner makes it |
+| --- | --- |
+| `CSC_LINK` | Join the Apple Developer Program. In Keychain Access make a certificate signing request; use it to create a **Developer ID Application** certificate in Apple's developer portal. Install the certificate, then export that certificate **with its private key** from My Certificates as a password-protected `.p12`. Base64-encode the `.p12` and put the resulting value in this secret. Keep the original outside this repository. |
+| `CSC_KEY_PASSWORD` | The password chosen when exporting that `.p12`. |
+| `APPLE_ID` | The Apple account used for notarization, with access to that developer team. |
+| `APPLE_APP_SPECIFIC_PASSWORD` | At Apple's account website, under Sign-In and Security → App-Specific Passwords, create a password for desktop notarization. Store it here, not the account's normal password. |
+| `APPLE_TEAM_ID` | The ten-character Team ID shown under Membership Details in the Apple developer account. |
+
+No personal access token is required: the publish job uses GitHub's scoped
+`GITHUB_TOKEN`. Missing signing secrets stop the job before packaging. Actions are
+pinned to commits; build has read-only repository access, and only the final
+publish job can write Releases. Secrets are present only in the protected release
+jobs, never in the pull-request test job.
+
+On a macOS runner the workflow installs, tests, builds the interface, packages both
+architectures with Developer ID and hardened runtime, notarizes and verifies the
+apps and DMGs, staples and checks tickets, and verifies the signed apps inside the
+ZIPs. Because stapling changes DMG bytes, it recomputes and verifies update hashes
+afterward. The final job checks artifact checksums, uploads DMGs, ZIPs, metadata
+and checksums to a draft GitHub Release, then publishes only after all preceding
+checks pass. It refuses to replace an already published release. The separate
+`desktop-test.yml` runs light unit checks for desktop changes without secrets.
+
+## What remains unproven
+
+Local unsigned tests establish loading, local auth transport, offline storage,
+native callback policy, download integrity checks and update state behavior.
+They do **not** establish Developer ID signing, notarization/stapling, Gatekeeper,
+a real signed upgrade, native rejection of a differently signed update, or a
+live provider login. Those need the owner's Apple credentials, a signed installed
+build and (for OAuth) configured provider credentials. The workflow has not been
+run as part of this change. Before publishing, install the first signed build,
+exercise a correctly signed upgrade and tampered/wrong-signer fixtures on arm64
+and x64, verify unsent text and drafts, and test provider MFA/link/cancel flows.
+The local runtime fixture substitutes only the OS notification constructor in a temporary source copy, controls the foreground-state input, and intercepts protocol registration; installed associations and actual macOS notification delivery also
+need that signed-device acceptance. Browser pop-up printing retains the existing
+single-window shell limitation; it was not expanded into another native window.

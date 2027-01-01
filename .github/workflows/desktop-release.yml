@@ -1,0 +1,151 @@
+name: Desktop release
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing desktop-vX.Y.Z tag to release'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: desktop-release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'declancowen/tuff'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: desktop-release
+    permissions:
+      contents: read
+    env:
+      DESKTOP_RELEASE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - name: Check tag and package version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^desktop-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Use desktop-vX.Y.Z.'; exit 1; }
+          test "${TAG#desktop-v}" = "$(node -p "require('./desktop/package.json').version")" || { echo '::error::Tag must match desktop/package.json.'; exit 1; }
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+      - name: Require signing and notarization secrets
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            test -n "${!name:-}" || { echo "::error::Missing $name in the protected desktop-release environment. No unsigned app will be published."; exit 1; }
+          done
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: |
+          pnpm install --frozen-lockfile
+          npm ci --prefix desktop
+      - name: Test desktop and check interface types
+        run: |
+          npm test --prefix desktop
+          pnpm --filter @tracker/web typecheck
+          node desktop/scripts/transport-smoke.mjs
+          ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" node desktop/scripts/auth-smoke.mjs
+      - name: Build bundled interface, package both architectures, sign and notarize
+        working-directory: desktop
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npm run dist:mac -- -c.forceCodeSigning=true -c.mac.notarize=true
+      - name: Verify signed applications and notarized installers
+        working-directory: desktop
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for app in 'dist/mac/Recipe Room.app' 'dist/mac-arm64/Recipe Room.app'; do
+            codesign --verify --deep --strict "$app"
+            codesign --display --verbose=4 "$app" 2>&1 | grep -q '^Identifier=co.cowen.reciperoom$'
+            codesign --display --verbose=4 "$app" 2>&1 | grep -q '^Authority=Developer ID Application:'
+            codesign --display --verbose=4 "$app" 2>&1 | grep -q "^TeamIdentifier=$APPLE_TEAM_ID$"
+            spctl --assess --type execute --verbose "$app"
+            xcrun stapler validate "$app"
+          done
+          for image in dist/*.dmg; do
+            hdiutil verify "$image"
+            xcrun notarytool submit "$image" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple "$image"
+            xcrun stapler validate "$image"
+            spctl --assess --type open --context context:primary-signature --verbose "$image"
+          done
+          for archive in dist/*.zip; do
+            temporary=$(mktemp -d)
+            ditto -x -k "$archive" "$temporary"
+            codesign --verify --deep --strict "$temporary/Recipe Room.app"
+            codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1 | grep -q "^TeamIdentifier=$APPLE_TEAM_ID$"
+            codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1 | grep -q '^Identifier=co.cowen.reciperoom$'
+            spctl --assess --type execute "$temporary/Recipe Room.app"
+            xcrun stapler validate "$temporary/Recipe Room.app"
+            rm -rf "$temporary"
+          done
+          # Stapling changes DMG bytes. Recompute metadata only after every
+          # signature and notarization check has passed, then verify again.
+          node scripts/verify-release.mjs dist --refresh
+          node scripts/verify-release.mjs dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-release
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/latest-mac.yml
+            desktop/dist/*.zip.blockmap
+            desktop/dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: desktop-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: desktop-release
+          path: release
+      - name: Verify, upload to draft, then publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        working-directory: release
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          if gh release view "$TAG" --json isDraft > existing.json 2>/dev/null; then
+            test "$(jq -r .isDraft existing.json)" = true || { echo '::error::Refusing to replace a published release.'; exit 1; }
+          else
+            gh release create "$TAG" --verify-tag --draft --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app. Install this first updater-enabled release by hand. Later updates are offered inside Recipe Room; restarting is your choice.'
+          fi
+          shopt -s nullglob
+          assets=(*.dmg *.zip latest-mac.yml *.zip.blockmap SHA256SUMS)
+          gh release upload "$TAG" "${assets[@]}" --clobber
+          gh release edit "$TAG" --draft=false --latest=false

@@ -1,3 +1,5 @@
+import { desktop } from '../../data/desktop.js'
+import { DESKTOP } from '../../words/desktop.js'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { onHost } from '../../data/host.js'
 import { edition } from '../../edition.jsx'
@@ -344,6 +346,8 @@ const unreadCount = () =>
   api<{ unread: Record<string, string> }>('/inbox?unread=1').then((inbox) => Object.values(inbox.unread).reduce((n, v) => n + Number(v), 0))
 
 function OnThisBrowser() {
+  const native = desktop()
+  const [badgeEnabled, setBadgeEnabled] = useState(true)
   const [key, setKey] = useState<string | null>(() => known<{ key: string | null }>('/push')?.key ?? null)
   /* The other machines from the same read the screen waited for (`warmPush`),
      so their rows are drawn with the rest: started empty, they arrived a
@@ -360,14 +364,18 @@ function OnThisBrowser() {
   const load = useCallback(async () => {
     const r = await ahead<{ key: string | null; devices: { id: string; said: string | null }[] }>('/push')
     setKey(r.key)
+    if (native) setBadgeEnabled((await native.preferences()).badge)
     setDevices(r.devices ?? [])
     setState(remember('push:state', await pushState(r.key)))
     /* After, not before: `pushState` may just have told the server about this
        browser, and the list read first would not have it in. */
     const again = await api<{ devices: { id: string; said: string | null }[] }>('/push')
     setDevices(again.devices ?? [])
-  }, [])
-  useEffect(() => void load(), [load])
+  }, [native])
+  useEffect(() => {
+    void load()
+    return native?.onPreferences(() => void load())
+  }, [load, native])
 
   if (!state) return null
 
@@ -377,8 +385,8 @@ function OnThisBrowser() {
     unsupported: W.pushUnsupported,
     unavailable: W.pushUnavailable,
     denied: W.pushDenied,
-    off: W.pushOff,
-    on: W.pushOn,
+    off: native ? DESKTOP.notificationsOff : W.pushOff,
+    on: native ? DESKTOP.notificationsOn : W.pushOn,
   }
 
   return (
@@ -442,13 +450,32 @@ function OnThisBrowser() {
       */}
       {drew && (
         <p data-drew={drew} className="px-4 pb-3 text-sm text-ink-3">
-          {drew === 'drawn' ? <>{W.probeSent}</> : drew === 'refused' ? <>{SAYS.browserWouldNotDraw}</> : <>{SAYS.nothingToDrawWith}</>}
+          {drew === 'drawn' ? (
+            <>{native ? DESKTOP.probeSent : W.probeSent}</>
+          ) : drew === 'refused' ? (
+            <>{SAYS.browserWouldNotDraw}</>
+          ) : (
+            <>{SAYS.nothingToDrawWith}</>
+          )}
         </p>
       )}
 
       {/* And whether the number has anywhere to go. `setAppBadge` does
           nothing in a tab and says nothing, so "no dot" would mean two
           different things with no way to tell them apart. */}
+
+      {native && (
+        <Line label={DESKTOP.badge}>
+          <Button
+            data-testid="desktop-badge-switch"
+            onClick={async () => {
+              if (await native.badgeEnabled(!badgeEnabled)) setBadgeEnabled(!badgeEnabled)
+            }}
+          >
+            {badgeEnabled ? W.turnOff : W.turnOn}
+          </Button>
+        </Line>
+      )}
 
       {/* The other machines, because a subscription somebody has forgotten is
           a notification arriving on a laptop they left at the office. */}

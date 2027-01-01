@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds } from '../src/policy.js'
+import { appURL, browserSignIn, chromeColors, externalURL, sameOrigin, visibleBounds, sameScreen } from '../src/policy.js'
 
 test('development defaults and packaged HTTPS config (never the environment)', () => {
   assert.equal(appURL({ packaged: false }), 'http://localhost:5180/')
@@ -46,4 +46,12 @@ test('chrome accepts only complete RGB hex colors; removed displays are clamped'
   const second = { x: -1920, y: 0, width: 1920, height: 1080 }
   const kept = { x: -1700, y: 100, width: 1100, height: 700 }
   assert.deepEqual(visibleBounds(kept, [screen, second]), kept)
+})
+
+test('a highlighted message or filtered view is the same foreground screen', () => {
+  const origin = 'https://example.invalid'
+  assert.equal(sameScreen(origin + '/studio/chat/room?message=42', origin + '/studio/chat/room#reply', origin), true)
+  assert.equal(sameScreen(origin + '/studio/chat/room/', origin + '/studio/chat/room', origin), true)
+  assert.equal(sameScreen(origin + '/studio/chat/other', origin + '/studio/chat/room', origin), false)
+  assert.equal(sameScreen('https://foreign.invalid/studio', origin + '/studio', origin), false)
 })
