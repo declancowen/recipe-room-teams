@@ -1695,7 +1695,7 @@ export function TaskDetail({
                       onClick={() => doors?.beside?.open(talkTo.actor_id)}
                       className="flex h-8 shrink-0 items-center"
                     >
-                      <RoundFace icon="bubble" on={false} />
+                      <RoundFace icon="chat" on={false} />
                     </button>
                   )
                 }
