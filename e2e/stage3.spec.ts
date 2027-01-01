@@ -932,7 +932,9 @@ test('a task is named in a message with #, and its card opens it', async ({ page
   await page.keyboard.press('Enter')
 
   const message = page.locator('[data-history] [data-message]').filter({ hasText: 'please' }).last()
-  await expect(message.locator('[data-taskref]')).toContainText(title)
+  /* Its card says the title, so the sentence has the handle alone. */
+  await expect(message.locator('[data-taskref]')).toHaveText(/^[A-Z]+-\d+$/)
+  await expect(message.locator('[data-taskref]')).toHaveAttribute('title', title)
   const card = message.locator(`[data-task-card]`).filter({ hasText: title })
   await expect(card).toBeVisible({ timeout: 10_000 })
   await card.click()

@@ -673,6 +673,15 @@ test('a direct conversation names the tasks of projects all its people share', a
     (await ask('open this')).map((x) => x.id),
     [both],
   )
+  // Run together, as a name is after an @, and never across two short words.
+  for (const said of ['openthis', 'Bothcan', 'both-can'])
+    assert.deepEqual(
+      (await ask(said)).map((x) => x.id),
+      [both],
+      said,
+    )
+  assert.deepEqual(await ask('hca'), [])
+  for (const q of ['both%can', 'both_can', 'both\\can', 'onlyican', '---']) assert.deepEqual(await ask(q), [], q)
   // And by the start of it, as it is being typed.
   assert.deepEqual(
     (await ask(t.project_key)).map((x) => x.id),
@@ -701,6 +710,14 @@ test('a direct conversation names the tasks of projects all its people share', a
   assert.equal((await ask('sha2-1'))[0]?.id, other)
   assert.equal((await ask('SHA-21'))[0]?.number, 21)
   for (const literal of ['_', '%']) assert.deepEqual(await ask(literal), [])
+  const literal = await made(shared, 'New—plan_one 50% off\\site')
+  for (const q of ['newplan_one', 'plan_one50%', 'off\\site'])
+    assert.deepEqual(
+      (await ask(q)).map((x) => x.id),
+      [literal],
+      q,
+    )
+  assert.deepEqual(await ask('newplanone'), [])
 })
 
 /*

@@ -91,7 +91,7 @@ type Inline = { type?: string; text?: string; attrs?: Record<string, unknown> }
  * has no text, and the field was filled from the text.
  * `docs/specs/task-mentions.md`.
  */
-function namedAs(t: Inline): Named | null {
+export function namedAs(t: Inline): Named | null {
   const a = t.attrs ?? {}
   if (t.type === 'mention') return { label: `@${String(a.label ?? '')}`, node: t as Named['node'] }
   if (t.type === 'taskref') {

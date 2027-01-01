@@ -1,18 +1,21 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { dayMonth } from '../../data/words.js'
 import { CHAT as W } from '../../words/chat.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { format } from '../../data/route.js'
+import { namedAs } from '../../data/doc.js'
 import { Icon } from '../glyphs.jsx'
 import { usePhone, Popover, SHOWING, Avatar, useShown } from '../kit.jsx'
-import { Doc, LinkHostsContext } from '../Doc.jsx'
+import { Doc, LinkHostsContext, linkCardOf } from '../Doc.jsx'
+import { LinkCard, PreviewToggle } from '../LinkCard.jsx'
+import { hidePreview, usePreviewHidden } from '../../data/previews.js'
 import { CodeTools } from '../code.jsx'
 import { EmojiPicker } from '../LazyEmojiPicker.jsx'
 import { AddReaction, ReactionPills, reactedBy } from '../Reactions.jsx'
 import { PersonFace } from '../PersonCard.jsx'
 import { Origin } from '../Origin.jsx'
-import { tasksIn, TaskCard } from '../TaskCard.jsx'
+import { onlyTasks, tasksIn, TaskCard, TasksCardedContext } from '../TaskCard.jsx'
 import { frequent } from '../../data/frequent.js'
 import { type Message, gutterClock, clock } from './lines.jsx'
 import { readThread } from './threadRead.js'
@@ -29,10 +32,11 @@ export function wordsOf(body: unknown): string {
   const out: string[] = []
   const walk = (n: unknown) => {
     if (!n || typeof n !== 'object') return
-    const node = n as { type?: string; text?: string; attrs?: { label?: string }; content?: unknown[] }
+    const node = n as { type?: string; text?: string; attrs?: Record<string, unknown>; content?: unknown[] }
     if (node.type === 'text' && node.text) out.push(node.text)
-    if (node.type === 'mention' && node.attrs?.label) out.push(`@${node.attrs.label}`)
-    if (node.type === 'paragraph' || node.type === 'listItem' || node.type === 'codeBlock') out.push(' ')
+    const name = namedAs(node)
+    if (name) out.push(name.label)
+    if (node.type === 'paragraph' || node.type === 'listItem' || node.type === 'codeBlock' || node.type === 'hardBreak') out.push(' ')
     node.content?.forEach(walk)
   }
   walk(body)
@@ -95,6 +99,78 @@ function holdEditKey(): () => void {
   return () => {
     if (--editKeyHolders === 0) window.removeEventListener('keydown', onEditKey)
   }
+}
+
+/**
+ * A message's words, and the cards of what they name under them, each put
+ * away and brought back by whoever reads it — `docs/specs/chat-composer.md`,
+ * "Previews".
+ *
+ * A task is its card or its name, never both: with the card shown a sentence
+ * keeps only the handle, and a message that is a task and nothing else is
+ * the card alone. Another site's address always stays, its card under it.
+ */
+function Said({ m, at, reader, selecting }: { m: Message; at: React.Ref<HTMLDivElement>; reader: string | undefined; selecting: boolean }) {
+  const hidden = usePreviewHidden(reader, m.id)
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set())
+  const availability = useCallback((id: string, available: boolean) => {
+    setShown((was) => {
+      if (was.has(id) === available) return was
+      const next = new Set(was)
+      if (available) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const carded = hidden || selecting ? null : shown
+  const { words, links, tasks, alone } = useMemo(() => {
+    const tasks = tasksIn(m.body).map((t) => t.id)
+    const body = m.body as { content?: { type?: string; attrs?: Record<string, unknown> }[] } | null
+    const cards = (body?.content ?? []).filter((n) => n.type === 'preview')
+    return {
+      words: cards.length ? { ...body, content: body!.content!.filter((n) => n.type !== 'preview') } : m.body,
+      tasks,
+      alone: onlyTasks(m.body, tasks.length),
+      /* A webhook cannot vouch for a site's name. Keep the real host on its link. */
+      links: m.hook_id ? [] : cards.flatMap((n) => linkCardOf(n.attrs) ?? []),
+    }
+  }, [m.body, m.hook_id])
+  return (
+    <>
+      <div ref={at} data-message-body hidden={alone && !!carded && tasks.every((id) => carded.has(id))}>
+        {/* A webhook's words are a stranger's: each link says where it
+            really goes. */}
+        <LinkHostsContext.Provider value={Boolean(m.hook_id)}>
+          {/* Code as chat has always drawn it: no bar over a message. */}
+          <CodeTools.Provider value={false}>
+            <TasksCardedContext.Provider value={carded}>
+              <Doc body={words} className="whitespace-pre-wrap [color:var(--ink-2)]" />
+            </TasksCardedContext.Provider>
+          </CodeTools.Provider>
+        </LinkHostsContext.Provider>
+      </div>
+      {tasks.length + links.length > 0 &&
+        (hidden ? (
+          <PreviewToggle shown={false} onPress={() => hidePreview(reader, m.id, false)} />
+        ) : (
+          <div data-previews className="flex flex-col gap-1.5">
+            {links.map((card) => (
+              <LinkCard key={card.url} card={card} />
+            ))}
+            {/* Each task it names, as the board draws it — `chat-tasks.md`. */}
+            {tasks.map((id) => (
+              <TaskCard key={id} id={id} onAvailability={availability} />
+            ))}
+            {/* Under the hand, and always there for a finger. */}
+            <PreviewToggle
+              shown
+              onPress={() => hidePreview(reader, m.id, true)}
+              className="-mt-0.5 opacity-0 on-group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
+            />
+          </div>
+        ))}
+    </>
+  )
 }
 
 /**
@@ -547,20 +623,7 @@ export function MessageRow({
                 </span>
               </button>
             )}
-            <div ref={said} data-message-body>
-              {/* A webhook's words are a stranger's: each link says where it
-                  really goes. */}
-              <LinkHostsContext.Provider value={Boolean(m.hook_id)}>
-                {/* Code as chat has always drawn it: no bar over a message. */}
-                <CodeTools.Provider value={false}>
-                  <Doc body={m.body} className="whitespace-pre-wrap [color:var(--ink-2)]" />
-                </CodeTools.Provider>
-              </LinkHostsContext.Provider>
-            </div>
-            {/* Each task it names, as the board draws it — `chat-tasks.md`. */}
-            {tasksIn(m.body).map((t) => (
-              <TaskCard key={t.id} id={t.id} />
-            ))}
+            <Said m={m} at={said} reader={meId} selecting={selecting} />
             {(m as Message & { uploading?: boolean }).uploading && (
               <span data-message-uploading className="text-sm text-ink-3">
                 {W.uploading}
@@ -703,7 +766,7 @@ export function MessageRow({
                   : {})}
                 onCopyText={() => {
                   close()
-                  const text = said.current?.innerText.trim() || wordsOf(m.body)
+                  const text = tasksIn(m.body).length ? wordsOf(m.body) : said.current?.innerText.trim() || wordsOf(m.body)
                   void navigator.clipboard
                     .writeText(text)
                     .then(() => setCopied(W.textCopied))
@@ -770,7 +833,7 @@ function useHold(fire: () => void, on: boolean) {
       const at = e.target as Element
       if (
         at.closest(
-          'a[href], button, input, textarea, img, video, [contenteditable="true"], [role="button"], [data-lightbox], [data-no-hold]',
+          'a[href], button:not([data-task-card], [data-taskref]), input, textarea, img, video, [contenteditable="true"], [role="button"], [data-lightbox], [data-no-hold]',
         )
       )
         return

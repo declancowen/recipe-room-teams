@@ -225,7 +225,8 @@ export function TopBar({
             data-testid="inbox-count"
             className="absolute flex items-center justify-center text-badge font-medium tabular-nums bg-accent"
             style={{
-              top: -4,
+              /* On the bell's shoulder, clear of the window's own edge. */
+              top: 0,
               left: 17,
               minWidth: 16,
               height: 16,

@@ -2,5 +2,6 @@ import type * as en from '../linkCard.js'
 import type { Words } from '../../data/words.js'
 
 export const LINK_CARD: Words<typeof en.LINK_CARD> = {
-  removePreview: '移除預覽',
+  hidePreview: '隱藏預覽',
+  showPreview: '顯示預覽',
 }
