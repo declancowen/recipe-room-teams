@@ -3,13 +3,24 @@
 This pack is for a reviewer without the implementation conversation. It contains
 no credentials or machine-specific home paths. No council has been run.
 
-## Current acceptance status — 2027-01-01, Turn7
+## Current acceptance status — 2027-01-01, Turn8
 
-Exact checked code is `a7985bac037ac92b2db065aa25c91bc644926aae`. This includes
+Latest integration target is c8634fec: verified/live phone main138e455b merged
+cleanly as d9346ee2, preserving phone sheets/floating tabs/tests.31 desktop and
+275 web units plus typecheck pass on this merged tree. The independent UI-review
+commit is still pending; the final package/provider/offline checks wait for it
+and the ordered shared heavy-job slot. No manual environment approval remains:
+the owner removed reviewers, and README/RELEASE now reflect automatic tagged
+jobs. Secrets remain scoped to desktop-v* in desktop-release. All our completed
+test sessions exited0, with no owned processes/windows left. Mac load exceeded
+300 while another job held the lock; the coordinator was notified and no further
+desktop job was started. No final installer, push, tag or signing occurred.
+
+The completed static checkpoint is `a7985bac037ac92b2db065aa25c91bc644926aae`. This includes
 Opus's button-alignment commit2c17548a (merge d6133c9e), the narrow authorized
 provider-code contract and the final static cleanups. No final package was built
 here: desktop/dist still contains interim clean ea9023d5 arm64 app/DMG/ZIP.
-The owner will supply the phone-main and UI-review commits before the one final
+The owner will supply the UI-review commit before the one final
 unsigned build and packaged/provider/offline checks. No release all-clear.
 
 31/31 desktop tests pass at this code, including the actual private display-code
@@ -44,8 +55,9 @@ Release ordering is now: deploy reviewed phone main; merge/build desktop; put
 reviewed desktop/server code in main and deploy/verify that paired label; only
 then tag desktop-v0.0.1. No push/tag is authorized for this child yet. No final
 installer, workflow, signing, notarization, publication or deployment was run.
-The owner confirms five protected secrets, a team API key checked for notarization,
-desktop-v* environment policy and required approval. Values were not inspected.
+The owner confirms five protected secrets, a team API key checked for notarization
+and desktop-v* environment policy. Required approvals were removed in Turn8.
+Values were not inspected.
 
 Reading-only first-run workflow audit found no remaining static blocker. Official
 macOS15 inventory currently lists15.8.3/Xcode16.4; Electron45.8.2 requires13.0 and
@@ -70,13 +82,12 @@ manual. The installed0.1.2 wrapper's app/data identities remain stable.
 - Integrated rename base: `8b9ff624`; merge commit `89d33a66`.
 - Implementation checkpoint: `8cd53509`.
 - Working branch: `t3/recipe-room-real-electron-desktop-app`.
-- Latest checked code target: `a7985bac037ac92b2db065aa25c91bc644926aae`; interim package source:
+- Latest integrated target: `c8634fec`; static checkpoint: `a7985bac037ac92b2db065aa25c91bc644926aae`; interim package source:
   `ea9023d5b478ef8ea08059639323f27c93375c4e`. Post-change checks pass or have
-  explicit inherited failures; final artifact waits for phone-main/UI-review integration.
+  explicit inherited failures; final artifact waits for UI-review integration.
 - Corrected upstream interface: main `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5`,
   including e7dffb4e's task-description race fix; merge `c28e7c7a`.
-  Later phone changes are not in this checkpoint. Merge the reviewed phone
-  release only after the owner confirms it reached main.
+  Phone main138e455b is now merged as d9346ee2 after owner-confirmed deployment.
 - Compare with `git diff 9d5c96865490544b1672bc8ee4c281a6809fe219` in this branch.
   A reviewer must use its own checkout and isolated profiles, never the installed
   Recipe Room app's data. `desktop/README.md` documents reproducible launchers.

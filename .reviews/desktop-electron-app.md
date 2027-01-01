@@ -13,6 +13,33 @@ real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
 
+## Turn 8 — 2027-01-01 — verified phone main integrated
+
+Integrated code/documentation target: `c8634fec`. The owner confirmed phone main
+`138e455b54c50307bd8db87191d464fd34184509` live and verified; merge d9346ee2
+preserves it without conflicts. This authorized merge includes phone sheets,
+floating tabs and their tests plus the separately owned deployment changes.
+No desktop edit overrides their behavior.31 desktop and275 web units plus web
+typecheck passed in parallel below20 load, expressly authorized as light checks.
+The prior static checkpoint a7985bac remains recorded above; repeat changed
+analysis after the still-pending UI-review commit, not as a claim on this merge.
+
+The owner removed environment reviewers and requested no manual approval steps.
+README and RELEASE now describe automatic desktop-v* tagged jobs with secrets
+still confined to the tag-only desktop-release environment. Historical turns
+record the earlier approval policy; this turn supersedes it. No workflow or
+GitHub setting was changed by this child, and no push/tag/signing occurred.
+
+Final work waits for the owner to supply the independent review commit. Heavy
+queue is iOS sign-in, then iOS Sol probe, then desktop. We have not taken that
+lock or launched a server/build. During the wait, uptime reported load306.14;
+the coordinator was notified and all desktop work remains paused. Our completed
+light-test sessions exited0; no owned processes or windows remain. Preserve
+the other agents' lock, ports and processes. No final installer was built here.
+After the review merge and safe queue turn: build the clean final unsigned app,
+run the full actual-source provider/offline and packaged checks, verify artifact
+integrity/architecture and send the precise commit for the coordinator's release.
+
 ## Turn 7 — 2027-01-01 — checked code, awaiting final integration
 
 Exact code target: `a7985bac037ac92b2db065aa25c91bc644926aae`. The independent
