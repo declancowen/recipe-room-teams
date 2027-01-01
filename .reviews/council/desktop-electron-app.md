@@ -189,3 +189,40 @@ Final package and merged-UI evidence follow in Turn4. The unchanged production
 app keeps HTTPS/configuration guards. For exact packaged-resource comparison,
 `compare.mjs packaged <Recipe Room.app>` uses the pinned Electron runtime and
 isolated loopback profile, without modifying the app or registering OS schemes.
+
+## Turn 4 evidence — 2027-01-01
+
+Desktop source79afe6599e7ec9030e91ae51ce4aee043055d31c restores protected PDF
+preview through an exact-origin file policy shared by all three file entry paths.
+It grants no native authority to the frame. Tests cover real local PDF upload and
+frame commit, preload exclusion and sibling/foreign-route negatives.26desktop
+units and the full actual backend/native/offline runtime pass. The import adapter
+in the QA-only notification copy was corrected after a formatting-induced syntax
+error; its owned process was stopped and the rerun passed. A shared local sign-in
+helper adds an explicit8811origin assertion and removes a five-line QA duplicate.
+Post-fix changed/duplication checks report0new dead/duplication, no suppressions.
+
+Authorized UI commits:189f840f merges8d4dde3d over production033db528;
+e0a64d21 mergesde2c661f. The upstream owner then held de2 for a description-edit
+race and will supply its corrected descendant. No artifact was made from de2.
+Final integrated acceptance and package must include that correction. The pending
+packaged smoke explicitly measures Tasks ToolHead at native minimum size with
+tools open, exercises View/Filter, and opens editor block menus in side/centre
+peeks while checking plus geometry. No screen styles are changed by desktop.
+
+Preliminary unsigned package69bfa849cf81288bc61e60c275885452892fbd4f built via
+`CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack --prefix desktop -- --mac --arm64 -c.mac.identity=null -c.electronDist=node_modules/electron/dist`.
+The ordinary extra runtime download stalled, was cancelled by its recorded PID,
+and the installed exact45.8.2 runtime was used. No pipeline change. The package's
+own app.asar main/preload/UI passed isolated loopback sign-in/task acceptance with
+all four renderer security preferences checked. Source metadata was clean;
+canonical repository preserved;507UIpaths; noSW, QA/server files or.env. The
+real signedMac gate returnsfalse for the unsigned .app. The builder's actual
+repository resolver selects recipe-room-teams; no redirect or remote edit.
+The --dir target omits update config by builder design; dmg/zip targets generate it.
+
+The final artifact replaces this preliminary build after the upstream correction.
+No app was launched against production, no installed data/OS associations were
+changed, and all local QA processes for these proofs stopped normally. A signed
+upgrade, wrong-signer rejection, notarization and installed notification/scheme
+behavior remain explicit release gates, not claimed by the unsigned proof.

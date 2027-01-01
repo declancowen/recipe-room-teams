@@ -13,6 +13,72 @@ real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
 
+## Turn 4 — 2027-01-01
+
+Snapshot: desktop source `79afe6599e7ec9030e91ae51ce4aee043055d31c`;
+UI merge `189f840f` includes 8d4dde3d/production033db528. Merge e0a64d21 includes
+de2c661f, which the upstream review subsequently held for a description-edit
+race. It has NOT been built or packaged; final output waits for its corrected
+upstream descendant. Outcome: desktop fixes locally verified, final integrated
+review blocked on that known upstream finding. Risk High; confidence medium.
+
+Pass A sibling check found D017 High: privileged-document classification was also
+used for child navigation. Excluding API documents correctly protected the
+bridge but accidentally blocked the existing PDF iframe. Added a single
+exact-origin /api/blob/ policy used for unprivileged file frames and both native
+download paths. Main-frame/API/native privilege checks remain unchanged. A real
+local PDF is uploaded through the server, its protected URL commits in a child
+frame, and preload rejects the file frame. Foreign origins, sibling API paths
+and path normalization are negative unit cases. Actual local runtime proof
+passes, alongside cookies, pictures, streams and offline reading.
+
+D018 Medium (QA): formatting a long Electron import into multiple lines broke a
+notification-only test substitution, producing a duplicate binding in the
+DISPOSABLE copy. The production import was valid. Replaced the fragile literal
+with a bounded token match and fail-fast guard. Stopped only the recorded fixture
+Electron PID, then its normal finally stopped the owned server and database.
+The corrected full runtime test passes. No security option was relaxed.
+
+Pass B found a five-line repeated local sign-in in source/package acceptance.
+The two journeys now share only their loopback authentication setup. The helper
+asserts port8811 before reading the public seed credential, never inherits .env,
+and has two real QA callers. No generic test framework or production surface was
+added. The repeat duplication/changed audit returns zero introduced duplicates
+and dead code, with the existing22 static complexity advisories retained.
+D014 also now rechecks update state after renderer saving, so a late validation
+error cannot reach quitAndInstall; its regression test passes.
+
+Validation (2027-01-01):26/26 desktop units; actual local backend/native runtime
+passes, including new PDF frame, native Reload handshake, no renderer errors and
+stored task after server shutdown. The source UI used for this PDF-only pass is
+the prior built69b snapshot; it does not claim verification of held de2c661f.
+Both owned QA ports are closed after shutdown. No installed app/data was touched.
+
+Unsigned package proof at69bfa849: arm64 .app built with Electron45.8.2 and
+builder26.18.0. The first builder download stalled and only its recorded process
+was cancelled; retry used the already installed exact Electron distribution via
+-c.electronDist=node_modules/electron/dist. This local override is not in CI.
+Exact packaged app.asar main/preload/UI ran against8811 with a disposable profile,
+passed password sign-in and stored task, retained all security preferences and
+canonical repository, and recorded a clean source SHA. The archive contains507
+UI paths, no service worker, QA/server folders or .env files. Actual codesign
+inspection makes signedMac returnfalse for this unsigned app. Builder resolves
+the repository to declancowen/recipe-room-teams despite the unchanged git remote.
+--dir intentionally omits app-update.yml; installer targets generate it.
+
+Branch-totality: revisited FileView/FileDetail, server blob response/CSP, frame and
+both download variants, native bridge exclusion, password field variants, update
+consent/signature/save/close sequence, and all packaged entry points. Original
+navigation/permission policy was preserved while separating unprivileged file
+viewing from native document authority. Native copy/fullscreen grants were not
+broadened. Existing single-window popup printing remains a documented limitation.
+
+Remaining final turn: merge corrected upstream UI SHA, build/package that clean
+source, rerun desktop/web checks and real backend proof, test Tasks toolbar at
+native minimum with tools open and editor plus in side/centre peeks, rerun static
+lenses and cumulative human review. No release or cumulative analyzer all-clear
+is claimed; signing/installed OS gates and inherited rename inventory remain.
+
 ## Turn 3 — 2027-01-01
 
 Snapshot: `bd2c525480edadbc431dbe777749503e38f0981f` plus the update-lifecycle
