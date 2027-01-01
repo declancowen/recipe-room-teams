@@ -169,7 +169,7 @@ export function membersScreen({
               />
             ) : (
               /* On a workspace's own domain, which keeps inviting shut: a link
-               to this screen at usetuff.com, with the arrow that says it
+               to this screen at teams.reciperoom.io, with the arrow that says it
                leaves. */
               away && (
                 <a

@@ -20,6 +20,7 @@ const { join } = __node_path
    must all point at the same directory. */
 const configDir = (home) => join(home, '.config', 'recipe-room')
 /* Deny access to credentials left by an earlier install too. Never load settings from there. */
+// Keep guarding the legacy tuff credential folder while old credentials may still exist; never load settings from it.
 const credentialDirs = (home) => [configDir(home), join(home, '.config', 'tuff')]
 const PLUGIN_ID = 'recipe-room'
 const CLAUDE_PLUGIN_MCP = `plugin_${PLUGIN_ID}_${PLUGIN_ID}`
@@ -97,7 +98,8 @@ const PREFIXED = new RegExp(
     'xox[abposr]-[A-Za-z0-9-]{8,}',
     'xapp-[A-Za-z0-9-]{16,}',
     'AKIA[0-9A-Z]{16}',
-    'tuff_[A-Za-z0-9_-]{16,}',
+    // Keep matching tokens written by old clients.
+    '(?:recipe_room|tuff)_[A-Za-z0-9_-]{16,}',
     'tok_[A-Za-z0-9_-]{16,}',
     'glpat-[A-Za-z0-9_-]{16,}',
     '[sr]k_(?:live|test)_[A-Za-z0-9]{16,}',

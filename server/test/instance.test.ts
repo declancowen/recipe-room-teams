@@ -774,13 +774,13 @@ test('a provider never claims a server nobody owns: not a new account, not an ap
 function nameOwner(email: string, yes = true) {
   return spawnSync(process.execPath, ['--import', 'tsx', join(serverDir, 'src', 'instanceOwner.ts'), email, ...(yes ? ['--yes'] : [])], {
     cwd: serverDir,
-    env: { ...process.env, APP_URL: 'https://tuff.example.com' },
+    env: { ...process.env, APP_URL: 'https://recipe-room.example.com' },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 }
 const resetLink = (out: string) => {
-  const m = /https:\/\/tuff\.example\.com\/reset\/(\S+)/.exec(out)
+  const m = /https:\/\/recipe-room\.example\.com\/reset\/(\S+)/.exec(out)
   assert.ok(m, `no reset link in: ${out}`)
   return decodeURIComponent(m[1]!)
 }
@@ -932,7 +932,7 @@ test('OWNER_EMAIL is read as one address, trimmed and lowercased; empty is unset
     'a@b',
     'a b@example.com',
     'a@example.com, b@example.com',
-    'Tuff <a@example.com>',
+    'Recipe Room <a@example.com>',
     'a..b@example.com',
     '.a@example.com',
     'a@example.c',
@@ -1355,7 +1355,7 @@ test('owners are told of an update, where its backup is, and dismiss it; nobody 
   await owner`insert into instance_owner (actor_id) values (${mine.actor_id}) on conflict do nothing`
   const token = await bearerOf(mine.actor_id)
   const other = await script()
-  const dump = '/backups/tuff-1.2.0-20261120-101500.dump'
+  const dump = '/backups/recipe-room-1.2.0-20261120-101500.dump'
   try {
     /* A first start remembers its version and tells nobody anything. */
     await noteVersion(owner, edition, '1.2.0')
@@ -1589,14 +1589,14 @@ const { readdir } = await import('node:fs/promises')
 const { resolve } = await import('node:path')
 
 test('APP_URL is compared with the page by origin alone, and an empty one is unset', () => {
-  assert.equal(sameAddress('https://tuff.example.com', 'https://tuff.example.com'), 'same')
-  assert.equal(sameAddress('https://tuff.example.com/', 'https://tuff.example.com'), 'same')
-  assert.equal(sameAddress('https://tuff.example.com', 'https://tuff.example.com:443'), 'same')
-  assert.equal(sameAddress('https://tuff.example.com', 'http://tuff.example.com'), 'other')
-  assert.equal(sameAddress('https://tuff.example.com', 'https://old.example.com'), 'other')
-  assert.equal(sameAddress('https://tuff.example.com', undefined), 'other')
-  assert.equal(sameAddress('https://tuff.example.com', 'not a url'), 'other')
-  assert.equal(sameAddress('', 'https://tuff.example.com'), 'unset')
+  assert.equal(sameAddress('https://recipe-room.example.com', 'https://recipe-room.example.com'), 'same')
+  assert.equal(sameAddress('https://recipe-room.example.com/', 'https://recipe-room.example.com'), 'same')
+  assert.equal(sameAddress('https://recipe-room.example.com', 'https://recipe-room.example.com:443'), 'same')
+  assert.equal(sameAddress('https://recipe-room.example.com', 'http://recipe-room.example.com'), 'other')
+  assert.equal(sameAddress('https://recipe-room.example.com', 'https://old.example.com'), 'other')
+  assert.equal(sameAddress('https://recipe-room.example.com', undefined), 'other')
+  assert.equal(sameAddress('https://recipe-room.example.com', 'not a url'), 'other')
+  assert.equal(sameAddress('', 'https://recipe-room.example.com'), 'unset')
 })
 
 test('owners read whether the server is working; a member, another workspace and a token get 404, nobody signed in is stopped; nothing secret, no file left', async () => {

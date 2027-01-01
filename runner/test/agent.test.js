@@ -9,7 +9,7 @@ import { capabilities, inventory, MAX_MCP, MAX_SKILLS } from '../src/capabilitie
 import { agentOf, argv, fullPath } from '../src/fields.js'
 import { chooseCli } from '../src/run.js'
 import { checkDirs } from '../src/settings.js'
-import { aRun, fakeTuff, records, runnerFor, stub, tmp, until } from './helpers.js'
+import { aRun, fakeRecipeRoom, records, runnerFor, stub, tmp, until } from './helpers.js'
 
 const SERVER = 'https://usetuff.com'
 const SESSION_ID = '7f9f9a2e-1b3c-4c7a-9b0e-1234567890ab'
@@ -191,8 +191,8 @@ async function both(t, { runs, settings = {}, codex = true, home = tmp() } = {})
   const record = join(dir, 'record.jsonl')
   const claudePath = stub(dir, 'claude', { lines: RESULT, record })
   const codexPath = codex ? stub(dir, 'codex', { lines: CODEX_DONE, record, version: 'codex-cli 0.63.0' }) : null
-  const tuff = await fakeTuff({ runs })
-  const { runner, log } = runnerFor(tuff, {
+  const recipeRoom = await fakeRecipeRoom({ runs })
+  const { runner, log } = runnerFor(recipeRoom, {
     cli: 'claude',
     cliPath: claudePath,
     settings: { codex_path: codexPath, ...settings },
@@ -201,26 +201,26 @@ async function both(t, { runs, settings = {}, codex = true, home = tmp() } = {})
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  return { tuff, log, record }
+  return { recipeRoom, log, record }
 }
 
 test('a claim that names Codex, a model and thinking starts Codex with them, on a runner set to Claude Code', async (t) => {
-  const { tuff, record } = await both(t, { runs: [aRun({ agent: { cli: 'codex', model: 'gpt-5.5', thinking: 'high' } })] })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
+  const { recipeRoom, record } = await both(t, { runs: [aRun({ agent: { cli: 'codex', model: 'gpt-5.5', thinking: 'high' } })] })
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
   const [r] = records(record)
   assert.equal(r.argv[0], 'exec')
   assert.ok(r.argv.includes('--model=gpt-5.5'))
   assert.ok(r.argv.includes('model_reasoning_effort="high"'))
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'done')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
 })
 
 test('a claim’s values that fail are dropped: Claude Code starts with its own model and thinking', async (t) => {
-  const { tuff, record } = await both(t, {
+  const { recipeRoom, record } = await both(t, {
     runs: [aRun({ agent: { cli: 'claude', model: '--dangerously-skip-permissions', thinking: 'ultra' } })],
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
   const [r] = records(record)
   assert.ok(r.argv.includes('-p'))
   assert.ok(!r.argv.some((a) => a.includes('dangerously') || a.startsWith('--model') || a.startsWith('--effort')))
@@ -228,13 +228,13 @@ test('a claim’s values that fail are dropped: Claude Code starts with its own 
 })
 
 test('a CLI that is not here, or not supported, ends the run as cli_missing with a step naming it, and starts nothing', async (t) => {
-  const { tuff, record } = await both(t, {
+  const { recipeRoom, record } = await both(t, {
     codex: false,
     runs: [aRun({ agent: { cli: 'codex' } }), aRun({ id: '1b9d5f3e-6f2a-4c3b-9d7e-2a1b3c4d5e6f', agent: { cli: 'gemini' } })],
   })
-  await until(() => tuff.of(/\/finish$/).length === 2, 5000, 'two finishes')
-  for (const f of tuff.of(/\/finish$/)) assert.deepEqual(f.body, { outcome: 'failed', error_code: 'cli_missing' })
-  const said = tuff
+  await until(() => recipeRoom.of(/\/finish$/).length === 2, 5000, 'two finishes')
+  for (const f of recipeRoom.of(/\/finish$/)) assert.deepEqual(f.body, { outcome: 'failed', error_code: 'cli_missing' })
+  const said = recipeRoom
     .of(/\/steps$/)
     .flatMap((c) => c.body.steps)
     .map((s) => s.title)
@@ -247,11 +247,11 @@ test('the more folders the Mac app gave reach Claude Code as --add-dir, checked;
   const good = tmp()
   const open = tmp()
   chmodSync(open, 0o777)
-  const { tuff, record, log } = await both(t, {
+  const { recipeRoom, record, log } = await both(t, {
     runs: [aRun({ agent: { cli: 'claude', model: null, thinking: null } })],
     settings: { add_dirs: [good, open, '/nowhere/at/all'] },
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
   const [r] = records(record)
   assert.deepEqual(
     r.argv.filter((a) => a.startsWith('--add-dir')),
@@ -308,9 +308,9 @@ test('the hello says each CLI’s skills and MCP servers by name, kind and sourc
   const record = join(dir, 'record.jsonl')
   const claudePath = stub(dir, 'claude', { lines: RESULT, record })
   const codexPath = stub(dir, 'codex', { lines: CODEX_DONE, record, version: 'codex-cli 0.63.0' })
-  const tuff = await fakeTuff()
-  const { home, work } = aHome(tuff.url)
-  const { runner } = runnerFor(tuff, {
+  const recipeRoom = await fakeRecipeRoom()
+  const { home, work } = aHome(recipeRoom.url)
+  const { runner } = runnerFor(recipeRoom, {
     cli: 'claude',
     cliPath: claudePath,
     dir: work,
@@ -320,10 +320,10 @@ test('the hello says each CLI’s skills and MCP servers by name, kind and sourc
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/hello').some((c) => c.body.skills), 5000, 'a hello with the lists')
-  const hello = tuff.of('/api/runner/hello').find((c) => c.body.skills).body
+  await until(() => recipeRoom.of('/api/runner/hello').some((c) => c.body.skills), 5000, 'a hello with the lists')
+  const hello = recipeRoom.of('/api/runner/hello').find((c) => c.body.skills).body
   const sorted = (l) => [...l].sort((a, b) => a.name.localeCompare(b.name))
   assert.deepEqual(sorted(hello.skills.claude), [
     { name: 'code-review', source: 'user' },
@@ -342,7 +342,7 @@ test('the hello says each CLI’s skills and MCP servers by name, kind and sourc
     { name: 'files', transport: 'stdio', source: 'user', ours: false },
     { name: 'tuff', transport: 'http', source: 'user', ours: true },
   ])
-  const sent = JSON.stringify(tuff.calls.map((c) => c.body))
+  const sent = JSON.stringify(recipeRoom.calls.map((c) => c.body))
   for (const secret of [
     'tuff_secretsecret',
     'ghp_',

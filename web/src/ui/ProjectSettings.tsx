@@ -117,7 +117,7 @@ export function ProjectSettings({
   /** Archived or deleted: the sidebar has to stop showing it. */
   onGone: () => void
   /** On a workspace's own domain that keeps inviting shut, this screen at
-      usetuff.com, where Invite someone new opens — `inviteAway`. */
+      teams.reciperoom.io, where Invite someone new opens — `inviteAway`. */
   inviteAway?: string | null | undefined
   /** The same for Add people, which the host keeps shut too — `staffAway`. */
   staffAway?: string | null | undefined
@@ -883,7 +883,7 @@ export function ProjectSettings({
                     </button>
                   )}
                   {/* On a workspace's own domain, which keeps inviting shut:
-                      the same words as a link to this screen at usetuff.com,
+                      the same words as a link to this screen at teams.reciperoom.io,
                       with the arrow that says it leaves. */}
                   {!can.includes('people.invite') && inviteAway && (
                     <a

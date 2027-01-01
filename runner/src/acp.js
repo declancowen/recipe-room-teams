@@ -306,7 +306,7 @@ export function acpEnv(cli, env, { preset = 'careful', more = [] } = {}) {
 }
 
 /** The agent's Recipe Room, as `session/new` takes an MCP server: HTTP, the token in its header. */
-export const tuffServer = (server, token) => ({
+export const recipeRoomServer = (server, token) => ({
   type: 'http',
   name: MCP_NAME,
   url: mcpUrl(server),
@@ -1425,7 +1425,7 @@ export function decide(tc, policy = {}) {
   if (!careful && isolate && grokName(tc) === 'Execute') return { allow: false, why: 'mcp' }
   const t = mcpTarget(tc)
   if (t) {
-    if (t.server === MCP_NAME && t.tool) return { allow: true, why: 'tuff' }
+    if (t.server === MCP_NAME && t.tool) return { allow: true, why: 'recipe-room' }
     if (!careful && !isolate && t.server && theirs.includes(t.server) && !ours.includes(t.server) && !unknown)
       return { allow: true, why: 'theirs' }
     return { allow: false, why: 'mcp' }
@@ -1588,7 +1588,7 @@ export function opencodeTool(tc) {
  * Whether a tool's name is of a server of the person's that does not
  * reach this Recipe Room: the longest server name, of all found, whose head it
  * is (`<server>_`) is one of `theirs`, and none of `ours` is a head of it
- * at all — `my` and `my_tuff` both head `my_tuff_create_task`.
+ * at all — `my` and `my_recipe_room` both head `my_recipe_room_create_task`.
  */
 export function theirsOwn(name, ours, theirs) {
   const heads = (n) => name.startsWith(`${opencodeName(n)}_`)
@@ -1601,7 +1601,7 @@ function decideOpencode(tc, { preset = 'careful', roots = [], base, ours = [], t
   const careful = preset !== 'trusted'
   const t = opencodeTool(tc)
   if (t.kind === 'mcp') {
-    if (t.server === MCP_NAME && t.tool) return { allow: true, why: 'tuff' }
+    if (t.server === MCP_NAME && t.tool) return { allow: true, why: 'recipe-room' }
     if (!careful && !isolate && !unknown && t.name && theirsOwn(t.name, ours, theirs)) return { allow: true, why: 'theirs' }
     return { allow: false, why: 'mcp' }
   }
@@ -2431,7 +2431,7 @@ export function driveAcp({
       failWith(`${product} cannot reach an MCP server over HTTP here, so the run cannot reach Recipe Room as the agent.`, 'acp_no_http')
       return finish({})
     }
-    const servers = [tuffServer(server, token)]
+    const servers = [recipeRoomServer(server, token)]
     /* Grok Build: asking stays on for the session, whatever its config's default, and its own built-in agent runs, not one a config names. */
     const meta = cli === 'grok' ? { _meta: { yoloMode: false, autoMode: false, agentProfile: GROK_AGENT } } : {}
     const extra = more.length ? { additionalDirectories: more } : {}

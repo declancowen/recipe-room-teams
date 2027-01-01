@@ -18,7 +18,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: 'अपना ईमेल देखें।',
   backToSignIn: 'साइन इन पर वापस जाएं',
   oneMoreStep: 'बस एक कदम और।',
-  signInToTuff: 'Recipe Room में साइन इन करें।',
+  signInToRecipeRoom: 'Recipe Room में साइन इन करें।',
   email: 'ईमेल',
   codeOrRecovery: 'आपके ऐप का कोड या बैकअप कोड',
   forgot: 'पासवर्ड भूल गए?',

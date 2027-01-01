@@ -1,3 +1,5 @@
+import { readStored, removeStored } from '../data/legacyStorage.js'
+import { desktopBridge } from '../data/desktopBridge.js'
 import { edition } from '../edition.jsx'
 import { onHost } from '../data/host.js'
 import { HostSignIn } from './app/hostSignIn.jsx'
@@ -53,7 +55,7 @@ import { useAskedTask } from './app/askedTask.js'
 /*
  * Back in the browser after a sign-in the Mac app began: the page that
  * hands the ticket to the app, whoever this browser is already signed in
- * as — a browser signed in to Tuff is the usual case, and the app would
+ * as — a browser signed in to Recipe Room is the usual case, and the app would
  * otherwise draw its own screens over the way back. Read once, as the page
  * loads: the page takes the ticket out of the address at once.
  */
@@ -263,8 +265,8 @@ export function App() {
              asking to be connected (`Connect.tsx`). Only a path here. */
           let back: string | null = null
           try {
-            back = sessionStorage.getItem(AFTER_SIGN_IN)
-            sessionStorage.removeItem(AFTER_SIGN_IN)
+            back = readStored(sessionStorage, AFTER_SIGN_IN)
+            removeStored(sessionStorage, AFTER_SIGN_IN)
           } catch {
             /* No storage: the app, as always. */
           }
@@ -400,7 +402,7 @@ export function App() {
               <TopBar
                 me={me}
                 title={barTitle}
-                tabs={(wide || 'tuffDesktop' in window) && tabStrip}
+                tabs={(wide || Boolean(desktopBridge())) && tabStrip}
                 waiting={inboxCount(unread)}
                 view={view}
                 wide={wide}

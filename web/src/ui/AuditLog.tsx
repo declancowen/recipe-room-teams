@@ -223,7 +223,7 @@ function device(ua: string | null): string | null {
         ? 'Chrome'
         : /Safari\//.test(ua)
           ? 'Safari'
-          : /RecipeRoom|Tuff/i.test(ua)
+          : /RecipeRoom|Recipe Room/i.test(ua)
             ? 'Recipe Room'
             : null
   return browser && system ? A.logOn(browser, system) : (browser ?? system)

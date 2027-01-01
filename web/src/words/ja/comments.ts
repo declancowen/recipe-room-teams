@@ -27,7 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'あなたの回答',
   sendAnswer: '回答を送信',
   couldNotAnswer: '回答を送信できませんでした。もう一度お試しください。',
-  answerAtUsetuff: 'このページからは、この質問に回答できません。',
+  answerAtRecipeRoom: 'このページからは、この質問に回答できません。',
   replaced: '新しいリクエストに置き換えられました',
   closedBy: (name: string) => `${name}が閉じました`,
   mergedBy: (name: string) => `${name}がマージしました`,

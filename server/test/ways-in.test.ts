@@ -129,13 +129,13 @@ async function signsIn(who: Account): Promise<string | null> {
   const back = await app.request(`/auth/oauth/github/callback?code=${code}&state=${to.searchParams.get('state')}`, {
     headers: { cookie: `__Host-tuff_oauth=${cookieOf(start, '__Host-tuff_oauth')}` },
   })
-  const handoff = new URL(back.headers.get('location')!, 'https://usetuff.com').searchParams.get('handoff')
+  const handoff = new URL(back.headers.get('location')!, 'https://teams.reciperoom.io').searchParams.get('handoff')
   if (!handoff) return null
   const r = await app.request('/auth/oauth/exchange', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      origin: 'https://usetuff.com',
+      origin: 'https://teams.reciperoom.io',
       cookie: `__Host-tuff_handoff=${cookieOf(back, '__Host-tuff_handoff')}`,
     },
     body: JSON.stringify({ handoff }),
@@ -279,7 +279,7 @@ const secretPair = () => {
 async function through(url: string, who: Account, before?: () => Promise<unknown>): Promise<string> {
   const start = await app.request(url, { headers: { 'sec-fetch-site': 'none' } })
   assert.equal(start.status, 302)
-  const to = new URL(start.headers.get('location')!, 'https://usetuff.com')
+  const to = new URL(start.headers.get('location')!, 'https://teams.reciperoom.io')
   if (to.hostname !== 'github.com') return start.headers.get('location')!
   const state = JSON.parse(Buffer.from(cookieOf(start, '__Host-tuff_oauth').split('.')[1]!, 'base64url').toString()) as { link?: string }
   // The ticket's key rides in the signed state, never the challenge itself.
@@ -304,7 +304,7 @@ async function sheet(token: string, who: Account, before?: () => Promise<unknown
   const { url } = (await asked.json()) as { url: string }
   assert.equal(url, `/auth/oauth/github/start?link=app&app_challenge=${pair.challenge}`)
   const handedBack = await through(url, who, before)
-  return { ...pair, url, handedBack, linked: new URL(handedBack, 'https://usetuff.com').searchParams.get('linked') }
+  return { ...pair, url, handedBack, linked: new URL(handedBack, 'https://teams.reciperoom.io').searchParams.get('linked') }
 }
 
 const finish = (token: string, body: unknown, headers: Record<string, string> = {}) =>
@@ -351,7 +351,7 @@ test('the app’s address is nothing without its secret and its session', async 
   assert.equal((await finish(me.token, { linked: s.linked, verifier: wrong })).status, 410)
   assert.equal((await finish(other.token, { linked: s.linked, verifier: s.verifier })).status, 410)
   assert.equal((await finish(second, { linked: s.linked, verifier: s.verifier })).status, 410)
-  const asPage = { origin: 'https://usetuff.com', 'sec-fetch-site': 'same-origin' }
+  const asPage = { origin: 'https://teams.reciperoom.io', 'sec-fetch-site': 'same-origin' }
   assert.equal((await finish(me.token, { linked: s.linked, verifier: s.verifier }, asPage)).status, 403)
   const tool = await issueApiToken(me.actorId, ws!.id, 'agent')
   assert.equal((await finish(tool, { linked: s.linked, verifier: s.verifier })).status, 403)
@@ -374,7 +374,7 @@ test('an app’s start is good once: whoever comes second is refused, and the re
   const { url } = (await asked.json()) as { url: string }
   // Somebody who read the address races the sheet and gets there first.
   const theirs = github(null)
-  const raced = new URL(await through(url, theirs), 'https://usetuff.com').searchParams.get('linked')!
+  const raced = new URL(await through(url, theirs), 'https://teams.reciperoom.io').searchParams.get('linked')!
   assert.ok(raced)
   // The person's own sheet is then refused, so the app says it failed and
   // forgets the secret, rather than finishing somebody else's link.
@@ -420,7 +420,7 @@ test('a page cannot take the app’s path, nor a cookie an app’s ticket', asyn
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${me.token}`,
-      origin: 'https://usetuff.com',
+      origin: 'https://teams.reciperoom.io',
       'sec-fetch-site': 'same-origin',
     },
     body: JSON.stringify({ password: PASSWORD, app_challenge: challenge }),

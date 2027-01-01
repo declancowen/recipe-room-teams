@@ -38,7 +38,7 @@ import { uploadWord } from './upload.js'
 /** The runner's own folder, which no run writes to. */
 export const HERE = dirname(fileURLToPath(import.meta.url))
 /* What marks a worker as this file's judgement, and nothing else's. */
-const MARK = 'tuffGuard'
+const MARK = 'recipeRoomGuard'
 
 if (!isMainThread && workerData?.[MARK]) {
   /* The judgement, on its own thread: the runner's keeps the clock. */

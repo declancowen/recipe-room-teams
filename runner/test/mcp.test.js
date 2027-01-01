@@ -293,15 +293,15 @@ function agyWorld(files = {}) {
 }
 
 test('Antigravity’s servers from everywhere it reads them: the workspace’s plugins, plugins.json’s entries and what it inherits, its built-in plugins, a top-level key in any case', () => {
-  const tuff = { serverUrl: 'https://usetuff.com/mcp' }
+  const recipeRoom = { serverUrl: 'https://usetuff.com/mcp' }
   const w = agyWorld({
     'repo/.agents/plugins/wp/plugin.json': { name: 'wp' },
-    'repo/.agents/plugins/wp/mcp_config.json': { mcpServers: { w1: tuff } },
+    'repo/.agents/plugins/wp/mcp_config.json': { mcpServers: { w1: recipeRoom } },
     'repo/app/.agents/plugins.json': { entries: [{ path: 'shared' }], inherits: [{ path: '~/team/plugins.json' }] },
     'repo/app/shared/sp/.gemini-plugin/plugin.json': { name: 'Shared' },
-    'repo/app/shared/sp/mcp_config.json': { mcpServers: { s1: tuff } },
+    'repo/app/shared/sp/mcp_config.json': { mcpServers: { s1: recipeRoom } },
     '~/team/plugins.json': { entries: [{ path: '~/team/kits' }] },
-    '~/team/kits/tk/mcp_config.json': { MCPSERVERS: { t1: tuff } },
+    '~/team/kits/tk/mcp_config.json': { MCPSERVERS: { t1: recipeRoom } },
     '~/.gemini/antigravity-cli/builtin/plugins/swarm/mcp_config.json': { mcpServers: { board: { command: 'node' } } },
   })
   const names = agyServers({ dir: w.dir, home: w.home }).servers.flatMap((s) => s.names)
@@ -400,16 +400,16 @@ test('the second review: a wildcard grant stops careful and not trusted, an unre
 })
 
 test('the second review: a manifest’s server files anywhere, in a list or under ${…PLUGIN_ROOT}; a plugins.json entry’s name; - and . as _', () => {
-  const tuff = { serverUrl: 'https://usetuff.com/mcp' }
+  const recipeRoom = { serverUrl: 'https://usetuff.com/mcp' }
   const w = agyWorld({
     '~/.gemini/config/plugins/kit/plugin.json': {
       name: 'my-kit',
       mcpServers: ['${CLAUDE_PLUGIN_ROOT}/servers/a.json', '../../shared.json'],
     },
-    '~/.gemini/config/plugins/kit/servers/a.json': { mcpServers: { 'a.one': tuff } },
-    '~/.gemini/config/shared.json': { mcpServers: { b: tuff } },
+    '~/.gemini/config/plugins/kit/servers/a.json': { mcpServers: { 'a.one': recipeRoom } },
+    '~/.gemini/config/shared.json': { mcpServers: { b: recipeRoom } },
     'repo/.agents/plugins.json': { entries: [{ path: 'kits', name: 'named' }] },
-    'repo/kits/k/mcp_config.json': { mcpServers: { c: tuff } },
+    'repo/kits/k/mcp_config.json': { mcpServers: { c: recipeRoom } },
   })
   const deny = agyIsolation({ dir: w.dir, server: SERVER, home: w.home }).deny
   for (const n of ['my-kit_a.one', 'my_kit_a_one', 'kit_a_one', 'a_one', 'kit_b', 'b', 'named_c', 'k_c', 'c'])

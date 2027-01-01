@@ -307,7 +307,7 @@ test('the connect window offers a runner, and hands over the command with its to
  */
 test('after a runner says goodbye its page reads Not connected without a reload, and Connected again after a hello', async ({ page }) => {
   await page.addInitScript(() => {
-    ;(window as unknown as { tuffRunnerAgainMs: number }).tuffRunnerAgainMs = 500
+    ;(window as unknown as { recipeRoomRunnerAgainMs: number }).recipeRoomRunnerAgainMs = 500
   })
   await login(page)
   const made = await page.evaluate(async (n) => {

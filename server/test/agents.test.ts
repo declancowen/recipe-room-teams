@@ -27,7 +27,7 @@ async function send(method: string, path: string, token: string, body?: unknown)
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, unknown> }
 }
 /* A public address by number, so nothing is looked up in a test. */
-const HOOK = 'https://93.184.215.14/tuff'
+const HOOK = 'https://93.184.215.14/recipe-room'
 const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 const deliveries = (agent: string) =>
   owner<{ event: string; object_id: string; reason: string }[]>`
@@ -884,7 +884,7 @@ test('an agent’s reach is changed on its page: by whoever manages it, checked 
   assert.match(toHook.body.secret as string, /^whs_/)
   assert.equal(toHook.body.authorization_cleared, false)
   let r = await row()
-  assert.deepEqual([r.reach, r.webhook_shape, r.webhook_url, r.authorization_set], ['webhook', 'tuff', HOOK, true])
+  assert.deepEqual([r.reach, r.webhook_shape, r.webhook_url, r.authorization_set], ['webhook', 'recipe-room', HOOK, true])
   // The address is told to whoever manages it, nobody else.
   const carolSees = ((await send('GET', '/api/agents', carolToken)).body.agents as Record<string, unknown>[]).find(
     (a) => a.actor_id === agent,

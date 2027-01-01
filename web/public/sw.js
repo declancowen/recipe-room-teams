@@ -43,6 +43,7 @@ const SHELL = 'shell-v3'
  * the rest, and the old one goes with them. `docs/specs/languages.md`.
  */
 const WORDS = /assets\/words\/([\w-]+)\/[\w-]+\.js/g
+// x-tuff-written is still read for pages produced by the rollback build.
 async function keepShell(page) {
   const cache = await caches.open(SHELL)
   const html = await page.clone().text()
@@ -129,7 +130,7 @@ async function page(request) {
     /* Nor a public page written out as HTML: it is
        the app's page with a page of words in it, and opened offline as
        the app it would show those words first. */
-    if (res.ok && (res.headers.get('content-type') ?? '').startsWith('text/html') && !res.headers.get('x-tuff-written')) {
+    if (res.ok && (res.headers.get('content-type') ?? '').startsWith('text/html') && !res.headers.get('x-recipe-room-written') && !res.headers.get('x-tuff-written')) {
       const copy = res.clone()
       keepShell(copy).catch(() => {})
     }

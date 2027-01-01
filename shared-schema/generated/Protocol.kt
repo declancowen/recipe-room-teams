@@ -675,6 +675,18 @@ data class Contract (
     @SerialName("RealtimeEvent")
     val realtimeEvent: RealtimeEvent? = null,
 
+    @SerialName("RecipeRoomImport")
+    val recipeRoomImport: RecipeRoomImport? = null,
+
+    @SerialName("RecipeRoomImports")
+    val recipeRoomImports: RecipeRoomImports? = null,
+
+    @SerialName("RecipeRoomInvited")
+    val recipeRoomInvited: RecipeRoomInvited? = null,
+
+    @SerialName("RecipeRoomPreview")
+    val recipeRoomPreview: RecipeRoomPreview? = null,
+
     @SerialName("RecoveryCodes")
     val recoveryCodes: RecoveryCodes? = null,
 
@@ -980,18 +992,6 @@ data class Contract (
 
     @SerialName("Tokens")
     val tokens: TokensClass? = null,
-
-    @SerialName("TuffImport")
-    val tuffImport: TuffImport? = null,
-
-    @SerialName("TuffImports")
-    val tuffImports: TuffImports? = null,
-
-    @SerialName("TuffInvited")
-    val tuffInvited: TuffInvited? = null,
-
-    @SerialName("TuffPreview")
-    val tuffPreview: TuffPreview? = null,
 
     @SerialName("TwoFactor")
     val twoFactor: TwoFactor? = null,
@@ -6168,6 +6168,98 @@ data class Payload (
 )
 
 @Serializable
+data class RecipeRoomImport (
+    @SerialName("created_at")
+    val createdAt: String,
+
+    val done: Long,
+    val error: String? = null,
+
+    @SerialName("finished_at")
+    val finishedAt: String? = null,
+
+    val id: String,
+    val invited: Long,
+    val of: Long,
+    val preview: RecipeRoomPreview? = null,
+    val report: Map<String, Long>,
+    val state: RecipeRoomImportState
+)
+
+@Serializable
+data class RecipeRoomPreview (
+    val absent: List<Absent>,
+    val channels: Long,
+
+    @SerialName("exported_at")
+    val exportedAt: String,
+
+    val from: String,
+
+    @SerialName("from_slug")
+    val fromSlug: String,
+
+    @SerialName("left_behind")
+    val leftBehind: Map<String, Long>,
+
+    val matched: Long,
+    val partial: Boolean,
+    val projects: List<RecipeRoomPreviewProject>,
+    val unmatched: Long
+)
+
+@Serializable
+data class Absent (
+    val email: String,
+    val name: String,
+    val projects: List<String>
+)
+
+@Serializable
+data class RecipeRoomPreviewProject (
+    val docs: Long,
+    val events: Long,
+    val exists: Boolean,
+    val messages: Long,
+    val name: String,
+    val people: List<ProjectPerson>,
+    val posts: Long,
+    val ref: String,
+    val slug: String,
+    val tasks: Long
+)
+
+@Serializable
+data class ProjectPerson (
+    val email: String,
+    val name: String,
+    val rights: List<String>
+)
+
+@Serializable
+enum class RecipeRoomImportState(val value: String) {
+    @SerialName("done") Done("done"),
+    @SerialName("failed") Failed("failed"),
+    @SerialName("running") Running("running"),
+    @SerialName("waiting") Waiting("waiting");
+}
+
+@Serializable
+data class RecipeRoomImports (
+    val imports: List<RecipeRoomImport>
+)
+
+@Serializable
+data class RecipeRoomInvited (
+    val invited: Long,
+
+    @SerialName("not_sent")
+    val notSent: Long,
+
+    val skipped: Long
+)
+
+@Serializable
 data class RecoveryCodes (
     @SerialName("recovery_codes")
     val recoveryCodes: List<String>
@@ -8164,98 +8256,6 @@ data class TokenRow (
 @Serializable
 data class TokensClass (
     val tokens: List<TokenRow>
-)
-
-@Serializable
-data class TuffImport (
-    @SerialName("created_at")
-    val createdAt: String,
-
-    val done: Long,
-    val error: String? = null,
-
-    @SerialName("finished_at")
-    val finishedAt: String? = null,
-
-    val id: String,
-    val invited: Long,
-    val of: Long,
-    val preview: TuffPreview? = null,
-    val report: Map<String, Long>,
-    val state: TuffImportState
-)
-
-@Serializable
-data class TuffPreview (
-    val absent: List<Absent>,
-    val channels: Long,
-
-    @SerialName("exported_at")
-    val exportedAt: String,
-
-    val from: String,
-
-    @SerialName("from_slug")
-    val fromSlug: String,
-
-    @SerialName("left_behind")
-    val leftBehind: Map<String, Long>,
-
-    val matched: Long,
-    val partial: Boolean,
-    val projects: List<TuffPreviewProject>,
-    val unmatched: Long
-)
-
-@Serializable
-data class Absent (
-    val email: String,
-    val name: String,
-    val projects: List<String>
-)
-
-@Serializable
-data class TuffPreviewProject (
-    val docs: Long,
-    val events: Long,
-    val exists: Boolean,
-    val messages: Long,
-    val name: String,
-    val people: List<ProjectPerson>,
-    val posts: Long,
-    val ref: String,
-    val slug: String,
-    val tasks: Long
-)
-
-@Serializable
-data class ProjectPerson (
-    val email: String,
-    val name: String,
-    val rights: List<String>
-)
-
-@Serializable
-enum class TuffImportState(val value: String) {
-    @SerialName("done") Done("done"),
-    @SerialName("failed") Failed("failed"),
-    @SerialName("running") Running("running"),
-    @SerialName("waiting") Waiting("waiting");
-}
-
-@Serializable
-data class TuffImports (
-    val imports: List<TuffImport>
-)
-
-@Serializable
-data class TuffInvited (
-    val invited: Long,
-
-    @SerialName("not_sent")
-    val notSent: Long,
-
-    val skipped: Long
 )
 
 @Serializable

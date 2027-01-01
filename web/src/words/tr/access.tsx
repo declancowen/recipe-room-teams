@@ -34,7 +34,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   saidGoneMoving: 'Zaten kullanılmış, iptal edilmiş veya bir günden eski. Hesap bölümünden yenisini isteyin.',
   saidGone: 'Zaten kullanılmış veya bir günden eski. Yenisini almak için aynı e-postayla yeniden kaydolun.',
   saidFailed: 'Recipe Room’a ulaşılamadı. Bağlantınızı kontrol edip bağlantıyı yeniden açın.',
-  openTuff: 'Recipe Room’u aç',
+  openRecipeRoom: 'Recipe Room’u aç',
   signIn: 'Giriş yap',
   askConfirm: 'Yeni e-postanızı onaylayın.',
   saidAskConfirm: (email: string, name: string, now: string) =>

@@ -25,7 +25,7 @@ type Call = (path: string, init?: RequestInit) => Promise<unknown>
 type Place = 'tasks' | 'posts' | 'files'
 type Said = { content: { type: 'text'; text: string }[] }
 
-/** What `tuffServer` lends these tools: its call, its addresses and its ways of answering. */
+/** What `recipeRoomServer` lends these tools: its call, its addresses and its ways of answering. */
 export type Kit = {
   server: McpServer
   made: Record<string, RegisteredTool>
@@ -400,7 +400,7 @@ const changes = { readOnlyHint: false, destructiveHint: true, idempotentHint: tr
 /* Your own state set again to the same: a pin, a watch, a reaction. */
 const toggles = { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
 
-/** Each tool's title and annotations, read with the rest by `tuffServer` and the skill (`http/discovery.ts`). */
+/** Each tool's title and annotations, read with the rest by `recipeRoomServer` and the skill (`http/discovery.ts`). */
 export const PARITY_ABOUT: Record<string, { title: string; readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean }> = {
   update_project: { title: 'Change a project’s settings', ...changes },
   copy_project: { title: 'Copy a project', ...adds },

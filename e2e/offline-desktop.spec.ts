@@ -8,7 +8,9 @@ import { login, openProject } from './helpers.js'
  */
 test('the offline band leaves the desktop title bar where it is', async ({ page, context }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.addInitScript(() => Object.assign(window, { tuffDesktop: { platform: 'darwin', onCommand: () => () => {}, setChrome() {} } }))
+  await page.addInitScript(() =>
+    Object.assign(window, { recipeRoomDesktop: { platform: 'darwin', onCommand: () => () => {}, setChrome() {} } }),
+  )
   await login(page)
   await openProject(page, 'Website')
   const box = async (at: string) => (await page.locator(at).first().boundingBox())!

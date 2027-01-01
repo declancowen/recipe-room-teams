@@ -42,9 +42,12 @@ fork's product identity.
 
 Desktop `productName` is Recipe Room and `build.appId` is
 `co.cowen.reciperoom`. App-data storage follows Electron's product name; old
-Tuff Desktop data is not automatically migrated. Database names, package IDs,
-cookies, persisted web storage, the server's and desktop's technical `TUFF_`
-variables and `window.tuffDesktop` retain their existing compatibility names.
+Upstream Tuff Desktop data is not automatically migrated. Database names, package IDs,
+cookies and opaque key labels keep their existing identities for installed clients.
+Product-named browser keys migrate on read. New desktop builds expose
+`window.recipeRoomDesktop`; the web adapter also accepts `window.tuffDesktop`
+until those installed builds retire. Shell scripts write `RECIPE_ROOM_*` and
+accept the supported legacy environment aliases.
 What connects an agent does not: its variables are `RECIPE_ROOM_*`, its folder
 `~/.config/recipe-room`, and its plugin and runner are `recipe-room`. Production URL,
 code-signing credentials, notarization and an update service remain unconfigured.

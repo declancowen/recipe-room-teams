@@ -1,3 +1,4 @@
+import { desktopBridge } from '../data/desktopBridge.js'
 import { useEffect, useRef, useState } from 'react'
 import { BAR, HEADS, MAKE, MORE } from '../data/words.js'
 import { TOP_BAR as W } from '../words/topBar.js'
@@ -52,7 +53,7 @@ export function TopBar({
     workspace: { id: string; name: string; slug: string; domain_stopped?: boolean | undefined } & Omit<WorkspaceLook, 'id' | 'name'>
     role: string
     can?: string[]
-    /** On a workspace's own domain, what usetuff.com would allow — `doorsAway`. */
+    /** On a workspace's own domain, what teams.reciperoom.io would allow — `doorsAway`. */
     can_off_host?: string[]
     /** Your own server's version, to its owners only. */
     server?: ServerVersion
@@ -78,7 +79,7 @@ export function TopBar({
   /** The way back out of a screen the tabs step aside for — a room. */
   onBack?: (() => void) | undefined
 }) {
-  const desktop = 'tuffDesktop' in window
+  const desktop = Boolean(desktopBridge())
   const strip = wide || desktop
   const security = securityDue(me.server) && Boolean(me.can?.includes('instance'))
   /* The workspace's own domain stopped, to whoever may put it right: the
@@ -685,7 +686,7 @@ export function WorkspaceMenu({
 }
 
 /**
- * A menu row that leaves for usetuff.com: a door a workspace's own domain
+ * A menu row that leaves for teams.reciperoom.io: a door a workspace's own domain
  * keeps shut, opened there in a new tab.
  * The arrow says it leaves.
  */

@@ -1,3 +1,4 @@
+import { readStored, removeStored } from '../../data/legacyStorage.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../glyphs.jsx'
 
@@ -34,10 +35,10 @@ import { Icon } from '../glyphs.jsx'
  * what is in it fades, 200 ms on the strong ease-out — and is kept drawn
  * while shut, unreachable, so the close has something to close.
  */
-const shutKey = (id: string) => `tuff:reports-shut-${id}`
+const shutKey = (id: string) => `recipe-room:reports-shut-${id}`
 const wasShut = (id: string) => {
   try {
-    return localStorage.getItem(shutKey(id)) === '1'
+    return readStored(localStorage, shutKey(id)) === '1'
   } catch {
     return false
   }
@@ -62,7 +63,7 @@ export function Lane({
     setShut(next)
     try {
       if (next) localStorage.setItem(shutKey(id), '1')
-      else localStorage.removeItem(shutKey(id))
+      else removeStored(localStorage, shutKey(id))
     } catch {
       /* Private window: folded until the page goes. */
     }

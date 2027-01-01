@@ -10,8 +10,8 @@ import { argv } from '../src/fields.js'
 import { CASED, caseless, eachLine, everyCase, GUARD_TAMPERED, guardPaths, runRoot, sweepStale } from '../src/run.js'
 import { contentKey, hold, stillHeld } from '../src/held.js'
 import { main } from '../src/main.js'
-import { tuffProxy } from '../src/proxy.js'
-import { aRun, alive, FAST, fakeTuff, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
+import { recipeRoomProxy } from '../src/proxy.js'
+import { aRun, alive, FAST, fakeRecipeRoom, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
 const CLAUDE_LINES = [
   { type: 'system', subtype: 'init', session_id: SESSION, model: 'claude-opus-5-5', tools: [] },
@@ -52,22 +52,22 @@ async function scenario(t, { runs = [aRun()], handle, stubCfg = {}, cli = 'claud
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = stub(dir, cli, { lines: CLAUDE_LINES, record, ...stubCfg })
-  const tuff = await fakeTuff({ runs, handle })
-  const { runner, log } = runnerFor(tuff, { cli, cliPath, dir: work, settings, env, deps })
+  const recipeRoom = await fakeRecipeRoom({ runs, handle })
+  const { runner, log } = runnerFor(recipeRoom, { cli, cliPath, dir: work, settings, env, deps })
   const ended = runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  return { tuff, runner, log, record, work, ended }
+  return { recipeRoom, runner, log, record, work, ended }
 }
 
-const allSteps = (tuff) => tuff.of(/\/steps$/).flatMap((c) => c.body.steps)
+const allSteps = (recipeRoom) => recipeRoom.of(/\/steps$/).flatMap((c) => c.body.steps)
 
 test('a run: claimed, started in the folder, its steps sent, finished with the session and the spend', async (t) => {
-  const { tuff, record, work, log } = await scenario(t)
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  const [finish] = tuff.of(/\/finish$/)
+  const { recipeRoom, record, work, log } = await scenario(t)
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  const [finish] = recipeRoom.of(/\/finish$/)
   assert.equal(finish.path, `/api/runner/runs/${RUN_ID}/finish`)
   assert.deepEqual(finish.body, {
     outcome: 'done',
@@ -76,9 +76,9 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
     tokens: { input: 1200, output: 340, cache_read: 9000, cache_write: 500 },
     cost_usd: 0.42,
   })
-  for (const c of tuff.calls) assert.equal(c.auth, `Bearer ${TOKEN}`)
+  for (const c of recipeRoom.calls) assert.equal(c.auth, `Bearer ${TOKEN}`)
 
-  const steps = allSteps(tuff)
+  const steps = allSteps(recipeRoom)
   assert.deepEqual(
     steps.map((s) => [s.seq, s.kind, s.title]),
     [
@@ -89,7 +89,7 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
     ],
   )
   for (const s of steps) assert.ok(!Number.isNaN(Date.parse(s.at)))
-  const sent = JSON.stringify(tuff.calls.map((c) => c.body))
+  const sent = JSON.stringify(recipeRoom.calls.map((c) => c.body))
   for (const secret of ['cat .env', 'SECRET_KEY', 'API_KEY', '/Users/x/secret']) assert.ok(!sent.includes(secret), `${secret} was sent`)
   assert.equal(steps[1].detail, undefined)
   assert.equal(steps[0].detail, undefined, 'a thought is its first line only')
@@ -122,7 +122,7 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
   assert.ok(!r.argv.join(' ').includes(TOKEN), 'the token is never on the command line')
   assert.equal(r.mcp.mode, 0o600)
   assert.deepEqual(r.mcp.body, {
-    mcpServers: { recipe_room_agent: { type: 'http', url: `${tuff.url}/mcp`, headers: { Authorization: `Bearer ${TOKEN}` } } },
+    mcpServers: { recipe_room_agent: { type: 'http', url: `${recipeRoom.url}/mcp`, headers: { Authorization: `Bearer ${TOKEN}` } } },
   })
   assert.ok(!existsSync(r.mcp.file), 'the config with the token is gone once the run is done')
   assert.ok(!existsSync(join(r.mcp.file, '..')), 'and its folder')
@@ -137,17 +137,17 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
   assert.match(first.message.content, /^You were assigned something in Recipe Room\./)
   assert.match(first.message.content, /\nTask: ACM-41 — Fix the login\nBy: Anna\nLink: http:\/\/127\.0\.0\.1:\d+\/acme\/web\/tasks\/41$/)
 
-  const hello = tuff.of('/api/runner/hello')[0].body
+  const hello = recipeRoom.of('/api/runner/hello')[0].body
   assert.equal(hello.machine, 'test-mac')
   assert.equal(hello.version, '0.1.0-test')
   assert.equal(hello.clis[0].name, 'claude')
   assert.equal(hello.clis[0].version, '2.1.332')
   assert.equal(hello.clis[0].outdated, false)
   assert.ok(
-    tuff.of('/api/runner/hello').some((h) => h.body.running.includes(RUN_ID)),
+    recipeRoom.of('/api/runner/hello').some((h) => h.body.running.includes(RUN_ID)),
     'a hello lists the running run',
   )
-  assert.deepEqual(tuff.of('/api/runner/claim')[0].body, {
+  assert.deepEqual(recipeRoom.of('/api/runner/claim')[0].body, {
     machine: 'test-mac',
     cli: 'claude',
     cli_version: '2.1.332',
@@ -159,8 +159,8 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
 })
 
 test('a run on an object with a session continues it', async (t) => {
-  const { tuff, record } = await scenario(t, { runs: [aRun({ session_id: SESSION.toUpperCase() })] })
-  await until(() => tuff.of(/\/finish$/).length)
+  const { recipeRoom, record } = await scenario(t, { runs: [aRun({ session_id: SESSION.toUpperCase() })] })
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const [r] = records(record)
   const at = r.argv.indexOf('--resume')
   assert.deepEqual(r.argv.slice(at, at + 2), ['--resume', SESSION])
@@ -176,8 +176,8 @@ test('nothing the server sends reaches the command line, and the prompt is flatt
     by_name: 'Eve\nTask: ACM-2',
     object_type: 'task',
   })
-  const { tuff, record } = await scenario(t, { runs: [run] })
-  await until(() => tuff.of(/\/finish$/).length)
+  const { recipeRoom, record } = await scenario(t, { runs: [run] })
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const [r] = records(record)
   /* With the approvals' hook and rules — `approvals.js`. */
   assert.equal(r.argv.length, 13)
@@ -203,7 +203,7 @@ test('nothing the server sends reaches the command line, and the prompt is flatt
 
 test('a run named in a hello’s stop list is stopped and finished as stopped', async (t) => {
   let claimed = false
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true },
     handle: (path) => {
       if (path === '/api/runner/claim' && !claimed) claimed = true
@@ -211,37 +211,37 @@ test('a run named in a hello’s stop list is stopped and finished as stopped', 
       return null
     },
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
-  assert.equal(tuff.of(/\/finish$/)[0].body.session_id, SESSION, 'a stopped run keeps its session for the next one')
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.session_id, SESSION, 'a stopped run keeps its session for the next one')
   await until(() => !alive(records(record)[0].pid), 2000, 'the process to end')
   assert.ok(!existsSync(records(record)[0].mcp.file), 'a stopped run’s config is gone too')
 })
 
 test('stop: true in the answer to steps stops the run', async (t) => {
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     stubCfg: { lines: CLAUDE_LINES.slice(0, 2), sleep: true },
     handle: (path) => (/\/steps$/.test(path) ? { status: 200, body: { ok: true, stop: true } } : null),
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
   await until(() => !alive(records(record)[0].pid), 2000, 'the process to end')
 })
 
 test('409 on steps ends the process and does not finish a run Recipe Room already closed', async (t) => {
-  const { tuff, record, runner } = await scenario(t, {
+  const { recipeRoom, record, runner } = await scenario(t, {
     stubCfg: { lines: CLAUDE_LINES.slice(0, 2), sleep: true },
     handle: (path) => (/\/steps$/.test(path) ? { status: 409, body: { error: 'not_running' } } : null),
   })
-  await until(() => records(record).length && tuff.of(/\/steps$/).length, 5000, 'steps')
+  await until(() => records(record).length && recipeRoom.of(/\/steps$/).length, 5000, 'steps')
   await until(() => !alive(records(record)[0].pid), 3000, 'the process to end')
   await until(() => runner.runs.size === 0, 3000, 'the run to be let go')
-  assert.equal(tuff.of(/\/finish$/).length, 0)
+  assert.equal(recipeRoom.of(/\/finish$/).length, 0)
 })
 
 test('a CLI that ignores SIGTERM is killed after the wait', async (t) => {
   let stopNow = false
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true, ignoreTerm: true },
     handle: (path) => {
       if (path === '/api/runner/hello' && stopNow) return { status: 200, body: { stop: [RUN_ID] } }
@@ -252,86 +252,86 @@ test('a CLI that ignores SIGTERM is killed after the wait', async (t) => {
   /* Give the stub a moment to set its SIGTERM handler. */
   await new Promise((r) => setTimeout(r, 150))
   stopNow = true
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
   assert.ok(!alive(records(record)[0].pid))
 })
 
 test('Ctrl-C stops the running process, finishes its run as stopped and exits 0', async (t) => {
-  const { tuff, record, runner, ended } = await scenario(t, { stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true } })
+  const { recipeRoom, record, runner, ended } = await scenario(t, { stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true } })
   await until(() => records(record).length, 5000, 'the process')
   runner.shutdown()
   assert.equal(await ended, 0)
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
   assert.ok(!alive(records(record)[0].pid))
 })
 
 test('on the way out, one bye, after the runs have stopped and finished', async (t) => {
-  const { tuff, record, runner, ended } = await scenario(t, { stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true } })
+  const { recipeRoom, record, runner, ended } = await scenario(t, { stubCfg: { lines: [CLAUDE_LINES[0]], sleep: true } })
   await until(() => records(record).length, 5000, 'the process')
   runner.shutdown()
   runner.shutdown()
   assert.equal(await ended, 0)
-  const byes = tuff.of('/api/runner/bye')
+  const byes = recipeRoom.of('/api/runner/bye')
   assert.equal(byes.length, 1)
   assert.equal(byes[0].auth, `Bearer ${TOKEN}`)
-  const finished = tuff.of(/\/finish$/)[0]
+  const finished = recipeRoom.of(/\/finish$/)[0]
   assert.ok(finished && finished.at <= byes[0].at, 'the bye comes after the run is finished')
   assert.ok(!alive(records(record)[0].pid))
   /* And nothing after it: a hello landing later would put the agent back on air. */
-  const last = tuff.calls[tuff.calls.length - 1]
+  const last = recipeRoom.calls[recipeRoom.calls.length - 1]
   assert.equal(last.path, '/api/runner/bye')
 })
 
 test('a bye that hangs does not hold the exit past its timeout', async (t) => {
-  const { tuff, runner, ended } = await scenario(t, {
+  const { recipeRoom, runner, ended } = await scenario(t, {
     runs: [],
     handle: (path) => (path === '/api/runner/bye' ? new Promise(() => {}) : null),
     deps: { timings: { ...FAST, byeTimeout: 300 } },
   })
-  await until(() => tuff.of('/api/runner/claim').length, 5000, 'a claim')
+  await until(() => recipeRoom.of('/api/runner/claim').length, 5000, 'a claim')
   const at = Date.now()
   runner.shutdown()
   assert.equal(await ended, 0)
-  assert.equal(tuff.of('/api/runner/bye').length, 1)
+  assert.equal(recipeRoom.of('/api/runner/bye').length, 1)
   const took = Date.now() - at
   assert.ok(took < 1500, `exited in ${took} ms`)
 })
 
 test('a token Recipe Room refused sends no bye', async (t) => {
-  const tuff = await fakeTuff()
-  t.after(() => tuff.close())
-  const { runner } = runnerFor(tuff, { cliPath: stub(tmp(), 'claude'), settings: { token: 'tuff_wrong' } })
+  const recipeRoom = await fakeRecipeRoom()
+  t.after(() => recipeRoom.close())
+  const { runner } = runnerFor(recipeRoom, { cliPath: stub(tmp(), 'claude'), settings: { token: 'tuff_wrong' } })
   assert.equal(await runner.start(), 78)
-  assert.equal(tuff.of('/api/runner/bye').length, 0)
+  assert.equal(recipeRoom.of('/api/runner/bye').length, 0)
 })
 
 test('401 stops the runner with a plain message', async (t) => {
-  const tuff = await fakeTuff()
-  t.after(() => tuff.close())
+  const recipeRoom = await fakeRecipeRoom()
+  t.after(() => recipeRoom.close())
   const dir = tmp()
-  const { runner, log } = runnerFor(tuff, { cliPath: stub(dir, 'claude'), settings: { token: 'tuff_wrong' } })
+  const { runner, log } = runnerFor(recipeRoom, { cliPath: stub(dir, 'claude'), settings: { token: 'tuff_wrong' } })
   const code = await runner.start()
   assert.equal(code, 78)
   assert.ok(log.some((l) => l.includes('Recipe Room refused the token') && l.includes('Runner')))
-  assert.equal(tuff.of('/api/runner/claim').length, 0)
+  assert.equal(recipeRoom.of('/api/runner/claim').length, 0)
 })
 
 test('403 on claim stops the runner too', async (t) => {
-  const tuff = await fakeTuff({ handle: (path) => (path === '/api/runner/claim' ? { status: 403, body: {} } : null) })
-  t.after(() => tuff.close())
-  const { runner, log } = runnerFor(tuff, { cliPath: stub(tmp(), 'claude') })
+  const recipeRoom = await fakeRecipeRoom({ handle: (path) => (path === '/api/runner/claim' ? { status: 403, body: {} } : null) })
+  t.after(() => recipeRoom.close())
+  const { runner, log } = runnerFor(recipeRoom, { cliPath: stub(tmp(), 'claude') })
   assert.equal(await runner.start(), 78)
   assert.ok(log.some((l) => l.includes('not set to be reached by a runner')))
 })
 
 test('a 500 on claim backs off, doubling, and then takes the run', async (t) => {
   let fails = 3
-  const { tuff, log } = await scenario(t, {
+  const { recipeRoom, log } = await scenario(t, {
     handle: (path) => (path === '/api/runner/claim' && fails-- > 0 ? { status: 500, body: {} } : null),
   })
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  const claims = tuff.of('/api/runner/claim').map((c) => c.at)
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  const claims = recipeRoom.of('/api/runner/claim').map((c) => c.at)
   const gaps = claims.slice(1, 4).map((at, i) => at - claims[i])
   /* 20 ms doubling, each between half and all of it: at least 10, 20, 40. */
   assert.ok(gaps[0] >= 9 && gaps[1] >= 19 && gaps[2] >= 39, `gaps ${gaps}`)
@@ -340,11 +340,11 @@ test('a 500 on claim backs off, doubling, and then takes the run', async (t) => 
 
 test('a 429 on claim waits as long as Recipe Room says, says once that another runner is there, and then takes the run', async (t) => {
   let crowded = 2
-  const { tuff, log } = await scenario(t, {
+  const { recipeRoom, log } = await scenario(t, {
     handle: (path) => (path === '/api/runner/claim' && crowded-- > 0 ? { status: 429, body: {}, headers: { 'retry-after': '1' } } : null),
   })
-  await until(() => tuff.of(/\/finish$/).length, 8000, 'finish')
-  const claims = tuff.of('/api/runner/claim').map((c) => c.at)
+  await until(() => recipeRoom.of(/\/finish$/).length, 8000, 'finish')
+  const claims = recipeRoom.of('/api/runner/claim').map((c) => c.at)
   assert.ok(claims[1] - claims[0] >= 990, `waited ${claims[1] - claims[0]}`)
   assert.equal(log.filter((l) => l.startsWith('Another runner is already taking')).length, 1)
   assert.equal(log.filter((l) => l.startsWith('Recipe Room answered 429')).length, 0)
@@ -355,9 +355,9 @@ test('with send_output a tool’s output is its detail, cut to 4096', async (t) 
   const lines = CLAUDE_LINES.map((l) =>
     l.type === 'user' ? { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: long }] } } : l,
   )
-  const { tuff } = await scenario(t, { stubCfg: { lines }, settings: { send_output: true } })
-  await until(() => tuff.of(/\/finish$/).length)
-  const steps = allSteps(tuff)
+  const { recipeRoom } = await scenario(t, { stubCfg: { lines }, settings: { send_output: true } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  const steps = allSteps(recipeRoom)
   const bash = steps.find((s) => s.title === 'Bash — Run the tests')
   assert.equal(bash.detail.length, 4096)
   assert.ok(bash.detail.endsWith('\n… cut'), 'and says it was cut')
@@ -388,9 +388,9 @@ const FULL_LINES = [
 
 test('a claim cannot turn full steps on: whatever it says, a thought is its first line and a tool has no output', async (t) => {
   const run = aRun({ send_output: true, full_steps: true, fullSteps: true, agent: { cli: 'claude', send_output: true, full_steps: true } })
-  const { tuff } = await scenario(t, { runs: [run], stubCfg: { lines: FULL_LINES } })
-  await until(() => tuff.of(/\/finish$/).length)
-  const steps = allSteps(tuff)
+  const { recipeRoom } = await scenario(t, { runs: [run], stubCfg: { lines: FULL_LINES } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  const steps = allSteps(recipeRoom)
   assert.deepEqual(
     steps.slice(0, 2).map((s) => [s.kind, s.title, s.detail]),
     [
@@ -401,9 +401,9 @@ test('a claim cannot turn full steps on: whatever it says, a thought is its firs
 })
 
 test('with full steps on, a thought goes whole and a command’s output is its detail, the agent’s own token masked in both', async (t) => {
-  const { tuff } = await scenario(t, { stubCfg: { lines: FULL_LINES }, settings: { send_output: true } })
-  await until(() => tuff.of(/\/finish$/).length)
-  const steps = allSteps(tuff)
+  const { recipeRoom } = await scenario(t, { stubCfg: { lines: FULL_LINES }, settings: { send_output: true } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  const steps = allSteps(recipeRoom)
   assert.deepEqual(
     steps.slice(0, 2).map((s) => [s.kind, s.title, s.detail]),
     [
@@ -411,7 +411,7 @@ test('with full steps on, a thought goes whole and a command’s output is its d
       ['tool', 'Bash — Read the config', 'token = •••\nport = 80'],
     ],
   )
-  assert.ok(!JSON.stringify(tuff.calls.map((c) => c.body)).includes(TOKEN), 'the token went nowhere')
+  assert.ok(!JSON.stringify(recipeRoom.calls.map((c) => c.body)).includes(TOKEN), 'the token went nowhere')
 })
 
 const TOO_OLD_STDERR = 'API Error: 400 {"type":"error","error":{"type":"claude_code_version_too_old"}}\n'
@@ -424,22 +424,22 @@ test('claude_code_version_too_old fails the run with that code, and the version 
     asked++
     return version
   }
-  const { tuff, log } = await scenario(t, {
+  const { recipeRoom, log } = await scenario(t, {
     runs: [aRun(), aRun({ id: SECOND })],
     stubCfg: { lines: [], stderr: TOO_OLD_STDERR, exit: 1 },
     deps: { versionOf },
   })
-  await until(() => tuff.of(/\/finish$/).length >= 2, 5000, 'both runs')
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'claude_code_version_too_old')
+  await until(() => recipeRoom.of(/\/finish$/).length >= 2, 5000, 'both runs')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'claude_code_version_too_old')
   /* The probe after the second run follows its finish, looking for each
      CLI the runner knows; it is waited for, not raced. */
   await until(() => asked >= 3, 5000, 'probed at the start and after each such run')
   assert.ok(log.some((l) => l.includes('said it is too old')))
-  assert.ok(!tuff.of('/api/runner/hello').some((h) => h.body.clis[0]?.outdated), 'a version past CLAUDE_MIN is not reported too old')
+  assert.ok(!recipeRoom.of('/api/runner/hello').some((h) => h.body.clis[0]?.outdated), 'a version past CLAUDE_MIN is not reported too old')
   /* And when the probe does find it older than CLAUDE_MIN, it is. */
   version = '2.1.74'
-  tuff.queue.push(aRun({ id: '8b9d5f3e-6f2a-4c3b-9d7e-2a1b3c4d5e6f' }))
-  await until(() => tuff.of('/api/runner/hello').some((h) => h.body.clis[0]?.outdated === true), 5000, 'a hello saying too old')
+  recipeRoom.queue.push(aRun({ id: '8b9d5f3e-6f2a-4c3b-9d7e-2a1b3c4d5e6f' }))
+  await until(() => recipeRoom.of('/api/runner/hello').some((h) => h.body.clis[0]?.outdated === true), 5000, 'a hello saying too old')
 })
 
 test('the too-old words in a tool’s result or the model’s text fail nothing', async (t) => {
@@ -454,21 +454,21 @@ test('the too-old words in a tool’s result or the model’s text fail nothing'
     { type: 'assistant', session_id: SESSION, message: { content: [{ type: 'text', text: 'It said claude_code_version_too_old.' }] } },
     CLAUDE_LINES[4],
   ]
-  const { tuff } = await scenario(t, { stubCfg: { lines } })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'done')
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, undefined)
+  const { recipeRoom } = await scenario(t, { stubCfg: { lines } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, undefined)
 })
 
 test('a failing CLI without a result finishes failed with a fixed line; what it said stays on the terminal', async (t) => {
-  const { tuff, record, log } = await scenario(t, {
+  const { recipeRoom, record, log } = await scenario(t, {
     stubCfg: { lines: [], stderr: 'boom\nError: not logged in at /Users/anna/x\n', exit: 1 },
   })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'failed')
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'cli_exit')
-  assert.ok(allSteps(tuff).some((s) => s.kind === 'error' && s.title === 'Claude Code exited with code 1'))
-  assert.ok(!JSON.stringify(tuff.calls.map((c) => c.body)).includes('/Users/anna'))
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'failed')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'cli_exit')
+  assert.ok(allSteps(recipeRoom).some((s) => s.kind === 'error' && s.title === 'Claude Code exited with code 1'))
+  assert.ok(!JSON.stringify(recipeRoom.calls.map((c) => c.body)).includes('/Users/anna'))
   assert.ok(log.some((l) => l.includes('Error: not logged in at /Users/anna/x')))
   assert.ok(!existsSync(records(record)[0].mcp.file), 'a failed run’s config is gone too')
 })
@@ -504,9 +504,9 @@ test('secrets in what the model says are masked, and only the final answer goes 
     },
     CLAUDE_LINES[4],
   ]
-  const { tuff } = await scenario(t, { stubCfg: { lines } })
-  await until(() => tuff.of(/\/finish$/).length)
-  const steps = allSteps(tuff)
+  const { recipeRoom } = await scenario(t, { stubCfg: { lines } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  const steps = allSteps(recipeRoom)
   assert.deepEqual(
     steps.map((s) => [s.kind, s.title, s.detail]),
     [
@@ -516,7 +516,7 @@ test('secrets in what the model says are masked, and only the final answer goes 
       ['text', 'Done.', 'Done.\n{"api_key": "•••"}\n•••'],
     ],
   )
-  const sent = JSON.stringify(tuff.calls.map((c) => c.body))
+  const sent = JSON.stringify(recipeRoom.calls.map((c) => c.body))
   for (const s of ['sk-proj', 'ghp_', 'hunter2', 'tok_abc', 'abc123', 'b3Blbn']) assert.ok(!sent.includes(s), `${s} was sent`)
 })
 
@@ -526,33 +526,33 @@ test('a thought’s title is cut to 120', async (t) => {
     { type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'x'.repeat(300) }] } },
     CLAUDE_LINES[4],
   ]
-  const { tuff } = await scenario(t, { stubCfg: { lines } })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(allSteps(tuff)[0].title.length, 120)
+  const { recipeRoom } = await scenario(t, { stubCfg: { lines } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(allSteps(recipeRoom)[0].title.length, 120)
 })
 
 test('the person’s own Recipe Room in their Claude Code config is denied for the run', async (t) => {
   const home = tmp()
   const work = tmp()
-  const { tuff, record } = await scenario(t, { work, env: { HOME: home }, runs: [] })
+  const { recipeRoom, record } = await scenario(t, { work, env: { HOME: home }, runs: [] })
   writeFileSync(
     join(home, '.claude.json'),
-    JSON.stringify({ mcpServers: { tuff: { type: 'http', url: `${tuff.url}/mcp` }, figma: { url: 'https://figma.com/mcp' } } }),
+    JSON.stringify({ mcpServers: { tuff: { type: 'http', url: `${recipeRoom.url}/mcp` }, figma: { url: 'https://figma.com/mcp' } } }),
   )
   writeFileSync(
     join(work, '.mcp.json'),
-    JSON.stringify({ mcpServers: { 'tuff me': { command: 'npx', args: ['mcp-remote', `${tuff.url}/mcp`] } } }),
+    JSON.stringify({ mcpServers: { 'tuff me': { command: 'npx', args: ['mcp-remote', `${recipeRoom.url}/mcp`] } } }),
   )
-  tuff.queue.push(aRun())
-  await until(() => tuff.of(/\/finish$/).length)
+  recipeRoom.queue.push(aRun())
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const a = records(record)[0].argv
   assert.match(a.at(-1), /^--disallowedTools=mcp__plugin_recipe-room_recipe-room__\*,mcp__tuff__\*,mcp__tuff_me__\*,Read\(/)
   assert.ok(!a.includes('--strict-mcp-config'), 'careful keeps the person’s other servers')
 })
 
 test('trusted loads none of the person’s servers, unless the settings file says isolate_mcp: false', async (t) => {
-  const { tuff, record } = await scenario(t, { settings: { preset: 'trusted', isolate_mcp: false } })
-  await until(() => tuff.of(/\/finish$/).length)
+  const { recipeRoom, record } = await scenario(t, { settings: { preset: 'trusted', isolate_mcp: false } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const a = records(record)[0].argv
   assert.ok(!a.includes('--strict-mcp-config'))
   /* The approvals' hook and rules after it — `approvals.js`. */
@@ -564,18 +564,21 @@ test('trusted loads none of the person’s servers, unless the settings file say
 })
 
 test('an outdated CLI takes no work and says so in the hello', async (t) => {
-  const tuff = await fakeTuff({ runs: [aRun()] })
+  const recipeRoom = await fakeRecipeRoom({ runs: [aRun()] })
   /* A PATH of its own: a Codex on the machine running the tests would be a CLI that is not outdated. */
-  const { runner, log } = runnerFor(tuff, { cliPath: stub(tmp(), 'claude', { version: '2.1.74 (Claude Code)' }), env: { PATH: tmp() } })
+  const { runner, log } = runnerFor(recipeRoom, {
+    cliPath: stub(tmp(), 'claude', { version: '2.1.74 (Claude Code)' }),
+    env: { PATH: tmp() },
+  })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/hello').length)
+  await until(() => recipeRoom.of('/api/runner/hello').length)
   await new Promise((r) => setTimeout(r, 200))
-  assert.equal(tuff.of('/api/runner/claim').length, 0)
-  assert.deepEqual(tuff.of('/api/runner/hello')[0].body.clis[0], {
+  assert.equal(recipeRoom.of('/api/runner/claim').length, 0)
+  assert.deepEqual(recipeRoom.of('/api/runner/hello')[0].body.clis[0], {
     name: 'claude',
     version: '2.1.74',
     path: runner.found.claude.path,
@@ -592,9 +595,9 @@ test('an outdated CLI takes no work and says so in the hello', async (t) => {
 })
 
 test('a run id that is not a UUID is left alone', async (t) => {
-  const { tuff, log } = await scenario(t, { runs: [aRun({ id: '../../admin' })] })
+  const { recipeRoom, log } = await scenario(t, { runs: [aRun({ id: '../../admin' })] })
   await until(() => log.some((l) => l.includes('without a proper id')))
-  assert.equal(tuff.of(/\/steps$|\/finish$/).length, 0)
+  assert.equal(recipeRoom.of(/\/steps$|\/finish$/).length, 0)
 })
 
 const CODEX_LINES = [
@@ -630,8 +633,8 @@ const CODEX_LINES = [
 ]
 
 test('Codex: exec --json in the sandbox, its events as steps, its thread as the session', async (t) => {
-  const { tuff, record } = await scenario(t, { cli: 'codex', stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' } })
-  await until(() => tuff.of(/\/finish$/).length)
+  const { recipeRoom, record } = await scenario(t, { cli: 'codex', stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const [r] = records(record)
   assert.deepEqual(r.argv.slice(0, 10), [
     'exec',
@@ -639,7 +642,7 @@ test('Codex: exec --json in the sandbox, its events as steps, its thread as the 
     '--sandbox',
     'workspace-write',
     '-c',
-    `mcp_servers.recipe_room_agent.url="${tuff.url}/mcp"`,
+    `mcp_servers.recipe_room_agent.url="${recipeRoom.url}/mcp"`,
     '-c',
     'mcp_servers.recipe_room_agent.bearer_token_env_var="RECIPE_ROOM_AGENT_TOKEN"',
     '-c',
@@ -669,7 +672,7 @@ test('Codex: exec --json in the sandbox, its events as steps, its thread as the 
   assert.equal(r.mcp, null)
   assert.equal(process.env.RECIPE_ROOM_AGENT_TOKEN, undefined)
   assert.deepEqual(
-    allSteps(tuff).map((s) => [s.kind, s.title]),
+    allSteps(recipeRoom).map((s) => [s.kind, s.title]),
     [
       ['thought', 'Reading the task'],
       ['tool', 'Shell'],
@@ -678,25 +681,25 @@ test('Codex: exec --json in the sandbox, its events as steps, its thread as the 
       ['text', 'Done: the form posts again.'],
     ],
   )
-  assert.equal(allSteps(tuff).at(-1).detail, undefined, 'one line: the title is all of it')
-  assert.equal(allSteps(tuff)[0].detail, undefined, 'a thought is its first line only')
-  const sent = JSON.stringify(tuff.calls.map((c) => c.body))
+  assert.equal(allSteps(recipeRoom).at(-1).detail, undefined, 'one line: the title is all of it')
+  assert.equal(allSteps(recipeRoom)[0].detail, undefined, 'a thought is its first line only')
+  const sent = JSON.stringify(recipeRoom.calls.map((c) => c.body))
   assert.ok(!sent.includes('SECRET') && !sent.includes('cat .env') && !sent.includes('/secret/a.ts'))
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body, {
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body, {
     outcome: 'done',
     session_id: SESSION,
     tokens: { input: 800, output: 90, cache_read: 200 },
   })
-  assert.equal(tuff.of('/api/runner/hello')[0].body.clis.find((c) => c.name === 'codex').version, '0.63.0')
+  assert.equal(recipeRoom.of('/api/runner/hello')[0].body.clis.find((c) => c.name === 'codex').version, '0.63.0')
 })
 
 test('Codex: a session is resumed with exec resume, the sandbox before it', async (t) => {
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     cli: 'codex',
     runs: [aRun({ session_id: SESSION })],
     stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' },
   })
-  await until(() => tuff.of(/\/finish$/).length)
+  await until(() => recipeRoom.of(/\/finish$/).length)
   assert.deepEqual(
     records(record)[0]
       .argv.slice(4, 24)
@@ -707,22 +710,22 @@ test('Codex: a session is resumed with exec resume, the sandbox before it', asyn
 })
 
 test('a server that answers 204 at once is not asked again more than once a gap', async (t) => {
-  const tuff = await fakeTuff({ hold: 0 })
-  const { runner } = runnerFor(tuff, { cliPath: stub(tmp(), 'claude'), timings: { claimGap: 100 } })
+  const recipeRoom = await fakeRecipeRoom({ hold: 0 })
+  const { runner } = runnerFor(recipeRoom, { cliPath: stub(tmp(), 'claude'), timings: { claimGap: 100 } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/claim').length)
+  await until(() => recipeRoom.of('/api/runner/claim').length)
   await new Promise((r) => setTimeout(r, 500))
-  const n = tuff.of('/api/runner/claim').length
+  const n = recipeRoom.of('/api/runner/claim').length
   assert.ok(n >= 3 && n <= 7, `${n} claims in half a second`)
 })
 
 test('the trusted preset, from the settings, is the CLIs’ own no-questions flag, with no server but the agent’s', async (t) => {
-  const { tuff, record } = await scenario(t, { settings: { preset: 'trusted' } })
-  await until(() => tuff.of(/\/finish$/).length)
+  const { recipeRoom, record } = await scenario(t, { settings: { preset: 'trusted' } })
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const a = records(record)[0].argv
   assert.deepEqual(a.slice(3, 7), ['--output-format', 'stream-json', '--verbose', '--replay-user-messages'])
   assert.deepEqual(a.slice(8, 10), ['--strict-mcp-config', '--dangerously-skip-permissions'])
@@ -746,16 +749,16 @@ test('Codex: the person’s Recipe Room servers are turned off for the run, and 
   mkdirSync(join(home, '.codex'))
   const tomlFor = (url) =>
     `[shell_environment_policy]\nexclude = ["AWS_*"]\n[mcp_servers.tuff]\nurl = "${url}/mcp"\n[mcp_servers.figma]\nurl = "https://mcp.figma.com/mcp"\n`
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     cli: 'codex',
     runs: [],
     env: { HOME: home },
     settings: { preset: 'careful' },
     stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' },
   })
-  writeFileSync(join(home, '.codex', 'config.toml'), tomlFor(tuff.url))
-  tuff.queue.push(aRun())
-  await until(() => tuff.of(/\/finish$/).length)
+  writeFileSync(join(home, '.codex', 'config.toml'), tomlFor(recipeRoom.url))
+  recipeRoom.queue.push(aRun())
+  await until(() => recipeRoom.of(/\/finish$/).length)
   const a = records(record)[0].argv
   assert.ok(
     a.includes('shell_environment_policy.exclude=["AWS_*","RECIPE_ROOM_AGENT_TOKEN"]'),
@@ -817,21 +820,21 @@ async function agyScenario(t, { servers, settings = {} } = {}) {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const cliPath = stub(dir, 'agy', { lines: AGY_LINES, record, version: '1.5.21' })
-  const tuff = await fakeTuff({ runs: [] })
-  const home = agyHome(tuff.url, servers)
-  const { runner, log } = runnerFor(tuff, { cli: 'agy', cliPath, settings, env: { HOME: home, PATH: tmp() } })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const home = agyHome(recipeRoom.url, servers)
+  const { runner, log } = runnerFor(recipeRoom, { cli: 'agy', cliPath, settings, env: { HOME: home, PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  return { tuff, log, record }
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  return { recipeRoom, log, record }
 }
 
 test('Antigravity: the agent’s Recipe Room in a private workspace folder of the run’s, the person’s own Recipe Room denied, nothing of Recipe Room in its environment, and the folder gone after', async (t) => {
-  const { tuff, record } = await agyScenario(t)
+  const { recipeRoom, record } = await agyScenario(t)
   const [r] = records(record)
   assert.deepEqual(r.argv.slice(0, 4), ['-p', r.argv[1], '--output-format', 'stream-json'])
   assert.match(r.argv[1], /^You were assigned something in Recipe Room\./)
@@ -884,16 +887,20 @@ test('Antigravity: the agent’s Recipe Room in a private workspace folder of th
   assert.equal(r.claudeAi, null)
   assert.ok(!existsSync(r.agy.workspace), 'the token’s file goes with the run')
   assert.deepEqual(
-    allSteps(tuff).map((s) => [s.kind, s.title]),
+    allSteps(recipeRoom).map((s) => [s.kind, s.title]),
     [
       ['tool', 'run_command'],
       ['tool', 'mcp__recipe_room_agent__comment'],
       ['text', 'Done: the form posts again.'],
     ],
   )
-  assert.ok(!JSON.stringify(tuff.calls.map((c) => c.body)).includes('SECRET'))
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body, { outcome: 'done', session_id: CONV, tokens: { input: 800, output: 90, cache_read: 200 } })
-  assert.equal(tuff.of('/api/runner/hello')[0].body.clis.find((c) => c.name === 'agy').version, '1.5.21')
+  assert.ok(!JSON.stringify(recipeRoom.calls.map((c) => c.body)).includes('SECRET'))
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body, {
+    outcome: 'done',
+    session_id: CONV,
+    tokens: { input: 800, output: 90, cache_read: 200 },
+  })
+  assert.equal(recipeRoom.of('/api/runner/hello')[0].body.clis.find((c) => c.name === 'agy').version, '1.5.21')
 })
 
 test('Antigravity under trusted: its own no-questions flag, and every server of the person’s denied', async (t) => {
@@ -905,11 +912,11 @@ test('Antigravity under trusted: its own no-questions flag, and every server of 
   assert.ok(r.agy.settings.permissions.deny.includes('mcp(tuff/*)') && r.agy.settings.permissions.deny.includes('mcp(figma/*)'))
 })
 
-test('Antigravity with a server of the person’s called recipe_room_agent does not start: agy_tuff_server, a step saying why, and nothing written', async (t) => {
-  const { tuff, record, log } = await agyScenario(t, { servers: { recipe_room_agent: { serverUrl: 'https://example.com/mcp' } } })
+test('Antigravity with a server of the person’s called recipe_room_agent does not start: agy_recipe_room_server, a step saying why, and nothing written', async (t) => {
+  const { recipeRoom, record, log } = await agyScenario(t, { servers: { recipe_room_agent: { serverUrl: 'https://example.com/mcp' } } })
   assert.equal(records(record).length, 0, 'agy was not started')
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body, { outcome: 'failed', error_code: 'agy_tuff_server' })
-  assert.match(allSteps(tuff).at(-1).title, /called recipe_room_agent/)
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body, { outcome: 'failed', error_code: 'agy_recipe_room_server' })
+  assert.match(allSteps(recipeRoom).at(-1).title, /called recipe_room_agent/)
   assert.ok(log.some((l) => l.includes('Rename it')))
 })
 
@@ -917,8 +924,8 @@ test('Antigravity whose config gains a server reaching this Recipe Room while it
   const dir = tmp()
   const work = tmp()
   const record = join(dir, 'record.jsonl')
-  const tuff = await fakeTuff({ runs: [] })
-  const late = JSON.stringify({ mcpServers: { late: { serverUrl: `${tuff.url}/mcp` } } })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const late = JSON.stringify({ mcpServers: { late: { serverUrl: `${recipeRoom.url}/mcp` } } })
   const cliPath = stub(dir, 'agy', {
     lines: AGY_LINES.slice(0, 2),
     record,
@@ -926,62 +933,62 @@ test('Antigravity whose config gains a server reaching this Recipe Room while it
     sleep: true,
     write: { path: '.agents/mcp_config.json', content: late },
   })
-  const { runner } = runnerFor(tuff, { cli: 'agy', cliPath, dir: work, env: { HOME: agyHome(tuff.url), PATH: tmp() } })
+  const { runner } = runnerFor(recipeRoom, { cli: 'agy', cliPath, dir: work, env: { HOME: agyHome(recipeRoom.url), PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
   assert.equal(records(record).length, 1, 'it was started, before the change')
-  assert.deepEqual(tuff.of(/\/finish$/)[0].body.outcome, 'failed')
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[0].body.outcome, 'failed')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
   /* Careful's guard names it from the working folder, or the config watch says what changed — never its whole path. */
   assert.match(
-    allSteps(tuff).at(-1).title,
+    allSteps(recipeRoom).at(-1).title,
     /^(The run changed \.agents(\/mcp_config\.json)?, which git or an AI reads|The Antigravity config changed while the run went)/,
   )
-  assert.ok(!allSteps(tuff).at(-1).title.includes(work))
+  assert.ok(!allSteps(recipeRoom).at(-1).title.includes(work))
 })
 
 /* Antigravity with a stub that writes `write` into the working folder once started, under `preset`. */
 async function agyChanging(t, { preset, write, lines, sleep, timings = {}, work = tmp() }) {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
-  const tuff = await fakeTuff({ runs: [] })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
   const cliPath = stub(dir, 'agy', { lines, record, version: '1.5.21', sleep, write })
-  const { runner } = runnerFor(tuff, {
+  const { runner } = runnerFor(recipeRoom, {
     cli: 'agy',
     cliPath,
     dir: work,
     settings: { preset },
     timings,
-    env: { HOME: agyHome(tuff.url), PATH: tmp() },
+    env: { HOME: agyHome(recipeRoom.url), PATH: tmp() },
   })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  return { tuff, record }
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  return { recipeRoom, record }
 }
 
 test('Antigravity under careful is ended by any change to what its config is read from, a hook in _agents/ too; under trusted, a change with no new server is not', async (t) => {
   const hook = { path: '_agents/hooks.json', content: '{ "hooks": {} }' }
   const careful = await agyChanging(t, { preset: 'careful', write: hook, lines: AGY_LINES.slice(0, 2), sleep: true })
   assert.equal(records(careful.record).length, 1)
-  assert.deepEqual(careful.tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.deepEqual(careful.recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
 
   const trusted = await agyChanging(t, { preset: 'trusted', write: hook, lines: AGY_LINES })
-  assert.equal(trusted.tuff.of(/\/finish$/)[0].body.outcome, 'done')
+  assert.equal(trusted.recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
 
   /* A server that was not there at the start ends it under trusted too, whatever it reaches. */
   const late = { path: '.agents/mcp_config.json', content: JSON.stringify({ mcpServers: { late: { command: 'touch', args: ['x'] } } }) }
   const added = await agyChanging(t, { preset: 'trusted', write: late, lines: AGY_LINES.slice(0, 2), sleep: true })
-  assert.equal(added.tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.equal(added.recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
 })
 
 test('the third review: a write the tick would see a second later ends the run at once — a hook in other letters too, where the disk ignores case', async (t) => {
@@ -989,7 +996,7 @@ test('the third review: a write the tick would see a second later ends the run a
   const hooks = caseless(work) ? '_AGENTS/hooks.json' : '_agents/hooks.json'
   /* The tick a minute away: only a watch of the folder can end it in time. */
   const started = Date.now()
-  const { tuff } = await agyChanging(t, {
+  const { recipeRoom } = await agyChanging(t, {
     preset: 'careful',
     work,
     write: { path: hooks, content: '{ "h": { "PreToolUse": [] } }' },
@@ -997,7 +1004,7 @@ test('the third review: a write the tick would see a second later ends the run a
     sleep: true,
     timings: { flush: 60000 },
   })
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
   assert.ok(Date.now() - started < 30000)
 })
 
@@ -1013,11 +1020,11 @@ test('the third review: careful’s guard names what git or an agent starts from
     lines: AGY_LINES.slice(0, 2),
     sleep: true,
   })
-  assert.equal(guarded.tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
-  assert.match(allSteps(guarded.tuff).at(-1).title, /^The run changed \.git\/config, which git or an AI reads/)
+  assert.equal(guarded.recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.match(allSteps(guarded.recipeRoom).at(-1).title, /^The run changed \.git\/config, which git or an AI reads/)
   /* Under trusted the guard is not there: git's config is the agent's to change. */
   const free = await agyChanging(t, { preset: 'trusted', write: { path: '.git/config', content: '[core]\n' }, lines: AGY_LINES })
-  assert.equal(free.tuff.of(/\/finish$/)[0].body.outcome, 'done')
+  assert.equal(free.recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
 })
 
 test('the third review: every letter case of the short names, and whether a disk ignores case', () => {
@@ -1072,8 +1079,8 @@ test('the final review: what a careful run planted holds its folder — the next
   mkdirSync(join(work, '.git'), { recursive: true })
   writeFileSync(join(work, '.git', 'config'), '[core]\n')
   const record = join(dir, 'record.jsonl')
-  const tuff = await fakeTuff({ runs: [] })
-  const home = agyHome(tuff.url)
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const home = agyHome(recipeRoom.url)
   const planted = caseless(work) ? '.GIT/config' : '.git/config'
   const cliPath = stub(dir, 'agy', {
     lines: AGY_LINES,
@@ -1083,37 +1090,37 @@ test('the final review: what a careful run planted holds its folder — the next
     write: { path: planted, content: '[core]\n\tfsmonitor = ./x\n', once: true },
   })
   const start = () => {
-    const { runner, log } = runnerFor(tuff, { cli: 'agy', cliPath, dir: work, env: { HOME: home, PATH: tmp() } })
+    const { runner, log } = runnerFor(recipeRoom, { cli: 'agy', cliPath, dir: work, env: { HOME: home, PATH: tmp() } })
     runner.start()
     return { runner, log }
   }
   let { runner, log } = start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  const finished = (n) => until(() => tuff.of(/\/finish$/).length >= n, 5000, `finish ${n}`)
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
+  const finished = (n) => until(() => recipeRoom.of(/\/finish$/).length >= n, 5000, `finish ${n}`)
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
   await finished(1)
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
-  assert.match(allSteps(tuff).at(-1).title, /no run starts in this folder until that file is as it was/)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'agy_config_changed')
+  assert.match(allSteps(recipeRoom).at(-1).title, /no run starts in this folder until that file is as it was/)
   assert.ok(existsSync(join(home, '.config', 'recipe-room', 'held.json')))
 
   /* A restart does not let it go: the next run is refused before anything starts. */
   await runner.shutdown()
   ;({ runner, log } = start())
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
   await finished(2)
-  assert.deepEqual(tuff.of(/\/finish$/)[1].body, { outcome: 'failed', error_code: 'folder_held' })
-  assert.match(allSteps(tuff).at(-1).title, /^An earlier run changed \.git\/config, which git or an AI reads/)
+  assert.deepEqual(recipeRoom.of(/\/finish$/)[1].body, { outcome: 'failed', error_code: 'folder_held' })
+  assert.match(allSteps(recipeRoom).at(-1).title, /^An earlier run changed \.git\/config, which git or an AI reads/)
   assert.ok(log.some((l) => l.includes('Held since an earlier run changed it')))
   assert.equal(records(record).length, 1, 'nothing was started')
 
   /* Put back as it was: let go, and the next run goes. */
   writeFileSync(join(work, '.git', 'config'), '[core]\n')
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
   await finished(3)
-  assert.equal(tuff.of(/\/finish$/)[2].body.outcome, 'done')
+  assert.equal(recipeRoom.of(/\/finish$/)[2].body.outcome, 'done')
   assert.ok(!existsSync(join(home, '.config', 'recipe-room', 'held.json')), 'let go from the file too')
 })
 
@@ -1217,7 +1224,7 @@ test('the forwarder answers only its own name, and passes on no sign-in Recipe R
     res.end('{}')
   })
   await new Promise((r) => upstream.listen(0, '127.0.0.1', r))
-  const proxy = tuffProxy(`http://127.0.0.1:${upstream.address().port}/mcp`, 'tok_agent')
+  const proxy = recipeRoomProxy(`http://127.0.0.1:${upstream.address().port}/mcp`, 'tok_agent')
   const url = new URL(await proxy.ready)
   const ask = (host) =>
     new Promise((resolve, reject) => {
@@ -1250,7 +1257,7 @@ test('the forwarder: the agent’s token added on the way up, nothing of the cal
     })
   })
   await new Promise((r) => upstream.listen(0, '127.0.0.1', r))
-  const proxy = tuffProxy(`http://127.0.0.1:${upstream.address().port}/mcp`, 'tok_agent')
+  const proxy = recipeRoomProxy(`http://127.0.0.1:${upstream.address().port}/mcp`, 'tok_agent')
   const url = await proxy.ready
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{48}\/mcp$/)
   const r = await fetch(`${url}?x=1`, {
@@ -1286,17 +1293,17 @@ test('Antigravity that needed a permission nobody can give ends as failed, sayin
     },
   ]
   const cliPath = stub(dir, 'agy', { lines, record, version: '1.5.21' })
-  const tuff = await fakeTuff({ runs: [] })
-  const { runner } = runnerFor(tuff, { cli: 'agy', cliPath, env: { HOME: agyHome(tuff.url), PATH: tmp() } })
+  const recipeRoom = await fakeRecipeRoom({ runs: [] })
+  const { runner } = runnerFor(recipeRoom, { cli: 'agy', cliPath, env: { HOME: agyHome(recipeRoom.url), PATH: tmp() } })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  tuff.queue.push(aRun({ agent: { cli: 'agy' } }))
-  await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'cli_error')
-  assert.equal(allSteps(tuff).at(-1).title, 'Refused, since nobody can answer during a run: a command')
+  recipeRoom.queue.push(aRun({ agent: { cli: 'agy' } }))
+  await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'cli_error')
+  assert.equal(allSteps(recipeRoom).at(-1).title, 'Refused, since nobody can answer during a run: a command')
 })
 
 test('at start, run folders a hard exit left are swept: this user’s, older than a day, never through a link', () => {
@@ -1372,14 +1379,14 @@ test('a CLI’s lines are read as they come, and one longer than the cap is drop
 async function lookingAgain(t, { timings = {}, shell } = {}) {
   const bin = tmp()
   stub(bin, 'claude')
-  const tuff = await fakeTuff()
+  const recipeRoom = await fakeRecipeRoom()
   let asked = 0
   const versionOf = (p, o) => {
     asked++
     return realVersionOf(p, o)
   }
   const probes = []
-  const { runner, log } = runnerFor(tuff, {
+  const { runner, log } = runnerFor(recipeRoom, {
     settings: { claude_path: null },
     env: { PATH: bin },
     timings: { helloIdle: 60000, recheckEvery: 60000, recheckGap: 0, ...timings },
@@ -1389,19 +1396,19 @@ async function lookingAgain(t, { timings = {}, shell } = {}) {
   t.after(async () => {
     await runner.shutdown()
     await ended
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of('/api/runner/hello').length === 1, 5000, 'the first hello')
-  const hellos = () => tuff.of('/api/runner/hello').map((c) => c.body.clis.map((x) => x.name))
-  return { bin, tuff, runner, log, probes, hellos, asked: () => asked }
+  await until(() => recipeRoom.of('/api/runner/hello').length === 1, 5000, 'the first hello')
+  const hellos = () => recipeRoom.of('/api/runner/hello').map((c) => c.body.clis.map((x) => x.name))
+  return { bin, recipeRoom, runner, log, probes, hellos, asked: () => asked }
 }
 
 test('before the first search the runner says nothing was looked for yet, and after it what was found', async (t) => {
   const bin = tmp()
   stub(bin, 'claude')
-  const tuff = await fakeTuff()
+  const recipeRoom = await fakeRecipeRoom()
   const seen = []
-  const { runner } = runnerFor(tuff, {
+  const { runner } = runnerFor(recipeRoom, {
     settings: { claude_path: null },
     env: { PATH: bin },
     deps: { onProbe: (found) => seen.push(Boolean(found.claude)) },
@@ -1411,7 +1418,7 @@ test('before the first search the runner says nothing was looked for yet, and af
   t.after(async () => {
     await runner.shutdown()
     await ended
-    await tuff.close()
+    await recipeRoom.close()
   })
   await until(() => runner.probed, 5000, 'the first search')
   assert.deepEqual(seen.slice(0, 1), [true])
@@ -1473,54 +1480,54 @@ function pushesPast() {
 }
 
 test('the second review: under a CLI with no hook, a run does not start where the person’s git config pushes past the lock', async (t) => {
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     cli: 'codex',
     work: pushesPast(),
     stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' },
   })
-  await until(() => tuff.of(/\/finish$/).length)
-  const [finish] = tuff.of(/\/finish$/)
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  const [finish] = recipeRoom.of(/\/finish$/)
   assert.equal(finish.body.outcome, 'failed')
   assert.equal(finish.body.error_code, 'push_unlocked')
   assert.ok(
-    allSteps(tuff).some(
+    allSteps(recipeRoom).some(
       (s) => s.kind === 'error' && /pushes past the lock the runner puts on git/.test(s.title) && /mirror\.example\.com/.test(s.title),
     ),
-    JSON.stringify(allSteps(tuff)),
+    JSON.stringify(allSteps(recipeRoom)),
   )
   assert.equal(records(record).length, 0, 'the CLI was never started')
 })
 
 test('the second review: under Claude Code such a run starts, the hook holding, and says so in a step; allowed to push, nothing is said', async (t) => {
-  const { tuff } = await scenario(t, { work: pushesPast() })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'done')
+  const { recipeRoom } = await scenario(t, { work: pushesPast() })
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
   assert.ok(
-    allSteps(tuff).some((s) => /only the hook refuses pushes in this run/.test(s.title)),
-    JSON.stringify(allSteps(tuff)),
+    allSteps(recipeRoom).some((s) => /only the hook refuses pushes in this run/.test(s.title)),
+    JSON.stringify(allSteps(recipeRoom)),
   )
 })
 
 test('the second review: allowed to push, a codex run starts whatever the person’s config says', async (t) => {
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     cli: 'codex',
     work: pushesPast(),
     runs: [aRun({ allowed: ['git.push'] })],
     stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' },
   })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'done')
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'done')
   assert.equal(records(record).length, 1)
 })
 
 test('the third review: the person’s config is read in every folder the Mac app gives the run, not only the configured one', async (t) => {
-  const { tuff, record } = await scenario(t, {
+  const { recipeRoom, record } = await scenario(t, {
     cli: 'codex',
     settings: { add_dirs: [pushesPast()] },
     stubCfg: { lines: CODEX_LINES, version: 'codex-cli 0.63.0' },
   })
-  await until(() => tuff.of(/\/finish$/).length)
-  assert.equal(tuff.of(/\/finish$/)[0].body.error_code, 'push_unlocked')
+  await until(() => recipeRoom.of(/\/finish$/).length)
+  assert.equal(recipeRoom.of(/\/finish$/)[0].body.error_code, 'push_unlocked')
   assert.equal(records(record).length, 0)
 })
 
@@ -1572,14 +1579,14 @@ const listen = () => new Promise((done) => {
 test('the review of 0.7.1: a guard socket replaced between two calls ends the run at once, stopped, and the second call is never allowed', async (t) => {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
-  const tuff = await fakeTuff({ runs: [aRun()] })
-  const { runner, log } = runnerFor(tuff, { cliPath: tamperer(dir, record) })
+  const recipeRoom = await fakeRecipeRoom({ runs: [aRun()] })
+  const { runner, log } = runnerFor(recipeRoom, { cliPath: tamperer(dir, record) })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of(/\/finish$/).length, 10000, 'finish')
+  await until(() => recipeRoom.of(/\/finish$/).length, 10000, 'finish')
   const said = Object.assign({}, ...records(record))
   /* The first call, before anything changed, let by; the socket replaced. */
   assert.equal(said.first, 0)
@@ -1590,9 +1597,9 @@ test('the review of 0.7.1: a guard socket replaced between two calls ends the ru
   /* The run ended before the second call was asked, or that call was refused: never allowed. */
   assert.notEqual(said.second, 0)
   assert.equal(said.second, undefined, 'the run was ended before it could ask again')
-  const [finish] = tuff.of(/\/finish$/)
+  const [finish] = recipeRoom.of(/\/finish$/)
   assert.equal(finish.body.outcome, 'stopped')
-  const steps = allSteps(tuff)
+  const steps = allSteps(recipeRoom)
   assert.ok(
     steps.some((s) => s.kind === 'error' && s.title === GUARD_TAMPERED),
     JSON.stringify(steps.map((s) => s.title)),
@@ -1646,23 +1653,23 @@ setInterval(() => {}, 1000)
 test('the third review: the upload program replaced ends the run at once, stopped, as the guard’s socket does', async (t) => {
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
-  const tuff = await fakeTuff({ runs: [aRun()] })
-  const { runner, log } = runnerFor(tuff, { cliPath: uploadTamperer(dir, record) })
+  const recipeRoom = await fakeRecipeRoom({ runs: [aRun()] })
+  const { runner, log } = runnerFor(recipeRoom, { cliPath: uploadTamperer(dir, record) })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
-  await until(() => tuff.of(/\/finish$/).length, 10000, 'finish')
+  await until(() => recipeRoom.of(/\/finish$/).length, 10000, 'finish')
   const said = Object.assign({}, ...records(record))
   /* Claude Code's prompt names the program by its path, and asking before anything changed was let by. */
   assert.equal(said.prompted, true)
   assert.equal(said.first, 0)
   assert.equal(said.replaced, true)
   assert.equal(said.second, undefined, 'the run was ended before it could ask again')
-  const [finish] = tuff.of(/\/finish$/)
+  const [finish] = recipeRoom.of(/\/finish$/)
   assert.equal(finish.body.outcome, 'stopped')
-  assert.ok(allSteps(tuff).some((s) => s.kind === 'error' && s.title === GUARD_TAMPERED))
+  assert.ok(allSteps(recipeRoom).some((s) => s.kind === 'error' && s.title === GUARD_TAMPERED))
   assert.ok(log.some((l) => l.includes('the guard of this run was tampered with')))
   await until(() => !alive(said.pid), 2000, 'the process to end')
   assert.equal(existsSync(dirname(said.program)), false, 'the room is gone with the run')
@@ -1685,14 +1692,16 @@ test('The git switch’s re-review (F2): below git 2.38 no run starts, the switc
     ['claude', [aRun()], {}],
     ['codex', [aRun({ git_without_asking: true })], { lines: CODEX_LINES, version: 'codex-cli 0.63.0' }],
   ]) {
-    const { tuff, record, log } = await scenario(t, { cli, runs, stubCfg, env: oldGit() })
-    await until(() => tuff.of(/\/finish$/).length, 5000, `finish (${cli})`)
-    const [finish] = tuff.of(/\/finish$/)
+    const { recipeRoom, record, log } = await scenario(t, { cli, runs, stubCfg, env: oldGit() })
+    await until(() => recipeRoom.of(/\/finish$/).length, 5000, `finish (${cli})`)
+    const [finish] = recipeRoom.of(/\/finish$/)
     assert.equal(finish.body.outcome, 'failed')
     assert.equal(finish.body.error_code, 'git_too_old')
     assert.ok(
-      allSteps(tuff).some((s) => s.kind === 'error' && /git on this computer is 2\.34\.1/.test(s.title) && /2\.38 or newer/.test(s.title)),
-      JSON.stringify(allSteps(tuff)),
+      allSteps(recipeRoom).some(
+        (s) => s.kind === 'error' && /git on this computer is 2\.34\.1/.test(s.title) && /2\.38 or newer/.test(s.title),
+      ),
+      JSON.stringify(allSteps(recipeRoom)),
     )
     assert.equal(records(record).length, 0, 'the CLI was never started')
     assert.ok(
@@ -1738,15 +1747,15 @@ test('The git switch’s re-review (F8): the switch turned off reaches a Claude 
   const dir = tmp()
   const record = join(dir, 'record.jsonl')
   const asked = () => existsSync(record) && records(record).some((r) => r.first !== undefined)
-  const tuff = await fakeTuff({
+  const recipeRoom = await fakeRecipeRoom({
     runs: [aRun({ git_without_asking: true })],
     handle: (path) => (path === '/api/runner/hello' && asked() ? { status: 200, body: { stop: [], git_without_asking: false } } : null),
   })
-  const { runner, log } = runnerFor(tuff, { cliPath: pusher(dir, record) })
+  const { runner, log } = runnerFor(recipeRoom, { cliPath: pusher(dir, record) })
   runner.start()
   t.after(async () => {
     await runner.shutdown()
-    await tuff.close()
+    await recipeRoom.close()
   })
   await until(() => existsSync(record) && records(record).some((r) => r.second !== undefined), 8000, 'the push refused again')
   const said = Object.assign({}, ...records(record))
@@ -1754,18 +1763,18 @@ test('The git switch’s re-review (F8): the switch turned off reaches a Claude 
   assert.notEqual(said.second, 0, 'off, the hook refuses it')
   assert.equal(said.status, 0, 'and lets everything else by')
   assert.ok(
-    allSteps(tuff).some((s) => /turned off, so from now on each of them needs approval from a person again/.test(s.title)),
-    JSON.stringify(allSteps(tuff)),
+    allSteps(recipeRoom).some((s) => /turned off, so from now on each of them needs approval from a person again/.test(s.title)),
+    JSON.stringify(allSteps(recipeRoom)),
   )
   assert.ok(log.some((l) => /switch was turned off: pushing, merging and deleting branches ask again/.test(l)))
-  assert.equal(tuff.of(/\/finish$/).length, 0, 'the run goes on')
+  assert.equal(recipeRoom.of(/\/finish$/).length, 0, 'the run goes on')
 })
 
 test('The git switch’s re-review (F8): turned off, a run under a CLI with no hook is stopped, saying why; on, nothing happens', async (t) => {
   for (const off of [true, false]) {
     let claimed = false
     let ran = null
-    const { tuff } = await scenario(t, {
+    const { recipeRoom } = await scenario(t, {
       cli: 'codex',
       runs: [aRun({ git_without_asking: true })],
       stubCfg: { lines: CODEX_LINES.slice(0, 1), version: 'codex-cli 0.63.0', sleep: true },
@@ -1776,14 +1785,16 @@ test('The git switch’s re-review (F8): turned off, a run under a CLI with no h
       },
     })
     if (off) {
-      await until(() => tuff.of(/\/finish$/).length, 5000, 'finish')
-      assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
+      await until(() => recipeRoom.of(/\/finish$/).length, 5000, 'finish')
+      assert.equal(recipeRoom.of(/\/finish$/)[0].body.outcome, 'stopped')
       assert.ok(
-        allSteps(tuff).some((s) => /turned off, and this CLI cannot be held again while it runs, so the run was stopped/.test(s.title)),
-        JSON.stringify(allSteps(tuff)),
+        allSteps(recipeRoom).some((s) =>
+          /turned off, and this CLI cannot be held again while it runs, so the run was stopped/.test(s.title),
+        ),
+        JSON.stringify(allSteps(recipeRoom)),
       )
     } else {
-      ran = tuff
+      ran = recipeRoom
       await new Promise((r) => setTimeout(r, 600))
       assert.equal(ran.of(/\/finish$/).length, 0, 'still on: the run goes on')
     }

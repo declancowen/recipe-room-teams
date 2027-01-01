@@ -215,7 +215,7 @@ test('a question refused on a workspace’s own domain says where it is answered
     .click()
   const asked = page.locator('[data-question]')
   await asked.locator('[data-choice="0"]').click({ timeout: 15_000 })
-  await expect(asked.locator('[data-not-answered]')).toHaveText('This question can only be answered at usetuff.com for now.')
+  await expect(asked.locator('[data-not-answered]')).toHaveText('This question can only be answered at teams.reciperoom.io for now.')
   await expect(asked.locator('[data-choice]')).toHaveCount(2)
   /* Any other refusal reads as it did. */
   code = 'forbidden'

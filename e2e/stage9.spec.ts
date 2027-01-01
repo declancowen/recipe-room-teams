@@ -3989,11 +3989,11 @@ test('a person downloads their data, and deleting the account says what would go
   await openAccount(page, 'leave')
   const download = page.waitForEvent('download')
   await page.getByTestId('data-copy').click()
-  expect((await download).suggestedFilename()).toMatch(/^tuff-data-\d{4}-\d{2}-\d{2}\.json$/)
+  expect((await download).suggestedFilename()).toMatch(/^recipe-room-data-\d{4}-\d{2}-\d{2}\.json$/)
   // This account runs the product and owns workspaces with people in them:
   // either is said, and nothing offers to delete.
   await page.getByTestId('data-delete').click()
-  await expect(page.getByTestId('data-delete-ask')).toContainText(/First give someone else|You run Tuff/, { timeout: 15_000 })
+  await expect(page.getByTestId('data-delete-ask')).toContainText(/First give someone else|You run Recipe Room/, { timeout: 15_000 })
   await expect(page.getByTestId('data-delete-yes')).toHaveCount(0)
 })
 
@@ -13834,7 +13834,7 @@ test('an import from Jira asks for its site, email and token, and refuses a site
 /*
  * Files dropped on a task — `docs/specs/drop-files.md`: anywhere on the
  * screen lights it and goes in at the end of the description; on the words
- * it goes between the blocks where it was let go; a miss stays in Tuff.
+ * it goes between the blocks where it was let go; a miss stays in Recipe Room.
  */
 test('a picture dropped anywhere on a task goes into its description, and a miss stays in the product', async ({ page }) => {
   await login(page)
@@ -13969,7 +13969,7 @@ test('back from connecting, the account says how it went and the address forgets
   await login(page)
   const ws = new URL(page.url()).pathname.split('/')[1]
   await page.goto(`/${ws}/account?ways=taken`)
-  await expect(page.getByTestId('ways-said')).toHaveText('That account already signs in to another Tuff account.')
+  await expect(page.getByTestId('ways-said')).toHaveText('That account already signs in to another Recipe Room account.')
   /* The old address settles on the section the way back belongs to. */
   await expect(page).toHaveURL(new RegExp(`/${ws}/settings/security$`))
 })
@@ -14000,7 +14000,7 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   const asked = page.getByTestId('agent-connect')
   await asked.getByTestId('agent-name').fill(name)
   await asked.locator('[data-agent-reach="webhook"]').click()
-  await asked.getByTestId('agent-url').fill('https://93.184.215.14/tuff')
+  await asked.getByTestId('agent-url').fill('https://93.184.215.14/recipe-room')
   await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
@@ -14059,7 +14059,7 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   )
   await expect(shown.getByTestId('agent-plugin-setup')).not.toContainText('export RECIPE_ROOM_AGENT_TOKEN')
   await expect(shown.getByTestId('agent-steps-on')).toContainText('"send_steps": true')
-  // A second way in to the same Tuff is a second identity the model may pick: said beside the plugin.
+  // A second way in to the same Recipe Room is a second identity the model may pick: said beside the plugin.
   await expect(shown.getByTestId('agent-plugin-alone')).toContainText('remove that connection first')
   await shown.locator('[data-agent-client="cursor"]').click()
   await expect(shown.getByTestId('agent-mcp-setup')).toContainText('"mcpServers"')
@@ -14670,7 +14670,7 @@ test('a board card keeps a title with nowhere to break inside its edge', async (
    * Broken anywhere now, and every line inside the card.
    */
   const stamp = Date.now()
-  const title = `Edge ${stamp} https://usetuff.com/studio/site/files/7?view=board&from=an-address-with-nowhere-to-break Supercalifragilisticexpialidociousnessofthewholething${stamp}`
+  const title = `Edge ${stamp} https://teams.reciperoom.io/studio/site/files/7?view=board&from=an-address-with-nowhere-to-break Supercalifragilisticexpialidociousnessofthewholething${stamp}`
   await make(page, page.getByTestId('create-new-task'), title)
   await shownAs(page, 'board')
   const card = page.locator('[data-card]').filter({ hasText: `Edge ${stamp}` })

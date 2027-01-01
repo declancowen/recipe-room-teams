@@ -44,8 +44,9 @@ previous=$(stored GIT_SHA)
 if [ -n "$previous" ] && ! git merge-base --is-ancestor "$previous" "$sha"; then
   die 'This source does not descend from the installed commit. For a downgrade or branch change, review compatibility and restore a pre-update backup if needed, then rebuild manually. See docs/self-hosting.md.'
 fi
-wait=${TUFF_UPDATE_WAIT:-300}
-[[ "$wait" =~ ^[1-9][0-9]*$ ]] || die 'TUFF_UPDATE_WAIT must be a positive number of seconds.'
+# Legacy TUFF_UPDATE_WAIT remains readable for existing automation.
+wait=${RECIPE_ROOM_UPDATE_WAIT:-${TUFF_UPDATE_WAIT:-300}}
+[[ "$wait" =~ ^[1-9][0-9]*$ ]] || die 'RECIPE_ROOM_UPDATE_WAIT must be a positive number of seconds.'
 # Use the source files we own, including when migrating an old .env which
 # still names the former image-only compose route. Keep the optional proxy.
 files=docker-compose.prod.yml:docker-compose.build.yml
@@ -76,8 +77,8 @@ docker image inspect "recipe-room:$sha" >/dev/null || die 'The source image was 
 tmp=$(umask 077; mktemp .env.update.XXXXXX)
 trap 'rm -f "$tmp"' EXIT
 awk -v sha="$sha" -v version="$version" -v files="$files" '
-  !/^(GIT_SHA|TUFF_VERSION|COMPOSE_FILE)=/ { print }
-  END { print "GIT_SHA=" sha; print "TUFF_VERSION=" version; print "COMPOSE_FILE=" files }
+  !/^(GIT_SHA|TUFF_VERSION|RECIPE_ROOM_VERSION|COMPOSE_FILE)=/ { print }
+  END { print "GIT_SHA=" sha; print "RECIPE_ROOM_VERSION=" version; print "COMPOSE_FILE=" files }
 ' .env > "$tmp"
 chmod 600 "$tmp"
 mv -f "$tmp" .env

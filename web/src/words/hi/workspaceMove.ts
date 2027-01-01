@@ -26,7 +26,7 @@ export const WORKSPACE_EXPORT: Words<typeof en.WORKSPACE_EXPORT> = {
   couldNotDownload: 'फ़ाइल डाउनलोड नहीं हो सकी। फिर से कोशिश करें।',
 }
 
-export const IMPORT_TUFF: Words<typeof en.IMPORT_TUFF> = {
+export const IMPORT_RECIPE_ROOM: Words<typeof en.IMPORT_RECIPE_ROOM> = {
   title: 'Recipe Room एक्सपोर्ट',
   where: 'वह .zip फ़ाइल चुनें जो वर्कस्पेस एक्सपोर्ट करते समय Recipe Room ने बनाई थी। जब तक आप “इंपोर्ट करें” नहीं दबाते, कुछ भी इंपोर्ट नहीं होता।',
   hint: 'हर प्रोजेक्ट अपने टास्क, दस्तावेज़, फ़ाइलें, इवेंट, घोषणाएं और चैट के साथ, उन्हीं पतों और नंबरों पर आता है।',

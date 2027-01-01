@@ -3,7 +3,7 @@ import type { Sent } from './en.js'
 /** Whether a count takes the singular in Hindi (CLDR: nought and one). */
 const one = (n: number) => new Intl.PluralRules('hi-IN').select(n) === 'one'
 
-/** What Tuff sends out, in Hindi — the English's keys, `en.ts`. */
+/** What Recipe Room sends out, in Hindi — the English's keys, `en.ts`. */
 export const SENT_HI: Sent = {
   letter: {
     colon: ':',

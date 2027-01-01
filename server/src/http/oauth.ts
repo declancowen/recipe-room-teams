@@ -29,7 +29,8 @@ export const oauthApi = new Hono<{ Variables: { ctx: AuthContext } }>()
 /* A week, renewed by a refresh token that lasts ninety days from its last
    use — `oauth_token_bind`. */
 const ACCESS_DAYS = 7
-const SCOPE = 'tuff'
+// Scope was never stored in grants or restricted on requests: legacy scope=tuff remains accepted, including refresh.
+const SCOPE = 'recipe-room'
 
 /* The address the world reaches this server at, which is what the metadata
    names: the one function every link reads — `APP_URL` in production, never

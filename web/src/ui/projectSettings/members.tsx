@@ -109,7 +109,7 @@ export function AddMember({ offered, onPick }: { offered: Person[]; onPick: (who
 
 /**
  * Adding people where a workspace's own domain keeps it shut: the same
- * words as a link to the same screen at usetuff.com, with the arrow that
+ * words as a link to the same screen at teams.reciperoom.io, with the arrow that
  * says it leaves.
  */
 export function AddAway({ href, testId, children = W.addPeople }: { href: string; testId: string; children?: string }) {

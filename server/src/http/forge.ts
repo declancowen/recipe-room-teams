@@ -213,7 +213,7 @@ forgeApi.put('/projects/:id/forge', async (c) => {
      says nothing of what answers there. */
   if (!portAllowed(address.base)) return c.json({ error: { code: 'invalid', message: 'Use a repository on port 443, 8443 or 3000.' } }, 400)
   /* Ten in fifteen minutes a person: each asks somebody's server from
-     Tuff's address. */
+     Recipe Room's address. */
   if (!(await spendOn(`forge-connect:${ctx.actorId}`, 10, 900)))
     return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
 
