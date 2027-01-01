@@ -1,0 +1,97 @@
+name: iOS TestFlight
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios-release.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    if: github.repository == 'declancowen/recipe-room-teams' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: ios-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the Swift package
+        working-directory: ios/Core
+        run: |
+          test "$(uname -m)" = arm64
+          [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == 27.* ]]
+          swift test
+
+      - name: Install temporary signing material
+        shell: bash
+        env:
+          IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          : "${IOS_DIST_P12:?}" "${IOS_DIST_P12_PASSWORD:?}" "${IOS_PROFILE:?}" "${ASC_KEY_P8:?}"
+          dir="${RUNNER_TEMP:?}/ios-signing"
+          mkdir "$dir"
+          printf '%s' "$IOS_DIST_P12" | base64 -D > "$dir/distribution.p12"
+          printf '%s' "$ASC_KEY_P8" | base64 -D > "$dir/AuthKey.p8"
+          profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$profiles"
+          printf '%s' "$IOS_PROFILE" | base64 -D > "$profiles/recipe-room-ci.mobileprovision"
+
+          keychain="$dir/signing.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$dir/distribution.p12" -k "$keychain" -P "$IOS_DIST_P12_PASSWORD" \
+            -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+
+      - name: Archive and upload to TestFlight
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ vars.TEAM_ID }}
+          PROFILE_NAME: ${{ vars.PROFILE_NAME }}
+          RECIPE_ROOM_SERVER_URL: https://teams.reciperoom.io
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${TEAM_ID:?}" "${PROFILE_NAME:?}"
+          dir="${RUNNER_TEMP:?}/ios-signing"
+          export ASC_KEY_PATH="$dir/AuthKey.p8"
+          # Xcode output can identify the signer. Keep only the script's build receipt.
+          if ! ios/scripts/testflight.sh > "$dir/upload.log" 2>&1; then
+            echo "::error::TestFlight archive or upload failed"
+            exit 1
+          fi
+          grep -E '^Sent build [0-9]+ of [0-9a-f]+ to TestFlight\.$' "$dir/upload.log" || true
+
+      - name: Delete temporary keychain, keys and provisioning profile
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP:?}/ios-signing"
+          trap 'rm -rf "$dir"' EXIT
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/recipe-room-ci.mobileprovision"
+          if [[ -f "$dir/signing.keychain-db" ]]; then
+            security delete-keychain "$dir/signing.keychain-db"
+          fi

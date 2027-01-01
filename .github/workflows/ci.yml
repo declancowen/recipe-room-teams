@@ -318,7 +318,7 @@ jobs:
       cancel-in-progress: false
     steps:
       # No checkout or action runs in the job holding the production key.
-      - name: Validate the pair and recheck main after queueing and approval
+      - name: Validate the pair and recheck main after queueing
         id: target
         shell: bash
         env:

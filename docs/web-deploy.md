@@ -1,47 +1,16 @@
 # Recipe Room web releases
 
-**The owner only approves the first deployment.** When the release engineer
-confirms the build is ready, open [Web CI and production](https://github.com/declancowen/recipe-room-teams/actions/workflows/ci.yml),
-select the waiting run on `main`, click **Review deployments**, select
-**production** and click **Approve and deploy**. The engineer handles all
-setup. No owner-created keys, tokens or passwords are required.
+[Web CI and production](https://github.com/declancowen/recipe-room-teams/actions/workflows/ci.yml)
+automatically tests, publishes and deploys relevant pushes to `main`.
+The owner pushes reviewed changes directly because **Close pull requests**
+closes every pull request.
 
-The owner pushes reviewed changes directly to `main` because the **Close pull requests** workflow closes every pull request.
-
-## First release, in order
-
-1. **Finish the current web release.** Confirm the site is healthy and
-   keep the current app and worker image for recovery.
-2. **The release engineer brings the latest main into this branch.** Review
-   the combined changes, run the checks and freeze the installation bundle
-   from that revision. Review any migration or production Compose difference
-   from the live version separately. It cannot be activated automatically.
-3. **The engineer installs the server command and three secrets** using
-   the steps below. Actions is already enabled and its default token is
-   read-only. Confirm in [Settings → Environments → production](https://github.com/declancowen/recipe-room-teams/settings/environments)
-   that only the `main` branch is allowed, the owner is a required reviewer
-   and the approval can be granted. Leave the protection in place.
-4. **The engineer merges the reviewed pipeline into main.** This workflow
-   file itself triggers testing, building and publication. The run then
-   waits for approval. Check the SHA, digest and public package visibility
-   before asking the owner to approve. No separate manual publish is needed.
-5. **The owner approves.** The first automatic deployment runs. The engineer
-   monitors the release receipt and HTTPS from another network, checks both
-   backups, the app and worker, login and uploads, and records downtime.
-   Keep the approval rule for subsequent deployments unless explicitly
-   authorised to change it.
-
-## Why the merge cannot deploy before approval
-
-Only the `deploy` job references the three environment secrets or runs SSH.
-It has `environment: production`, a repository and main-branch guard and
-requires a successful current push image or an explicit `activate` dispatch.
-GitHub applies the required review before this job starts or can read these
-secrets. The workflow contains no checkout or third-party action in that job.
-The build and publication jobs have no deployment identity. Neither a
-failed build nor a `publish` dispatch requests deployment. Even after
-approval a stale push is skipped before opening SSH. These protections rely
-on keeping the production rules and reviewed main workflow intact.
+The **production** environment allows only the `main` branch and has no
+required reviewers. Only the deploy job can read its three SSH secrets.
+It runs for a successful, current push or an explicit `activate` dispatch.
+A failed check, a superseded push or a `publish` dispatch cannot deploy.
+The server stops before activation if migrations or production Compose
+changed. Keep the previous image for rollback.
 
 ## Release engineer setup
 
@@ -64,8 +33,8 @@ checked every layer, including files removed by later layers.
 Confirm **Public** under package settings and give this repository **Write**
 under **Manage Actions access**. The image job requires public visibility
 both before pushing and after pulling the digest back. Anyone may download
-the image. Activation still requires the protected approval, the exact
-digest and a verified build attestation from this repository's workflow.
+the image. Activation still requires the exact digest and a verified build
+attestation from this repository's workflow.
 
 On the engineer's trusted workstation, create one new, dedicated SSH key
 pair. Run these commands in the same private shell session. Supply `WEB_HOST`
@@ -168,8 +137,8 @@ where they are. No package token or signing key is stored in GitHub secrets.
 
 ### 4. How the job credential is used
 
-The image job publishes and signs with its own GitHub identity. After
-approval, GitHub gives the deploy job a separate token with only contents,
+The image job publishes and signs with its own GitHub identity.
+GitHub gives the deploy job a separate token with only contents,
 packages and attestations read permission. The SSH command is exactly the
 full 40-character commit, one space and the `sha256:` digest. The job token
 travels separately as one line on encrypted stdin. The forced program
@@ -185,15 +154,15 @@ the release state directory. Cleanup runs on success, error and handled
 signals. Systemd also discards the mount when the unit ends.
 
 The job has a 45-minute timeout. The initial backup allows ten minutes,
-the verifier 90 seconds and the pull five minutes. Approval waiting precedes
-job start. [The job token expires when the job ends or reaches GitHub's limit](https://docs.github.com/en/actions/concepts/security/github_token).
+the verifier 90 seconds and the pull five minutes.
+[The job token expires when the job ends or reaches GitHub's limit](https://docs.github.com/en/actions/concepts/security/github_token).
 An expired credential or inaccessible package fails before activation.
 The checkout change, restart, checks and automatic rollback use local
 images and need no registry credentials.
 
 ## Disable or undo
 
-Block new approvals and let any active unit finish. As root on the VPS run
+Disable the workflow and let any active unit finish. As root on the VPS run
 `bash "$BUNDLE/install.sh" remove`. This revokes the key, removes the
 dedicated sudo rule, user, group and installed files, and leaves the live
 app and private receipts alone. In the engineer's workstation session run
@@ -228,9 +197,9 @@ GitHub attests the tested digest. A unique tag retains the image.
 The engineer should keep previous versions and monitor
 package, VPS and encrypted backup storage.
 
-There are two main-head checks, before joining the deployment queue and after
-waiting for approval. A newer push, even to docs, can supersede an unfinished
-web build. Use `publish` on current main then `activate` if that happens. An
+The workflow checks the tip of `main` before joining the deployment queue
+and again before opening SSH. A newer push, even to docs, can supersede
+an unfinished web build. Use `publish` on current main then `activate` if that happens. An
 already active deployment finishes. GitHub can replace a pending job. The
 fixed VPS unit and file lock also prevent two writers. A manual `activate`
 intentionally permits an earlier attested main ancestor and performs no rebuild.
@@ -250,7 +219,8 @@ the selected image. Re-creation must use the deployment procedure.
 
 The app restarts and must serve the right health body before the worker
 restarts. This keeps the worker stop timeout outside the HTTP interruption.
-Allow **11–17 seconds** until measured, and another interruption on rollback.
+The first automated release interrupted public health checks for about
+three seconds. Rollback causes a second interruption.
 The logged replacement-to-ready duration includes startup and probe time.
 Continuous availability would need a second ready app on another port,
 proxy cutover and draining, plus compatibility and capacity checks. No proxy,
@@ -269,14 +239,9 @@ environment line and retained image, then repeats readiness checks. A failed
 release stays red after successful recovery. For later manual rollback run
 `activate` on main with the **previous** SHA and `sha256:…` in the summary.
 Never restore a database automatically. If the unit fails to recover, the
-host crashes or the workflow loses contact, stop new approvals, check the
+host crashes or the workflow loses contact, disable the workflow, check the
 unit and receipt privately and reconcile Git, the environment and both
 containers before retrying. Use the private recovery procedure if necessary.
-
-SSH was chosen because the existing operator already uses it and GitHub can
-wait for a result and enforce approval. A polling VPS would avoid inbound
-access but needs a trusted desired-release record, replay handling, polling
-and a reporting path. Revisit if ingress is restricted.
 
 The inherited tag-only `release.yml` remains separate. Its images cannot
 pass this workflow's signer and branch checks. `close-prs.yml` retains the
