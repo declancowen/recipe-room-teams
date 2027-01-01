@@ -74,18 +74,25 @@ test('several copies on PATH: every one reported, the newest taken, a symlink to
   ])
 })
 
+/* A truncated Mach-O reproduces the macOS spawn exception. On Linux
+   execvp can run those bytes through /bin/sh, so use a missing interpreter
+   to force an actual load failure there. */
+function unloadable(path) {
+  const contents =
+    process.platform === 'darwin'
+      ? Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0, 2, 0, 0, 0])
+      : '#!/nonexistent/recipe-room-test-interpreter\n'
+  writeFileSync(path, contents, { mode: 0o755 })
+}
+
 test('a copy the system will not load is a copy with no version, and the next one is taken — the probe goes on', async () => {
   const root = tmp()
   const [a, b] = ['a', 'b'].map((d) => {
     mkdirSync(join(root, d))
     return join(root, d)
   })
-  /* A Mach-O header and nothing after it: on a Mac the spawn throws
-     (-88) rather than calling back, as Antigravity's own half-signed
-     self-update did; elsewhere it fails to run. Either way, no version. */
   const broken = join(a, 'claude')
-  writeFileSync(broken, Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0, 2, 0, 0, 0]))
-  chmodSync(broken, 0o755)
+  unloadable(broken)
   const fresh = stub(b, 'claude', { version: '2.1.332 (Claude Code)' })
   const found = await findCli('claude', { env: { PATH: [a, b].join(':'), HOME: root } })
   assert.equal(found.path, fresh)
@@ -113,8 +120,7 @@ test('a copy that is there but will not start is reported as broken, not missing
   const bin = join(home, '.local', 'bin')
   mkdirSync(bin, { recursive: true })
   const agy = join(bin, 'agy')
-  writeFileSync(agy, Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0, 2, 0, 0, 0]))
-  chmodSync(agy, 0o755)
+  unloadable(agy)
   const env = { PATH: '', HOME: home, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' }
   const found = await findCli('agy', { env })
   assert.deepEqual([found.path, found.version, found.outdated, found.broken], [agy, null, true, true])

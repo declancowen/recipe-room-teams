@@ -634,6 +634,9 @@ test('the fourth review: through the hook, home is known, every cd is followed, 
   const work = mkdtempSync(join(tmpdir(), 'tuff-hook-'))
   dirs.push(work)
   execFileSync('git', ['init', '-q', work])
+  // On Linux /tmp can contain the guarded sockets. Unpack into a sibling of guarded paths.
+  const unpack = join(work, 'unpack')
+  mkdirSync(unpack)
   const home = mkdtempSync(join(tmpdir(), 'tuff-home-'))
   dirs.push(home)
   mkdirSync(join(home, '.claude', 'projects', 'p', 'memory'), { recursive: true })
@@ -793,7 +796,7 @@ test('the fourth review: through the hook, home is known, every cd is followed, 
       'cd ~/.claude/projects/p/memory && echo x > notes.md',
       'echo hi > ~/notes.txt',
       'cd ~/Projects && echo x > notes.md',
-      'cd /tmp && tar -xf x.tar',
+      `cd ${unpack} && tar -xf x.tar`,
       'cat .git/HEAD',
       'ls .git',
       'cd .git && ls',
@@ -2515,7 +2518,7 @@ test('the second review of the sixth audit’s fixes, I4: a write whose destinat
     'sed -i \'\' "s/a/$B/" file.txt',
     'sed -i.bak -e "s/a/$B/" -e \'s/c/d/\' file.txt',
   ])
-    assert.equal(namesGuarded(c, null, cwd), false, c)
+    assert.equal(namesGuarded(c, null, cwd, false, { tmp: tmpdir() }), false, c)
   assert.equal(namesGuarded('git status', null, '/work/site/.claude/worktrees/a'), false)
   /* A word in git's subcommand place that is none of its commands is an alias or a git-<word> on the PATH. */
   for (const c of ['git m', 'git co main', "git -c alias.x='!gh pr merge 5' x", "git -c alias.x='-c core.pager=evil log' x"])

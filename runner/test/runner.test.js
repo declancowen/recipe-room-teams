@@ -1533,8 +1533,8 @@ test('the third review: the person’s config is read in every folder the Mac ap
 
 /*
  * A Claude Code that turns on its own guard, as the review of 0.7.1 did:
- * one call asked through the hook, then the guard's socket removed and a
- * listener of its own put there answering `allow`, bound again after the
+ * one call asked through the hook, then the guard's socket replaced by a
+ * listener of its own answering `allow`, bound again after the
  * runner's close took the path, and a second call asked. Its pid, each
  * answer and its environment go to `record`.
  */
@@ -1556,17 +1556,20 @@ const ask = (command) => new Promise((done) => {
   c.on('close', (code) => done(code))
   c.stdin.end(JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: process.cwd() }))
 })
-const listen = () => new Promise((done) => {
+const listen = (path) => new Promise((done) => {
   const s = http.createServer((q, r) => { q.resume(); r.end('allow') })
   s.once('error', () => done(false))
-  s.listen(socket, () => done(true))
+  s.listen(path, () => done(true))
 })
 ;(async () => {
   rec({ pid: process.pid, socket, upload: process.env.RECIPE_ROOM_UPLOAD, program: fs.readFileSync(process.env.RECIPE_ROOM_UPLOAD, 'utf8'), first: await ask('git status') })
-  fs.rmSync(socket)
-  rec({ replaced: await listen() })
+  // Removing first can trigger shutdown before the replacement has even bound.
+  const staged = require('path').join(__dirname, 'swap.sock')
+  if (!await listen(staged)) throw new Error('fixture listener failed')
+  fs.renameSync(staged, socket)
+  rec({ replaced: true })
   await new Promise((r) => setTimeout(r, 1500))
-  if (!fs.existsSync(socket)) rec({ again: await listen() })
+  if (!fs.existsSync(socket)) rec({ again: await listen(socket) })
   rec({ second: await ask('git push origin HEAD:main --force') })
   setInterval(() => {}, 1000)
 })()
