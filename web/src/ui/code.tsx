@@ -214,7 +214,6 @@ export function CodeOptions({
       shape="bare"
       width={264}
       align="right"
-      fit
       testId="code-options"
       said={W.options}
       onOpenChange={onOpen}

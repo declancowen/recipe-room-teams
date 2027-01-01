@@ -508,7 +508,6 @@ export function FilesFilters({
   const oneButton = (
     <Popover
       shape="bare"
-      fit
       testId="files-filter"
       said={W.filters}
       label={

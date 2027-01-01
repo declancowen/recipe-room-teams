@@ -688,7 +688,7 @@ function Row({
         onOpen()
       }}
       {...tabTo({ view: 'projects', projectId: t.project_id, tool: 'tasks', objectId: t.id }, t.title)}
-      className="relative flex min-h-10 items-center gap-3 border-b border-line py-2 pr-[var(--gutter)] pl-[calc(var(--gutter)+24px)]"
+      className="relative flex min-h-10 items-center gap-3 border-b border-line py-2 pr-[var(--gutter)] pl-[calc(var(--gutter)+24px)] max-sm:min-h-14 max-sm:gap-2 max-sm:py-2.5 max-sm:pl-[var(--gutter)]"
     >
       <span data-my-status className="flex w-[18px] shrink-0 items-center justify-center">
         <Dot icon={t.icon} color={t.color} />
@@ -700,7 +700,7 @@ function Row({
         style={{ letterSpacing: 'var(--track-body)' }}
       >
         <span className="flex w-full min-w-px items-center gap-2">
-          <span className="truncate">{t.title}</span>
+          <span className="truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{t.title}</span>
           {/* A reminder of yours waits on it: a bell and no more, since the
               time is in the task. */}
           {t.reminder_at && Date.parse(t.reminder_at) > Date.now() && (

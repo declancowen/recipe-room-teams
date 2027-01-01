@@ -27,7 +27,7 @@ import { shortDay, time } from '../../data/words.js'
 import { RUNS as R } from '../../words/runs.js'
 import { RUN_WINDOW as W, spanSaid, stepTook } from '../../words/runWindow.js'
 import { Icon } from '../glyphs.jsx'
-import { Avatar, Button, Find, Scrim, Segments, Select, usePhone } from '../kit.jsx'
+import { Avatar, Button, Find, Scrim, Segments, Select, slides, usePhone } from '../kit.jsx'
 import { HoldButtons, NoSteps, type RunActs, reasonSaid, took, useNow } from './runs.jsx'
 
 /**
@@ -426,23 +426,9 @@ function RunWindow({ runId, taskId, listed, acts }: { runId: string; taskId: str
 
   if (phone) {
     return createPortal(
-      <div
-        data-leaving={leaving || undefined}
-        className="fixed inset-0 z-50 flex items-start justify-center"
-        style={{ paddingTop: 'calc(var(--above) + 8px)' }}
-      >
+      <div data-leaving={leaving || undefined} className="fixed inset-0 z-50 flex items-end justify-center">
         <Scrim onPress={leave} />
-        <div
-          data-dialog-panel
-          data-sheet
-          data-run-window-panel
-          className="relative flex w-full flex-col overflow-hidden bg-chrome"
-          style={{
-            height: 'calc(var(--app-h) - var(--above) - 8px)',
-            borderRadius: '16px 16px 0 0',
-            boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
-          }}
-        >
+        <div ref={slides} data-dialog-panel data-sheet data-run-window-panel className="relative flex flex-col overflow-hidden">
           {body}
           <div data-sheet-foot aria-hidden className="shrink-0" />
         </div>

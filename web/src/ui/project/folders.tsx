@@ -197,15 +197,7 @@ export function FolderRow({
           {tintable && (
             /* Hung from the slot's foot and right edge, as the menu is. */
             <span className="absolute right-0 bottom-0 flex">
-              <Popover
-                label={null}
-                open={colouring}
-                onOpenChange={setColouring}
-                width={392}
-                align="right"
-                fit
-                panelLabel={W.colourFor(f.name)}
-              >
+              <Popover label={null} open={colouring} onOpenChange={setColouring} width={392} align="right" panelLabel={W.colourFor(f.name)}>
                 {(close) => (
                   <div data-testid="folder-colours" className="flex flex-col gap-2 p-2">
                     <span className="px-2 pt-1 text-sm text-ink-3">{W.folderColour}</span>

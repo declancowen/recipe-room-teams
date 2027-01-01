@@ -5,6 +5,29 @@ import { Icon } from '../glyphs.jsx'
 import { usePhone } from './layout.jsx'
 import { Button } from './controls.jsx'
 
+/**
+ * A phone's sheet is as tall as what it holds (`[data-sheet]` in the theme),
+ * so it grows with a line typed, a list arriving, the keys taking their
+ * share. Its top edge slides to where that puts it rather than jumping.
+ * Given as the panel's `ref`. Only the drawing moves: the layout is right
+ * from the first frame, so a field is where a press lands.
+ */
+export function slides(el: HTMLElement | null) {
+  if (!el) return
+  let was = el.offsetHeight
+  const watch = new ResizeObserver(() => {
+    const by = el.offsetHeight - was
+    was += by
+    if (!by || !el.hasAttribute('data-sheet') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const look = getComputedStyle(el)
+    /* From where it is drawn now, which is part way while the last one runs. */
+    const from = by + (Number.parseFloat(look.translate.split(' ')[1] ?? '') || 0)
+    el.animate({ translate: [`0 ${from}px`, '0 0'] }, { duration: 240, easing: look.getPropertyValue('--ease-out').trim() || 'ease-out' })
+  })
+  watch.observe(el)
+  return () => watch.disconnect()
+}
+
 /* ---------------------------------------------------------------- dialog */
 
 /**
@@ -81,6 +104,7 @@ export function Dialog({
    * Large is a window somebody writes in — a task, made in the shape it is
    * read in. Its height is fixed from the first
    * frame, the body scrolling inside it, so nothing it holds can grow it.
+   * On a phone every window is a sheet as tall as what it holds.
    */
   size?: 'small' | 'large'
   /** What stands where the title does — the place the thing will live. */
@@ -96,7 +120,7 @@ export function Dialog({
    * band across the window's top while the form is filled in under it.
    * The window is centred and its height fixed
    * from the first frame, so nothing the stage or a step holds can move its
-   * edge; on a phone it is a sheet and the band a strip.
+   * edge; on a phone it is a sheet, as tall as the step, and the band a strip.
    */
   stage?: React.ReactNode
   /**
@@ -177,29 +201,9 @@ export function Dialog({
   })
   if (sheet && large && phone) {
     return createPortal(
-      <div
-        data-leaving={leaving || undefined}
-        className="fixed inset-0 z-50 flex items-start justify-center"
-        style={{ paddingTop: 'calc(var(--vv-top, 0px) + var(--above) + 8px)' }}
-      >
+      <div data-leaving={leaving || undefined} className="fixed inset-0 z-50 flex items-end justify-center">
         <Scrim onPress={leave} />
-        {/*
-          The height of what can be seen, which a keyboard takes its share
-          of (`--app-h`), from just under the top of the screen down to the
-          keys. Cornered at the top only: its foot stands on the keyboard or
-          the edge of the screen, and a rounded corner there draws a card
-          floating on nothing.
-        */}
-        <div
-          data-dialog-panel
-          data-sheet
-          className="relative flex w-full flex-col overflow-hidden bg-chrome"
-          style={{
-            height: 'calc(var(--app-h) - var(--above) - 8px)',
-            borderRadius: '12px 12px 0 0',
-            boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
-          }}
-        >
+        <div ref={slides} data-dialog-panel data-sheet className="relative flex flex-col overflow-hidden">
           <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
             {/* Cancel and the actions at the top, where they are above the
                 keys whatever the keys cover. */}
@@ -213,8 +217,7 @@ export function Dialog({
             {children}
             {/* The room the writing dock takes over the foot while the
                 words are being written in — `--dock-h` — and the home
-                indicator's with the keys down. The sheet keeps its height;
-                only what scrolls in it ends sooner. */}
+                indicator's with the keys down. */}
             <div data-sheet-foot aria-hidden className="shrink-0" />
           </div>
         </div>
@@ -237,23 +240,28 @@ export function Dialog({
        across its top, with the window's title and its close in that band,
        and the step under it. Its height is fixed from the first frame, so
        neither the stage nor a step can move an edge. On a phone it is a
-       sheet, held from the top (`[data-staged-room]` in the theme): the keys
-       coming up shorten it from below, and its head never moves. */
+       sheet like every other. */
     return createPortal(
       <div data-leaving={leaving || undefined} className="fixed inset-0 z-50">
         <Scrim onPress={leave} />
         <div data-staged-room className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
           {/* Solid, as every window somebody fills in is. */}
           <div
+            ref={slides}
             data-dialog-panel
             data-staged
             data-sheet={asSheet}
-            className="pointer-events-auto relative flex w-[440px] max-sm:w-full overflow-hidden bg-[var(--staged-ground)]"
-            style={{
-              borderRadius: phone ? '12px 12px 0 0' : 'var(--r-panel)',
-              boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
-              height: 'var(--staged-h)',
-            }}
+            className="pointer-events-auto relative flex w-[440px] overflow-hidden"
+            style={
+              phone
+                ? undefined
+                : {
+                    background: 'var(--staged-ground)',
+                    borderRadius: 'var(--r-panel)',
+                    boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
+                    height: 'var(--staged-h)',
+                  }
+            }
           >
             <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 min-w-0 flex-1 flex-col">
               <div data-stage-pane className="relative flex shrink-0 flex-col bg-[var(--staged-group)]">
@@ -291,19 +299,7 @@ export function Dialog({
                   {stage}
                 </div>
               </div>
-              <div
-                data-staged-body
-                className="min-h-0 flex-1 overflow-y-auto"
-                style={{ scrollbarGutter: 'stable' }}
-                /* On a phone, the field the keys came up for is brought into
-                   view inside the step, once the stage has given up its
-                   room and the window has shrunk to what can be seen. */
-                onFocus={(e) => {
-                  const el = e.target as HTMLElement
-                  if (!matchMedia('(max-width: 639px)').matches || !el.matches('input, textarea, [contenteditable]')) return
-                  setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 320)
-                }}
-              >
+              <div data-staged-body className="min-h-0 flex-1 overflow-y-auto" style={{ scrollbarGutter: 'stable' }}>
                 {children}
               </div>
               {actions}
@@ -316,21 +312,10 @@ export function Dialog({
     )
   }
 
-  /* On a phone it stands on the foot of the screen, which the keys push up. */
-  const foot: React.CSSProperties | null = phone
-    ? {
-        alignSelf: 'flex-end',
-        width: '100%',
-        [large ? 'height' : 'maxHeight']: 'calc(var(--app-h) - var(--above) - 8px)',
-        marginBottom: 'calc(100dvh - var(--app-h) - var(--vv-top, 0px))',
-        background: 'var(--chrome)',
-        borderRadius: '12px 12px 0 0',
-      }
-    : null
   return createPortal(
     <div
       data-leaving={leaving || undefined}
-      className={`fixed inset-0 z-50 flex items-start justify-center ${foot ? '' : large ? 'pt-[var(--dialog-top)]' : 'pt-[14vh]'}`}
+      className={`fixed inset-0 z-50 flex justify-center ${phone ? 'items-end' : `items-start ${large ? 'pt-[var(--dialog-top)]' : 'pt-[14vh]'}`}`}
     >
       <Scrim onPress={leave} />
       {/* Solid, not glass. Making a task, a project or a conversation is
@@ -339,39 +324,44 @@ export function Dialog({
           place — we asked for it gone. The scrim still dims what
           is behind; the panel is opaque. */}
       <div
+        ref={slides}
         data-dialog-panel
         data-sheet={asSheet}
-        className={`relative flex flex-col overflow-hidden ${large ? 'w-[min(800px,94vw)]' : 'w-[min(600px,94vw)]'} bg-surface`}
-        style={{
-          borderRadius: 'var(--r-panel)',
-          boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
-          /* The ground the open task is on — the work's sheet — since this
+        className={`relative flex flex-col overflow-hidden ${large ? 'w-[min(800px,94vw)]' : 'w-[min(600px,94vw)]'}`}
+        style={
+          phone
+            ? undefined
+            : {
+                background: 'var(--surface)',
+                borderRadius: 'var(--r-panel)',
+                boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
+                /* The ground the open task is on — the work's sheet — since this
              is that screen before it exists. */
-          /*
-           * Never taller than what can be seen: `--app-h`, which a phone's
-           * keyboard takes its share of, and not `dvh`, which it does not.
-           * At 88dvh a task being written on a phone ran on behind the
-           * keys, its body had nothing left to scroll, and a finger trying
-           * to reach the words below moved the page instead — which is
-           * held at its top while the keyboard is up, so it shook back.
-           * With the keys up a large window also ends clear of
-           * the writing dock on them, `--keys-dock`.
-           */
-          ...(foot ??
-            (large
-              ? {
-                  height: 'min(720px, 88dvh, calc(var(--app-h) - var(--dialog-top) - 8px - var(--keys-dock)))',
-                  background: 'var(--chrome)',
-                }
-              : /* Never taller than the screen below where it opens: what is
+                /*
+                 * Never taller than what can be seen: `--app-h`, which a phone's
+                 * keyboard takes its share of, and not `dvh`, which it does not.
+                 * At 88dvh a task being written on a phone ran on behind the
+                 * keys, its body had nothing left to scroll, and a finger trying
+                 * to reach the words below moved the page instead — which is
+                 * held at its top while the keyboard is up, so it shook back.
+                 * With the keys up a large window also ends clear of
+                 * the writing dock on them, `--keys-dock`.
+                 */
+                ...(large
+                  ? {
+                      height: 'min(720px, 88dvh, calc(var(--app-h) - var(--dialog-top) - 8px - var(--keys-dock)))',
+                      background: 'var(--chrome)',
+                    }
+                  : /* Never taller than the screen below where it opens: what is
                  in it scrolls, and the footer's buttons stay in reach. A
                  window inviting people onto forty projects stood with its
                  Send under the fold. */
-                {
-                  maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))',
-                  ...(onWork ? { background: 'var(--chrome)' } : {}),
-                })),
-        }}
+                    {
+                      maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))',
+                      ...(onWork ? { background: 'var(--chrome)' } : {}),
+                    }),
+              }
+        }
       >
         <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
           <div className={`flex items-center gap-2 px-4 pt-4 text-sm ${large ? 'pb-2' : 'pb-1'}`}>

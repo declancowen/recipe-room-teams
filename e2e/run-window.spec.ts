@@ -309,7 +309,7 @@ test('a run from a terminal with its steps off says so, with the line that turns
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the window is a sheet the height of the screen, the filter a select', async ({ page }) => {
+  test('the window is a sheet that fits its steps and shrinks when filtered', async ({ page }) => {
     await login(page)
     const stamp = Date.now()
     await page.waitForFunction(() => Boolean(localStorage.getItem('session')))
@@ -333,9 +333,12 @@ test.describe('on a phone', () => {
     expect(new URL(page.url()).searchParams.get('run')).toBe(runId)
     const box = await panel.boundingBox()
     expect(box!.width).toBe(390)
-    expect(box!.height).toBeGreaterThan(700)
+    expect(box!.height).toBeLessThanOrEqual(844)
+    expect(box!.height).toBeGreaterThan(100)
     await page.getByTestId('run-window-filter').selectOption('commands')
     await expect(page.locator('[data-run-window-step]')).toHaveCount(3)
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(box!.height - 10)
+    await expect(page.getByTestId('run-window-filter')).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await page.getByTestId('run-window-close').click()
     await expect(panel).toHaveCount(0)

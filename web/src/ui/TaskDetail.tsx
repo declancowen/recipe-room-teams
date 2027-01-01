@@ -1087,7 +1087,7 @@ export function TaskDetail({
   const assigned = whoOf(task)
   const inList = lists.find((l) => l.id === task.list_id)
   const room = `min-h-0 flex-1 overflow-y-auto ${how === 'full' && !page ? WHOLE.room : ROOM[how]}`
-  const column = `flex w-full max-w-[884px] flex-col gap-6 ${how === 'full' ? '' : 'mx-auto'}`
+  const column = `flex w-full max-w-[884px] flex-col gap-6 max-sm:gap-4 ${how === 'full' ? '' : 'mx-auto'}`
   const titleLook = 'block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-semibold outline-none text-ink'
   const facts = chips ? 'flex flex-wrap gap-2 py-1' : `grid ${how === 'side' ? 'grid-cols-1' : 'grid-cols-2 gap-x-8'}`
   // A row cannot tell an empty description from one that has yet to arrive.

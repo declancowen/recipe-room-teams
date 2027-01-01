@@ -3200,13 +3200,39 @@ img[draggable='false'] {
   transition-duration: 160ms;
 }
 /*
- * A window that makes something is a sheet on a phone, and
- * a sheet rises from the foot of the screen and goes back down it, as a
- * menu's sheet does. Transform only: it is opaque the whole way, the scrim
- * fading behind it.
+ * A phone's sheet: every window, and every menu drawn as one.
+ *
+ * As tall as what it holds, up to just under the top of what can be seen;
+ * past that what is in it scrolls. It stands on the foot of the screen, or
+ * on the keys while they are up: `--app-h` and `--vv-top` say where those
+ * are (`data/keyboard.ts`). Cornered at the top only, since a rounded foot
+ * there draws a card floating on nothing.
+ *
+ * It rises from the foot and goes back down it. Transform only: it is
+ * opaque the whole way, the scrim fading behind it. What moves its top edge
+ * while it is open is `slides` in `kit/dialog.tsx`, on the same curve and
+ * for the same time as the lift, so the head stays still when the keys take
+ * from its height what they give to its lift.
  */
+:root {
+  --sheet-max: calc(var(--app-h) - var(--above) - 8px);
+  --sheet-lift: max(0px, 100dvh - var(--app-h) - var(--vv-top, 0px));
+}
 [data-dialog-panel][data-sheet] {
-  transition: transform 240ms var(--ease-out);
+  width: 100%;
+  max-height: var(--sheet-max);
+  margin-bottom: var(--sheet-lift);
+  background: var(--chrome);
+  border-radius: 12px 12px 0 0;
+  /* The last shadow is more of the sheet, under it: while it slides to a
+     new height, and while the keys come and go, nothing shows through. */
+  box-shadow:
+    var(--dialog-shadow),
+    0 0 0 1px var(--dialog-edge),
+    0 50vh 0 0 var(--chrome);
+  transition:
+    transform 240ms var(--ease-out),
+    margin-bottom 240ms var(--ease-out);
 }
 @starting-style {
   [data-dialog-panel][data-sheet] {
@@ -4080,29 +4106,30 @@ img[draggable='false'] {
   height: 100%;
   overflow: visible;
 }
-/* The room the add window is centred in — `Dialog`'s `stage`. On a
-   phone it is a sheet held from its top, so the keys coming up take room
-   from its foot and never move its head. */
+/* The room the add window is centred in — `Dialog`'s `stage`. */
 [data-staged-room] {
   --staged-h: min(720px, calc(var(--app-h) - var(--keys-dock) - var(--above) - 32px));
   height: calc(var(--app-h) - var(--keys-dock));
   padding-top: var(--above);
   align-items: center;
 }
-/* On a phone it is a sheet as tall as what can be seen — the visual
-   viewport, `--app-h`, which the keys take their share of — standing
-   from where that starts (`--vv-top`), so its foot is always above the
-   keys. With the keys up the stage gives the step its room: the picture
-   goes and the band is only what is typed in on it, the agent's name, so
-   the field being written in and the foot's buttons both stay in sight
-   (the author, on an iPhone). */
+/* On a phone it is a sheet as every window is, on its own ground. With the
+   keys up the stage gives the step its room: the picture goes and the band
+   is only what is typed in on it, the agent's name, so the field being
+   written in and the foot's buttons both stay in sight (the author, on an
+   iPhone). */
 @media (max-width: 639px) {
   [data-staged-room] {
-    --staged-h: calc(var(--app-h) - var(--above) - 8px);
-    top: var(--vv-top, 0px);
-    height: var(--app-h);
-    padding-top: calc(var(--above) + 8px);
-    align-items: flex-start;
+    height: 100%;
+    padding-top: 0;
+    align-items: flex-end;
+  }
+  [data-dialog-panel][data-sheet][data-staged] {
+    background: var(--staged-ground);
+    box-shadow:
+      var(--dialog-shadow),
+      0 0 0 1px var(--dialog-edge),
+      0 50vh 0 0 var(--staged-ground);
   }
   :root[data-keyboard] [data-stage-band] {
     height: auto;

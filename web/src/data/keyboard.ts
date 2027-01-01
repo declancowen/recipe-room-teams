@@ -48,7 +48,7 @@ export function watchKeyboard(): void {
      * window over the screen, still end on the keys.
      */
     const el = document.activeElement as HTMLElement | null
-    const under = shrunk && !!document.querySelector('[data-phone-dock]') && !el?.closest('[role="dialog"]')
+    const under = shrunk && !!document.querySelector('[data-phone-dock]') && !el?.closest('[role="dialog"], [data-popover]')
     root.toggleAttribute('data-under', under)
     const k = `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`
     if (root.style.getPropertyValue('--keys') !== k) root.style.setProperty('--keys', k)
@@ -119,6 +119,12 @@ export function watchKeyboard(): void {
     const box = scroller(el)
     if (box) box.scrollTop += r.bottom - floor
   }
+  /* A field in a sheet, which the keys have just made shorter: its own
+     scroller brings it back into what is left. */
+  const keep = () => {
+    const el = document.activeElement
+    if (touch && el?.matches('input, textarea') && el.closest('[role="dialog"], [data-popover]')) el.scrollIntoView({ block: 'nearest' })
+  }
   let landing = 0
   document.addEventListener('selectionchange', () => {
     /* And while writing under the keys, every line the caret goes down
@@ -129,6 +135,7 @@ export function watchKeyboard(): void {
     if (vv && window.innerHeight - vv.height > 150) keys = window.innerHeight - vv.height
     read()
     reveal()
+    keep()
   })
   vv?.addEventListener('scroll', hold)
 
@@ -175,7 +182,10 @@ export function watchKeyboard(): void {
     settle(0)
     reveal()
     /* The dock comes up a frame after the caret. */
-    requestAnimationFrame(() => settle(0))
+    requestAnimationFrame(() => {
+      settle(0)
+      keep()
+    })
   })
   document.addEventListener('focusout', () => settle(50))
   read()

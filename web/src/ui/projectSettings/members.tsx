@@ -39,7 +39,6 @@ export function AddMember({ offered, onPick }: { offered: Person[]; onPick: (who
     <Popover
       shape="bare"
       width={260}
-      fit
       testId="add-member"
       onOpenChange={(open) => !open && setTyped('')}
       label={

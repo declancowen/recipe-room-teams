@@ -748,7 +748,7 @@ export function MessageRow({
       {/* Out of the row's flow, so its anchor is not one more gap on it. */}
       {phone && (
         <span className="absolute">
-          <Popover label={null} open={acting} onOpenChange={setActing} fit panelLabel={W.messageActions}>
+          <Popover label={null} open={acting} onOpenChange={setActing} panelLabel={W.messageActions}>
             {(close) => (
               <MessageSheet
                 quick={(e) => {

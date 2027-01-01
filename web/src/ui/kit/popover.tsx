@@ -6,6 +6,7 @@ import { asHours } from '../../data/hours.js'
 import { usePhone } from './layout.jsx'
 import { Over, Fluid } from './rows.jsx'
 import { Segments } from './lists.jsx'
+import { slides } from './dialog.jsx'
 
 /* --------------------------------------------------------------- popover */
 
@@ -129,7 +130,6 @@ export function Popover({
   inline = false,
   open: held,
   onOpenChange,
-  fit = false,
   panelLabel,
   children,
 }: {
@@ -178,13 +178,6 @@ export function Popover({
    */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /**
-   * A phone's sheet the height of what it holds, up to the four fifths
-   * every sheet opens at. For an action sheet over a message: the message
-   * the actions are about has to stay in view above it, and a sheet drawn
-   * tall covers it with glass that holds nothing.
-   */
-  fit?: boolean
   /** What the panel is called, for one opened without a button to name it. */
   panelLabel?: string
   children: (close: () => void) => React.ReactNode
@@ -212,6 +205,15 @@ export function Popover({
   const [drag, setDrag] = useState<number | null>(null)
   const from = useRef(0)
   const { there, shown, ref } = useShown(open, SHOWING)
+  /* One function for as long as it is open: a new one each time would begin
+     measuring again after the change it was there to see. */
+  const surface = useCallback(
+    (el: HTMLDivElement | null) => {
+      ref.current = el
+      return slides(el)
+    },
+    [ref],
+  )
   const box = useRef<HTMLSpanElement>(null)
   /*
    * Where the button is, because the panel is drawn out of the page.
@@ -310,7 +312,7 @@ export function Popover({
         at &&
         createPortal(
           <div
-            ref={ref}
+            ref={surface}
             /* Scrolls as a sheet, because it is as tall as its answers and
              the screen decides how much of that fits: at 390 the panel ran
              past the foot and `Reset` was under the edge with no way to
@@ -319,6 +321,7 @@ export function Popover({
             className={`fixed z-40 ${phone ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
             data-over
             data-popover
+            data-sheet={phone ? '' : undefined}
             {...(panelLabel ? { role: 'dialog', 'aria-label': panelLabel } : {})}
             /* Its own surface, not the list's. `Panel` is the ground a group of
              rows sits on; hung over the work it read as see-through, because
@@ -344,14 +347,11 @@ export function Popover({
                 ? {
                     left: 0,
                     right: 0,
-                    bottom: 0,
+                    bottom: 'var(--sheet-lift)',
                     top: 'auto' as const,
-                    /* Opened at four fifths of the screen, not at the height
-                     of its contents: a sheet that rises to whatever it holds
-                     opened a different height for every menu, often a short
-                     strip at the very foot, and read as a toast more than a
-                     place to choose in. TRA-96. */
-                    ...(fit ? { maxHeight: '80dvh' } : { height: '80dvh' }),
+                    /* As tall as its answers, up to four fifths of the
+                     screen, and never past what the keys leave of it. */
+                    maxHeight: 'min(80dvh, var(--sheet-max))',
                     width: 'auto' as const,
                   }
                 : {
@@ -374,7 +374,9 @@ export function Popover({
                screen, and a rounded corner there draws a card floating on
                nothing. */
               borderRadius: phone ? 'var(--r-panel) var(--r-panel) 0 0' : 'var(--r-card)',
-              boxShadow: 'var(--glass-shadow)',
+              /* On a phone, more of itself under its foot while it slides to
+               a new height, as every sheet has. */
+              boxShadow: phone ? 'var(--glass-shadow), 0 50vh 0 0 var(--glass-tint)' : 'var(--glass-shadow)',
               /*
                * It grows from the button that opened it, so it comes from
                * somewhere rather than appearing over the work.
@@ -403,7 +405,10 @@ export function Popover({
               /* Nothing while a finger is on it: the sheet is where the
                finger is, and an eased follow is a sheet trailing behind
                the hand that is holding it. */
-              transition: drag !== null ? 'none' : `opacity ${SHOWING}ms var(--ease-out), transform ${SHOWING}ms var(--ease-out)`,
+              transition:
+                drag !== null
+                  ? 'none'
+                  : `opacity ${SHOWING}ms var(--ease-out), transform ${SHOWING}ms var(--ease-out), bottom 240ms var(--ease-out)`,
               /* Nothing to press on the way out: a click landing on a panel
                that is leaving is a click nobody aimed. */
               ...(shown ? null : { pointerEvents: 'none' as const }),
