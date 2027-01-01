@@ -67,8 +67,9 @@ export function chromeColors(value) {
     typeof value.color === 'string' &&
     typeof value.ink === 'string' &&
     /^#[\da-f]{6}$/i.test(value.color) &&
-    /^#[\da-f]{6}$/i.test(value.ink)
-    ? { color: value.color, ink: value.ink }
+    /^#[\da-f]{6}$/i.test(value.ink) &&
+    (value.themeSource === undefined || ['system', 'light', 'dark'].includes(value.themeSource))
+    ? { color: value.color, ink: value.ink, themeSource: value.themeSource ?? 'system' }
     : null
 }
 

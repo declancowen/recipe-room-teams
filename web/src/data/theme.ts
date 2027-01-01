@@ -57,6 +57,7 @@ export function applyTheme(theme: Theme): void {
   desktopBridge()?.setChrome?.({
     color: canvas,
     ink,
+    themeSource: theme,
   })
 }
 

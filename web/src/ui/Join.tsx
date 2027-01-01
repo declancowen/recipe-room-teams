@@ -1,3 +1,4 @@
+import { applyTheme } from '../data/theme.js'
 import { useEffect, useState } from 'react'
 import { acceptInvite, api, previewInvite, setSession, stored, type Session } from '../data/api.js'
 import { AuthShell, PasswordField, ProviderButtons, field, fieldLook, primaryLook, providerTrouble, useNoMail } from './Access.jsx'
@@ -72,7 +73,7 @@ export function Join({ token }: { token: string }) {
   }, [token])
   /* The same face as signing up, which is what this is for somebody new. */
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     /* On the workspace's own domain, never Recipe Room's name in the tab. */
     const own = onHost()
     document.title = own ? W.docTitleIn(own.name) : W.docTitle

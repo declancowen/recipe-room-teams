@@ -1,3 +1,4 @@
+import { applyTheme } from '../data/theme.js'
 import { pageMeta } from '../data/pageMeta.js'
 import { useEffect, useState } from 'react'
 import { AuthShell, CheckEmail, ProviderButtons, field, fieldLook, primaryLook, useNoMail } from './Access.jsx'
@@ -33,7 +34,7 @@ function closedInPage(): boolean | null {
 
 export function SignUp() {
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.docTitle
   }, [])
   const [name, setName] = useState('')

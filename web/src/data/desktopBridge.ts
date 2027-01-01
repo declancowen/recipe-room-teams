@@ -5,7 +5,7 @@ type DesktopBridge = {
   auth?: DesktopAuth
   onCommand?: (cb: (name: string) => void) => () => void
   closeWindow?: () => void
-  setChrome?: (colors: { color: string; ink: string }) => void
+  setChrome?: (colors: { color: string; ink: string; themeSource?: 'system' | 'light' | 'dark' }) => void
 }
 
 /** The installed pre-rename app exposes tuffDesktop; remove this alias only after those builds retire. */

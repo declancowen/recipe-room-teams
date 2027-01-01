@@ -321,6 +321,7 @@ ipcMain.on('recipe-room:chrome', (event, value) => {
   if (!validSender(event)) return
   const chrome = chromeColors(value)
   if (!chrome) return
+  nativeTheme.themeSource = chrome.themeSource
   win.setBackgroundColor(chrome.color)
   if (process.platform === 'win32') win.setTitleBarOverlay({ color: chrome.color, symbolColor: chrome.ink, height: 44 })
   state.chrome = chrome
@@ -388,6 +389,9 @@ if (!app.requestSingleInstanceLock()) {
       } catch {
         state = {}
       }
+      // Apply the saved choice before creating the first native window. Older
+      // state/web pages without a choice keep following the system.
+      nativeTheme.themeSource = chromeColors(state.chrome)?.themeSource ?? 'system'
       const permissions = new Set(['notifications', 'clipboard-sanitized-write', 'fullscreen'])
       session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
         callback(Boolean(onApp() && contents === win.webContents && permissions.has(permission) && isApp(details.requestingUrl)))

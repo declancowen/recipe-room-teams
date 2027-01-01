@@ -58,7 +58,11 @@ test('origin and external-link boundaries include scheme, port and credentials',
 })
 
 test('chrome accepts only complete RGB hex colors; removed displays are clamped', () => {
-  assert.deepEqual(chromeColors({ color: '#aAbB00', ink: '#123456' }), { color: '#aAbB00', ink: '#123456' })
+  assert.deepEqual(chromeColors({ color: '#aAbB00', ink: '#123456' }), { color: '#aAbB00', ink: '#123456', themeSource: 'system' })
+  for (const themeSource of ['system', 'light', 'dark'])
+    assert.equal(chromeColors({ color: '#ffffff', ink: '#222222', themeSource }).themeSource, themeSource)
+  for (const themeSource of ['auto', 'Dark', '', null, {}, true])
+    assert.equal(chromeColors({ color: '#ffffff', ink: '#222222', themeSource }), null)
   for (const color of ['red', '#fff', '#123456ff', '#12345g', null]) assert.equal(chromeColors({ color, ink: '#123456' }), null)
   assert.equal(chromeColors(null), null)
   const screen = { x: 0, y: 25, width: 1440, height: 875 }
