@@ -46,7 +46,11 @@ Upstream Tuff Desktop data is not automatically migrated. Database names, packag
 cookies and opaque key labels keep their existing identities for installed clients.
 Product-named browser keys migrate on read. New desktop builds expose
 `window.recipeRoomDesktop`; the web adapter also accepts `window.tuffDesktop`
-until those installed builds retire. Shell scripts write `RECIPE_ROOM_*` and
+until those installed builds retire. The paired desktop/server sign-in code uses
+`recipe-room-desktop-code:<challenge>`; the fixed server/app vector is `V2Y-8WE`
+for `Pa1NQwpeSjYoIJqLyfinxhCcEJk_v3T641mLcJH12u0`. Deploy that server contract
+before releasing desktop0.0.1; older provider-code derivations do not match it.
+Shell scripts write `RECIPE_ROOM_*` and
 accept the supported legacy environment aliases.
 What connects an agent does not: its variables are `RECIPE_ROOM_*`, its folder
 `~/.config/recipe-room`, and its plugin and runner are `recipe-room`. Production URL,

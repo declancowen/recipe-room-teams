@@ -594,7 +594,7 @@ const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 /**
  * The code the Mac app's sign-in shows and the browser asks for:
  * the first six characters of
- * `sha256('tuff-desktop-code:' + challenge)` in Crockford's base32 — its
+ * `sha256('recipe-room-desktop-code:' + challenge)` in Crockford's base32 — its
  * first thirty bits — written `XXX-XXX`. The app works it out from its own
  * challenge (`codeOf` in `desktop/src/signin.js`) and shows it while it
  * waits; the browser's page asks for it and `/auth/oauth/desktop-code`
@@ -603,8 +603,8 @@ const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
  * the page.
  */
 export function desktopCode(challenge: string): string {
-  // Installed Mac apps derive this exact tuff label; change only with a versioned challenge protocol.
-  const n = createHash('sha256').update(`tuff-desktop-code:${challenge}`).digest().readUInt32BE(0) >>> 2
+  // This label must match the paired desktop build exactly.
+  const n = createHash('sha256').update(`recipe-room-desktop-code:${challenge}`).digest().readUInt32BE(0) >>> 2
   let out = ''
   for (let i = 5; i >= 0; i--) out += CROCKFORD[(n >>> (i * 5)) & 31]
   return `${out.slice(0, 3)}-${out.slice(3)}`
