@@ -33,6 +33,17 @@ def ready(sha):
     raise ValueError("public health")
 
 
+def signin_index(signin):
+    # Only allow the sign-in metadata emitted by main.ts at the end of head.
+    signin, count = re.subn(
+        rb'<meta name="recipe-room-providers" content="[^"]*" />(?:<meta name="recipe-room-oidc-name" content="[^"]*" />)?'
+        rb'<meta name="recipe-room-sign-up" content="closed" /></head>', b'</head>', signin
+    )
+    if count != 1:
+        raise ValueError("missing closed signup metadata")
+    return signin
+
+
 def verify(web):
     def match(path, body):
         if hashlib.sha256(body).hexdigest() != web[path.split("?")[0].lstrip("/")]:
@@ -42,15 +53,7 @@ def verify(web):
         raise ValueError("unexpected session response")
     page = get("/", "text/html")
     match("index.html", page)
-    signin = get("/signin", "text/html")
-    # Only allow the sign-in metadata emitted by main.ts at the end of head.
-    signin, count = re.subn(
-        rb'<meta name="tuff-providers" content="[^"]*" />(?:<meta name="tuff-oidc-name" content="[^"]*" />)?'
-        rb'<meta name="tuff-sign-up" content="closed" /></head>', b'</head>', signin
-    )
-    if count != 1:
-        raise ValueError("missing closed signup metadata")
-    match("index.html", signin)
+    match("index.html", signin_index(get("/signin", "text/html")))
     for ext, mime in (("css", "text/css"), ("js", "text/javascript")):
         links = re.findall(r'(?:href|src)="(/assets/[\w.-]+\.' + ext + ')"', page.decode())
         if not links:

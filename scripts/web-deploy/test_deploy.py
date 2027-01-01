@@ -16,14 +16,21 @@ OLD, NEW = "a" * 40, "b" * 40
 DIGEST = "sha256:" + "c" * 64
 PAIR = NEW + " " + DIGEST
 LEGACY = "recipe-room:" + OLD
-PRIOR = d.IMAGE + "sha256:" + "d" * 64
-CANDIDATE = d.IMAGE + DIGEST
+IMAGE = "ghcr.io/declancowen/recipe-room-teams@"
+PRIOR = IMAGE + "sha256:" + "d" * 64
+CANDIDATE = IMAGE + DIGEST
 ENV = b"COMPOSE_FILE=keep\nGIT_SHA=" + OLD.encode() + b"\nOTHER=still-private\n"
 LAUNCH = ["/launch/" + size + "-dark.png?v=4" for size in ("640x1136", "1170x2532", "1320x2868")]
 ICONS = ["/icon-512.png?v=3", "/icon-maskable-512.png?v=3"]
 INDEX = ('<head><link href="/assets/page.css"><script src="/assets/page.js"></script>'
          + ''.join(f'<link href="{path}">' for path in LAUNCH) + '</head>').encode()
-META = b'<meta name="tuff-providers" content="" /><meta name="tuff-sign-up" content="closed" />'
+META = b'<meta name="recipe-room-providers" content="" /><meta name="recipe-room-sign-up" content="closed" />'
+FAILED_LOGS = {
+    "error level": 'ready\n{"level":"error","msg":"startup"}',
+    "fatal level": '{"msg":"startup","level":"FATAL"}',
+    "exception": "Uncaught Exception: configuration missing",
+    "node exception": "  triggerUncaughtException(err, true /* fromPromise */);",
+}
 FILES = {"/index.html": INDEX, "/assets/page.css": b"css", "/assets/page.js": b"javascript",
          "/sw.js": b"worker", "/icon.svg": b"svg",
          "/manifest.webmanifest": json.dumps({"icons": [{"src": path} for path in ICONS]}).encode(),
@@ -60,6 +67,8 @@ class Host:
             elif op == "status":
                 return " M tracked" if "dirty" in self.faults else ""
             elif op in ("fetch", "merge-base", "diff"):
+                if op == "fetch":
+                    assert "https://github.com/declancowen/recipe-room-teams.git" in args
                 self.fail(op)
             else:
                 raise AssertionError(args)
@@ -81,7 +90,8 @@ class Host:
             return ""
         if args[0] == "gh":
             assert args[1:4] == ("attestation", "verify", "oci://" + CANDIDATE)
-            assert all(a in args for a in (NEW, "refs/heads/main", "declancowen/tuff/.github/workflows/ci.yml",
+            assert args[args.index("--repo") + 1] == "declancowen/recipe-room-teams"
+            assert all(a in args for a in (NEW, "refs/heads/main", "declancowen/recipe-room-teams/.github/workflows/ci.yml",
                                            "--deny-self-hosted-runners"))
             assert token == "read-only"
             self.fail("signature")
@@ -109,12 +119,19 @@ class Host:
             bad = "wrong image" in self.faults and role == "worker" and sha == NEW
             health = "unhealthy" if "sick " + sha[0] in self.faults else "healthy"
             state = dict(Status="running", StartedAt=self.started[role], Health=dict(Status=health))
+            if sha == NEW and "exited " + role in self.faults:
+                state["Status"] = "exited"
+            restarts = int(sha == NEW and "restarted " + role in self.faults)
             if role == "postgres" and self.head == NEW and "database restarted" in self.faults:
                 state["StartedAt"] = "2021-01-01T00:00:00Z"
             return json.dumps([dict(Config=dict(Image=ref), Id=args[-1], Image="other" if bad else "id-" + sha,
-                                    RestartCount=0, State=state)])
+                                    RestartCount=restarts, State=state)])
         elif args[:2] == ("docker", "logs"):
-            return "EACCES" if "errors" in self.faults and self.head == NEW else "ready"
+            if self.head == NEW and args[-1].startswith("b"):
+                for fault in self.faults:
+                    if fault in FAILED_LOGS:
+                        return FAILED_LOGS[fault]
+            return 'ready\nworker: delivery failed with a temporary error\n{"level":"info","msg":"no fatal errors"}'
         elif list(args[:len(d.DC)]) == d.DC:
             rest = args[len(d.DC):]
             if rest[0] == "ps":
@@ -219,8 +236,24 @@ class Release(unittest.TestCase):
                 self.assertEqual(host.starts, [])
                 self.assertEqual(host.head, OLD)
 
+    def test_startup_checks(self):
+        # Both healthy processes log a handled error. Only a genuine failure rolls back.
+        self.assertIn("Deployed " + NEW, self.exercise().receipt)
+        for reason in [*FAILED_LOGS, "exited app", "exited worker", "restarted app", "restarted worker"]:
+            with self.subTest(reason=reason):
+                host = self.exercise(reason)
+                self.assertIn("Rollback verified", host.receipt)
+                self.assertEqual(host.starts[-2:], [("app", PRIOR), ("worker", PRIOR)])
+
+    def test_oidc_signin(self):
+        oidc = (b'<meta name="recipe-room-providers" content="oidc" />'
+                b'<meta name="recipe-room-oidc-name" content="Work &amp; Team" />'
+                b'<meta name="recipe-room-sign-up" content="closed" />')
+        with patch(__name__ + ".META", oidc):
+            self.assertIn("Deployed " + NEW, self.exercise().receipt)
+
     def test_restore(self):
-        reasons = ["app b", "worker b", "/health b", "heartbeat b", "sick b", "wrong image", "errors",
+        reasons = ["app b", "worker b", "/health b", "heartbeat b", "sick b", "wrong image",
                    "mime", "backup b", "wrong commit", "stale worker", "stale app", "database restarted"]
         for reason in reasons + ["corrupt " + path for path in ["/health", "/", "/signin", "/api/me", *list(FILES)[1:]]]:
             with self.subTest(reason=reason):

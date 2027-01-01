@@ -1,7 +1,7 @@
 # Recipe Room production setup
 
 Live app: `https://teams.reciperoom.io`, built from
-`https://github.com/declancowen/tuff` on one reviewed commit for both the app
+`https://github.com/declancowen/recipe-room-teams` on one reviewed commit for both the app
 and worker. The repository name and compatibility identifiers remain stable.
 
 ## Proposed web pipeline

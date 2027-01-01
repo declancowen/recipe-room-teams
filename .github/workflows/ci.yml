@@ -42,7 +42,7 @@ permissions: {}
 
 jobs:
   check:
-    if: github.repository == 'declancowen/tuff' && github.ref == 'refs/heads/main' && inputs.operation != 'activate'
+    if: github.repository == 'declancowen/recipe-room-teams' && github.ref == 'refs/heads/main' && inputs.operation != 'activate'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -107,7 +107,7 @@ jobs:
           node --test scripts/web-deploy/inventory.test.cjs
 
   server:
-    if: github.repository == 'declancowen/tuff' && github.ref == 'refs/heads/main' && inputs.operation != 'activate'
+    if: github.repository == 'declancowen/recipe-room-teams' && github.ref == 'refs/heads/main' && inputs.operation != 'activate'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -186,7 +186,7 @@ jobs:
       id-token: write
       attestations: write
     env:
-      IMAGE: ghcr.io/declancowen/tuff
+      IMAGE: ghcr.io/declancowen/recipe-room-teams
     outputs:
       digest: ${{ steps.push.outputs.digest }}
       current: ${{ steps.receipt.outputs.current }}
@@ -200,12 +200,15 @@ jobs:
         run: |
           project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env.try)
           port=$(sed -n 's/^TRY_PORT=//p' .env.try)
+          trial=$(sed -n 's/^RECIPE_ROOM_TRY_IMAGE=//p' .env.try)
+          grep -q '^RECIPE_ROOM_TRY_PULL=build$' .env.try
           app=$(docker compose -p "$project" -f docker-compose.try.yml --env-file .env.try ps -q app)
           worker=$(docker compose -p "$project" -f docker-compose.try.yml --env-file .env.try ps -q worker)
           test -n "$app"
           test -n "$worker"
           id=$(docker inspect -f '{{.Image}}' "$app")
           test "$id" = "$(docker inspect -f '{{.Image}}' "$worker")"
+          test "$id" = "$(docker image inspect -f '{{.Id}}' "$trial")"
           echo "BUILT=$id" >> "$GITHUB_ENV"
           test "$(curl -fsS "http://localhost:$port/health" | jq -r .commit)" = "${GITHUB_SHA:0:7}"
       - name: The setup link opens the setup screen, on localhost only
@@ -213,9 +216,8 @@ jobs:
           port=$(sed -n 's/^TRY_PORT=//p' .env.try)
           token=$(sed -n 's/^SETUP_TOKEN=//p' .env.try)
           curl -fsS "http://localhost:$port/setup?token=$token" > "$RUNNER_TEMP/setup.html"
-          grep -q 'name="tuff-setup" content="open"' "$RUNNER_TEMP/setup.html"
           curl -fsS -o /dev/null -H "x-setup-token: $token" "http://localhost:$port/auth/setup"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: tuff.example.com' "http://127.0.0.1:$port/health")" = 421
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: recipe-room.example.com' "http://127.0.0.1:$port/health")" = 421
       - name: Check every byte as node and refuse a non-local trial
         env:
           EXPECTED: ${{ needs.check.outputs.inventory }}
@@ -227,9 +229,26 @@ jobs:
           docker run --rm -i --network none --read-only --pull never --entrypoint node "$id" - "$GITHUB_SHA" \
             < scripts/web-deploy/inventory.cjs > "$RUNNER_TEMP/image.json"
           echo "$EXPECTED  $RUNNER_TEMP/image.json" | sha256sum -c -
-          if timeout 60 docker run --rm --network none -e TRY_LOCALHOST=1 -e APP_URL=https://tuff.example.com -e JWT_SECRET=ci-only \
+          if timeout 60 docker run --rm --network none -e TRY_LOCALHOST=1 -e APP_URL=https://recipe-room.example.com -e JWT_SECRET=ci-only \
             -e DATABASE_URL=postgres://nobody@127.0.0.1:1/none "$id" 2> refused.log; then exit 1; fi
           grep -q 'Refusing to start' refused.log
+      - name: Check the real trial page with the production sign-in parser
+        working-directory: scripts/web-deploy
+        run: |
+          python3 -B - "$RUNNER_TEMP" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          from public import signin_index
+
+          folder = Path(sys.argv[1])
+          page = (folder / "setup.html").read_bytes()
+          trial = b'<meta name="recipe-room-mail" content="off" /><meta name="recipe-room-setup" content="open" />'
+          if page.count(trial) != 1:
+              raise SystemExit("Expected an unclaimed trial with mail off")
+          index = signin_index(page.replace(trial, b""))
+          if hashlib.sha256(index).hexdigest() != json.loads((folder / "image.json").read_bytes())["web"]["index.html"]:
+              raise SystemExit("Trial page differs from the tested image")
+          PY
       - name: Publish only the tested image
         id: push
         env:
@@ -273,7 +292,7 @@ jobs:
   deploy:
     needs: image
     if: >-
-      !cancelled() && github.repository == 'declancowen/tuff' && github.ref == 'refs/heads/main' &&
+      !cancelled() && github.repository == 'declancowen/recipe-room-teams' && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.image.result == 'success' && needs.image.outputs.current == 'true') ||
        (github.event_name == 'workflow_dispatch' && inputs.operation == 'activate'))
     runs-on: ubuntu-24.04

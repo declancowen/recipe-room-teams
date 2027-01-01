@@ -77,9 +77,9 @@ WORKDIR /app
 # The release workflow adds the version, the commit and the date.
 LABEL org.opencontainers.image.title="Recipe Room" \
       org.opencontainers.image.description="A project manager for small teams and their AI agents: tasks, chat, docs and announcements." \
-      org.opencontainers.image.url="https://github.com/declancowen/tuff" \
-      org.opencontainers.image.source="https://github.com/declancowen/tuff" \
-      org.opencontainers.image.documentation="https://github.com/declancowen/tuff/blob/main/docs/self-hosting.md" \
+      org.opencontainers.image.url="https://github.com/declancowen/recipe-room-teams" \
+      org.opencontainers.image.source="https://github.com/declancowen/recipe-room-teams" \
+      org.opencontainers.image.documentation="https://github.com/declancowen/recipe-room-teams/blob/main/docs/self-hosting.md" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
 # Not root. A process that can write its own code is one an injection can

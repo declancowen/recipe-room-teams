@@ -14,7 +14,7 @@
 # the setup link that creates your account.
 #
 # It keeps to itself: `.env.try` and a compose project of its own
-# (tuff-try-<six characters>), never `.env`, so a real install in this
+# (recipe-room-try-<six characters> for new installs), never `.env`, so a real install in this
 # folder is never touched. It always builds this checkout of the Recipe Room fork.
 # docs/self-hosting.md, "Try it on your computer", says more.
 set -euo pipefail
@@ -60,9 +60,8 @@ case "$root" in
 esac
 
 # Six characters of this folder's path, so two checkouts never share an
-# install. Kept in .env.try once chosen. Only ever a name of this shape —
-# never a real install's, such as tuff-try or projecttracker, whatever
-# TUFF_TRY_PROJECT or a hand-edited .env.try says.
+# install. Keep the saved name for existing projects. Validate the shape
+# even when RECIPE_ROOM_TRY_PROJECT or a hand-edited .env.try supplies it.
 hash=$(printf %s "$root" | openssl dgst -sha256 -r | cut -c1-6)
 project=$(stored COMPOSE_PROJECT_NAME)
 [ -n "$project" ] || project=${RECIPE_ROOM_TRY_PROJECT:-${TUFF_TRY_PROJECT:-recipe-room-try-$hash}}

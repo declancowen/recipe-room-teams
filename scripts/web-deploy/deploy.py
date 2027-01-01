@@ -15,7 +15,7 @@ import time
 CONFIG = Path("/etc/recipe-room-web")
 STATE = Path("/var/lib/recipe-room-web")
 RECEIPT = Path("/var/lib/recipe-room-teams-backup/last-success.json")
-REPO = "declancowen/tuff"
+REPO = "declancowen/recipe-room-teams"
 IMAGE = f"ghcr.io/{REPO}@"
 SHA = r"[a-f0-9]{40}"
 DIGEST = r"sha256:[a-f0-9]{64}"
@@ -116,6 +116,19 @@ def schema(inventory):
     require(sorted(names) == sorted(inventory["migrations"]) and names)
 
 
+def startup_failure(line):
+    # A caught job failure can appear on stderr even when the process is healthy.
+    if re.match(r"^\s*(?:triggerUncaughtException\(|uncaught(?:\s*exception|\s+\w*error)(?::|$))", line, re.I):
+        return True
+    if not line.lstrip().startswith("{"):
+        return False
+    try:
+        record = json.loads(line)
+    except json.JSONDecodeError:
+        return False
+    return str(record.get("level", "")).lower() in ("error", "fatal")
+
+
 def check_runtime(image_id, postgres, requested):
     worker = container("worker")
     started = dt.datetime.fromisoformat(worker["State"]["StartedAt"]).timestamp()
@@ -134,7 +147,7 @@ def check_runtime(image_id, postgres, requested):
         require(dt.datetime.fromisoformat(running["State"]["StartedAt"]).timestamp() >= requested)
         require(service != "worker" or running["Id"] == worker["Id"])
         logs = command("docker", "logs", running["Id"], logs=True)
-        require(not re.search(r"\b(error|fatal|EACCES|uncaught|failed)\b", logs, re.I))
+        require(not any(startup_failure(line) for line in logs.splitlines()))
     current = container("postgres")
     require((current["Id"], current["State"]["StartedAt"]) == postgres)
 
