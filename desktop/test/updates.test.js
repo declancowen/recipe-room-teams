@@ -118,6 +118,16 @@ test('native signature validation happens after consent and before the final tex
   assert.equal(f.updates.state, 'failed')
   assert.equal(f.restarted(), false)
   assert.equal(f.updater.installed, undefined)
+  const g = fixture()
+  await g.updates.check()
+  g.updater.emit('update-downloaded', info)
+  g.updates.restart = async (action) => {
+    g.updater.emit('error', Error('late validation failure while text was saving'))
+    action()
+    return true
+  }
+  assert.equal(await g.updates.install(), false)
+  assert.equal(g.updater.installed, undefined)
 })
 test('checksum/signature errors, invalid metadata, feed errors and unsigned app fail closed', async () => {
   const f = fixture()

@@ -145,7 +145,10 @@ export class Updates {
       await this.prepareNative()
       if (this.state !== 'verifying') return false
       this.set('ready')
-      return await this.restart(() => this.updater.quitAndInstall())
+      return await this.restart(() => {
+        if (this.state !== 'ready') throw Error('Update validation was lost while saving text.')
+        this.updater.quitAndInstall()
+      })
     } catch {
       this.set('failed')
       return false
