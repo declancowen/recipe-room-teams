@@ -1,0 +1,21 @@
+{
+  "files" : [
+    {
+      "audience" : "project",
+      "author_id" : "01a2d282-902c-727e-bd96-5d1398371029",
+      "author_name" : "Dev",
+      "created_at" : "2026-12-25T18:28:21.638Z",
+      "editors" : "all",
+      "for_agents" : false,
+      "for_agents_main" : false,
+      "id" : "01a2d282-90c5-717f-b422-9e9cf4b17b3d",
+      "is_document" : true,
+      "is_public" : false,
+      "kind" : "document",
+      "name" : "First week",
+      "number" : 2,
+      "updated_at" : "2027-01-01T18:28:21.773Z",
+      "version" : 1
+    }
+  ]
+}

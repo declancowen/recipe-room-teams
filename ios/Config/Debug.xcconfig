@@ -1,0 +1,4 @@
+#include "Base.xcconfig"
+SERVER_URL = http:/$()/127.0.0.1:8821
+// Only for the simulator or phone being run: the package is built for that one alone.
+ONLY_ACTIVE_ARCH = YES

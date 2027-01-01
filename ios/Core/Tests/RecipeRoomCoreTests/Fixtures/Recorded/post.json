@@ -1,0 +1,50 @@
+{
+  "comments" : [
+
+  ],
+  "post" : {
+    "audience" : "project",
+    "author_agent" : false,
+    "author_id" : "01a2d282-902c-727e-bd96-5d1398371029",
+    "author_name" : "Dev",
+    "body" : {
+      "content" : [
+        {
+          "content" : [
+            {
+              "text" : "Priya joins on the 6th, on the Acme project from the second week. The checklist is the only thing still missing — everything else has survived two people arriving.",
+              "type" : "text"
+            }
+          ],
+          "type" : "paragraph"
+        }
+      ],
+      "type" : "doc"
+    },
+    "created_at" : "2026-12-29T18:28:21.638Z",
+    "id" : "01a2d282-90be-7622-929e-de7e6fbf001e",
+    "may_delete" : true,
+    "may_edit" : true,
+    "number" : 1,
+    "project_id" : "01a2d282-906e-725e-ae3d-e29659b5644c",
+    "published_at" : "2026-12-29T18:28:21.638Z",
+    "seen" : {
+      "by" : [
+
+      ],
+      "not_yet" : [
+        {
+          "actor_id" : "01a2d282-906e-725e-ae3d-d0876537854d",
+          "name" : "Emily Brooks"
+        },
+        {
+          "actor_id" : "01a2d282-906e-725e-ae3d-cc2355fc5320",
+          "name" : "Sam Carter"
+        }
+      ]
+    },
+    "subscribed" : false,
+    "title" : "New starter on the 6th",
+    "updated_at" : "2027-01-01T18:28:21.773Z"
+  }
+}

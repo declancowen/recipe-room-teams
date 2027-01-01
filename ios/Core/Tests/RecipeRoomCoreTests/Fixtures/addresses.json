@@ -1,0 +1,181 @@
+[
+  {
+    "input": "/studio",
+    "route": {
+      "view": "my"
+    },
+    "canonical": "/studio"
+  },
+  {
+    "input": "/studio/?tab=created",
+    "route": {
+      "view": "my",
+      "tab": "created"
+    },
+    "canonical": "/studio/?tab=created"
+  },
+  {
+    "input": "/studio/?view=calendar",
+    "route": {
+      "view": "my",
+      "mode": "calendar"
+    },
+    "canonical": "/studio/?view=calendar"
+  },
+  {
+    "input": "/studio/projects",
+    "route": {
+      "view": "projects-all"
+    },
+    "canonical": "/studio/projects"
+  },
+  {
+    "input": "/studio/search?q=hello%20world",
+    "route": {
+      "view": "search",
+      "q": "hello world"
+    },
+    "canonical": "/studio/search?q=hello%20world"
+  },
+  {
+    "input": "/studio/notifications",
+    "route": {
+      "view": "notifications"
+    },
+    "canonical": "/studio/notifications"
+  },
+  {
+    "input": "/studio/more",
+    "route": {
+      "view": "more"
+    },
+    "canonical": "/studio/more"
+  },
+  {
+    "input": "/studio/settings/preferences",
+    "route": {
+      "view": "settings",
+      "section": "preferences"
+    },
+    "canonical": "/studio/settings/preferences"
+  },
+  {
+    "input": "/studio/account",
+    "route": {
+      "view": "settings",
+      "section": "security"
+    },
+    "canonical": "/studio/settings/security"
+  },
+  {
+    "input": "/studio/chat",
+    "route": {
+      "view": "chat"
+    },
+    "canonical": "/studio/chat"
+  },
+  {
+    "input": "/studio/chat/11111111-1111-4111-8111-111111111111",
+    "route": {
+      "view": "chat",
+      "roomId": "11111111-1111-4111-8111-111111111111"
+    },
+    "canonical": "/studio/chat/11111111-1111-4111-8111-111111111111"
+  },
+  {
+    "input": "/studio/chat/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111",
+    "route": {
+      "view": "chat",
+      "roomId": "11111111-1111-4111-8111-111111111111",
+      "threadId": "11111111-1111-4111-8111-111111111111",
+      "messageId": "11111111-1111-4111-8111-111111111111"
+    },
+    "canonical": "/studio/chat/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111"
+  },
+  {
+    "input": "/studio/website",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1"
+    },
+    "canonical": "/studio/website"
+  },
+  {
+    "input": "/studio/website/tasks?view=board&who=mine",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "tasks",
+      "mode": "board",
+      "who": "mine"
+    },
+    "canonical": "/studio/website/tasks?view=board&who=mine"
+  },
+  {
+    "input": "/studio/website/tasks/41",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "tasks",
+      "at": 41
+    },
+    "canonical": "/studio/website/tasks/41"
+  },
+  {
+    "input": "/studio/website/files/folder/12?type=docs",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "files",
+      "kind": "folder:12",
+      "type": "docs"
+    },
+    "canonical": "/studio/website/files/folder/12?type=docs"
+  },
+  {
+    "input": "/studio/website/files/7",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "files",
+      "at": 7
+    },
+    "canonical": "/studio/website/files/7"
+  },
+  {
+    "input": "/studio/website/posts/8",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "posts",
+      "at": 8
+    },
+    "canonical": "/studio/website/posts/8"
+  },
+  {
+    "input": "/studio/website/events/9",
+    "route": {
+      "view": "projects",
+      "projectId": "project-1",
+      "tool": "events",
+      "at": 9
+    },
+    "canonical": "/studio/website/events/9"
+  },
+  {
+    "input": "/studio/members/agents",
+    "route": {
+      "view": "members",
+      "agents": true
+    },
+    "canonical": "/studio/members/agents"
+  },
+  {
+    "input": "/studio/reports?view=unassigned",
+    "route": {
+      "view": "reports",
+      "lens": "unassigned"
+    },
+    "canonical": "/studio/reports?view=unassigned"
+  }
+]
