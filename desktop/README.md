@@ -189,12 +189,11 @@ credentials and never runs the destructive server `pretest` script. On macOS set
 select another installation. Stop the controller PID it prints to remove its
 server, database and private temporary logs.
 
-If the checked-out server still derives the previous desktop sign-in label,
-this QA launcher makes a temporary source copy and changes only that label and
-its fixed test vector. It prints **QA ONLY** and leaves the checkout unchanged.
-This proves the coordinated new contract locally; it does not prove compatibility
-with an older deployed server. Once the matching server half lands, no temporary
-patch is used. Provider credentials are never inherited by this fixture.
+The QA launcher uses the actual checked-out server source. It checks the native
+and server display-code labels before starting Postgres and refuses a mismatch;
+it never patches either source or the test vector. Provider credentials are
+never inherited by this fixture. The paired label still has to reach the deployed
+server before releasing the desktop app.
 
 ```sh
 node desktop/scripts/local-server.mjs --auth-contract
@@ -208,7 +207,8 @@ ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" \
 ```
 
 For the offline acceptance, run `DESKTOP_OFFLINE_PROOF=1 node
-desktop/scripts/runtime-smoke.mjs --with-server` to let the test start and stop its own disposable server. The smoke then
+desktop/scripts/runtime-smoke.mjs --with-server --auth-contract-full` to let the test start and stop its own disposable server. The smoke then
+runs the complete provider contract file directly (without server pretest), then
 reloads the app with the server unavailable and checks the stored view.
 
 To compare screens against the same local server, first run `build:ui` and
