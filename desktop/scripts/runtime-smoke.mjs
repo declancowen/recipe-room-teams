@@ -27,7 +27,7 @@ function cleanup() {
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => void cleanup().finally(() => process.exit(1)))
 try {
   if (process.argv.includes('--with-server')) {
-    ownedServer = spawn(process.execPath, [fileURLToPath(new URL('./local-server.mjs', import.meta.url)), '--auth-contract'], {
+    ownedServer = spawn(process.execPath, [fileURLToPath(new URL('./local-server.mjs', import.meta.url)), process.argv.includes('--auth-contract-full') ? '--auth-contract-full' : '--auth-contract'], {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     await new Promise((done, no) => {

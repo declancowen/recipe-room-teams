@@ -255,6 +255,21 @@ runs it. It triggers on `desktop-v*` tags or a manual run naming an existing tag
 and verifies the tag against `desktop/package.json`. With tag-only environment protection, run dispatch from that same tag, for example `gh workflow run desktop-release.yml --ref desktop-v0.0.1 -f tag=desktop-v0.0.1`. It does not trigger the
 server's `release.yml` (`v*.*.*`) and does not deploy the web app.
 
+For the first release, keep this order:
+
+1. Deploy the reviewed phone web release.
+2. Merge that main into the desktop branch and build/test the bundled interface.
+3. Put the reviewed desktop branch in main and deploy its web/server release,
+   including the matching `recipe-room-desktop-code` provider contract. Verify
+   that deployment before continuing. Keep the web bridge's installed-app alias
+   until the old app is replaced.
+4. Only then create `desktop-v0.0.1` on that reviewed main commit. Approve the
+   protected desktop workflow, which builds and verifies signed installers.
+
+The local provider-code test must use the merged server source without the QA
+launcher's disposable label patch. An older deployed server cannot validate the
+new app's display code, even though password sign-in still works.
+
 Create a GitHub **environment named `desktop-release`**, add required reviewers,
 restrict deployment tags to `desktop-v*`, and protect those tags from unreviewed
 creation or replacement. Review the tagged commit before approving the environment.

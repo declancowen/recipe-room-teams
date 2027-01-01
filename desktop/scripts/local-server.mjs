@@ -109,7 +109,7 @@ try {
   run(process.execPath, ['--import', 'tsx', 'src/db/run.ts'], serverRoot)
   // The provider contract suite models the service's open sign-up policy.
   // Change only this disposable database, then restore community policy.
-  if (process.argv.includes('--auth-contract')) {
+  if (process.argv.includes('--auth-contract') || process.argv.includes('--auth-contract-full')) {
     run(join(pg, 'psql'), [
       '-h',
       '127.0.0.1',
@@ -124,11 +124,11 @@ try {
     ])
     run(
       process.execPath,
-      ['--import', 'tsx', '--test', '--test-name-pattern=desktop|native|Mac|device', 'test/github-sign-in.test.ts'],
+      ['--import', 'tsx', '--test', ...(process.argv.includes('--auth-contract-full') ? [] : ['--test-name-pattern=desktop|native|Mac|device']), 'test/github-sign-in.test.ts'],
       serverRoot,
       { APP_URL: '' },
     )
-    console.log('Focused local provider handoff contract checks passed (private output removed at shutdown).')
+    console.log(`${process.argv.includes('--auth-contract-full') ? 'Full' : 'Focused'} local provider handoff contract checks passed (private output removed at shutdown).`)
     run(join(pg, 'psql'), [
       '-h',
       '127.0.0.1',
