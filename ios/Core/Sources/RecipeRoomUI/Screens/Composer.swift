@@ -50,18 +50,6 @@ enum ComposerFormat: String, CaseIterable, Sendable {
     case .quote: Words.ChatComposer.COMPOSER.quote
     }
   }
-  var symbol: String {
-    switch self {
-    case .bold: "bold"
-    case .italic: "italic"
-    case .strike: "strikethrough"
-    case .code: "chevron.left.forwardslash.chevron.right"
-    case .link: "link"
-    case .bulleted: "list.bullet"
-    case .numbered: "list.number"
-    case .quote: "text.quote"
-    }
-  }
 }
 struct ComposerAttachment: Identifiable, Hashable, Sendable {
   enum State: Hashable, Sendable {
@@ -199,7 +187,7 @@ struct Composer<Field: View>: View {
           Button {
             calls.tool(tool)
           } label: {
-            Label(tool.title, systemImage: tool.icon.symbol)
+            IconLabel(title: tool.title, icon: tool.icon)
           }
         }
       } label: {
@@ -245,7 +233,7 @@ struct Composer<Field: View>: View {
           Button {
             calls.format(format)
           } label: {
-            Image(systemName: format.symbol).font(.system(size: 15, weight: .medium))
+            formatMark(format)
               .foregroundStyle(on ? Tokens.ink.color : Tokens.ink2.color)
               .frame(width: 36, height: 32)
               .background(
@@ -256,6 +244,18 @@ struct Composer<Field: View>: View {
         }
       }.padding(.horizontal, Metrics.small)
     }.scrollIndicators(.hidden).padding(.vertical, 2)
+  }
+  @ViewBuilder private func formatMark(_ format: ComposerFormat) -> some View {
+    switch format {
+    case .bold: Text("B").bold()
+    case .italic: Text("I").italic()
+    case .strike: Text("S").strikethrough()
+    case .numbered: Text("1.")
+    case .code: Glyph(.code, size: 15, color: nil)
+    case .link: Glyph(.link, size: 15, color: nil)
+    case .bulleted: Glyph(.list, size: 15, color: nil)
+    case .quote: Glyph(.quote, size: 15, color: nil)
+    }
   }
   private func noteLine(_ note: ComposerState.Note) -> some View {
     HStack(spacing: Metrics.small) {

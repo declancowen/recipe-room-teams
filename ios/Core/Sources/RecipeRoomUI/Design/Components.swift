@@ -342,7 +342,7 @@ struct RowActions: ViewModifier {
       Button(role: [.delete, .discard].contains(action) ? .destructive : nil) {
         actions.row(action, id)
       } label: {
-        Label(action.title, systemImage: action.symbol)
+        IconLabel(title: action.title, icon: action.icon)
       }.tint(swiped ? tint(action) : nil)
     }
   }

@@ -272,25 +272,24 @@ public enum RowAction: String, CaseIterable, Sendable {
     case .mute: Words.Channels.CHANNELS.mute
     }
   }
-  var symbol: String {
+  var icon: Icon {
     switch self {
-    case .complete: Icon.task.symbol
-    case .status: Icon.statusDoing.symbol
-    case .assignee: "person.crop.circle.badge.plus"
-    case .priority: Icon.priority.symbol
-    case .due: Icon.calendar.symbol
-    case .labels: Icon.label.symbol
-    case .copyLink: Icon.link.symbol
-    case .delete, .discard: Icon.trash.symbol
-    case .reply: Icon.thread.symbol
-    case .react: Icon.emoji.symbol
-    case .edit: "pencil"
-    case .copyText: "doc.on.doc"
-    case .taskFromMessage: Icon.task.symbol
-    case .retry: "arrow.clockwise"
-    case .markRead, .markAllRead: "envelope.open"
-    case .markUnread: "envelope.badge"
-    case .mute: Icon.bellOff.symbol
+    case .complete, .taskFromMessage: .task
+    case .status: .statusDoing
+    case .assignee: .person
+    case .priority: .priority
+    case .due: .calendar
+    case .labels: .label
+    case .copyLink: .link
+    case .delete, .discard: .trash
+    case .reply: .thread
+    case .react: .emoji
+    case .edit: .compose
+    case .copyText: .copy
+    case .retry: .cycle
+    case .markRead, .markAllRead: .check
+    case .markUnread: .bell
+    case .mute: .bellOff
     }
   }
 }

@@ -1,10 +1,9 @@
 # Known design differences from the web
 
-This is a first native design pass, followed by Phase 1 and Phase 2 reading.
-The rendering source uses the web's generated colour, type, spacing and radius
-values, the shipped Geist font and English word registry. App-only explanatory
-copy is centralised in `NativeWords`. These differences remain deliberate or
-unverified and must stay visible during the later redesign.
+The app has Recipe Room's own looks (the web's generated colours, radii, icons
+and art, Geist in its real weights, the English word registry) in a phone's own
+structure: Apple's bars, sheets, menus, swipes and large titles. App-only copy
+is in `NativeWords`. The differences below are deliberate or not yet checked.
 
 - Gallery uses macOS controls and labelled design stand-ins for navigation,
   status bars, tabs and sidebar. The app uses SwiftUI's native navigation,
@@ -24,38 +23,48 @@ unverified and must stay visible during the later redesign.
   choices; Gallery diagnostics uses the About scaffold. The app's diagnostics
   action has a separate real request/decode list. Bulk selection and advanced
   creation/settings forms are structural placeholders, not finished web parity.
-- The web's exact Lucide paths are represented by SF Symbols. Chat uses two
-  bubbles; single-comment concepts keep one. The arrival brandmark is the
-  repository's own mark, not an SF substitute.
+- Content, tabs, menus and swipe actions draw the web's own icons, generated
+  with the empty-state art by `scripts/drawings.mjs`. Native bars receive those
+  drawings as template images and supply their own selection and tint. The
+  selected tab keeps the same outline rather than switching icon libraries.
+- A screen makes one thing, and its plus stands in the navigation bar. The phone
+  web app has a round plus beside its floating bar. iOS 27's prominent tab only
+  restyles one of the existing tabs, an iPhone bar holds five and all five are
+  places, so the plus is where iOS puts one.
+- Every window on a phone is a sheet from the foot of the screen, half height
+  where it is short. A wide window centres the same form. The web keeps cards
+  in the middle on a desktop.
 - Reading columns use the web measure. The task inspector is 460 points; compact
   mode starts below 640 points and a side task appears at 1000 points. These are
   width decisions. Native tablet centre/full preferences are deferred; portrait
   and narrow windows currently push the task. The gallery sidebar is a simple
   reference shell and does not model every live selection or folder state.
-- Native bars and controls have at least 44-point touch targets. The web's
-  visible 28/32-pixel toolbar height is not copied to the native touch target.
-  View/Create share that native height. Compact task controls share one menu;
-  wider layouts separate View, Group, Sort and Filter. Saved view preferences,
-  drag ordering and column visibility are deferred.
-- Task rows show up to two whole label names, then a remaining count; if no
-  name fits, only the count is shown. Blank names and duplicate IDs are omitted.
-  Label ink follows the selected web tint or its ID hash. The pill wash is a
-  native opacity treatment, rather than the web's CSS colour-mix operation.
-- Task metadata uses readable chips and rows. The detailed web fact grid,
-  assignee faces, linked-task miniatures and every history treatment have not
-  yet been reproduced. Blockers, subscription, reminder, reactions, time and
-  inline comments are read; their editing controls open the web.
-  The recorded design exposes an unset label fact as an icon-only chip, and a
-  numeric date can wrap in its chip. These need presentation refinement in the
-  planned UI review; task-row labels use the separate whole-name/count rule.
+- What is drawn stays modest, at 34 points for a control; what a finger can
+  press is at least 44. View, Group and Sort share one menu on a phone, Filter
+  stands to its right, and a wider window separates them. Saved view
+  preferences, drag ordering and column visibility are deferred.
+- A task's row shows only the facts it has: handle, due day, priority, sub-tasks
+  and labels, with faces at its end. A label is never cut: one that does not fit
+  takes a line of its own. Blank names and duplicate IDs are omitted. Ink and
+  wash follow the web's tints, 16% on light and 20% on dark.
+- On a task, known facts stand first as chips. Facts that are not set are words
+  without a box, and only where pressing them does something, so the reading
+  build leaves them out. Finish and comment stand at the foot of a phone. Linked
+  task miniatures and every history treatment have not been reproduced;
+  blockers, subscription, reminder, reactions, time and comments are read, and
+  their controls open the web.
 - Rich text is a native reader with supported headings, paragraphs, bullets,
   quotes, code, links and references. Unsupported nodes are labelled, retained
   unchanged and offered on the web. Tables, embedded media and editor-specific
   layout remain web-only. There is no native rich-text save path.
-- Chat is a reader: no send, edit, reactions write, uploads, typing or scheduling.
-  The disabled composer says so and its paper plane opens the web. Avatar photos
-  are initials in this pass. Date separators are simplified. Threads are pushed;
-  the tablet thread inspector design still needs native behaviour work.
+- Chat is a reader: no send, edit, reactions, uploads, typing or scheduling. The
+  composer says so and the whole of it opens the web. Days are separated, one
+  person's messages within five minutes are joined, and "New" marks the first
+  unread one. People, search, shared files and notifications stand behind the
+  room's name; until the app reads a room's members, that opens the web. A
+  tablet's thread beside its room still needs native work.
+- A project in the list shows no progress, and a room no last message: neither
+  answer carries them. `DESIGN-HANDOFF.md` lists what each would need.
 - Chat keeps at most 600 loaded messages or 8 MB in one reading window and asks
   for the web at that limit. A fresh, disjoint latest page resets the window
   rather than concealing a gap. Deleted-message reads retain a tombstone;

@@ -63,7 +63,9 @@ public struct ScreenBarItems: View {
     }
     if ScreenBar.isObject(screen) || [.files, .announcements].contains(screen) {
       Menu {
-        Button(NativeWords.openWeb, systemImage: Icon.globe.symbol, action: actions.future)
+        Button(action: actions.future) {
+          IconLabel(title: NativeWords.openWeb, icon: .globe)
+        }
       } label: {
         BarGlyph(icon: .more)
       }.menuIndicator(.hidden).accessibilityLabel(ScreenID.more.title)
@@ -120,7 +122,7 @@ struct ToolMenu: View {
       Button {
         actions.open(tool, nil)
       } label: {
-        Label(tool.title, systemImage: tool.glyph.symbol)
+        IconLabel(title: tool.title, icon: tool.glyph)
       }.disabled(tool == screen || (tool == .taskList && screen == .board))
     }
   }
@@ -154,29 +156,28 @@ extension ScreenID {
   }
 }
 extension MainTab {
-  private var fills: Bool { [.tasks, .projects, .chat].contains(self) }
-  /// Outline, and filled while it is the one shown. Search and More have no
-  /// inside to fill, so theirs is drawn heavier; nothing stands behind either.
-  public func image(selected: Bool) -> Image {
-    let name = icon.symbol + (selected && fills ? ".fill" : "")
-    #if os(iOS)
-      let weight = UIImage.SymbolConfiguration(weight: selected && !fills ? .heavy : .regular)
-      if let drawn = UIImage(systemName: name, withConfiguration: weight) {
-        return Image(uiImage: drawn.withRenderingMode(.alwaysTemplate))
-      }
-    #endif
-    return Image(systemName: name)
+  /// iOS supplies selection and tint; the drawing stays the web's Lucide icon.
+  public func image(selected _: Bool) -> Image {
+    icon.image()
   }
 }
 extension View {
-  /// Large on a tab's own screen, small on everything opened from it.
-  @ViewBuilder func roomBar(_ screen: ScreenID, data: ScreenData, form: Form) -> some View {
+  /// Large on a tab's own screen, small on everything opened from it. A
+  /// project's tools stand behind its name, and the one shown is under it.
+  @ViewBuilder func roomBar(
+    _ screen: ScreenID, data: ScreenData, form: Form, actions: ScreenActions
+  ) -> some View {
     #if os(iOS)
-      self.navigationTitle(data.title)
-        .navigationSubtitle(data.summary)
+      let bar = self.navigationTitle(data.title)
+        .navigationSubtitle(ScreenBar.isTool(screen) ? screen.title : data.summary)
         .navigationBarTitleDisplayMode(screen.isRoot && form == .compact ? .large : .inline)
         .toolbarVisibility(
           form == .compact && ScreenBar.isObject(screen) ? .hidden : .automatic, for: .tabBar)
+      if ScreenBar.isTool(screen) {
+        bar.toolbarTitleMenu { ToolMenu(screen: screen, actions: actions) }
+      } else {
+        bar
+      }
     #else
       self.navigationTitle(data.title)
     #endif

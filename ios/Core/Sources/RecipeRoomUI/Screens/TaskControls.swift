@@ -93,7 +93,7 @@ struct TaskControls: View {
       actions.taskControl(key, value)
     } label: {
       if (choices.values[key] ?? fallback) == value {
-        Label(title, systemImage: Icon.check.symbol)
+        IconLabel(title: title, icon: .check)
       } else {
         Text(title)
       }
@@ -107,7 +107,7 @@ struct TaskControls: View {
       actions.taskControl(key, next.isEmpty ? nil : next.sorted().joined(separator: ","))
     } label: {
       if selected.contains(row.id) {
-        Label(row.title, systemImage: Icon.check.symbol)
+        IconLabel(title: row.title, icon: .check)
       } else {
         Text(row.title)
       }

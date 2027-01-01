@@ -7,7 +7,7 @@ public enum Icon: String, CaseIterable, Sendable {
     compose, image, play
   case bellOff, choose, down, list, statusOpen, statusStarted, statusDoing, statusReview,
     statusStopped, blocked, history, comment, at, format, sort, group, announce, channel, cycle,
-    spark, lock, eye, pin, trash, download, code, quote, sun, moon, contrast
+    spark, lock, eye, pin, trash, download, code, quote, sun, moon, contrast, copy
   // A project's own mark is one of these, as on the web.
   case rocket, briefcase, palette, target, bolt, camera, book, star, heart, home, bag, leaf, music
 
@@ -80,6 +80,7 @@ public enum Icon: String, CaseIterable, Sendable {
     case .sun: "sun.max"
     case .moon: "moon"
     case .contrast: "circle.lefthalf.filled"
+    case .copy: "doc.on.doc"
     case .rocket, .briefcase, .palette, .target, .bolt, .camera, .book, .star, .heart, .home, .bag,
       .leaf, .music:
       "square.dashed"
@@ -158,6 +159,7 @@ extension Icon {
     case .sun: "sun"
     case .moon: "moon"
     case .contrast: "contrast"
+    case .copy: "copy"
     case .rocket: "rocket"
     case .briefcase: "briefcase"
     case .palette: "palette"
@@ -298,6 +300,16 @@ public struct Glyph: View {
     .frame(width: size * scale, height: size * scale)
     .rotationEffect(icon == .down ? .degrees(90) : .zero)
     .accessibilityHidden(true)
+  }
+}
+
+/// A template image lets native menus and swipe actions keep the same drawing
+/// as the screen instead of substituting an SF Symbol.
+struct IconLabel: View {
+  let title: String
+  let icon: Icon
+  var body: some View {
+    Label { Text(title) } icon: { icon.image(size: 18) }
   }
 }
 

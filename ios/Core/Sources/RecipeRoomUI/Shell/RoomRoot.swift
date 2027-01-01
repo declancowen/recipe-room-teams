@@ -184,18 +184,20 @@ public struct RoomRoot: View {
       if form != .compact {
         TabSection(Words.Common.HEADS.projects) {
           ForEach(window.runtime.projects, id: \.id) { project in
-            Tab(
-              project.name, systemImage: Icon.projects.symbol,
-              value: SidebarPlace.project(project.id)
-            ) { navigation(form: form) }
+            Tab(value: SidebarPlace.project(project.id)) {
+              navigation(form: form)
+            } label: {
+              Label { Text(project.name) } icon: { Icon.projects.image() }
+            }
           }
         }
         TabSection(Words.Chats.CHATS.head) {
           ForEach(window.runtime.rooms.filter { $0.othersGone != true }, id: \.id) { room in
-            Tab(
-              room.name ?? room.others ?? "", systemImage: Icon.chat.symbol,
-              value: SidebarPlace.room(room.id)
-            ) { navigation(form: form) }.badge(room.unread?.integer ?? 0)
+            Tab(value: SidebarPlace.room(room.id)) {
+              navigation(form: form)
+            } label: {
+              Label { Text(room.name ?? room.others ?? "") } icon: { Icon.chat.image() }
+            }.badge(room.unread?.integer ?? 0)
           }
         }
       }
@@ -231,22 +233,23 @@ public struct RoomRoot: View {
       ) { current(form: form) }
     }
   }
-  private func current(form: Form) -> some View {
+  @ViewBuilder private func current(form: Form) -> some View {
+    let data = window.snapshot
+    let actions = self.actions(form: form)
     Group {
       if (window.screen == .task || window.screen == .taskOver) && form == .roomy {
         HStack(spacing: 0) {
           if window.screen == .taskOver {
             ScreenContent(
-              screen: .conversation, data: window.conversationSnapshot, actions: actions(form: form)
-            )
+              screen: .conversation, data: window.conversationSnapshot, actions: actions)
           } else {
-            ScreenContent(
-              screen: .taskList, data: window.taskListSnapshot, actions: actions(form: form))
+            // Beside a task the list is a narrow column, whatever the window is.
+            ScreenContent(screen: .taskList, data: window.taskListSnapshot, actions: actions)
+              .environment(\.form, .compact)
           }
-          Rule().frame(width: Metrics.line)
-          ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
-            .frame(
-              width: Metrics.inspector)
+          Rectangle().fill(Tokens.line.color).frame(width: Metrics.line)
+          ScreenContent(screen: window.screen, data: data, actions: actions)
+            .frame(width: Metrics.inspector)
         }
       } else if window.screen == .about {
         NativeSheet(window: window, screen: .about)
@@ -256,26 +259,23 @@ public struct RoomRoot: View {
           action: NativeWords.openWeb, act: window.showWeb
         ).frame(maxHeight: .infinity)
       } else if window.screen == .search {
-        SearchContent(
-          data: window.snapshot, actions: actions(form: form),
-          queryChanged: { query in
-            refresh?.cancel()
-            refresh = Task {
-              do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
-              await window.search(query)
-            }
-          })
+        ScrollView {
+          SearchContent(
+            data: data, actions: actions,
+            queryChanged: { query in
+              refresh?.cancel()
+              refresh = Task {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                await window.search(query)
+              }
+            })
+        }.scrollDismissesKeyboard(.immediately).background(Tokens.chrome.color)
       } else {
-        ScreenContent(screen: window.screen, data: window.snapshot, actions: actions(form: form))
+        ScreenContent(screen: window.screen, data: data, actions: actions)
       }
     }
     .safeAreaInset(edge: .top) { if window.runtime.answers.offline { OfflineBand() } }
-    .roomBar(window.screen, data: window.snapshot, form: form)
-    .toolbarTitleMenu {
-      if ScreenBar.isTool(window.screen) {
-        ToolMenu(screen: window.screen, actions: actions(form: form))
-      }
-    }
+    .roomBar(window.screen, data: data, form: form, actions: actions)
     .toolbar {
       ToolbarItem(placement: .navigation) {
         if !pushed(form) && !window.screen.isRoot {
@@ -285,11 +285,11 @@ public struct RoomRoot: View {
       }
       if window.screen == .conversation {
         ToolbarItem(placement: .principal) {
-          RoomTitle(data: window.snapshot) { window.open(.roomPeople, nil) }
+          RoomTitle(data: data) { window.open(.roomPeople, nil) }
         }
       }
       ToolbarItemGroup(placement: .primaryAction) {
-        ScreenBarItems(screen: window.screen, data: window.snapshot, actions: actions(form: form))
+        ScreenBarItems(screen: window.screen, data: data, actions: actions)
       }
     }
     .background {

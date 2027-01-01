@@ -22,7 +22,9 @@ struct RoomSheet<Content: View>: View {
         .navigationTitle(title).roomTitleMode()
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button(NativeWords.cancel, systemImage: Icon.close.symbol, action: close)
+            Button(action: close) {
+              IconLabel(title: NativeWords.cancel, icon: .close)
+            }.accessibilityLabel(NativeWords.cancel)
           }
           if let confirm {
             ToolbarItem(placement: .confirmationAction) {
