@@ -38,6 +38,7 @@ test('release workflow separates desktop tags, pins actions and refuses missing 
   assert.match(build.run, /trap 'rm -rf "\$desktop_key_dir"' EXIT/)
   assert.match(build.run, /export APPLE_API_KEY=/)
   assert.match(build.run, /verify-mac.sh dist arm64 x64/)
+  assert.match(build.run, /npm run dist:mac -- --arm64 --x64/)
   const publish = workflow.jobs.publish.steps.find((step) => step.name === 'Verify, upload to draft, then publish').run
   assert.match(publish, /gh release create[^\n]+--draft --latest=false/)
   assert.match(publish, /gh release edit[^\n]+--draft=false --latest=false/)

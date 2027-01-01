@@ -10,10 +10,11 @@ test -n "${APPLE_API_KEY:-}" && test -f "$APPLE_API_KEY" && test -n "${APPLE_API
 arch_args=()
 for arch in "$@"; do
   case "$arch" in
-    arm64) app="$directory/mac-arm64/Recipe Room.app" ;;
-    x64) app="$directory/mac/Recipe Room.app" ;;
+    arm64) app="$directory/mac-arm64/Recipe Room.app"; native_arch=arm64 ;;
+    x64) app="$directory/mac/Recipe Room.app"; native_arch=x86_64 ;;
     *) echo 'Expected arm64 or x64.' >&2; exit 1 ;;
   esac
+  lipo -verify_arch "$native_arch" "$app/Contents/MacOS/Recipe Room"
   codesign --verify --deep --strict "$app"
   details=$(codesign --display --verbose=4 "$app" 2>&1)
   test "$(printf '%s\n' "$details" | sed -n 's/^Identifier=//p')" = co.cowen.reciperoom
@@ -30,6 +31,7 @@ for arch in "$@"; do
   temporary=$(mktemp -d)
   trap 'rm -rf "$temporary"' EXIT
   ditto -x -k "$directory/Recipe-Room-$version-$arch.zip" "$temporary"
+  lipo -verify_arch "$native_arch" "$temporary/Recipe Room.app/Contents/MacOS/Recipe Room"
   codesign --verify --deep --strict "$temporary/Recipe Room.app"
   details=$(codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1)
   test "$(printf '%s\n' "$details" | sed -n 's/^Identifier=//p')" = co.cowen.reciperoom

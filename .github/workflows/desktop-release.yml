@@ -94,7 +94,7 @@ jobs:
           }
           NODE
           unset APPLE_API_KEY_P8 APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID APPLE_KEYCHAIN APPLE_KEYCHAIN_PROFILE
-          npm run dist:mac -- -c.forceCodeSigning=true -c.mac.notarize=true
+          npm run dist:mac -- --arm64 --x64 -c.forceCodeSigning=true -c.mac.notarize=true
           bash scripts/verify-mac.sh dist arm64 x64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
