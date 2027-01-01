@@ -1179,8 +1179,7 @@ test('work belongs to a named list, and a new task lands in the one on screen', 
   const listName = `Week one ${Date.now()}`
   await makeList(page, listName)
 
-  /* Narrowing is a field in the View panel now, beside the other answers
-     about how the work is looked at. */
+  /* The Filter menu is closed again before pressing New task. */
   await narrowTo(page, listName)
 
   const title = `In the list ${Date.now()}`
@@ -8047,27 +8046,20 @@ test('the tasks screen takes the width, and does not change it between its views
         ' const bar = document.querySelector("[data-tool-bar]").getBoundingClientRect();' +
         ' const body = document.querySelector("[data-tool-body]").getBoundingClientRect();' +
         ' const room = document.querySelector("[data-tool-body]").parentElement.getBoundingClientRect();' +
-        /* The control at the right end of the bar, which is the one that
-           has to meet the work's edge. It was the New task pill until that
-           became a round plus beside the title; the View button is the
-           rightmost thing on the bar now. */
-        ' const made = document.querySelector("[data-testid=\'view-menu\']");' +
+        /* New task is at the right edge of the bar. */
+        ' const made = document.querySelector("[data-testid=\'create-new-task\']");' +
         ' const button = made ? made.getBoundingClientRect() : null;' +
-        /* Against the sheet itself, not against the body minus its padding.
-           The pane inside reserves twelve down its right for the scrollbar
-           whether or not it scrolls, and the body's right padding pays that
-           reservation back so the sheet's two margins match. Deriving the
-           work's edge by subtracting the padding therefore lands twelve
-           short of where the work is drawn. The sheet is the edge a person
-           sees the bar line up with, so it is the one to measure. */
+        /* The sheet now runs edge to edge. Its rows carry the gutter. */
         ' const made2 = document.querySelector("[data-sheet]");' +
         ' const sheet = made2 ? made2.getBoundingClientRect() : null;' +
+        ' const row = document.querySelector("[data-task-row]");' +
+        ' const end = row && row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);' +
         ' return { bar: Math.round(bar.width), body: Math.round(body.width),' +
         '   room: Math.round(room.width), left: Math.round(body.left - room.left),' +
         '   right: Math.round(room.right - body.right),' +
         '   sheetLeft: sheet ? Math.round(sheet.left - body.left) : null,' +
         '   sheetRight: sheet ? Math.round(body.right - sheet.right) : null,' +
-        '   edge: (button && sheet) ? Math.round(button.right - sheet.right) : 0 } })()',
+        '   edge: (button && row) ? Math.round(button.right - end) : null } })()',
     ) as Promise<{
       bar: number
       body: number
@@ -8076,15 +8068,16 @@ test('the tasks screen takes the width, and does not change it between its views
       right: number
       sheetLeft: number | null
       sheetRight: number | null
-      edge: number
+      edge: number | null
     }>
 
   /* And with the list actually drawn. `create-new-task` is on the bar, which
      is there before the work under it, so measuring on that alone read a
      screen with no sheet on it and compared the bar against nothing. */
-  await expect(page.locator('[data-sheet]')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('[data-sheet] [data-task-row]').first()).toBeVisible({ timeout: 20_000 })
 
   const list = await measure()
+  expect(list.edge).not.toBeNull()
   /*
    * The board has to take the width — columns of cards are not lines of
    * text, and held to 1200 a board of five lists showed three on a screen
@@ -8095,18 +8088,9 @@ test('the tasks screen takes the width, and does not change it between its views
   expect(list.body).toBeGreaterThan(1400)
   // The bar over the work ends where the work ends, or the controls on it
   // float somewhere the tasks are not.
-  expect(Math.abs(list.edge)).toBeLessThanOrEqual(1)
+  expect(Math.abs(list.edge!)).toBeLessThanOrEqual(1)
 
-  /*
-   * And the work's own two margins match.
-   *
-   * The pane the list scrolls in reserves twelve down its right for the
-   * scrollbar whether or not it is scrolling, and the sheet is painted
-   * inside that reservation. So the sheet sat twenty-four from the left and
-   * thirty-six from the right, and with the View panel shut that is a list
-   * that does not reach its own margin. The body's right padding pays the
-   * track back; these two numbers are what says it still does.
-   */
+  /* The sheet spans the pane evenly. */
   expect(list.sheetLeft).not.toBeNull()
   expect(list.sheetRight).not.toBeNull()
   expect(Math.abs((list.sheetLeft as number) - (list.sheetRight as number))).toBeLessThanOrEqual(1)

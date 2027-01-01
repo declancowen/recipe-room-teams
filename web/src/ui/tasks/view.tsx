@@ -151,6 +151,15 @@ const SHOWS_TIMELINE: Shows = { ...SHOWS_BOARD, id: true, who: true }
    seventh of the width. */
 export const SHOWS_CALENDAR: Shows = { ...SHOWS_BOARD, id: false, who: true }
 
+const defaultsFor = {
+  list: SHOWS_DEFAULT,
+  board: SHOWS_BOARD,
+  people: SHOWS_BOARD,
+  labels: SHOWS_BOARD,
+  calendar: SHOWS_CALENDAR,
+  timeline: SHOWS_TIMELINE,
+}
+
 const SHOWS_KEY = 'tasks-shows'
 export const showsKey = (view: 'list' | 'board' | 'timeline' | 'calendar') => `${SHOWS_KEY}:${view}`
 export const FOLDS_KEY = 'tasks-folds'
@@ -259,7 +268,7 @@ export function keepPartsFold(projectId: string, fold: PartsFold): void {
  * not: it is kept on this machine, like how wide somebody's sidebar is.
  */
 export function readShows(view: 'list' | 'board' | 'timeline' | 'calendar'): Shows {
-  const base = view === 'board' ? SHOWS_BOARD : view === 'timeline' ? SHOWS_TIMELINE : view === 'calendar' ? SHOWS_CALENDAR : SHOWS_DEFAULT
+  const base = defaultsFor[view]
   if (view === 'timeline' || view === 'calendar') {
     try {
       return { ...base, ...(JSON.parse(localStorage.getItem(showsKey(view)) ?? 'null') as Partial<Shows> | null) }
@@ -455,6 +464,55 @@ function filtersOn({
   return [who !== 'all', tasks && !!labels, tasks && on === 'calendar' && !!status, on === 'list' && list !== null].filter(Boolean).length
 }
 
+function viewSwitches({ on, group, eventsOnly }: ViewProps, desk: boolean, phone: boolean) {
+  const switches: [keyof Shows, string][] = []
+  if (eventsOnly) return switches
+  if (on === 'timeline' || on === 'calendar') {
+    switches.push(['id', W.taskNumber], ['who', FACTS.assignee])
+    if (on === 'calendar') switches.push(['repeats', CALENDAR.repeats])
+    return switches
+  }
+
+  const list = on === 'list'
+  const bare = phone && list
+  const shared = onASharedBoard()
+  // A board grouped by people or labels always shows the other members or labels.
+  const columns = desk && !list ? group : null
+  if (!bare) {
+    switches.push(['priority', FACTS.priority])
+    if (columns !== 'label') switches.push(['labels', FACTS.labels])
+    switches.push(['id', W.number], ['due', W.dueDate])
+  }
+  if (columns !== 'who') switches.push(['who', FACTS.assignee])
+  if (!bare && !shared) switches.push(['cycle', FACTS.cycle])
+  if (!list) {
+    switches.push(['dates', W.dates], ['age', W.ageSwitch])
+    if (!shared) switches.push(['pictures', W.images])
+  }
+  if (!shared) switches.push(['excerpt', W.description], ['agentRun', W.agentAtWork])
+  return switches
+}
+
+/* Only what this surface offers can light the dot or be put back by Reset.
+   Keep hidden preferences intact when the same view is opened elsewhere. */
+function viewDefaults(props: ViewProps, desk: boolean, phone: boolean) {
+  const { on, sort, dir, shows, subtasks } = props
+  const { groups, sorts } = questions(props, desk)
+  const switches = viewSwitches(props, desk, phone)
+  const base = defaultsFor[on]
+  const picks: Record<string, string> = {}
+  if (groups && groups.value !== 'list') picks.group = 'list'
+  if (sorts && (sort !== 'manual' || dir !== 'asc')) {
+    picks.sort = 'manual'
+    picks.dir = 'asc'
+  }
+  const reset = { ...shows }
+  for (const [key] of switches) reset[key] = base[key]
+  const folded = on === 'list' && subtasks?.value === 'folded'
+  const plain = !folded && !Object.keys(picks).length && switches.every(([key]) => shows[key] === reset[key])
+  return { groups, sorts, switches, picks, reset, folded, plain }
+}
+
 /**
  * The answers themselves, drawn once for the two places they are shown.
  *
@@ -464,8 +522,8 @@ function filtersOn({
  */
 function ViewAnswers({
   part,
+  defaults,
   on,
-  group,
   sort,
   dir,
   who,
@@ -481,64 +539,17 @@ function ViewAnswers({
   onPick,
   eventsOnly = false,
   subtasks,
-}: ViewProps & { part: 'both' | 'filter' | 'view' }) {
+}: ViewProps & { defaults: ReturnType<typeof viewDefaults>; part: 'both' | 'filter' | 'view' }) {
   const filters = part !== 'view'
   const draws = part !== 'filter'
   const statusPicked = new Set(status.split(',').filter(Boolean))
   const picked = new Set(labels ? labels.split(',').filter(Boolean) : [])
-  /*
-   * A board shared to the web is read without sprints, votes, pictures or
-   * the start of a description, so it is not offered what those answer.
-   */
-  const unread = onASharedBoard() ? new Set<string>(['cycle', 'votes', 'pictures', 'excerpt', 'agentRun']) : null
   const arranging = on === 'list'
-  /* The timeline is offered whose, which labels and an order inside its
-     bands — no columns and no switches for what a card shows: its rows are
-     its lists and a bar is a bar. */
   const timeline = on === 'timeline'
-  /* The calendar: whose and which labels, and what a task shows — no
-     order, since a day's tasks stand in the order of their first day. */
   const calendar = on === 'calendar'
-  /*
-   * A phone's list draws the tick, the title and the face, so that is
-   * what it offers. Every other switch under "What a row shows" would
-   * turn nothing on or off there, which is the fault the Dates switch
-   * had — a control that means nothing where it lands. The board keeps
-   * them all, because a card draws them at any width.
-   */
-  const phone = usePhone()
-  /* The board's columns can be its members on a desk only. */
   const desk = useWide()
-  const { groups, sorts } = questions({ on, group }, desk)
-  const byMembers = group === 'who'
-  /* Or its labels. */
-  const byLabels = group === 'label'
-  const bare = phone && arranging
-  /*
-   * Reset is only there when there is something to undo.
-   *
-   * A button that puts things back is an answer to a question somebody
-   * has asked, and on a panel nobody has touched it answers nothing — it
-   * sits at the foot of eight controls all already saying what they say,
-   * offering to change none of them. Worse, it reads as a thing that
-   * might do something, so it has to be considered and dismissed every
-   * time the panel is opened.
-   *
-   * The same comparison the dot on the button makes, against the
-   * defaults of this surface rather than the list's.
-   */
-  const base = arranging ? SHOWS_DEFAULT : SHOWS_BOARD
+  const { groups, sorts, switches, plain } = defaults
   const unfiltered = filtersOn({ on, who, labels, status, list, eventsOnly }) === 0
-  const plain =
-    (timeline ? sort === 'manual' && dir === 'asc' : true) &&
-    (arranging || timeline || calendar || (!byMembers && !byLabels)) &&
-    (timeline
-      ? shows.id && shows.who
-      : calendar
-        ? !shows.id && shows.who
-        : (Object.keys(base) as (keyof Shows)[]).every((k) => shows[k] === base[k])) &&
-    (!arranging || (group === 'list' && sort === 'manual' && dir === 'asc')) &&
-    (!arranging || subtasks?.value !== 'folded')
   const untouched = (!filters || unfiltered) && (!draws || plain)
   return (
     <>
@@ -705,64 +716,11 @@ function ViewAnswers({
         data-shows-grid
         style={!draws || (calendar && eventsOnly) ? { display: 'none' } : undefined}
       >
-        {(timeline || calendar
-          ? /* A timeline row's name: its number and who has it — the rest
-               of a card has nowhere to go on a row of the scale. */
-            ([
-              ['id', W.taskNumber],
-              ['who', FACTS.assignee],
-              /* The calendar's faint next repeats, off for whoever finds
-                 them noise — the author's ask. */
-              ...(calendar ? ([['repeats', CALENDAR.repeats]] as const) : []),
-            ] as const)
-          : ([
-              ...((bare ? [] : [['priority', FACTS.priority]]) as ['priority', string][]),
-              /* Not on the board of labels, for the same reason as the
-               Assignee switch on the board of members: the column is the
-               label it would hide, and a card there shows its other
-               labels whatever this says. */
-              ...((bare || (!arranging && desk && byLabels) ? [] : [['labels', FACTS.labels]]) as ['labels', string][]),
-              ...((bare ? [] : [['id', W.number]]) as ['id', string][]),
-              ...((bare ? [] : [['due', W.dueDate]]) as ['due', string][]),
-              /* Not on the board of members: its columns are the assignees,
-               and a card there shows whoever else has it whatever this
-               says — the one thing the column cannot. A switch that
-               turns nothing off is a control that means nothing where it
-               lands. */
-              ...((!arranging && desk && byMembers ? [] : [['who', FACTS.assignee]]) as ['who', string][]),
-              ...((bare ? [] : [['cycle', FACTS.cycle]]) as ['cycle', string][]),
-              /*
-               * When it was made and when it last moved — on the board only,
-               * because that is the only place it has ever drawn.
-               *
-               * A row has no line for it: the switch sat under "What a row
-               * shows" and turned nothing on or off, which is a control that
-               * means nothing where it lands — the fault the project's handbook names
-               * about `?view=`, in a panel instead of an address. A person
-               * pressing it on a list learns the panel lies.
-               */
-              ...(arranging ? [] : [['dates', W.dates] as const]),
-              /* Board-only, like Dates: a row has no line for how long a
-               task has sat in its list, and a switch that turns nothing
-               on or off is a control that means nothing where it lands. */
-              ...(arranging ? [] : [['age', W.ageSwitch] as const]),
-              /* Board-only for the same reason: a row has no room for a
-               picture. */
-              ...(arranging ? [] : [['pictures', W.images] as const]),
-              /* On both: a card has room under its title for two lines of
-               it, and a row for one. */
-              ['excerpt', W.description] as const,
-              /* On both: a card and a row each have room for one line under
-               the title. */
-              ['agentRun', W.agentAtWork] as const,
-            ] as const)
-        )
-          .filter(([key]: readonly [keyof Shows, string]) => !unread?.has(key))
-          .map(([key, said]: readonly [keyof Shows, string]) => (
-            <Toggle key={key} testId={`shows-${key}`} on={shows[key]} onChange={(on) => onShows({ ...shows, [key]: on })} wide>
-              {said}
-            </Toggle>
-          ))}
+        {switches.map(([key, said]) => (
+          <Toggle key={key} testId={`shows-${key}`} on={shows[key]} onChange={(on) => onShows({ ...shows, [key]: on })} wide>
+            {said}
+          </Toggle>
+        ))}
       </div>
       {/*
         The one line in the panel, and it is here rather than between the
@@ -786,20 +744,13 @@ function ViewAnswers({
         <button
           data-testid={draws ? 'view-reset' : 'filter-clear'}
           onClick={() => {
-            /* Only what this surface offered. Reset on the board putting
-             the list's grouping back is a button undoing something the
-             person cannot see: its members go back to lists, and only that. */
-            onPick({
-              ...(filters ? { who: 'all', labels: '', ...(arranging ? { list: null } : calendar ? { status: '' } : {}) } : {}),
-              ...(draws && (arranging || byMembers || byLabels) && !timeline && !calendar ? { group: 'list' } : {}),
-              ...(draws && (arranging || timeline) ? { sort: 'manual', dir: 'asc' } : {}),
-            })
-            if (!draws) return
-            /* The defaults of the surface being reset, not the list's: a
-             board put back to the list's answer would lose its due date
-             and grow an age nobody asked for. */
-            onShows(arranging ? SHOWS_DEFAULT : timeline ? SHOWS_TIMELINE : calendar ? SHOWS_CALENDAR : SHOWS_BOARD)
-            if (arranging && subtasks?.value === 'folded') subtasks.onPick('shown')
+            const clear = eventsOnly
+              ? { who: 'all' }
+              : { who: 'all', labels: '', ...(arranging ? { list: null } : calendar ? { status: '' } : {}) }
+            onPick({ ...(filters ? clear : {}), ...(draws ? defaults.picks : {}) })
+            if (!draws || plain) return
+            onShows(defaults.reset)
+            if (defaults.folded) subtasks?.onPick('shown')
           }}
           className="w-full px-4 py-3 text-left text-base text-ink-2"
         >
@@ -820,45 +771,14 @@ function ViewAnswers({
  * answer is off its default, so either can be read without opening anything.
  */
 export function View({ children, ...props }: ViewProps & { children?: React.ReactNode }) {
-  const { on, group, sort, dir, shows } = props
-  const arranging = on === 'list'
-  /*
-   * Every answer this surface offered, not four of the five.
-   *
-   * The List filter was left out, so narrowing to one list — the answer
-   * that takes the most rows off the screen — was the one change the mark
-   * did not report. A dot that says "something is narrowing this" while
-   * four fifths of a project is hidden is worse than no dot: it is read as
-   * "nothing is", which is the thing somebody checks it for.
-   *
-   * `arranging` guards the four it shares with Reset, because the board is
-   * not offered them and a mark for an answer somebody cannot see is the
-   * same fault from the other side.
-   *
-   * And the columns, which the panel asks about under its own heading and
-   * Reset puts back with the rest. They were the one group of answers the
-   * mark did not watch, so turning four of them off left a clean button
-   * over a list drawn quite differently from the one anybody else opens.
-   * Per view, because the two keep their own answers now.
-   */
-  /* Against this surface's own defaults. Compared with the list's, a
-     board showing exactly what a board starts with would wear the mark
-     from the first time it was opened. */
-  const drawnFrom = arranging ? SHOWS_DEFAULT : SHOWS_BOARD
-  const drawnPlain = (Object.keys(drawnFrom) as (keyof Shows)[]).every((k) => shows[k] === drawnFrom[k])
-  /* Members for columns is off the board's default, where it can be chosen. */
+  const { on } = props
   const desk = useWide()
-  const plain =
-    (on === 'timeline' ? sort === 'manual' && dir === 'asc' : on === 'calendar' ? !shows.id && shows.who : drawnPlain) &&
-    (arranging || !desk || (group !== 'who' && group !== 'label')) &&
-    (!arranging || (group === 'list' && sort === 'manual' && dir === 'asc')) &&
-    /* Sub-tasks collapsed is a list drawn shorter than anybody else's. */
-    (!arranging || props.subtasks?.value !== 'folded')
+  const defaults = viewDefaults(props, desk, usePhone())
   const filters = filtersOn(props)
   /* Events alone are drawn one way: nothing there for View to ask. */
   const drawn = !(on === 'calendar' && props.eventsOnly)
 
-  const dot = (!plain || (!desk && filters > 0)) && (
+  const dot = (!defaults.plain || (!desk && filters > 0)) && (
     <span
       data-view-changed
       aria-hidden
@@ -892,7 +812,7 @@ export function View({ children, ...props }: ViewProps & { children?: React.Reac
     >
       {() => (
         <div data-testid="view-panel">
-          <ViewAnswers {...props} part={desk ? 'view' : 'both'} />
+          <ViewAnswers {...props} defaults={defaults} part={desk ? 'view' : 'both'} />
         </div>
       )}
     </Popover>
@@ -923,7 +843,7 @@ export function View({ children, ...props }: ViewProps & { children?: React.Reac
       >
         {() => (
           <div data-testid="filter-panel">
-            <ViewAnswers {...props} part="filter" />
+            <ViewAnswers {...props} defaults={defaults} part="filter" />
           </div>
         )}
       </Popover>

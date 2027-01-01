@@ -4,6 +4,7 @@ import { CHAT } from '../words/chat.js'
 import { FEEDBACK } from '../words/feedback.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
 import { BAR, FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime } from '../data/words.js'
+import { TASKS } from '../words/tasks.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
 import { SETTINGS } from '../words/settings.js'
 import { PROJECT_SETTINGS } from '../words/projectSettings.js'
@@ -57,8 +58,8 @@ import { Icon, type IconName } from './glyphs.jsx'
 import { ProjectMark, markOf } from './icons.jsx'
 import { plain } from '../data/doc.js'
 import { printAsPdf } from '../data/print.js'
-import { primeUrls } from '../data/files.js'
-import { recall, remember } from '../data/memory.js'
+import { API } from '../words/api.js'
+import { recall, remember, unremember } from '../data/memory.js'
 import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
@@ -75,10 +76,9 @@ import {
   type Spent,
   type AiSpent,
   type Cycle,
-  newerThanEdit,
-  editedAt,
+  markEdited,
+  taskRevision,
   wholeRead,
-  readingTask,
   readTask,
   waitedFor,
 } from './taskDetail/model.js'
@@ -294,7 +294,13 @@ export function TaskDetail({
   const [asked, setAsked] = useState(() => recall<Read>(`task:${taskId}`)?.feedback ?? null)
   /* The tab says which task, as Linear's does: `ACM-41 Homepage hero`.
      `docs/specs/window-title.md`. */
-  const tabSays = task ? `${projectKey}-${task.number} ${task.title}`.trim() : null
+  const [gone, setGone] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const current = !gone && task?.id === taskId ? task : null
+  const ready = wholeRead(current)
+  const complete = useRef(ready)
+  complete.current = ready
+  const tabSays = current ? `${projectKey}-${current.number} ${current.title}`.trim() : null
   useEffect(() => {
     setDetail(tabSays)
   }, [tabSays])
@@ -540,6 +546,7 @@ export function TaskDetail({
   const react = (emoji: string, on: boolean) => {
     if (!task) return
     const id = task.id
+    markEdited(id)
     if (on) used(emoji)
     if (isVote(emoji)) {
       if (!canVote) return
@@ -583,7 +590,7 @@ export function TaskDetail({
   const into = useRef<EditorHandle | null>(null)
   /* Files held anywhere over the task go into its description —
      `docs/specs/drop-files.md`. */
-  const drop = useDropFiles(canWrite, (files) => into.current?.files?.(files))
+  const drop = useDropFiles(ready && canWrite, (files) => into.current?.files?.(files))
   const titleField = useRef<HTMLTextAreaElement | null>(null)
   /* The title's height follows its lines: measured after every change and
      whenever the column it stands in changes width. */
@@ -613,7 +620,6 @@ export function TaskDetail({
    * The design asks for 404 on the object rather than 403; that is the server
    * half, and this is the half somebody actually sees.
    */
-  const [gone, setGone] = useState(false)
   /* The window that copies it to a project. */
   const [copying, setCopying] = useState(false)
 
@@ -648,20 +654,31 @@ export function TaskDetail({
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: show and setBody are new on every render and close over taskId, which is listed
   const load = useCallback(async () => {
-    const askedAt = Date.now()
-    const r = await readTask(taskId)
-    // Before the body is drawn, so its pictures find their links in hand.
-    primeUrls(r.files, r.sizes, r.displays)
-    /* The screen has gone on to another task, and this answer drawn there
-       would be the last task over the next one. */
+    // A change in the list can invalidate the only read of a row-only task.
+    // Try again in that case. A complete screen already owns its local edits.
+    while (showing.current === taskId) {
+      const version = taskRevision(taskId)
+      const r = await readTask(taskId)
+      if (showing.current !== taskId) return
+      if (version !== taskRevision(taskId)) {
+        if (complete.current) return
+        continue
+      }
+      setFailed(false)
+      show(r)
+      setBeat((n) => n + 1)
+      return
+    }
+  }, [taskId])
+  // After a write, a read shared with the hover can predate the change.
+  const readAfterWrite = useCallback(() => {
+    markEdited(taskId)
+    return load()
+  }, [load, taskId])
+  const missing = useCallback(() => {
     if (showing.current !== taskId) return
-    /* Older than a change made here since it was asked for: the screen
-       already holds something newer, and so does the memory. */
-    if (!newerThanEdit(taskId, askedAt)) return
-    remember<Read>(`task:${taskId}`, { ...r, time: r.time ?? [] })
-    show(r)
-    setBeat((n) => n + 1)
-    if (landed.current?.id === taskId) landed.current.done()
+    unremember(`task:${taskId}`)
+    setGone(true)
   }, [taskId])
   /* An agent that started saying it is at it since the last read: read the
      task again, for whether the reader may stop it. */
@@ -694,7 +711,7 @@ export function TaskDetail({
    * was left. `data/memory.ts` batches the writes to the disk.
    */
   useEffect(() => {
-    if (!task || task.id !== taskId) return
+    if (!ready || !task) return
     const had = recall<Read>(`task:${taskId}`)
     remember<Read>(`task:${taskId}`, {
       ...(had ?? {}),
@@ -705,7 +722,7 @@ export function TaskDetail({
       spend: ai,
       runs,
     })
-  }, [task, body, steps, comments, spent, ai, runs, taskId])
+  }, [task, ready, body, steps, comments, spent, ai, runs, taskId])
 
   /* And it is read from its head. The screen stays mounted from one task to
      the next — a part opened from its parent, the next task paged to — so
@@ -723,40 +740,21 @@ export function TaskDetail({
    * row's title and facts behind comments, files and integrations. A cold
    * link has no row; it still gains its way out after four hundred ms.
    */
-  const landed = useRef<{ id: string; done: () => void } | null>(null)
-  /* Or the press that opened it has already waited — `taskReady`. */
-  const wholeNow = (id: string) => Boolean(recall<Read>(`task:${id}`)) || waitedFor(id)
-  const [whole, setWhole] = useState(() => wholeNow(taskId))
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different wait
+  const [waited, setWaited] = useState(() => waitedFor(taskId))
+  const pending = current === null
   useLayoutEffect(() => {
-    if (wholeNow(taskId)) {
-      setWhole(true)
-      return
-    }
-    setWhole(false)
-    let live = true
-    const read = new Promise<void>((done) => {
-      landed.current = { id: taskId, done }
-    })
-    /* The hover's read, when the pointer asked first: it lands before the
-       screen's own, and the screen draws on it. */
-    const early = readingTask(taskId)?.then(
-      (r) => {
-        if (live && showing.current === taskId && wholeRead(r)) show(r)
-      },
-      () => new Promise<void>(() => {}),
-    )
-    void Promise.race([read, ...(early ? [early] : []), new Promise((r) => setTimeout(r, 400))]).then(() => live && setWhole(true))
-    return () => {
-      live = false
-    }
-  }, [taskId])
+    setWaited(waitedFor(taskId))
+    if (!pending || waitedFor(taskId)) return
+    const timer = setTimeout(() => setWaited(true), 400)
+    return () => clearTimeout(timer)
+  }, [taskId, pending])
 
   /* A different task is a different screen: what was remembered about this
      one, while what it really says is on its way. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: setBody is new on every render and closes over taskId, which is listed
-  useEffect(() => {
+  useLayoutEffect(() => {
     setGone(false)
+    setFailed(false)
     const had = recall<Read>(`task:${taskId}`)
     setTask(had?.task ?? null)
     setSteps(had?.steps ?? [])
@@ -777,8 +775,15 @@ export function TaskDetail({
        restart, a 500, a dropped connection) is asked again: it said "this
        task is not here" about a task that was, whenever the server was busy
        restarting. `docs/specs/not-there.md`. */
-    return untilAnswered(load, () => setGone(true))
-  }, [taskId, load])
+    return untilAnswered(async () => {
+      try {
+        await load()
+      } catch (e) {
+        if (showing.current === taskId && !isGone(e)) setFailed(true)
+        throw e
+      }
+    }, missing)
+  }, [taskId, load, missing])
 
   /*
    * And again when the project says something changed.
@@ -798,8 +803,8 @@ export function TaskDetail({
     if (touched.current) return
     /* A refetch that fails keeps what is on the screen, unless the answer is
        that the task has gone. */
-    void load().catch((e: unknown) => isGone(e) && setGone(true))
-  }, [revision, load])
+    void load().catch((e: unknown) => isGone(e) && missing())
+  }, [revision, load, missing])
 
   /*
    * The title is kept as it is typed — half a second after the last key,
@@ -830,18 +835,13 @@ export function TaskDetail({
   const keepTitle = (value: string, after: number) => {
     /* Typing is a change: a read that set off before it answers with the
        title before it, and must not put that back under the caret. */
-    if (value.trim() !== titleSent.current) editedAt.set(taskId, Date.now())
+    if (value.trim() !== titleSent.current) markEdited(taskId)
     titleWanted.current = value
     titleFor.current = taskId
     if (titleTimer.current) clearTimeout(titleTimer.current)
     if (after === 0) sendTitle()
     else titleTimer.current = setTimeout(sendTitle, after)
   }
-  /* What the title was when it arrived, so leaving an untouched field
-     sends nothing. */
-  useEffect(() => {
-    if (task && titleSent.current === null) titleSent.current = task.title.trim()
-  }, [task])
   const sendTitleRef = useRef(sendTitle)
   sendTitleRef.current = sendTitle
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different title to send
@@ -857,6 +857,12 @@ export function TaskDetail({
       sendTitleRef.current()
     }
   }, [taskId])
+
+  /* What the title was when it arrived, so leaving an untouched field
+     sends nothing. */
+  useEffect(() => {
+    if (ready && task && titleSent.current === null) titleSent.current = task.title.trim()
+  }, [task, ready])
 
   /* How it repeats, set from the due date's calendar — on a task, never on
      a part, which repeats with its task. */
@@ -882,7 +888,7 @@ export function TaskDetail({
     /* Written to the task it was made on, which is not always the one on
        the screen by the time it goes — a title left waiting (above). */
     const here = id === taskId
-    editedAt.set(id, Date.now())
+    markEdited(id)
     /* What it was, for putting back. */
     const had: Partial<Full> = {}
     if (task && here) for (const k of Object.keys(change) as (keyof Full)[]) (had as Record<string, unknown>)[k] = task[k]
@@ -949,7 +955,7 @@ export function TaskDetail({
     if (here && said?.waking) setWaking(said.waking)
     /* Again once the server has it: a read that set off while the change
        was on its way answers with the task before it. */
-    editedAt.set(id, Date.now())
+    markEdited(id)
     /* And the history beside it, which has just gained a line about this.
        Not a reread of the task — the screen already holds what it sent, and
        the only thing the server knows that it does not is what it wrote in
@@ -963,6 +969,7 @@ export function TaskDetail({
    * no history and nobody else's answer.
    */
   async function remindAt(at: Date | null) {
+    markEdited(taskId)
     const had = task?.my_reminder ?? null
     setTask((t) => (t ? { ...t, my_reminder: at ? { at: at.toISOString() } : null } : t))
     try {
@@ -971,12 +978,12 @@ export function TaskDetail({
           method: 'PUT',
           body: JSON.stringify({ at: at.toISOString() }),
         })
-        setTask((t) => (t ? { ...t, my_reminder: r.reminder } : t))
+        setTask((t) => (t?.id === taskId ? { ...t, my_reminder: r.reminder } : t))
       } else {
         await api(`/tasks/${taskId}/reminder`, { method: 'DELETE' })
       }
     } catch {
-      setTask((t) => (t ? { ...t, my_reminder: had } : t))
+      setTask((t) => (t?.id === taskId ? { ...t, my_reminder: had } : t))
     }
   }
 
@@ -986,7 +993,7 @@ export function TaskDetail({
    * already, and back to its row as it shuts, unless somebody has gone on
    * to something else.
    */
-  const drawn = gone || (task !== null && whole)
+  const drawn = gone || current !== null
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task is asked for too
   useEffect(() => {
     if (!page && drawn && !box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true })
@@ -1064,15 +1071,70 @@ export function TaskDetail({
   const wayOutAlone = <div className={`flex w-full ${how === 'full' ? '' : 'justify-end'}`}>{wayOut}</div>
 
   if (gone) return frame(wayOutAlone, <p className={`text-sm text-ink-2 ${how === 'full' ? 'mt-6' : 'p-6'}`}>{W.notFound}</p>)
+  const failure = failed && (
+    <p role="status" className="text-sm text-ink-2">
+      {API.notAnswering}
+    </p>
+  )
+  if (!current && failed) return frame(wayOutAlone, failure)
   /* Waited for and still not here — a server restarting, no connection: the
      box comes with its way out rather than nothing at all. */
-  if (!task || !whole) {
-    const late = whole && !page
+  if (!current || !task) {
+    const late = waited && !page
     return late || (stood.current && !page) ? frame(late && wayOutAlone, null) : null
   }
 
   const assigned = whoOf(task)
   const inList = lists.find((l) => l.id === task.list_id)
+  const room = `min-h-0 flex-1 overflow-y-auto ${how === 'full' && !page ? WHOLE.room : ROOM[how]}`
+  const column = `flex w-full max-w-[884px] flex-col gap-6 ${how === 'full' ? '' : 'mx-auto'}`
+  const titleLook = 'block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-semibold outline-none text-ink'
+  const facts = chips ? 'flex flex-wrap gap-2 py-1' : `grid ${how === 'side' ? 'grid-cols-1' : 'grid-cols-2 gap-x-8'}`
+  // A row cannot tell an empty description from one that has yet to arrive.
+  // Keep every editor, menu and write handler behind the same boundary.
+  if (!ready) {
+    return frame(
+      wayOutAlone,
+      <div data-foot className={room}>
+        <div data-task-column className={column}>
+          <div className="flex shrink-0 flex-col gap-4" aria-busy="true">
+            <textarea
+              ref={titleField}
+              readOnly
+              rows={1}
+              aria-label={TASKS.title}
+              data-testid="task-title"
+              value={task.title}
+              className={titleLook}
+              style={{ letterSpacing: 'var(--track-title)' }}
+            />
+            <div data-task-facts data-chips={chips || undefined} className={facts}>
+              <Fact chip={chips} lead icon="statusDoing" label={MORE.status}>
+                {inList?.name ?? W.noList}
+              </Fact>
+              <Fact chip={chips} lead icon="flag" label={FACTS.priority}>
+                {task.priority ? PRIORITY_SAID[task.priority] : W.noPriority}
+              </Fact>
+              <Fact chip={chips} lead icon="person" label={MORE.assigned}>
+                {namesOf(people, assigned) || W.noOne}
+              </Fact>
+              <Fact chip={chips} lead icon="cal" label={FACTS.due}>
+                {task.due_on ? writtenDay(task.due_on) : HEADS.none}
+              </Fact>
+              {!!task.labels?.length && (
+                <Fact chip={chips} grow icon="tag" label={FACTS.labels}>
+                  {task.labels.map((l) => (
+                    <LabelChip key={l.id} label={l} />
+                  ))}
+                </Fact>
+              )}
+            </div>
+          </div>
+          {failure}
+        </div>
+      </div>,
+    )
+  }
   /*
    * Its reactions, the 👍 among them being its votes, drawn by the pills a
    * comment's are, then the face that adds one — small at the end of them
@@ -1133,16 +1195,25 @@ export function TaskDetail({
       onAll={onAllActivity}
       subscribed={Boolean(task.subscribed)}
       onSubscribe={async () => {
+        markEdited(taskId)
         const next = !task.subscribed
         // The screen moves first, as everything else here does.
         setTask((t) => (t ? { ...t, subscribed: next } : t))
         /* Yours alone, and on no row of the list: nothing behind hears. */
         await api(`/tasks/${taskId}/subscription`, { method: next ? 'POST' : 'DELETE' }).catch(() =>
-          setTask((t) => (t ? { ...t, subscribed: !next } : t)),
+          setTask((t) => (t?.id === taskId ? { ...t, subscribed: !next } : t)),
         )
       }}
     />
   )
+  // These edits live on the task alone and do not go through the list's write.
+  const localEdit =
+    <T,>(apply: (next: T) => void) =>
+    (next: T) => {
+      if (showing.current !== taskId) return
+      markEdited(taskId)
+      apply(next)
+    }
   /* How long it took. */
   const timeBody = (
     <Time
@@ -1152,11 +1223,11 @@ export function TaskDetail({
       meId={meId}
       meName={people.find((p) => p.actor_id === meId)?.name ?? ''}
       canWrite={canWrite}
-      onSpent={setSpent}
-      onChanged={load}
+      onSpent={localEdit(setSpent)}
+      onChanged={readAfterWrite}
       roomy={chips}
       ai={ai}
-      onAi={setAi}
+      onAi={localEdit(setAi)}
     />
   )
   /* The card's own mark beside Status, while what it waits on is open —
@@ -1198,7 +1269,7 @@ export function TaskDetail({
       ? projectKey
       : (recall<{ projects?: { id: string; key?: string | null }[] }>('shell')?.projects?.find((p) => p.id === id)?.key ?? null)
   const onBlockers = (next: NonNullable<Full['blocked_by']>) => {
-    editedAt.set(taskId, Date.now())
+    markEdited(taskId)
     setTask((t) => (t && t.id === taskId ? { ...t, blocked_by: next } : t))
     /* The row's mark, worked out from the same list the server keeps it
        from: the open ones, by handle, oldest first. */
@@ -1497,8 +1568,8 @@ export function TaskDetail({
       {/* Out to the box's edges, padded back in: the scrollbar belongs at the
           edge of what scrolls. The full page shares the tools' content origin;
           peeks keep their column within their own frame. */}
-      <div ref={shell} data-foot className={`min-h-0 flex-1 overflow-y-auto ${how === 'full' && !page ? WHOLE.room : ROOM[how]}`}>
-        <div data-task-body data-task-column className={`flex w-full max-w-[884px] flex-col gap-6 ${how === 'full' ? '' : 'mx-auto'}`}>
+      <div ref={shell} data-foot className={room}>
+        <div data-task-body data-task-column className={column}>
           <div className="flex shrink-0 flex-col gap-4">
             {/*
             As many lines as the title takes.
@@ -1513,6 +1584,7 @@ export function TaskDetail({
             <textarea
               ref={titleField}
               rows={1}
+              aria-label={TASKS.title}
               data-testid="task-title"
               /* Down from the title, or Enter at the end of it, is into the
                body — the way every editor with a title over its text has it.
@@ -1526,7 +1598,7 @@ export function TaskDetail({
                   into.current?.enter()
                 }
               }}
-              className="block w-full resize-none overflow-hidden bg-transparent text-xl leading-[1.3] font-semibold outline-none text-ink"
+              className={titleLook}
               style={{
                 letterSpacing: 'var(--track-title)',
               }}
@@ -1571,11 +1643,7 @@ export function TaskDetail({
             its value, an empty one saying what it would hold. TRA-99,
             `docs/specs/task-screen.md`.
           */}
-            <div
-              data-task-facts
-              data-chips={chips || undefined}
-              className={chips ? 'flex flex-wrap gap-2 py-1' : `grid ${how === 'side' ? 'grid-cols-1' : 'grid-cols-2 gap-x-8'}`}
-            >
+            <div data-task-facts data-chips={chips || undefined} className={facts}>
               <Fact
                 chip={chips}
                 icon="statusDoing"
@@ -1848,7 +1916,7 @@ export function TaskDetail({
                 editable={canWrite}
                 placeholder={MAKE.whatIsThisAbout}
                 onChange={(next) => {
-                  editedAt.set(taskId, Date.now())
+                  markEdited(taskId)
                   touched.current = true
                   setBody(next)
                 }}
@@ -1885,7 +1953,7 @@ export function TaskDetail({
             <RunBlock
               taskId={taskId}
               runs={runs}
-              onRuns={setRuns}
+              onRuns={localEdit(setRuns)}
               meName={people.find((p) => p.actor_id === meId)?.name ?? null}
               said={said}
               saidFrom={commentsCut ? (said[0]?.at ?? null) : null}
@@ -1924,7 +1992,9 @@ export function TaskDetail({
                       className="flex size-5 shrink-0 items-center justify-center"
                       onClick={async () => {
                         const at = s.done_at ? null : new Date().toISOString()
-                        const mark = (to: string | null) => setSteps((prev) => prev.map((x) => (x.id === s.id ? { ...x, done_at: to } : x)))
+                        const mark = localEdit((to: string | null) =>
+                          setSteps((prev) => prev.map((x) => (x.id === s.id ? { ...x, done_at: to } : x))),
+                        )
                         mark(at)
                         /* It is a row in the list, and the count on its
                              parent: moved there too, settled by the answer,
@@ -1985,7 +2055,7 @@ export function TaskDetail({
                    row. Put in from the answer, not by reading the project
                    again; this screen reads only itself. */
                       if (r.task) behind.lay([r.task])
-                      await load()
+                      await readAfterWrite()
                     }}
                   />
                 )}
@@ -2013,7 +2083,7 @@ export function TaskDetail({
           )}
 
           {/* What GitHub says about it, above what people say about it. */}
-          <PullsOnTask pulls={pulls} issue={issue} taskId={taskId} canMerge={canMerge} onMerged={load} />
+          <PullsOnTask pulls={pulls} issue={issue} taskId={taskId} canMerge={canMerge} onMerged={readAfterWrite} />
           {/* And what GitLab or Gitea says. */}
           <ChangesOnTask changes={changes} />
 
@@ -2047,7 +2117,7 @@ export function TaskDetail({
                 canApprove={canApprove}
                 projectId={projectId}
                 post={`/tasks/${taskId}/comments`}
-                onChanged={load}
+                onChanged={readAfterWrite}
                 people={people}
                 agents={agentsHere}
               />

@@ -1,5 +1,45 @@
 # Task opening: measurements and fix
 
+## Independent release review, 2027-01-01
+
+Reviewed `de2c661f` against `033db528` with the toolbar change included.
+The original investigation and its measurements follow this section.
+
+**High, fixed.** A row knows the title and facts but supplies a null body.
+On the candidate, typing into that apparent blank description while the GET
+was held sent a body PATCH. The same risk existed after the old timeout.
+`TaskDetail` now shows the known facts read-only until `wholeRead` succeeds.
+It mounts no editor, comment count or write menu in that interval. The
+400 ms timer can offer a way out. It cannot grant editing. A fully cached
+task remains editable immediately.
+
+**Medium, fixed.** A local edit could invalidate the panel's only pending
+read. A per-task revision also distinguishes an edit in the same millisecond.
+The panel retries an invalidated first read, shares valid work and asks for
+fresh data after a write. A transient failure displays a status and retries.
+A refusal clears the cached read, panel title, accessible name and tab title.
+The test in `web/test/task-read.test.ts` fixes the clock and checks cache
+and promise ordering. All 13 loading, peek and Back browser tests passed,
+including delayed typing, a row edit, recovery from 503 and a subsequent 403.
+
+### Repeat measurement
+
+Median milliseconds from pointer down to a visible title and the actual
+saved description, three non-adjacent task opens per condition. Local
+production builds, Chromium at 1440 × 1000, reduced motion, service worker
+disabled, seeded Postgres and the same frame observer on both builds.
+
+| Added latency | Candidate title | Revised title | Candidate description | Revised description |
+|---|---:|---:|---:|---:|
+| 0 ms | 24 | 14 | 44 | 48 |
+| 100 ms | 20 | 13 | 112 | 114 |
+
+The candidate here is `de2c661f`. These small local samples establish the
+order in which content appears. A few milliseconds' difference is within
+the duration of a frame. They do not measure authenticated production use.
+
+## Original investigation
+
 Measured 2027-01-01 against base `8b9ff624` and the fix on
 `t3/recipe-room-why-tasks-open-slowly`. Live public health reported `9ed57dc`.
 No production account or authenticated production request was used.

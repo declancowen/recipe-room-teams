@@ -288,6 +288,7 @@ export async function narrowTo(page: Page, name: string | null) {
   const field = page.getByTestId('view-which-list')
   await expect(field).toBeVisible({ timeout: 10_000 })
   await field.selectOption({ label: name ?? 'All lists' })
+  await filterAnswers(page, false)
 }
 
 /**

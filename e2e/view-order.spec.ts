@@ -412,6 +412,7 @@ test('a task context menu keeps its added tab action and delete row inside the w
   await login(page)
   await openProject(page, 'Website')
   await shownAs(page, 'list')
+  await make(page, page.getByTestId('create-new-task'), `Context menu ${Date.now()}`)
   const row = page.locator('[data-task]').first()
   await row.click({ modifiers: ['ControlOrMeta'] })
   await expect(row).toHaveAttribute('data-taken', '')
@@ -464,4 +465,34 @@ test('the bar’s controls drop their words, not its button, where there is no r
 
   await page.setViewportSize({ width: 1440, height: 800 })
   await expect.poll(async () => (await words.boundingBox())!.width).toBeGreaterThan(10)
+})
+
+test('the View dot and Reset count the same timeline and calendar switches', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  await openProject(page, 'Website')
+  await page.getByTestId('tool-tasks').click()
+  await page.getByTestId('view-timeline').click()
+
+  const dot = page.getByTestId('view-menu').locator('[data-view-changed]')
+  const reset = page.getByTestId('view-reset')
+  async function check(key: string) {
+    await viewAnswers(page, true)
+    const toggle = page.getByTestId(`shows-${key}`)
+    await expect(toggle).toBeVisible()
+    await expect(dot).toHaveCount(0)
+    await expect(reset).toHaveCount(0)
+    await toggle.click()
+    await expect(dot).toBeVisible()
+    await reset.click()
+    await expect(dot).toHaveCount(0)
+    await expect(reset).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await viewAnswers(page, false)
+  }
+  await check('id')
+  await check('who')
+  await page.getByTestId('tool-calendar').click()
+  await page.getByTestId('calendar-show-tasks').click()
+  await check('repeats')
 })
