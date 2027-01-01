@@ -13,6 +13,72 @@ real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
 
+## Turn 5 — 2027-01-01
+
+Snapshot: `ea9023d5b478ef8ea08059639323f27c93375c4e`, after merging corrected
+upstream main `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5` in `c28e7c7a`.
+The held task-description race is fixed by upstream e7dffb4e in that ancestry.
+The owner expressly excluded later phone-only work. Outcome: interim package
+passes; final package waits for the independently owned traffic-light design
+commit. Risk High; confidence medium until that integration and release gates.
+
+Pass A found D019 High: nested architecture lists in the builder targets could
+override the local CLI selection. A local installed arm64 Electron distribution
+had produced a misleading x64 artifact. Removed those artifacts, made CI pass
+both architectures explicitly, and added lipo checks for each app and its ZIP.
+Local unsigned builds now select arm64 explicitly and verify arm64 only. No
+Intel installer or signed architecture proof is claimed locally.
+
+D020 High: the pinned builder's default macOS signer can resolve a fingerprint
+but then pass a shared common name onward. The owner has two same-name valid
+identities. The owner-only local CLI now requires the complete chosen SHA-1,
+validates exactly one matching valid Developer ID identity and public team, and
+uses the existing builder signer through a small hash-preserving hook. Dummy
+identity tests cover ambiguous/missing/name-only/wrong-team selection and the
+hook. No real identity was queried, selected, exported or signed by this work.
+Ordinary pack explicitly disables signing. Protected CI uses its sole approved
+certificate in a temporary keychain; local keychain and CI ownership stay separate.
+
+Notarization uses an App Store Connect API key, not an Apple-ID password. The
+workflow and owner-only local CLI pass APPLE_API_KEY (a temporary 0600 path),
+APPLE_API_KEY_ID and APPLE_API_ISSUER; both remove the temporary copy. CI's exact
+five protected secrets are CSC_LINK, CSC_KEY_PASSWORD, APPLE_API_KEY_P8,
+APPLE_API_KEY_ID and APPLE_API_ISSUER. Public expected team is Y4RT2Q3K9R.
+Missing credentials fail before packaging, and the workflow was never run.
+
+The owner reset desktop metadata to 0.0.1. App identity and storage paths do not
+depend on version and remain unchanged. The previous 0.1.2 wrapper has no updater
+and must be quit/replaced manually; no installed app/data was touched. Desktop
+draft creation and publication both set latest=false, preserving the backend's
+server-release selection. First desktop tag is desktop-v0.0.1.
+
+D021 Medium: native appearance previously followed macOS while the app could
+choose the opposite theme. The validated choice now travels through setChrome,
+is persisted and applies before the first window. Legacy state/older pages mean
+System. Deferred media-change tests verify explicit-to-System settling for both
+system appearances. Forced-dark access pages call applyTheme without changing
+the saved preference; SignIn/HostSignIn follow their existing saved appearance.
+30/30 desktop tests, 275/275 web tests and web typecheck pass. Active/inactive
+button screenshots were attempted but not established: Playwright's default
+Light renderer emulation disagreed with native System Dark. No screenshot proof
+is claimed. The owner transferred the visual adjustment and screenshots to an
+independent design agent; this implementation froze native appearance code.
+
+The interim unsigned arm64 app, DMG and ZIP at ea9023d5 were built successfully
+using the installed exact Electron45.8.2, with signing explicitly disabled. Its
+exact app.asar main/preload/UI passes local password sign-in, clean source/version
+and repository checks, unchanged security preferences, Tasks toolbar at native
+1024x640 minimum with tools open, View/Filter menus and editor plus/block menu in
+side and centre peeks. This is not the final visual artifact. QA uses local8811,
+disposable profiles and no installed application data. The disposable server's
+sign-in label adjustment is announced and is not a server source change.
+
+Branch-totality pass revisited final API-key signing guards, exact identity hook,
+architecture selection, post-staple checksums, public-release selection, stable
+version/data identity and every new web theme caller. No security boundary was
+broadened. Final local runtime/static rechecks and integrated design review remain.
+The shared Mac heavy-job lock is now observed alongside the load ceiling.
+
 ## Turn 4 — 2027-01-01
 
 Snapshot: desktop source `79afe6599e7ec9030e91ae51ce4aee043055d31c`;

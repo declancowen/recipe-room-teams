@@ -10,8 +10,11 @@ no credentials or machine-specific home paths. No council has been run.
 - Integrated rename base: `8b9ff624`; merge commit `89d33a66`.
 - Implementation checkpoint: `8cd53509`.
 - Working branch: `t3/recipe-room-real-electron-desktop-app`.
-- Turn 1 head: implementation working tree based on that base. A precise committed
-  review head and final validation results will be recorded after verification.
+- Latest interim code/package source: `ea9023d5b478ef8ea08059639323f27c93375c4e`.
+  Final artifact waits for the owner-requested independent traffic-light design.
+- Corrected upstream interface: main `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5`,
+  including e7dffb4e's task-description race fix; merge `c28e7c7a`.
+  Later phone-only changes are expressly excluded.
 - Compare with `git diff 9d5c96865490544b1672bc8ee4c281a6809fe219` in this branch.
   A reviewer must use its own checkout and isolated profiles, never the installed
   Recipe Room app's data. `desktop/README.md` documents reproducible launchers.
@@ -43,8 +46,10 @@ append-preserved in `.reviews/desktop-electron-app.md`.
 | Account text | preload.cjs | Account-bound local recovery; exclude credentials; quota refusal; sign-out cannot resurrect data. Recovery unit and runtime checks. |
 | Web adapter | web/src/data/desktop.ts, push.ts, main.tsx, ui/app/useAppPlace.ts | Existing APIs and /ws/me, workspace filter, no new socket; no worker in bundled mode; route events without reload. Real backend runtime and typecheck. |
 | Native Account controls | web/src/ui/account/sessions.tsx, words/desktop.ts | Existing Notifications surface; native badge switch/copy only. Browser path unchanged. Native labels follow the English native menu. |
+| Native appearance | desktop/src/policy.js, main.js; web theme/bridge and access pages | Exact Light/Dark/System choice, older state defaults System, saved choice before window creation; deferred media tests for both system appearances. Independent visual acceptance pending. |
 | Updates | desktop/src/updates.js, compatibility.js | Stable newer desktop tags only, pinned GitHub release paths, validated metadata, checksum checks, native same-signer installation and explicit restart. Unit/parser/digest proof; signed upgrade remains gated. |
 | Release | desktop workflows, verify-release script, README | Tag equals package version; protected secrets; require Developer ID/notarization; verify both architectures; metadata follows stapling; publish only after all checks. Static review; workflow not executed. |
+| Owner-only local signing | signed-local.mjs, signing-policy.js, sign-mac.cjs, verify-mac.sh | Full fingerprint rather than shared name, approved public team, API-key notarization, private temporary key cleanup, no automatic publish. Dummy-input tests; real signing is owner-run and unproven. |
 
 ## Significant decisions
 

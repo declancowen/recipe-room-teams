@@ -124,6 +124,13 @@ macOS window hides it so its existing `/ws/me` connection can keep hearing deskt
 push; quitting ends delivery. This is not APNs and cannot notify while the app is
 quit. There is no background daemon or extra socket.
 
+The native window follows the **choice** in Account → Preferences: Light, Dark
+or System. That choice is remembered before the next window is created. System
+continues following macOS after an explicit override is removed; it is not saved
+as the currently resolved light/dark color. Older saved window state defaults to
+System. Sign-in follows the saved choice, while access pages that already force
+Dark give the native window that same appearance without replacing the preference.
+
 Account → Notifications uses the existing switch and test button to register the
 server's `desktop` device kind. Worker-selected `push` events arrive on `/ws/me`;
 the app never turns ordinary activity into extra notifications. The native
