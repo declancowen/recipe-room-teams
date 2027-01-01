@@ -28,6 +28,7 @@ public enum TaskEditField: String, Sendable {
   public private(set) var cycles = [API.CycleInProject]()
   private let context: TaskWriteContext
   public var canEdit: Bool { context.rights.edit && !draft.sending }
+  public var severalAssignees: Bool { context.runtime.allProjects.first { $0.id == context.project }?.severalAssignees == true }
   public var value: JSONValue {
     get { draft.value["value"] }
     set { draft.set("value", newValue) }
@@ -113,6 +114,14 @@ public enum TaskEditField: String, Sendable {
       || (try? RichDoc(value: serverBody).mayEditNatively) != true
   }
   public var canEdit: Bool { context.rights.edit && !locked && !draft.sending }
+  public var canUsePlainEditor: Bool { PlainBodyEditor.supports(draft.value["base_body"]) && PlainBodyEditor.supports(serverBody) && PlainBodyEditor.supports(body) }
+  public var plainText: String {
+    get { draft.value["plain_text"].string ?? RichDoc.plain(body) }
+    set {
+      draft.set("plain_text", .string(newValue))
+      if let changed = try? PlainBodyEditor.replacing(draft.value["base_body"], with: newValue) { body = changed }
+    }
+  }
   public var body: JSONValue {
     get { draft.value["body"] }
     set { draft.set("body", newValue) }
@@ -136,6 +145,10 @@ public enum TaskEditField: String, Sendable {
   /// Explicit conflict resolution; never silently adopts a newer base version.
   public func rebaseKeepingMine() throws {
     guard try RichDoc(value: serverBody).mayEditNatively, let stamp = serverUpdatedAt else { throw RichDoc.RichFailure.locked }
+    // The plain surface must also understand the new base before rebasing.
+    if draft.value.object["plain_text"] != nil {
+      body = try PlainBodyEditor.replacing(serverBody, with: plainText)
+    }
     draft.set("base_body", serverBody)
     draft.set("base_updated_at", .string(stamp))
     stale = false
@@ -144,6 +157,7 @@ public enum TaskEditField: String, Sendable {
     draft.set("previous_local_body", body)
     try rebaseKeepingMine()
     body = serverBody
+    draft.set("plain_text", .string(RichDoc.plain(serverBody)))
   }
   public func submit() async {
     problem = nil

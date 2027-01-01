@@ -19,6 +19,7 @@ private actor WritingFixtureHTTP: HTTPTransport {
       .replacing("updated_at", with: .string("2027-02-01T01:02:03.000Z")))
   }
   func setDrop() { dropCreate = true }
+  func setBody(_ body: JSONValue) { task = task.replacing("task", with: task["task"].replacing("body", with: body)) }
   func send(_ request: URLRequest) async throws -> HTTPResponse {
     let path = request.url?.path ?? ""
     if path == "/auth/login" { return .init(data: session, status: 200) }
@@ -91,4 +92,35 @@ private actor WritingFixtureHTTP: HTTPTransport {
   #expect(reopened.draft.value["base_updated_at"] == base)
   #expect(reopened.body == TaskInput.plainBody("Local words remain"))
   #expect(await transport.written.first?["base_updated_at"] == base)
+}
+
+@Test @MainActor func taskActionsKeepTaskCommentsOutOfTheAdjacentChatPane() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, _, task) = try await writingRuntime(root: root)
+  let project = try #require(runtime.allProjects.first { $0.id == task.task.projectID })
+  let window = WindowModel(runtime: runtime, address: .project(.init(workspace: runtime.me?.workspace.slug ?? "", slug: project.slug, tool: "tasks", object: task.task.id)))
+  await window.load()
+  let taskActions = window.taskActions(.init(writesOnWeb: true), pane: .task)
+  #expect(taskActions.composer != nil)
+  #expect(!taskActions.writesOnWeb)
+  #expect(taskActions.canOffer(.complete, task.task.id))
+  #expect(!taskActions.canOffer(.complete, "unknown-task"))
+  #expect(!taskActions.canField(.blockedBy))
+  #expect(taskActions.canField(.due))
+  let chatActions = window.taskActions(.init(writesOnWeb: true), pane: .conversation)
+  #expect(chatActions.composer == nil)
+  #expect(chatActions.writesOnWeb)
+}
+
+@Test @MainActor func plainSurfaceDoesNotOfferToFlattenAFormattedDescription() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, transport, task) = try await writingRuntime(root: root)
+  let rich = try JSONDecoder().decode(JSONValue.self, from: Data(#"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Keep bold","marks":[{"type":"bold"}]}]}]}"#.utf8))
+  await transport.setBody(rich)
+  let model = try await TaskBodyModel.open(runtime: runtime, task: task.task.id, tab: "one")
+  #expect(!model.locked)
+  #expect(!model.canUsePlainEditor)
+  #expect(model.body == rich)
 }

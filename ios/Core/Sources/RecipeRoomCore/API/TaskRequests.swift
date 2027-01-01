@@ -64,12 +64,14 @@ public struct CreateTaskRequest: Encodable, Sendable {
   public let labels: [String]
   public let due_on: String?
   public let priority: String?
+  public let cycle_id: String?
   public init(title: String, body: JSONValue? = nil, list: String? = nil,
-              assignees: [String] = [], labels: [String] = [], due: String? = nil, priority: String? = nil) throws {
+              assignees: [String] = [], labels: [String] = [], due: String? = nil, priority: String? = nil, cycle: String? = nil) throws {
     self.title = try TaskInput.title(title)
     if let body { _ = try RichDoc(value: body).encodingForNativeSave() }
     self.body = body; self.list_id = list; self.assignee_ids = assignees
     self.labels = labels; self.due_on = due; self.priority = priority
+    self.cycle_id = cycle
   }
 }
 public struct CommentRequest: Encodable, Sendable {

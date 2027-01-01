@@ -46,7 +46,18 @@ import RecipeRoomCore
   public private(set) var createdID: String?
   public private(set) var problem: String?
   private let context: TaskWriteContext
-  public var canCreate: Bool { context.rights.create && !draft.sending && !draft.uncertain }
+  public var projectID: String { draft.value["project_id"].string ?? context.project }
+  public var projects: [API.ProjectInList] {
+    context.runtime.projects.filter { TaskRights(actions: $0.can ?? [], actor: context.actor, author: context.actor).create }
+  }
+  public private(set) var lists = [API.ListInProject]()
+  public private(set) var people = [API.PersonInProject]()
+  public private(set) var labels = [API.LabelInProject]()
+  public private(set) var cycles = [API.CycleInProject]()
+  public var canCreate: Bool {
+    context.current && TaskRights(actions: projects.first(where: { $0.id == projectID })?.can ?? [], actor: context.actor, author: context.actor).create
+      && !draft.sending && !draft.uncertain
+  }
   private init(context: TaskWriteContext, parent: String?, draft: DraftInput) {
     self.context = context; parentID = parent; self.draft = draft
   }
@@ -59,21 +70,45 @@ import RecipeRoomCore
     }
     let context = try TaskWriteContext(runtime: runtime, project: project, author: runtime.me?.actor.id, tab: tab)
     let draft = try await TaskWriteContext.input(.init(kind: parent == nil ? "new-task" : "new-step", target: parent ?? project), runtime: runtime)
-    return .init(context: context, parent: parent, draft: draft)
+    let model = TaskCreationModel(context: context, parent: parent, draft: draft)
+    await model.loadOptions()
+    return model
+  }
+  public func chooseProject(_ id: String) async {
+    guard parentID == nil, !draft.sending, projects.contains(where: { $0.id == id }) else { return }
+    draft.set("project_id", .string(id))
+    for field in ["list_id", "assignee_ids", "labels", "cycle_id"] { draft.set(field, .null) }
+    await loadOptions()
+  }
+  private func loadOptions() async {
+    let id = projectID, client = context.runtime.client, tab = context.tab
+    async let ls = try? client.read(RecipeRoomCore.Path("/api/projects/\(id)/lists"), as: API.ListsInProject.self, tab: tab)
+    async let ps = try? client.read(RecipeRoomCore.Path("/api/projects/\(id)/members"), as: API.ProjectMembers.self, tab: tab)
+    async let tags = try? client.read(RecipeRoomCore.Path("/api/projects/\(id)/labels"), as: API.LabelsInProject.self, tab: tab)
+    async let cs = try? client.read(RecipeRoomCore.Path("/api/projects/\(id)/cycles"), as: API.CyclesInProject.self, tab: tab)
+    let options = await (ls, ps, tags, cs)
+    guard context.current, projectID == id else { return }
+    lists = options.0?.lists ?? []; people = options.1?.members ?? []
+    labels = options.2?.labels ?? []; cycles = options.3?.cycles ?? []
   }
   public func submit() async {
     problem = nil
+    createdID = nil
+    let selectedProject = projectID
     do {
       try context.requireCurrent()
       _ = try Self.request(draft.value)
       let made: String = try await draft.send(id: UUID().uuidString) { attempt in
         try context.requireCurrent()
+        let target = attempt.value["project_id"].string ?? context.project
+        let selected = try TaskWriteContext(runtime: context.runtime, project: target, author: context.actor, tab: context.tab)
         let request = try Self.request(attempt.value)
-        if let parentID { return try await context.writer.step(parent: parentID, request: request, rights: context.rights, tab: context.tab).id }
-        return try await context.writer.create(project: context.project, request: request, rights: context.rights, tab: context.tab).id
+        if let parentID { return try await selected.writer.step(parent: parentID, request: request, rights: selected.rights, tab: selected.tab).id }
+        return try await selected.writer.create(project: target, request: request, rights: selected.rights, tab: selected.tab).id
       }
       guard context.current else { return }
       createdID = made
+      if draft.value.object.isEmpty { draft.set("project_id", .string(selectedProject)) }
       _ = try? await TaskWriteContext.task(made, runtime: context.runtime, tab: context.tab)
     } catch { problem = (error as? Failure)?.message ?? NativeWords.error }
   }
@@ -81,7 +116,7 @@ import RecipeRoomCore
     let body = value["body"] == .null ? value["text"].string.map(TaskInput.plainBody) : value["body"]
     return try .init(title: value["title"].string ?? "", body: body,
       list: value["list_id"].string, assignees: value["assignee_ids"].array.compactMap(\.string),
-      labels: value["labels"].array.compactMap(\.string), due: value["due_on"].string, priority: value["priority"].string)
+      labels: value["labels"].array.compactMap(\.string), due: value["due_on"].string, priority: value["priority"].string, cycle: value["cycle_id"].string)
   }
 }
 
@@ -105,6 +140,7 @@ import RecipeRoomCore
   }
   public func submit() async {
     problem = nil
+    sentID = nil
     do {
       try context.requireCurrent()
       let id = try await draft.send(id: UUID().uuidString) { attempt in

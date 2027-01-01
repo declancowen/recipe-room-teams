@@ -251,6 +251,26 @@ extension WindowModel {
       me: runtime.me?.actor.id ?? "",
       key: runtime.allProjects.first(where: { $0.id == projectID })?.key ?? "",
       faces: show.faces, to: &d)
+    if !boardMoves.isEmpty, (query["group"] ?? "list") == "list", (query["sort"] ?? "manual") == "manual", (query["dir"] ?? "asc") == "asc" {
+      let rows = value.tasks.map { BoardOrder.Row(id: $0.id, list: $0.listID, key: $0.sortKey ?? "") }
+      let order = BoardOrder.columns(rows, pending: boardMoves)
+      for index in d.rows.indices {
+        if let move = boardMoves.last(where: { $0.task == d.rows[index].id }) { d.rows[index].group = move.list ?? "none" }
+      }
+      d.rows.sort { left, right in
+        guard left.group == right.group else { return left.group < right.group }
+        let ids = order[left.group == "none" ? "" : left.group] ?? []
+        return (ids.firstIndex(of: left.id) ?? Int.max) < (ids.firstIndex(of: right.id) ?? Int.max)
+      }
+    }
+    if screen == .board, (query["group"] ?? "list") == "list" {
+      d.groups = lists.map { list in
+        var row = DisplayRow(id: list.id, title: list.name, icon: .statusBacklog)
+        row.status = .init(name: list.name, mark: list.icon, color: list.color)
+        return row
+      }
+      d.groups.append(.init(id: "none", title: Words.Tasks.TASKS.noList, icon: .statusBacklog))
+    }
     d.canCreate = Can(runtime.allProjects.first(where: { $0.id == projectID })?.can ?? [])
       .allows(
         "task.create")

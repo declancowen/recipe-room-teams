@@ -46,8 +46,9 @@ struct Reactions: View {
               }
             }.pressable(28)
           }.buttonStyle(SoftPress()).accessibilityAddTraits(mark.mine ? .isSelected : [])
+            .disabled(!actions.offers.contains(.react) || !actions.canOffer(.react, message.id))
         }
-        if actions.offers.contains(.react) {
+        if actions.offers.contains(.react), actions.canOffer(.react, message.id) {
           Button {
             actions.row(.react, message.id)
           } label: {

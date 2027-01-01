@@ -115,7 +115,7 @@ struct TaskMark: View {
         Glyph(row.icon, size: 20)
       }
     }.frame(width: Metrics.touch, height: Metrics.touch).contentShape(Rectangle())
-    if actions.offers.contains(.complete) {
+    if actions.offers.contains(.complete), actions.canOffer(.complete, row.id) {
       Button {
         actions.row(.complete, row.id)
       } label: {
@@ -239,12 +239,12 @@ struct TaskContent: View {
         Flow { ForEach(fields.filter(\.isSet)) { fact($0) } }
         if actions.field != nil {
           Flow(spacing: Metrics.medium, line: 0) {
-            ForEach(fields.filter { !$0.isSet }) { fact($0) }
+            ForEach(fields.filter { !$0.isSet && actions.canField($0.kind) }) { fact($0) }
           }
         }
       }
       if data.blocks.isEmpty {
-        if let edit = actions.editWords {
+        if let edit = actions.editWords, actions.canEditWords(false) {
           QuietButton(title: Words.Common.MAKE.whatIsThisAbout, color: Tokens.ink3.color) {
             edit(false)
           }
@@ -253,6 +253,9 @@ struct TaskContent: View {
         RichContent(blocks: data.blocks, actions: actions)
       }
       if !data.steps.isEmpty { steps }
+      if let create = actions.createStep {
+        QuietButton(title: NativeWords.addStep, icon: .plus, action: create)
+      }
       if !data.related.isEmpty { RecordRows(rows: data.related, actions: actions) }
       if !data.details.isEmpty { RecordRows(rows: data.details, actions: actions) }
       if !data.messages.isEmpty || form != .compact {
@@ -272,7 +275,7 @@ struct TaskContent: View {
       .frame(maxWidth: .infinity, alignment: .top)
   }
   @ViewBuilder private func fact(_ field: TaskField) -> some View {
-    if let press = actions.field {
+    if let press = actions.field, actions.canField(field.kind) {
       Button {
         press(field.kind)
       } label: {
@@ -353,6 +356,7 @@ struct BoardContent: View {
   let actions: ScreenActions
   @Environment(\.form) private var form
   var body: some View {
+    BoardReorderBoundary(rows: actions.boardRows, enabled: actions.moveTask != nil, onMove: { actions.moveTask?($0) }) {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: Metrics.medium) {
         ForEach(groups) { group in
@@ -369,12 +373,14 @@ struct BoardContent: View {
               Spacer(minLength: 0)
             }.padding(.horizontal, 6).frame(minHeight: 32)
             ForEach(rows) { row in BoardCard(row: row, actions: actions) }
+              .reorderable(collectionID: group.id == "none" ? "" : group.id)
           }
           .padding(Metrics.small).frame(width: form == .compact ? 300 : 272, alignment: .top)
           .background(Tokens.sunken.color, in: RoundedRectangle(cornerRadius: Tokens.rPanel))
         }
       }.scrollTargetLayout().padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
     }.scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
+    }
   }
   private var groups: [DisplayRow] {
     data.groups.isEmpty

@@ -24,6 +24,7 @@ extension NativeWords {
   public static let markDone = "Mark as done"
   public static let reopen = "Reopen"
   public static let addMore = "Add"
+  public static let addStep = Words.Common.MORE.addSubTask
   public static let camera = "Camera"
   public static let photos = "Photos"
   public static let chooseFile = "Files"

@@ -69,6 +69,7 @@ struct NewTaskForm<Description: View>: View {
   var attachments: [ComposerAttachment] = []
   var failure: String?
   let pickProject: () -> Void
+  var canPickProject = true
   let pickField: (TaskField.Kind) -> Void
   var attach: (() -> Void)?
   var removeAttachment: (String) -> Void = { _ in }
@@ -85,7 +86,7 @@ struct NewTaskForm<Description: View>: View {
               .multilineTextAlignment(.leading)
             Glyph(.choose, size: 13)
           }.frame(minHeight: Metrics.control).pressable()
-        }.buttonStyle(SoftPress())
+        }.buttonStyle(SoftPress()).disabled(!canPickProject)
         if let failure { FailureLine(text: failure) }
         TextField(
           "", text: $title,

@@ -90,11 +90,18 @@ public struct RoomRoot: View {
     .onChange(of: window.runtime.signedIn) { _, signedIn in
       if !signedIn {
         window.sheet = nil
+        window.writing = nil
+        window.writingGeneration += 1
         window.preview = nil
         window.web = nil
         restoredPath = ""
         window.go(.my(workspace: "", tab: nil, calendar: false))
       }
+    }
+    .onChange(of: window.runtime.scopeVersion) { _, _ in
+      window.writing = nil
+      window.writingGeneration += 1
+      window.boardMoves = []
     }
     .onChange(of: window.address) { _, address in restoredPath = address.path }
     .onChange(of: scenePhase) { _, phase in
@@ -130,9 +137,12 @@ public struct RoomRoot: View {
           NativeSheet(window: window, screen: sheet)
         }
       }
+      .sheet(item: Binding(get: { window.writing }, set: { window.writing = $0 })) { presentation in
+        WritingSheet(presentation: presentation, window: window)
+      }
       .roomQuickLook(url: Binding(get: { window.preview }, set: { window.preview = $0 }))
       .roomWebSheet(
-        url: Binding(get: { window.sheet == nil ? window.web : nil }, set: { window.web = $0 })
+        url: Binding(get: { window.sheet == nil && window.writing == nil ? window.web : nil }, set: { window.web = $0 })
       )
       .alert(
         NativeWords.product,
@@ -224,7 +234,7 @@ public struct RoomRoot: View {
         if pushed(form) {
           ScreenContent(
             screen: under, data: under == .taskList ? window.taskListSnapshot : ScreenData(),
-            actions: actions(form: form)
+            actions: actions(form: form, pane: under)
           ).navigationTitle(window.tab.title)
         } else {
           current(form: form)
@@ -243,10 +253,10 @@ public struct RoomRoot: View {
         HStack(spacing: 0) {
           if window.screen == .taskOver {
             ScreenContent(
-              screen: .conversation, data: window.conversationSnapshot, actions: actions)
+              screen: .conversation, data: window.conversationSnapshot, actions: self.actions(form: form, pane: .conversation))
           } else {
             // Beside a task the list is a narrow column, whatever the window is.
-            ScreenContent(screen: .taskList, data: window.taskListSnapshot, actions: actions)
+            ScreenContent(screen: .taskList, data: window.taskListSnapshot, actions: self.actions(form: form, pane: .taskList))
               .environment(\.form, .compact)
           }
           Rectangle().fill(Tokens.line.color).frame(width: Metrics.line)
@@ -300,7 +310,7 @@ public struct RoomRoot: View {
         .keyboardShortcut("k", modifiers: .command).opacity(0).accessibilityHidden(true)
     }
   }
-  private func actions(form: Form) -> ScreenActions {
+  private func actions(form: Form, pane: ScreenID? = nil) -> ScreenActions {
     var actions = ScreenActions(
       open: open, complete: { Task { await window.complete() } }, future: window.showWeb,
       earlier: { Task { await window.loadEarlier() } },
@@ -314,11 +324,12 @@ public struct RoomRoot: View {
       recent: window.showRecent, writesOnWeb: true, taskControl: window.taskControl)
     actions.refresh = { await window.load() }
     actions.signOut = { Task { await window.runtime.signOut() } }
-    return actions
+    return window.taskActions(actions, pane: pane ?? window.screen)
   }
   /// What has no screen here yet opens at its own address on the web, and not
   /// on a page that only says so.
   private func open(_ screen: ScreenID, _ id: String?) {
+    if screen == .newTask { window.createTask(); return }
     let workspace = window.workspace
     let address: Address? =
       switch screen {
@@ -358,7 +369,7 @@ extension WindowModel {
   }
   var phase2Screen: Bool {
     [
-      .myTasks, .projects, .taskList, .task, .taskOver, .conversations, .conversation, .thread,
+      .myTasks, .projects, .taskList, .board, .task, .taskOver, .conversations, .conversation, .thread,
       .files, .document, .announcements, .announcement, .search, .inbox, .more, .notThere, .nowhere,
       .about,
     ].contains(screen)

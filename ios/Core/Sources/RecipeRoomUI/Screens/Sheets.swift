@@ -204,13 +204,21 @@ struct WordsEditor: View {
   @Binding var text: String
   let prompt: String
   var isTitle = false
+  var inline = false
   var failure: String?
   var theirs: String?
   var takeTheirs: () -> Void = {}
   var keepMine: () -> Void = {}
   @FocusState private var focused: Bool
   var body: some View {
+    if inline { contents }
+    else {
     ScrollView {
+      contents.padding(Metrics.gutter)
+    }.onAppear { focused = true }
+    }
+  }
+  private var contents: some View {
       VStack(alignment: .leading, spacing: Metrics.medium) {
         if let theirs { conflict(theirs) }
         if let failure { FailureLine(text: failure) }
@@ -219,8 +227,7 @@ struct WordsEditor: View {
         )
         .textFieldStyle(.plain).roomType(isTitle ? .heading : .body)
         .fontWeight(isTitle ? .semibold : .regular).focused($focused).accessibilityLabel(prompt)
-      }.padding(Metrics.gutter)
-    }.onAppear { focused = true }
+      }
   }
   private func conflict(_ theirs: String) -> some View {
     Panel {

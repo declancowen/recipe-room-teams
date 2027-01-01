@@ -63,6 +63,10 @@ public struct ScreenBarItems: View {
     }
     if ScreenBar.isObject(screen) || [.files, .announcements].contains(screen) {
       Menu {
+        if let edit = actions.editWords {
+          if actions.canEditWords(true) { Button(NativeWords.title) { edit(true) } }
+          if actions.canEditWords(false) { Button(NativeWords.description) { edit(false) } }
+        }
         Button(action: actions.future) {
           IconLabel(title: NativeWords.openWeb, icon: .globe)
         }

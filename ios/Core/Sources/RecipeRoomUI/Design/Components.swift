@@ -1,4 +1,5 @@
 import SwiftUI
+import RecipeRoomCore
 
 public struct ScreenActions {
   public var writesOnWeb: Bool
@@ -14,14 +15,20 @@ public struct ScreenActions {
   public var taskControl: (String, String?) -> Void
   /// Swipes and held menus. Only what `offers` names is drawn.
   public var offers: Set<RowAction> = []
+  public var canOffer: (RowAction, String) -> Bool = { _, _ in true }
   public var row: (RowAction, String) -> Void = { _, _ in }
   /// One emoji on one message, put on or taken back.
   public var react: (String, String) -> Void = { _, _ in }
   /// A fact pressed on a task's page. Nil until a fact can be changed here, and
   /// then no fact that is not set is offered.
   public var field: ((TaskField.Kind) -> Void)?
+  public var canField: (TaskField.Kind) -> Bool = { _ in true }
   /// The title (true) or the description, to be written on a sheet.
   public var editWords: ((Bool) -> Void)?
+  public var canEditWords: (Bool) -> Bool = { _ in true }
+  public var createStep: (() -> Void)?
+  public var boardRows: [BoardOrder.Row] = []
+  public var moveTask: ((BoardMove) -> Void)?
   /// The app's own composer, in place of the one that stands for it.
   public var composer: AnyView?
   public var signOut: (() -> Void)?
@@ -338,7 +345,7 @@ struct RowActions: ViewModifier {
       .contextMenu { buttons(menu, swiped: false) }
   }
   private func buttons(_ wanted: [RowAction], swiped: Bool) -> some View {
-    ForEach(wanted.filter(offers.contains), id: \.self) { action in
+    ForEach(wanted.filter { offers.contains($0) && actions.canOffer($0, id) }, id: \.self) { action in
       Button(role: [.delete, .discard].contains(action) ? .destructive : nil) {
         actions.row(action, id)
       } label: {
