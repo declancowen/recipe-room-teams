@@ -7,7 +7,7 @@ The current review base is `033db5284af029acf7a3bbd96115e119eed16700`.
 Turns 1–3 originally compared against `9d5c96865490544b1672bc8ee4c281a6809fe219`.
 The existing CI, release comment, obsolete webhook deletion, image, trial
 Compose and installer, deploy scripts, tests and operator notes are the
-15 implementation paths. The remaining two records preserve local review
+17 implementation paths. The remaining two records preserve local review
 history and council evidence. No difference from the current base in server
 source or tests, migrations, production Compose, desktop or iOS.
 
@@ -17,10 +17,73 @@ actual file access, backup identity and partial rollback.
 
 ## Review status
 
-Six local diff-review turns with architecture-standards and Fallow on
-1 January 2027. Twelve findings resolved, no open code findings. Reviewed
-implementation `5dcc98aedb3704a7f47e79e1796b1d9ef0d0b279`. Hosted and
-production acceptance remains outstanding.
+Eight local diff-review turns with architecture-standards and Fallow on
+1 January 2027. Thirteen findings resolved, no open code findings. Reviewed
+implementation `eacd98944b6059c3f055ecf7e1b106042a2c839a`. Hosted and
+production acceptance remains outstanding. The latest design supersedes
+all earlier credential setup and activation proposals.
+
+## Turn 8 — 19:57–20:01 UTC
+
+**Clean local pass.** Critical risk. Both passes and a challenger across
+all 19 paths against `033db528`. The eight-path credential change since
+`5b9491d7` has binary diff fingerprint `05b94fd37a417f549f7ecad2716cd320737c8656`.
+The complete implementation excluding the two review records has fingerprint
+`95faba756fe17b72ee8e9dac10cfe3ee8fbca2a4` using Git hash-object.
+
+* **Correctness and safety.** WEB-13 resolved. The shell returns 64 for
+  an unexpected invocation. Only the release parser returns 2 for a
+  malformed request. A shell fixture checked the fixed no-argument sudo
+  command, exact bytes, overflow and refusal paths. The first token
+  boundary test intercepted checkout access one operation too late.
+  Intercepting the first path resolution now exercises valid lower,
+  upper and intermediate lengths without a server directory.
+* **Structure and challenger.** Rechecked the production-only SSH step,
+  the three read permissions, token lifetime through backup and private
+  pull, login cleanup and rollback with no registry access. A lost SSH
+  connection cannot authorize a different request. Fresh, private tmpfs
+  and a temporary directory bound the credential lifetime without a
+  persistent server login or a polling service. Explicitly retain main
+  workflow review and trusted host administration as prerequisites.
+* **Validation.** All 13 Python groups, local inventory regression,
+  actionlint 1.7.12, ShellCheck 0.12.0, 25 workflow shell blocks, guide
+  shell blocks, fake SSH success and failure, and a local visudo parse
+  passed. Disposable installer simulation passed install twice, removal
+  twice, denied requests, busy unit, unmanaged files and unsuitable
+  sshd policy. Git whitespace checks passed. Fallow 4.1.0 reported
+  zero findings on the follow-up and on both full-branch changed audits.
+  Repository-wide inventories show the same debt detailed in the packet.
+* **Limits.** No push, further merge, real installation, credential
+  generation, SSH access, GitHub writes or production test in this turn.
+  Verify distribution-specific sudo, systemd, sshd, private GHCR access,
+  the hosted build and the approval boundary during the engineer rollout.
+  High confidence in local behavior. Live acceptance is pending.
+
+## Turn 7 — 19:45–19:57 UTC
+
+**Fix required.** Critical risk. Reviewed `5b9491d7..ac8404be` and the
+whole branch against `033db528`. Follow-up fingerprint
+`4a61f2cce4c8e8f13424f2a41563700aedc6e6ed`.
+
+* **Correctness and safety.** Traced untrusted SSH command input through
+  the login shell, sudo, systemd and the privileged parser. Checked that
+  invalid input fails before state access and expired access fails before
+  checkout or replacement. Injected SIGTERM in both authenticated operations.
+  The login directory disappeared and no plain or encoded token appeared
+  in output, release receipts or remaining files.
+* **WEB-13, medium, high confidence.** Both shell invocation failure and
+  privileged input rejection returned 2. The installer's expected status
+  could therefore pass without exercising the privileged parser. Give the
+  shell its own failure status and test the actual handoff and length limits.
+* **Structure and challenger.** Separate the root-only setup operation
+  from deployment. Root owns the forced command, account home, sudo rule
+  and installed scripts. The release job only supplies a SHA, digest and
+  ephemeral read credential. Keep a single fixed program as the account's
+  shell and sudo entry. Reject incompatible host policy without restarting
+  SSH. Avoid personal tokens, persistent registry login and owner key tasks.
+* **Validation.** Eleven Python groups, syntax, actionlint, ShellCheck,
+  credential flow, simulated install and removal and both branch Fallow
+  audits passed before WEB-13. No operational changes.
 
 ## Turn 6 — 19:37–19:39 UTC
 

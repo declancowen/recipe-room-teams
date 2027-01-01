@@ -2,18 +2,19 @@
 
 ## Decision in front of the council
 
-Can the owner safely start with a publication-only run and then one observed,
-approved activation? Judge the implementation separately from acceptance of
-the live service. No remote changes, secrets, accounts, keys or production
-operations were authorized or performed.
+Can the reviewed branch publish on merge and then activate safely with
+the owner's approval and a single job credential? Judge implementation
+separately from live acceptance. The engineer reports that Actions and
+the main-only production approval rule already exist. This review did
+not independently verify those settings or modify any remote resources.
 
 | Scope | Value |
 | --- | --- |
 | Repository | `declancowen/recipe-room-teams` |
 | Branch | `t3/recipe-room-web-deploy-pipeline` |
 | Base | `033db5284af029acf7a3bbd96115e119eed16700` |
-| Reviewed implementation head | `5dcc98aedb3704a7f47e79e1796b1d9ef0d0b279` |
-| Source diff | `git diff 033db528..5dcc98ae -- . ':!.reviews/**'`, 15 files, 1,346 insertions and 194 deletions |
+| Reviewed implementation head | `eacd98944b6059c3f055ecf7e1b106042a2c839a` |
+| Source diff | `git diff 033db528..eacd9894 -- . ':!.reviews/**'`, 17 files, 1,690 insertions and 194 deletions |
 | Review date | 1 January 2027 UTC |
 | Follow-up | A records-only commit contains this packet and `.reviews/web-pipeline.md` |
 
@@ -57,6 +58,36 @@ by a fixture. Plain-text handled errors no longer cause unnecessary rollback.
 Top-level JSON error or fatal severity, Node uncaught exceptions and Docker
 process exits or restarts still stop activation.
 
+## Approved job credential and installation
+
+The credential follow-up starts at `5b9491d7`. The engineer uses
+`scripts/web-deploy/install.sh` to install the reviewed bundle outside the checkout
+and creates the three production secrets. The owner only approves. No
+personal access token or persistent registry login is required. A static
+server token would outlive the job and require rotation and storage.
+
+Only `deploy` can use the SSH key and host configuration. The job requires
+the production environment and reads contents, packages and attestations.
+The image job must finish on a current main push before production review.
+Manual activation of an earlier main pair uses the same review boundary.
+Neither source jobs nor publication use the SSH connection. The engineer
+must verify the private package grants this repository Actions access.
+
+`request.sh` is both the forced login program and the only sudo command,
+which accepts no arguments. SSH sends the pair as its command and the job
+credential as stdin. The forced program adds a NUL delimiter and forwards
+bounded input to one fixed unit. A full match, EOF and a 15-second deadline
+reject missing, extra or malformed input before state access. The token
+starts with `ghs_` and is 40 to 2,048 bytes. The unit disables core dumps
+and swap and provides a private non-swappable memory mount. The verifier
+alone receives GH_TOKEN. It and Docker use mode-0600 login data in a fresh
+mode-0700 temporary directory. The directory is removed before checkout
+on success, on exceptions and on handled signals. The mount ends with
+the unit. Budget ten minutes for the backup, 90 seconds for verification
+and five minutes for the pull in a 45-minute approved job. Lost access
+before either operation finishes leaves the running pair intact.
+Activation and automatic recovery use retained local images only.
+
 ## Boundaries and alternatives
 
 * Evolve `.github/workflows/ci.yml` in place. Keep testing in parallel
@@ -76,8 +107,8 @@ process exits or restarts still stop activation.
   and reporting. If hosted runners cannot reach port 22 safely, revisit
   the choice before installing a key.
 * The root-installed Python and inventory files live outside checkout
-  control. A restricted account can only pass a fixed SHA and digest over
-  stdin to one service unit. Root controls all arguments, the authority
+  control. A restricted account can only pass the fixed request above to
+  one service unit. Root controls all arguments, the authority
   to run that unit, the lock, the retained receipt and credentials.
   Changing checked-in code never updates the installed command. Protect
   main, review workflow changes and trust the existing checkout operator.
@@ -104,7 +135,7 @@ process exits or restarts still stop activation.
 | Relevant main pushes only | Web, server, schema, runner, plugin, scripts, Dockerfile, Compose, root manifests and CI paths. Temporary path examples covered 14 inclusions and eight exclusions, including docs and native lanes. GitHub filtering was not executed. |
 | Fresh approved target | Compare main via GitHub API before joining the queue and after approval. Production concurrency has cancellation off. A fixed unit and file lock reject overlap. Eleven fake shell cases covered current and stale heads, a failed API call, malformed values and a manual earlier pair. |
 | Identity and runtime readability | `scripts/try.sh` builds app once, then starts both without a build. `scripts/install.test.mjs` checks the commands and repeat start. Dockerfile saves the build inventory and full revision. CI checks running IDs, full label and GIT_SHA, runtime node user, no image volumes, independent inventory digest, registry digest and pulled ID. `scripts/web-deploy/inventory.test.cjs` checks the tree and rejects bad SHA, unreadable file, same-length corruption, zero length, omission, symlink and extra file. |
-| Restricted provenance and backups | `scripts/web-deploy/deploy.py` accepts exactly 40 lowercase hex, one space and `sha256:` with 64 lowercase hex. Check the encrypted service receipt before the pull and after activation, both artifacts, fresh completion, expected commit, nonzero sizes, digest shape and round trips. Require GitHub provenance from this repository, CI workflow, hosted runner, main ref, exact SHA and main ancestry. |
+| Restricted provenance and backups | `scripts/web-deploy/deploy.py` accepts exactly 40 lowercase hex, one space and `sha256:` with 64 lowercase hex, a NUL separator and one bounded job-token line. Check the encrypted service receipt before the pull and after activation, both artifacts, fresh completion, expected commit, nonzero sizes, digest shape and round trips. Require GitHub provenance from this repository, CI workflow, hosted runner, main ref, exact SHA and main ancestry. |
 | No database or proxy replacement | Compare tracked production files, both image migration maps and the live schema ledger. Temporary Compose settings select the digest, disable pull and startup migrations. Only `app` then `worker` get `up --no-build --no-deps`. Compare PostgreSQL container ID and start time. Real Compose config merges with dummy values verified both references, ports, volumes and the inactive proxy. |
 | Body checks and fresh process | `scripts/web-deploy/public.py` goes through the public TLS origin. Compare health fields, exact unauthorized JSON, page bytes, closed sign-up metadata, linked CSS and JS, launch screens, manifest, icons and worker script. Verify actual container IDs and start times, application health, structured error or fatal levels and uncaught exceptions, no exits or restarts and a database heartbeat newer than worker startup and within three minutes. |
 | Failed activation and recovery | `scripts/web-deploy/test_deploy.py` runs the transaction with real temporary files and fake Git, backup, provenance, Docker, database and HTTPS calls. Checks strict parsing, both predecessor forms, stale receipt, signature, drift, missing SQL, unreadable image, partial app/worker changes, false 200 bodies, stale process, stale beat, database restart, final backup failure, separate rollback faults, competing writer and failed atomic replacement. Only the one GIT_SHA line changes. Recovery fails the run even when verified. |
@@ -120,16 +151,24 @@ earlier pair. Revoke it at the server if compromised.
 
 ## Observed results on the merged branch
 
+The rename pass established the source build, loopback, Compose and
+application results below. The credential follow-up reran the deployment
+tests, inventory fault checks, workflow lint, shell checks and branch
+review. It added simulated credential transport and installation checks.
+No second application build was needed for the credential-only changes.
+
 | Check | Result |
 | --- | --- |
 | Typecheck and build | Passed. Vite emitted existing annotation and chunk-size warnings. |
 | Web, plugin, installer and outbound-host tests | 270, 3, 12 and 3 passed respectively. |
 | Real local responses | A compiled app on disposable PostgreSQL 16.14 emitted the new setup and sign-in tags. All 14 public-body requests and the startup log check passed twice over loopback HTTP. A separate unclaimed trial with mail off produced the exact setup page CI expects. |
 | Runtime file simulation | Local non-root inventory and fault checks passed on 483 web files and 461 migration files. Inventory SHA-256 was `fab2122de5e131d4fb0de4d69d9a8c86e65d99c19547fcd60d08c324d8908a4a`. No local image build. |
-| Transaction tests | Nine Python groups passed. These include 18 preflight cases, 26 general activation failures, eight startup failure cases, the harmless handled error, OIDC and seven explicit failed recovery variants. |
+| Transaction tests | Thirteen Python groups passed. These include ten invalid commands, 19 invalid credential frames, valid length boundaries, a bounded shell handoff, 21 preflight cases including both expired-token paths, 26 general activation failures, eight startup failure cases, the harmless handled error, OIDC and seven explicit failed recovery variants. |
+| Credential handling | Synthetic SSH success and failure preserved the exact command and used stdin only. No credential reached SSH argv, inherited SSH variables, output, summary, receipt or surviving files. SIGTERM during mock verification and pull removed the temporary login. Fakes checked the encoded login too. |
+| Installation | ShellCheck 0.12.0 and a local visudo syntax check passed. In a redirected filesystem with fake system tools, the installer installed twice, refused unsafe policy, existing unmanaged paths and an active unit, checked denied requests and removed twice. The real root boundary was never invoked. The shell and parser now give distinct failure statuses. |
 | Workflow | Actionlint 1.7.12 passed all workflows. Bash parsed all 25 CI run blocks and the trial script. The real trial page passed the workflow check. Corrupted provider, sign-up and setup markers, open sign-up and changed bytes were all rejected. Eleven fake GitHub cases passed. |
 | Compose | Compose 2.40.3 config passed new build and no-pull, new-over-old priority, legacy-only and two project defaults. A Docker shim ran the real setup command with actual Compose interpolation for build and no-pull startup. No Docker daemon or VPS changes. |
-| Architecture and Fallow 4.1.0 | Dual-pass review plus challenger across 17 paths including the two records. Both changed audits against `033db528` passed with zero findings. Fallow does not verify YAML or Python behavior. Git whitespace checks passed. |
+| Architecture and Fallow 4.1.0 | Dual-pass review plus challenger across 19 paths including the two records. The eight-path follow-up audit and both changed audits against `033db528` passed with zero findings. Fallow does not verify YAML or Python behavior. Git whitespace checks passed. |
 | Full repository Fallow inventories | Full and production dead-code gates returned 1 with 864 and 1,012 total findings, including 667 and 788 error-level findings. Duplication reported 431 groups in each mode. Health counted 2,106 and 2,042 functions above threshold. No gate change, suppression or new analyzer dependency. |
 
 ## Prior evidence and limits
@@ -148,31 +187,36 @@ cleanup command was never run.
 
 ## What still needs a real run
 
-1. With no deployment key, allow only protected main in `production` and
-   require an approver. Run `publish` on main. Verify the hosted Linux
-   build, PostgreSQL 17, registry package permissions, source equivalence,
-   Docker trial, OIDC and the published signed digest. A package policy,
-   missing workflow permission or different runner/build output must stop
-   the run. Investigate any mismatch before enabling activation.
-2. Follow `docs/web-deploy.md` in order. Confirm current checkout, retained
-   image, backup service and recovery access. Upgrade the VPS GitHub CLI
-   from 2.45, install reviewed files, configure a private read-packages
-   credential and verify the exact attestation. Establish restricted key
-   access and test denials. Only the host, pinned host line and dedicated
-   SSH private key enter the production environment.
-3. Approve one exact pair during an observed window. Verify both receipts,
-   public responses from another network, heartbeat, uploads, login and
-   measured downtime. No actual SSH, systemd, Docker, attestation, production
-   backup or rollback was exercised here. No browser E2E or external bucket
-   test ran. Rehearse recovery on an isolated installation. Keep the legacy
-   predecessor locally until a registry rollback has been demonstrated.
-4. For later rollback, activate the previous verified SHA and digest on
-   main. If contact is lost or recovery fails, freeze approvals, inspect the
-   private unit and receipt and reconcile the checkout, environment and
-   both processes. Do not force a database restore.
+1. Let the current web release finish. Verify the running pair, backups,
+   database compatibility and retained legacy image. Rehearse recovery on
+   an isolated installation.
+2. Bring the latest main into the pipeline branch, repeat review and
+   tests and freeze the reviewed bundle. This follow-up did no new merge.
+3. Follow `docs/web-deploy.md` before merging the pipeline. The release
+   engineer checks the existing SSH route and host key, upgrades GitHub
+   CLI, installs the restricted command and exercises its rejection paths.
+   The engineer creates the dedicated key and sets only `WEB_HOST`,
+   `WEB_KNOWN_HOSTS` and `WEB_DEPLOY_KEY` under production. Confirm the
+   main-only branch policy and required owner review. Check private package
+   access and keep GitHub's default token permissions read-only.
+4. Merge the reviewed branch into main. Observe the hosted build, PostgreSQL
+   17 tests, image equivalence, trial, OIDC signature and private package.
+   Review the exact SHA and published digest at the waiting approval.
+   A failed build or publication cannot request SSH. The approved job must
+   recheck that a push is still current.
+5. The owner approves the waiting production job. Verify SSH, the transient
+   unit, private package pull, both backup receipts, public bodies from
+   another network, heartbeat, uploads, login and actual interruption.
+   None of these live boundaries were exercised here. No browser E2E,
+   external bucket or production rollback test ran.
 
-Open decisions for the owner are whether the existing SSH route is safe for
-hosted runners, who should approve the first deployment, when to remove that
-approval, how many retained images to budget for and whether measured downtime
-justifies a second app port. The proposal makes no automatic retention or
-firewall changes.
+For a later rollback, activate the prior verified pair on main. Retain
+the legacy local image for the first transition. If contact is lost or
+recovery fails, freeze approvals, inspect the private unit and receipt and
+reconcile the checkout, environment and processes. Do not restore the
+database automatically.
+
+Outstanding operational questions include reachability from hosted runners,
+version support for the temporary mount, private registry permission,
+retention capacity and whether measured downtime merits a second port.
+Keep approvals intact unless a later decision changes that policy.
