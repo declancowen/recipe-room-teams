@@ -81,10 +81,11 @@ test('an agent is connected as a Claude Code routine with its URL and token, whi
   const open = page.locator('[data-agent-open]')
   await expect(open.getByTestId('agent-name')).toHaveValue(name, { timeout: 15_000 })
   await expect(open.locator('[data-agent-reach-card] [data-agent-reach="routine"]')).toHaveAttribute('aria-checked', 'true')
-  await expect(page.locator('[data-members-column] [data-agent]').filter({ hasText: name })).toContainText('Claude Code routine')
   await expect(open.getByTestId('agent-key').getByTestId('agent-key-state')).toHaveText('Set')
   // Replaced, never taken off.
   await expect(open.getByTestId('agent-key-remove')).toHaveCount(0)
+  await open.getByTestId('agent-back').click()
+  await expect(page.locator('[data-members-column] [data-agent]').filter({ hasText: name })).toContainText('Claude Code routine')
 })
 
 test('the connect window keeps its height while the way it is reached is chosen', async ({ page }) => {

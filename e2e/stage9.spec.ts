@@ -13985,12 +13985,12 @@ async function openConnect(page: Page) {
 }
 
 /*
- * Agents: a group of their own in Members,
- * connected from the plus, shown once what they hold, opened beside the
- * list as a person is, offered as an agent when a task is given, and
- * disconnected after asking. And no longer in the workspace's settings.
+ * Members keeps agents on their own tab. Connecting one shows its
+ * credentials once and opens its page. It can then be assigned a task
+ * and disconnected after confirmation. The list returns when its page
+ * is closed.
  */
-test('an agent is connected from the plus in Members, opened beside the list, offered for a task, and disconnected', async ({ page }) => {
+test('an agent is connected from the plus in Members, opened on its page, offered for a task, and disconnected', async ({ page }) => {
   await login(page)
   await page.getByTestId('nav-members').click()
   await expect(page).toHaveURL(/\/members(\/[0-9a-f-]{36})?$/)
@@ -14009,17 +14009,21 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await expect(made.getByTestId('agent-token')).toContainText('tok_')
   await expect(made.getByTestId('agent-secret')).toContainText('whs_')
   await made.getByRole('button', { name: 'Done' }).click()
-  // Opened beside the list, at the address a person has.
+  // Opened on its own page, at the address a person has.
   const row = page.locator('[data-members-column] [data-agent]').filter({ hasText: name })
-  await expect(row).toContainText('Webhook')
   const open = page.locator('[data-agent-open]')
   /* Its name is a field for whoever manages it. */
   await expect(open.getByTestId('agent-name')).toHaveValue(name, { timeout: 15_000 })
   await expect(open.locator('[data-agent-projects]')).toContainText('Website')
   /* On its Settings, where how it is reached is. */
   await expect(page).toHaveURL(/\/members\/[0-9a-f-]{36}\?tab=settings$/)
-  await expect(row).toHaveAttribute('data-selected', /.*/)
-  // In the agents' group, not among the people.
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  await open.getByTestId('agent-back').click()
+  await expect(row).toHaveAttribute('data-agent', id)
+  await expect(row).toContainText('Webhook')
+  // Check the other tab once its list is on screen.
+  await page.getByTestId('members-tab-people').click()
+  await expect(page.locator('[data-person]').first()).toBeVisible()
   await expect(page.locator('[data-person]').filter({ hasText: name })).toHaveCount(0)
   // Nor in the workspace's settings any more.
   await openSettings(page)
@@ -14066,14 +14070,18 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await expect(shown.getByTestId('agent-plugin-setup')).toHaveCount(0)
   await expect(shown.getByTestId('agent-prompt')).toContainText('my_tasks')
   await shown.getByRole('button', { name: 'Done' }).click()
-  await expect(page.locator('[data-members-column] [data-agent]').filter({ hasText: mcpName })).toContainText('MCP')
+  await expect(open.getByTestId('agent-name')).toHaveValue(mcpName)
+  await open.getByTestId('agent-back').click()
+  const mcpRow = page.locator('[data-members-column] [data-agent]').filter({ hasText: mcpName })
+  await expect(mcpRow).toContainText('MCP')
 
   // Disconnected after asking, from its page.
-  await page.getByTestId('nav-members').click()
   await row.click()
+  await expect(open).toHaveAttribute('data-agent-open', id)
   await page.locator('[data-agent-open]').getByTestId('agent-menu').click()
   await page.getByTestId('agent-disconnect').click()
   await page.getByTestId('agent-disconnect-go').click()
+  await expect(mcpRow).toBeVisible()
   await expect(row).toHaveCount(0, { timeout: 15_000 })
 })
 

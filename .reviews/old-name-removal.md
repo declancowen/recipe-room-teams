@@ -1,5 +1,46 @@
 # Old product name removal
 
+## Turn 4 — combined release review
+
+Reviewed the merge at `8b9ff624` against `9ed57dc5` and checked the corrections
+below. The earlier turns cover the rename branch alone. The later removal of
+compatibility names and the separate CI changes are outside this release.
+
+- **Low, fixed.** Older sign-ins lost their app label in the audit log.
+  The existing device formatter now recognizes the legacy user agent. A
+  browser test signs in using that agent and checks its entry.
+- **Test coverage, fixed.** Aligned mail and issue fixtures with the displayed
+  name and the simulated bot with its registered app slug. Removed two stale
+  host allowances and followed the agent detail page back to the list before
+  checking the matching row. The stale allowances and the old side-by-side
+  assumptions also failed on the base build.
+- **Recheck.** No open release finding. Traced browser state, cached pages,
+  the native bridge, signed hooks, imports and backups, agent payloads,
+  OAuth scope, both credential locations, masking and the generated hook.
+  Checked translated placeholders and the signature header. The 461 migration
+  files are unchanged.
+
+Checks passed for workspace types, Biome, the web build, 270 web tests,
+523 runner tests, 113 schema tests, 3 plugin tests, hook regeneration and
+12 installer tests. All 249 server test files ran in 25 disposable-database
+batches. Final results after affected batches were rerun were 2,284 passes,
+zero failures and one real-bucket skip without credentials.
+
+All 43 selected browser cases passed across the final runs. The provider
+and setup mocks require the preview page, and archive preparation needs the
+server's storage directory. The same misconfigured runs failed on the base.
+Separate checks carried a signed-in profile, theme, fold and draft across the
+two builds, exercised the old Mac bridge and sign-out, and claimed a fresh
+server with the legacy setup key. Both token names cleared after the claim.
+
+Fallow 4.1.0 remains advisory. Full and production scans exited 1 with 714 and
+788 default errors. The changed audit also exited 1. Its six dead-code and
+ten complexity attributions follow renamed symbols and import modules. The
+two worsened measures concern the existing agent-listing compatibility branch.
+No suppression, baseline or analyzer setting changed.
+
+## Original branch scope
+
 Scope: complete branch against `9d5c96865490544b1672bc8ee4c281a6809fe219`; desktop, iOS and CI are owned separately. No deployment, push or pull request is authorized here.
 
 ## Turn 3 — full branch review and rollback closure

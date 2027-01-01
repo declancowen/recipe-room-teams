@@ -520,7 +520,7 @@ test('issues and tasks are kept the same both ways', async () => {
   await app.request(`/api/projects/${project}/tasks`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ title: 'Made in RecipeRoom' }),
+    body: JSON.stringify({ title: 'Made in Recipe Room' }),
   })
   await githubOut()
   const opened = sent.find((x) => x.method === 'POST' && x.path === '/repos/acme/web/issues')
@@ -926,7 +926,7 @@ const event = (w: Synced, repo: { id: number; full_name: string }, payload: Reco
   hook(payload.sub_issue ? 'sub_issues' : 'issues', {
     installation: { id: w.installation },
     repository: { id: repo.id, full_name: repo.full_name },
-    sender: { type: sender, login: sender === 'Bot' ? 'recipe-room[bot]' : 'octo' },
+    sender: { type: sender, login: sender === 'Bot' ? 'tuff[bot]' : 'octo' },
     ...payload,
   })
 const issueOf = async (w: Synced, task: string) => (await w.tasks()).find((t) => t.id === task)?.issue ?? null
