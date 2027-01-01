@@ -149,3 +149,13 @@ made no server changes and found no need to contact production.
   name is Recipe Room Teams; icon name Recipe Room; bundle teams.reciperoom.mobile.
   Do not use another product's identifier, groups or associated domains. No key
   or certificate export is part of this handoff.
+
+## Follow-on writing work in progress
+
+Work after `46a2b99c` adds task-write and draft foundations. The first pass
+remains the last completed implementation slice; Part 1 writing is not accepted
+yet. The initial core/overlay run passed 42 tests; subsequent draft-lifecycle and
+label changes await the expanded gate because the shared load guard refused it.
+Native drag/interaction and all isolated-server write proofs remain outstanding.
+Read the newest ledger turn and `ios/DESIGN-HANDOFF.md` before reviewing this
+follow-on. No Council or independent review has been run.

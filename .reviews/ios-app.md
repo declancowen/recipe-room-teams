@@ -27,6 +27,31 @@ lifecycle, generated API/words/tokens, sample/live boundaries, local processes.
 | Outcome | Blocked by missing native verification; no release or broad all-clear |
 | Independent review | Not run; Opus UI review follows the T3 restart. Council was not invoked. |
 
+## Turn 4 — 2027-01-01, task-writing foundations in progress
+
+**Target:** follow-on from `46a2b99c`; tasks first, then chat, then remaining
+creation. Stop before the embedded document editor. **Risk:** high; durable
+input, optimistic reconciliation, stale bodies, permissions and duplicate writes.
+**Outcome:** work in progress, no Part 1 acceptance or current-tree all-clear.
+
+New ownership: Core request factories guard the original and proposed body;
+Drafts owns scoped durable input, not queued requests; DraftCenter shares input
+between windows; Answers keeps speculative fields separate from raw server
+answers; TaskWriter owns task send/accept/refuse. Completion now uses the same
+overlay path. Board moves translate native destinations to `{list_id, after}`;
+no client sort keys. The native reorder seam adds no visual restyling.
+
+Initial board/draft/request tests passed 38, then the overlay slice passed 42.
+The subsequent label projection, shared draft input and runtime lifecycle changes
+await their expanded gate. Full gates were refused by the resource guard, first
+above load 20 and then above the revised shared limit of 16. No heavy job was
+forced through. All agents now take the shared heavy-job lock per job.
+
+Open: isolated-server proof for each write; all forms/composer adapters; refusal
+and stale UI walks; board's nested scrolling drag proof; final source review and
+full serial gate. Opus owns Design/Screens/Shell/Gallery in the design branch.
+See `ios/DESIGN-HANDOFF.md`. No simulator, live-server write, release or signing.
+
 ## Turn 3 — 2027-01-01, final branch recheck
 
 **Target:** cumulative branch against 9d5c9686 plus the final working delta.

@@ -21,7 +21,16 @@ public struct Answer<Value> {
   private var clock = 0
   private var readers = [Path: Task<Void, Never>]()
   private var epoch = 0
-  private var completing = Set<String>()
+  public struct TaskChange: Sendable {
+    fileprivate let key: UUID
+    fileprivate let epoch: Int
+    public let id: String
+  }
+  private struct TaskOverlay {
+    let token: TaskChange
+    let fields: [String: JSONValue]
+  }
+  private var taskOverlays = [UUID: TaskOverlay]()
   private let client: Client
   private var kept: KeptAnswers?
   public private(set) var offline = false
@@ -32,8 +41,16 @@ public struct Answer<Value> {
   }
   public func answer<T: Decodable>(_ path: Path, as: T.Type) -> Answer<T> {
     let entry = entries[path]
+    var data = entry?.data
+    if !taskOverlays.isEmpty, let bytes = data,
+       var value = try? JSONDecoder().decode(JSONValue.self, from: bytes) {
+      for overlay in taskOverlays.values {
+        value = TaskAnswerEditing.fields(value, id: overlay.token.id, fields: overlay.fields)
+      }
+      data = try? JSONEncoder().encode(value)
+    }
     return Answer(
-      value: entry?.data.flatMap { try? JSONDecoder().decode(T.self, from: $0) },
+      value: data.flatMap { try? JSONDecoder().decode(T.self, from: $0) },
       state: entry?.state ?? .reading)
   }
   public func seed<T: Encodable>(_ path: Path, value: T) throws {
@@ -222,6 +239,7 @@ public struct Answer<Value> {
     entries.removeAll()
     touched.removeAll()
     diagnostics.removeAll()
+    taskOverlays.removeAll()
     offline = false
     self.kept = kept
   }
@@ -231,85 +249,75 @@ public struct Answer<Value> {
     reset(kept: nil)
     await old?.close()
   }
-  public func complete(taskID: String, completed: Bool, tab: String? = nil) async throws {
-    guard completing.insert(taskID).inserted else { return }
-    defer { completing.remove(taskID) }
-    let expected = epoch
-    let optimistic: JSONValue =
-      completed ? .string(ISO8601DateFormatter().string(from: Date())) : .null
-    var previous = [Path: JSONValue]()
-    for (path, entry) in entries {
-      guard let data = entry.data, var json = try? JSONDecoder().decode(JSONValue.self, from: data),
-        let old = Self.completion(in: json, id: taskID)
-      else { continue }
-      previous[path] = old
-      json = Self.settingCompletion(in: json, id: taskID, to: optimistic)
-      entries[path] = Entry(
-        data: try JSONEncoder().encode(json), state: entry.state, revision: entry.revision + 1)
+  public func isChangingTask(_ id: String) -> Bool {
+    taskOverlays.values.contains { $0.token.id == id }
+  }
+  public func beginTaskChange(_ id: String, fields: [String: JSONValue]) throws -> TaskChange {
+    guard !isChangingTask(id) else {
+      throw Failure.refused(status: 409, code: "saving", message: "Wait for this change to finish.")
     }
+    guard Set(fields.keys).isSubset(of: ["title", "body", "list_id", "assignee_ids", "assignee_id", "assignee_name", "labels", "due_on", "priority", "cycle_id", "completed_at"]) else {
+      throw Failure.unreadable(path: "task", at: "optimistic_fields")
+    }
+    let token = TaskChange(key: UUID(), epoch: epoch, id: id)
+    taskOverlays[token.key] = TaskOverlay(token: token, fields: fields)
+    // A read acquired before this edit must not put an earlier row back.
+    for (path, entry) in entries {
+      guard let data = entry.data, let value = try? JSONDecoder().decode(JSONValue.self, from: data),
+            TaskAnswerEditing.contains(value, id: id)
+      else { continue }
+      entries[path]?.revision += 1
+    }
+    return token
+  }
+  public func refuseTaskChange(_ token: TaskChange) {
+    guard token.epoch == epoch else { return }
+    taskOverlays[token.key] = nil
+  }
+  @discardableResult public func acceptTaskChange(_ token: TaskChange, response: API.TaskChanged) async throws -> Bool {
+    guard token.epoch == epoch, let overlay = taskOverlays.removeValue(forKey: token.key) else { return false }
+    guard response.ok, let task = response.task else {
+      throw Failure.unreadable(path: "/api/tasks/\(token.id)", at: "task")
+    }
+    let row = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(task))
+    var changed = [Path: Data]()
+    for (path, entry) in entries {
+      guard let data = entry.data, let value = try? JSONDecoder().decode(JSONValue.self, from: data) else { continue }
+      let next = TaskAnswerEditing.map(value, id: token.id) { current, step in
+        if let old = current["updated_at"].string.flatMap(Moments.parse),
+           let incoming = row["updated_at"].string.flatMap(Moments.parse), old > incoming { return current }
+        // The accepted request supplies a body that list-shaped responses omit.
+        // Every returned field then wins over that known successful input.
+        var accepted = overlay.fields.merging(row.object) { _, new in new }
+        if step {
+          accepted["done_at"] = accepted["completed_at"]
+          accepted = accepted.filter { ["id", "title", "sort_key", "done_at", "assignee_ids", "assignee_id", "due_on"].contains($0.key) }
+        }
+        return .object(current.object.merging(accepted) { _, new in new })
+      }
+      guard next != value else { continue }
+      let bytes = try JSONEncoder().encode(next)
+      entries[path] = Entry(data: bytes, state: .fresh, revision: entry.revision + 1)
+      changed[path] = bytes
+    }
+    let cache = kept
+    for (path, data) in changed {
+      guard token.epoch == epoch else { return false }
+      try? await cache?.save(data, for: path)
+    }
+    return true
+  }
+  public func complete(taskID: String, completed: Bool, tab: String? = nil) async throws {
+    let value: JSONValue = completed ? .string(ISO8601DateFormatter().string(from: Date())) : .null
+    let change = try beginTaskChange(taskID, fields: ["completed_at": value])
     do {
       let response: API.TaskChanged = try await client.send(
         .patch, Path("/api/tasks/\(taskID)"), CompletionRequest(completed: completed),
         as: API.TaskChanged.self, tab: tab)
-      guard epoch == expected else { return }
-      guard response.ok, response.task != nil else {
-        throw Failure.unreadable(path: "/api/tasks/\(taskID)", at: "task")
-      }
-      let row = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(response))[
-        "task"]
-      var toKeep = [Path: Data]()
-      for (path, entry) in entries {
-        guard let data = entry.data,
-          let json = try? JSONDecoder().decode(JSONValue.self, from: data),
-          Self.completion(in: json, id: taskID) != nil
-        else { continue }
-        let changed = Self.replacingTask(in: json, id: taskID, with: row)
-        let next = try JSONEncoder().encode(changed)
-        entries[path] = Entry(data: next, state: .fresh, revision: entry.revision + 1)
-        toKeep[path] = next
-      }
-      let cache = kept
-      for (path, data) in toKeep {
-        guard epoch == expected else { return }
-        try? await cache?.save(data, for: path)
-      }
+      guard try await acceptTaskChange(change, response: response) else { throw Failure.signedOut }
     } catch {
-      guard epoch == expected else { throw error }
-      // Undo only this field. Any title, labels, or other live fields
-      // received while the write was in flight survive the refusal.
-      for (path, old) in previous {
-        guard let entry = entries[path], let data = entry.data,
-          let json = try? JSONDecoder().decode(JSONValue.self, from: data),
-          Self.completion(in: json, id: taskID) == optimistic
-        else { continue }
-        entries[path] = Entry(
-          data: try JSONEncoder().encode(Self.settingCompletion(in: json, id: taskID, to: old)),
-          state: entry.state, revision: entry.revision + 1)
-      }
+      refuseTaskChange(change)
       throw error
     }
-  }
-  private static func completion(in value: JSONValue, id: String) -> JSONValue? {
-    if value["task"]["id"].string == id { return value["task"]["completed_at"] }
-    return value["tasks"].array.first(where: { $0["id"].string == id })?["completed_at"]
-  }
-  private static func mappingTask(
-    in value: JSONValue, id: String, _ change: (JSONValue) -> JSONValue
-  ) -> JSONValue {
-    if value["task"]["id"].string == id {
-      return value.replacing("task", with: change(value["task"]))
-    }
-    guard value["tasks"].array.contains(where: { $0["id"].string == id }) else { return value }
-    return value.replacing(
-      "tasks", with: .array(value["tasks"].array.map { $0["id"].string == id ? change($0) : $0 }))
-  }
-  private static func settingCompletion(in value: JSONValue, id: String, to: JSONValue) -> JSONValue
-  {
-    mappingTask(in: value, id: id) { $0.replacing("completed_at", with: to) }
-  }
-  private static func replacingTask(in value: JSONValue, id: String, with row: JSONValue)
-    -> JSONValue
-  {
-    mappingTask(in: value, id: id) { .object($0.object.merging(row.object) { _, new in new }) }
   }
 }

@@ -30,7 +30,8 @@ import Testing
   let during = try #require(store.answer(path, as: JSONValue.self).value)
   #expect(during["task"]["completed_at"].string != nil)
   let live = during.replacing(
-    "task", with: during["task"].replacing("title", with: .string("A live title")))
+    "task", with: during["task"].replacing("title", with: .string("A live title"))
+      .replacing("completed_at", with: .null))
   try store.seed(path, value: live)
   do {
     try await write.value

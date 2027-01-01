@@ -9,6 +9,7 @@ import RecipeRoomCore
   public let live: LiveHub
   public let server: URL
   public let previews: FilePreviews
+  public private(set) var drafts: DraftCenter?
   public private(set) var scopeVersion = 0
   public private(set) var signedIn = false
   public private(set) var nowhere = false
@@ -21,13 +22,15 @@ import RecipeRoomCore
   public private(set) var signingOut = false
   private let secrets: any Secrets
   private let cacheRoot: URL
+  private let draftRoot: URL
   public init(
     server: URL, context: RequestContext, secrets: any Secrets, cacheRoot: URL,
-    transport: any HTTPTransport = URLTransport()
+    transport: any HTTPTransport = URLTransport(), draftRoot: URL? = nil
   ) {
     self.server = server
     self.secrets = secrets
     self.cacheRoot = cacheRoot
+    self.draftRoot = draftRoot ?? cacheRoot.appendingPathComponent("drafts")
     session = Session(secrets: secrets)
     client = Client(base: server, context: context, session: session, transport: transport)
     previews = FilePreviews(root: cacheRoot.appendingPathComponent("previews"), client: client)
@@ -47,7 +50,8 @@ import RecipeRoomCore
     }
     let device = try await DeviceIdentity.load(from: secrets)
     let runtime = RoomRuntime(
-      server: server, context: .init(device: device), secrets: secrets, cacheRoot: cacheRoot)
+      server: server, context: .init(device: device), secrets: secrets, cacheRoot: cacheRoot,
+      draftRoot: installRoot.appendingPathComponent("drafts"))
     try await runtime.session.restore()
     await runtime.acceptSession()
     return runtime
@@ -100,6 +104,8 @@ import RecipeRoomCore
     await loadShell()
   }
   private func acceptSession() async {
+    try? await drafts?.close()
+    drafts = nil
     guard let value = await session.current() else {
       signedIn = false
       nowhere = false
@@ -108,6 +114,10 @@ import RecipeRoomCore
     scopeVersion += 1
     signedIn = true
     nowhere = value.value.workspaceID == nil
+    do {
+      drafts = DraftCenter(store: try Drafts(root: draftRoot, actor: value.value.actorID,
+        workspace: value.value.workspaceID ?? "nowhere"))
+    } catch { failure = .refused(status: 507, code: "draft_storage", message: "Drafts couldn’t be kept on this device. Check its free space before writing.") }
     let kept = try? KeptAnswers(
       root: cacheRoot.appendingPathComponent("answers"), actor: value.value.actorID,
       workspace: value.value.workspaceID ?? "nowhere")
@@ -167,6 +177,8 @@ import RecipeRoomCore
     await live.close()
     await previews.clear()
     await client.logout(tab: activeWindows.sorted().first)
+    try? await drafts?.close(clearActor: true)
+    drafts = nil
     await answers.closeScope()
     try? FileManager.default.removeItem(at: cacheRoot.appendingPathComponent("answers"))
     URLCache.shared.removeAllCachedResponses()
