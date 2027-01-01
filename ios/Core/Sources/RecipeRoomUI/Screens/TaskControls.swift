@@ -1,60 +1,39 @@
 import SwiftUI
 
-// View is presentation; Filter is membership. They share one compact menu,
-// while wider windows keep each question visible in the same order as the web.
+// How tasks are looked at, then which of them: Filter is always the right-hand
+// one. They stand in the system's bar, where a narrow window gives each only
+// its mark. A phone joins View, Group and Sort in one menu.
 struct TaskControls: View {
   @Environment(\.form) private var form
   let choices: TaskChoices
-  let canCreate: Bool
   let actions: ScreenActions
-  private var view: String { choices.values["view"] ?? "list" }
   var body: some View {
-    HStack(spacing: Metrics.small) {
-      if form == .compact {
-        Menu {
-          viewAnswers
-          groupAnswers
-          sortAnswers
-          filterAnswers
-        } label: {
-          face(Words.Common.ACTS.view, icon: .filter, count: choices.activeFilters)
-        }
-      } else {
-        Menu {
-          viewAnswers
-        } label: {
-          face(Words.Common.ACTS.view, icon: .board)
-        }
-        Menu {
-          groupAnswers
-        } label: {
-          face(Words.Tasks.TASKS.grouping, icon: .statusBacklog)
-        }
-        Menu {
-          sortAnswers
-        } label: {
-          face(Words.Tasks.TASKS.ordering, icon: .priority)
-        }
-        Menu {
-          filterAnswers
-        } label: {
-          face(NativeWords.filter, icon: .filter, count: choices.activeFilters)
-        }
+    if form == .compact {
+      menu(Words.Common.ACTS.view, icon: .sort) {
+        viewAnswers
+        Menu(Words.Tasks.TASKS.grouping) { groupAnswers }
+        Menu(Words.Tasks.TASKS.ordering) { sortAnswers }
       }
-      Spacer(minLength: 0)
-      if canCreate {
-        IconButton(icon: .plus, label: ScreenID.newTask.title) { actions.open(.newTask, nil) }
+    } else {
+      menu(Words.Common.ACTS.view, icon: choices.values["view"] == "board" ? .board : .list) {
+        viewAnswers
       }
-    }.menuStyle(.borderlessButton).buttonStyle(.plain)
+      menu(Words.Tasks.TASKS.grouping, icon: .group) { groupAnswers }
+      menu(Words.Tasks.TASKS.ordering, icon: .sort) { sortAnswers }
+    }
+    menu(NativeWords.filter, icon: .filter, count: choices.activeFilters) { filterAnswers }
   }
-  private func face(_ title: String, icon: Icon, count: Int = 0) -> some View {
-    HStack(spacing: Metrics.small) {
-      Glyph(icon)
-      if form != .regular { Text(title).roomType(.small) }
-      if count > 0 { Text(String(count)).roomType(.caption) }
-    }.padding(.horizontal, Metrics.small).frame(minHeight: Metrics.touch)
-      .background(Tokens.control.color).clipShape(RoundedRectangle(cornerRadius: Tokens.rRow))
-      .accessibilityLabel(title + (count > 0 ? " · " + String(count) : ""))
+  private func menu<Answers: View>(
+    _ title: String, icon: Icon, count: Int = 0, @ViewBuilder answers: () -> Answers
+  ) -> some View {
+    Menu(content: answers) {
+      HStack(spacing: 6) {
+        BarGlyph(icon: icon)
+        if form == .roomy { Text(title).roomType(.small) }
+        if count > 0 { CountPill(count: count, loud: true) }
+      }
+    }.menuIndicator(.hidden).accessibilityLabel(title)
+      .accessibilityValue(count > 0 ? String(count) : "")
   }
   private var viewAnswers: some View {
     Section(Words.Common.ACTS.view) {
