@@ -61,8 +61,8 @@ and the data-directory override. Keep that configuration an origin, without a
 path, query, embedded credentials or fragment.
 
 ```sh
-# macOS: DMG and ZIP for arm64 and x64, never publishes
-npm run dist:mac --prefix desktop
+# macOS signed distribution: use the guarded local command below.
+# dist:mac is reserved for the protected CI certificate path.
 # Local unpacked arm64 build, explicitly unsigned; updates stay disabled
 CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack --prefix desktop -- \
   --mac --arm64 -c.mac.identity=null
@@ -246,11 +246,26 @@ never paste their values into chat, the repository or a workflow file:
 
 | Secret | How the owner makes it |
 | --- | --- |
-| `CSC_LINK` | Join the Apple Developer Program. In Keychain Access make a certificate signing request; use it to create a **Developer ID Application** certificate in Apple's developer portal. Install the certificate, then export that certificate **with its private key** from My Certificates as a password-protected `.p12`. Base64-encode the `.p12` and put the resulting value in this secret. Keep the original outside this repository. |
-| `CSC_KEY_PASSWORD` | The password chosen when exporting that `.p12`. |
-| `APPLE_ID` | The Apple account used for notarization, with access to that developer team. |
-| `APPLE_APP_SPECIFIC_PASSWORD` | At Apple's account website, under Sign-In and Security → App-Specific Passwords, create a password for desktop notarization. Store it here, not the account's normal password. |
-| `APPLE_TEAM_ID` | The ten-character Team ID shown under Membership Details in the Apple developer account. |
+| `CSC_LINK` | Base64 of the owner's approved password-protected Developer ID Application `.p12` for team `Y4RT2Q3K9R`. It is already configured in the protected environment. Use the existing owner-controlled backup for an authorized rotation; do not export anything from this Mac's keychain. Local builds use the existing keychain directly. |
+| `CSC_KEY_PASSWORD` | The password for that approved `.p12` backup, already configured in the protected environment. |
+| `APPLE_API_KEY_P8` | The base64 contents of the App Store Connect team API key's `.p8`. The owner creates a team key in App Store Connect → Users and Access → Integrations → App Store Connect API, chooses an appropriate role (Developer is documented for notarization; coordinate the later TestFlight lane), and downloads the key once. Keep the original outside this repository. |
+| `APPLE_API_KEY_ID` | The Key ID shown beside that API key in App Store Connect. |
+| `APPLE_API_ISSUER` | The Issuer ID shown for the team's API keys. |
+
+These are exactly the five release secrets. No Apple ID, app-specific password or
+team-ID secret is used. The expected team is public: `Y4RT2Q3K9R` in the workflow,
+checked against `releaseTeamId` in package metadata. The runner decodes the `.p8`
+into a 0600 file under its temporary directory, sets **`APPLE_API_KEY` to that
+file path**, and removes the directory on success, failure or cancellation. The
+same file, Key ID and Issuer ID are used by `notarytool` for the DMGs. The base64
+value is removed from the environment before the build runs.
+
+The variable names were checked against [Electron Builder's version-26 macOS
+documentation](https://www.electron.build/v26/docs/mac/#notarize) and the installed
+**26.18.0** `MacTargetHelper.getNotarizeOptions`; a unit test exercises that exact
+parser without signing or accessing credentials. The default signer in that
+version can pass a selected identity onward by common name, so local signing uses
+a small hook to preserve the chosen fingerprint through the existing signer.
 
 No personal access token is required: the publish job uses GitHub's scoped
 `GITHUB_TOKEN`. Missing signing secrets stop the job before packaging. Actions are
@@ -264,14 +279,63 @@ apps and DMGs, staples and checks tickets, and verifies the signed apps inside t
 ZIPs. Because stapling changes DMG bytes, it recomputes and verifies update hashes
 afterward. The final job checks artifact checksums, uploads DMGs, ZIPs, metadata
 and checksums to a draft GitHub Release, then publishes only after all preceding
-checks pass. It refuses to replace an already published release. The separate
+checks pass. Both draft creation and publication explicitly set `--latest=false`,
+so a desktop release cannot replace the server updater's latest release. It refuses to replace an already published release. The separate
 `desktop-test.yml` runs light unit checks for desktop changes without secrets.
+
+## Signed local build, before any release workflow
+
+Only the owner runs this after supplying credentials. No signing, notarization,
+keychain export or secret creation is part of ordinary build/test commands.
+The two valid keychain identities have the same name; **never select by name**.
+Use only the owner-approved identity's complete 40-character SHA-1 fingerprint from the owner's local
+`security find-identity -v -p codesigning` output. Do not paste it into chat or
+commit it. The preflight requires exactly one valid Developer ID Application
+identity matching that fingerprint and the expected team; missing, ambiguous,
+name-only or wrong-team selections fail before any build.
+
+The owner creates **`desktop/signing.local.json`**, which is ignored by Git, with
+mode **0600**. It contains only local settings, using these placeholders:
+
+```json
+{
+  "identitySha1": "<chosen 40-character fingerprint>",
+  "apiKeyPath": "/absolute/path/to/AuthKey_KEYID.p8",
+  "apiKeyId": "<Key ID>",
+  "apiIssuer": "<Issuer ID>"
+}
+```
+
+Keep the original `.p8` outside the repository. The local command copies it to a
+0600 temporary file and always removes that copy; it never exports a certificate
+or imports one into a keychain. It clears inherited Apple-ID and `.p12` settings,
+preserves the exact fingerprint in the app signer and DMG signer, and never
+publishes. These commands are explicit owner actions, not instructions for an
+agent to run without signing authorization:
+
+```sh
+# Read-only identity and key-format preflight; does not sign or notarize
+npm run dist:mac:local --prefix desktop -- --check
+# First local Apple Silicon signed/notarized app and installers
+npm run dist:mac:local --prefix desktop -- --arm64
+# Both architectures, using the same verification as CI
+npm run dist:mac:local --prefix desktop
+```
+
+Results are isolated under `desktop/dist/local-signed`. The command signs with
+the selected keychain identity, notarizes the apps, verifies team/app identity,
+stapling and Gatekeeper, submits/staples/checks the DMGs with the API key, checks
+the signed apps inside ZIPs, and refreshes/verifies update metadata afterward.
+CI always requires both architectures; an explicit local `--arm64` or `--x64`
+verifies that architecture only. Ordinary unsigned `pack` remains development
+and review only, with updates disabled. See [RELEASE.md](RELEASE.md) for the
+first signed install and upgrade acceptance sequence.
 
 ## What remains unproven
 
 Local unsigned tests establish loading, local auth transport, offline storage,
 native callback policy, download integrity checks and update state behavior.
-They do **not** establish Developer ID signing, notarization/stapling, Gatekeeper,
+They do **not** establish Developer ID signing, API-key notarization/stapling, Gatekeeper,
 a real signed upgrade, native rejection of a differently signed update, or a
 live provider login. Those need the owner's Apple credentials, a signed installed
 build and (for OAuth) configured provider credentials. The workflow has not been

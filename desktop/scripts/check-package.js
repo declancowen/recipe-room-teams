@@ -1,10 +1,19 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { releaseRepository } from '../src/updates.js'
 import { appURL } from '../src/policy.js'
+import { assertMacSigning } from './signing-policy.js'
 
-export default function checkPackage() {
+export default function checkPackage(context) {
+  if (context?.electronPlatformName === 'darwin') {
+    const options = context.packager.platformSpecificBuildOptions
+    assertMacSigning(options)
+    if (options.identity !== null) {
+      const key = statSync(process.env.APPLE_API_KEY)
+      if (!key.isFile() || key.mode & 0o077) throw Error('The temporary notarization key must be a private 0600 file.')
+    }
+  }
   if (!releaseRepository) throw Error('The desktop release repository is missing.')
   const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   if (metadata.productName !== 'Recipe Room' || metadata.build.appId !== 'co.cowen.reciperoom')

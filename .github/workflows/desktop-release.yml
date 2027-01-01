@@ -22,6 +22,7 @@ jobs:
       contents: read
     env:
       DESKTOP_RELEASE: '1'
+      EXPECTED_TEAM_ID: Y4RT2Q3K9R
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,12 +40,12 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
-          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER; do
             test -n "${!name:-}" || { echo "::error::Missing $name in the protected desktop-release environment. No unsigned app will be published."; exit 1; }
           done
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -62,52 +63,39 @@ jobs:
           pnpm --filter @tracker/web typecheck
           node desktop/scripts/transport-smoke.mjs
           ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" node desktop/scripts/auth-smoke.mjs
-      - name: Build bundled interface, package both architectures, sign and notarize
+      - name: Build, sign, notarize and verify both architectures
         working-directory: desktop
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npm run dist:mac -- -c.forceCodeSigning=true -c.mac.notarize=true
-      - name: Verify signed applications and notarized installers
-        working-directory: desktop
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
-          for app in 'dist/mac/Recipe Room.app' 'dist/mac-arm64/Recipe Room.app'; do
-            codesign --verify --deep --strict "$app"
-            codesign --display --verbose=4 "$app" 2>&1 | grep -q '^Identifier=co.cowen.reciperoom$'
-            codesign --display --verbose=4 "$app" 2>&1 | grep -q '^Authority=Developer ID Application:'
-            codesign --display --verbose=4 "$app" 2>&1 | grep -q "^TeamIdentifier=$APPLE_TEAM_ID$"
-            spctl --assess --type execute --verbose "$app"
-            xcrun stapler validate "$app"
-          done
-          for image in dist/*.dmg; do
-            hdiutil verify "$image"
-            xcrun notarytool submit "$image" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
-            xcrun stapler staple "$image"
-            xcrun stapler validate "$image"
-            spctl --assess --type open --context context:primary-signature --verbose "$image"
-          done
-          for archive in dist/*.zip; do
-            temporary=$(mktemp -d)
-            ditto -x -k "$archive" "$temporary"
-            codesign --verify --deep --strict "$temporary/Recipe Room.app"
-            codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1 | grep -q "^TeamIdentifier=$APPLE_TEAM_ID$"
-            codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1 | grep -q '^Identifier=co.cowen.reciperoom$'
-            spctl --assess --type execute "$temporary/Recipe Room.app"
-            xcrun stapler validate "$temporary/Recipe Room.app"
-            rm -rf "$temporary"
-          done
-          # Stapling changes DMG bytes. Recompute metadata only after every
-          # signature and notarization check has passed, then verify again.
-          node scripts/verify-release.mjs dist --refresh
-          node scripts/verify-release.mjs dist
+          test "$EXPECTED_TEAM_ID" = "$(node -p "require('./package.json').releaseTeamId")"
+          umask 077
+          desktop_key_dir=$(mktemp -d "$RUNNER_TEMP/recipe-room-notary.XXXXXX")
+          trap 'rm -rf "$desktop_key_dir"' EXIT
+          trap 'exit 1' INT TERM
+          export APPLE_API_KEY="$desktop_key_dir/private-key.p8"
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs'
+          import {createPrivateKey} from 'node:crypto'
+          try {
+            const encoded = process.env.APPLE_API_KEY_P8 || ''
+            if (!/^[A-Za-z0-9+/=\r\n]+$/.test(encoded)) throw Error()
+            const key = Buffer.from(encoded, 'base64')
+            if (createPrivateKey(key).asymmetricKeyType !== 'ec') throw Error()
+            writeFileSync(process.env.APPLE_API_KEY, key, {mode: 0o600, flag: 'wx'})
+          } catch {
+            console.error('::error::Invalid App Store Connect API key. No private key was printed.')
+            process.exit(1)
+          }
+          NODE
+          unset APPLE_API_KEY_P8 APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID APPLE_KEYCHAIN APPLE_KEYCHAIN_PROFILE
+          npm run dist:mac -- -c.forceCodeSigning=true -c.mac.notarize=true
+          bash scripts/verify-mac.sh dist arm64 x64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-release
@@ -143,7 +131,7 @@ jobs:
           if gh release view "$TAG" --json isDraft > existing.json 2>/dev/null; then
             test "$(jq -r .isDraft existing.json)" = true || { echo '::error::Refusing to replace a published release.'; exit 1; }
           else
-            gh release create "$TAG" --verify-tag --draft --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app. Install this first updater-enabled release by hand. Later updates are offered inside Recipe Room; restarting is your choice.'
+            gh release create "$TAG" --verify-tag --draft --latest=false --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app. Install this first updater-enabled release by hand. Later updates are offered inside Recipe Room; restarting is your choice.'
           fi
           shopt -s nullglob
           assets=(*.dmg *.zip latest-mac.yml *.zip.blockmap SHA256SUMS)

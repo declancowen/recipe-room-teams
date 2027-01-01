@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const source = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(metadata.repository?.url ?? '')
 if (!source) throw Error('Set desktop/package.json repository to the public GitHub repository.')
+if (!/^[A-Z0-9]{10}$/.test(metadata.releaseTeamId || '')) throw Error('Set the public release team in desktop/package.json.')
 export const releaseRepository = `${source[1]}/${source[2]}`
 const RELEASES = `https://api.github.com/repos/${releaseRepository}/releases`
 const DOWNLOAD = `https://github.com/${releaseRepository}/releases/download/`
@@ -54,7 +55,7 @@ export async function signedMac(appPath, run = promisify(execFile)) {
     const { stderr } = await run('/usr/bin/codesign', ['--display', '--verbose=4', appPath])
     return (
       /^Authority=Developer ID Application:/m.test(stderr) &&
-      /^TeamIdentifier=[A-Z0-9]{10}$/m.test(stderr) &&
+      stderr.split(/\r?\n/).includes(`TeamIdentifier=${metadata.releaseTeamId}`) &&
       /^Identifier=co\.cowen\.reciperoom$/m.test(stderr)
     )
   } catch {

@@ -9,6 +9,9 @@ const directory = process.argv[2] || 'dist'
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const metadataPath = join(directory, 'latest-mac.yml')
 const info = yaml.load(readFileSync(metadataPath, 'utf8'))
+const requested = process.argv.filter((arg) => arg.startsWith('--arch=')).map((arg) => arg.slice(7))
+if (requested.some((arch) => !['arm64', 'x64'].includes(arch))) throw Error('Expected arm64 or x64 update artifacts.')
+const architectures = requested.length ? [...new Set(requested)] : ['arm64', 'x64']
 if (info.version !== version || !Array.isArray(info.files)) throw Error('Update metadata does not match the app version.')
 for (const file of info.files) {
   if (typeof file.url !== 'string' || basename(file.url) !== file.url || !/^Recipe-Room-[\w.-]+\.(zip|dmg)$/.test(file.url))
@@ -21,7 +24,7 @@ for (const file of info.files) {
   } else if (file.sha512 !== hash || file.size !== bytes.length) throw Error('Update checksum or size does not match an artifact.')
 }
 if (!validUpdate(info, version, '0.0.0')) throw Error('Invalid update metadata.')
-for (const arch of ['arm64', 'x64'])
+for (const arch of architectures)
   for (const ext of ['zip', 'dmg']) {
     const name = `Recipe-Room-${version}-${arch}.${ext}`
     if (!info.files.some((f) => f.url === name)) throw Error(`Update metadata is missing ${arch} ${ext}.`)
@@ -46,4 +49,4 @@ writeFileSync(
     )
     .join('\n') + '\n',
 )
-console.log('Verified both architectures, installer sizes and update checksums.')
+console.log(`Verified ${architectures.join(' and ')}, installer sizes and update checksums.`)

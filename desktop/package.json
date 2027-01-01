@@ -12,8 +12,9 @@
     "test": "node --test test/*.test.js",
     "icons": "node scripts/icons.js",
     "check:config": "node scripts/check-package.js",
-    "pack": "npm run build:ui && npm run check:config && electron-builder --dir --publish never",
+    "pack": "npm run build:ui && npm run check:config && electron-builder --dir --publish never -c.mac.identity=null",
     "dist:mac": "npm run build:ui && npm run check:config && electron-builder --mac --publish never",
+    "dist:mac:local": "node scripts/signed-local.mjs",
     "dist:win": "npm run build:ui && npm run check:config && electron-builder --win --publish never",
     "build:ui": "node scripts/bundle-web.mjs",
     "test:transport": "node scripts/transport-smoke.mjs",
@@ -117,5 +118,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/declancowen/recipe-room-teams.git"
-  }
+  },
+  "releaseTeamId": "Y4RT2Q3K9R"
 }

@@ -49,6 +49,12 @@ test('signed-app gate refuses invalid signatures, ad hoc signing and a different
     await signedMac('/fixture', async () => ({
       stderr: 'Authority=Developer ID Application: Example\nTeamIdentifier=ABCDEFGHIJ\nIdentifier=co.cowen.reciperoom',
     })),
+    false,
+  )
+  assert.equal(
+    await signedMac('/fixture', async () => ({
+      stderr: 'Authority=Developer ID Application: Example\nTeamIdentifier=Y4RT2Q3K9R\nIdentifier=co.cowen.reciperoom',
+    })),
     true,
   )
 })
