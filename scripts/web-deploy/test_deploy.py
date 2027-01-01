@@ -5,6 +5,9 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
+import signal
+import subprocess
 from email.message import Message
 from pathlib import Path
 import tempfile
@@ -75,7 +78,7 @@ class Host:
             assert config.stat().st_mode & 0o777 == 0o600
             assert json.loads(config.read_bytes()) == {"auths": {"ghcr.io": {"auth": LOGIN}}}
             assert token == (TOKEN if args[0] == "gh" else None)
-            if "expired" in self.faults:
+            if "expired " + args[0] in self.faults:
                 raise RuntimeError("unauthorized " + TOKEN)
         else:
             assert not token and not auth and not list((d.STATE / "auth").iterdir())
@@ -214,7 +217,8 @@ class Release(unittest.TestCase):
                 patch.object(d, "CONFIG", Path.cwd()), patch.object(d, "STATE", Path.cwd()), \
                 patch.object(d, "RECEIPT", Path("last.json")), patch.object(d, "command", host.command), \
                 patch.object(d.public.http.client, "HTTPSConnection", return_value=host), \
-                patch.object(d.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as output:
+                patch.object(d.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as output, \
+                contextlib.redirect_stderr(output):
             Path("app").symlink_to(".")
             Path("auth").mkdir(mode=0o700)
             Path("inventory.cjs").write_text("trusted")
@@ -273,11 +277,43 @@ class Release(unittest.TestCase):
     def test_preflight(self):
         for reason in ("dirty", "duplicate", "backup a", "stale", "no recovery", "unverified", "signature",
                        "fetch", "merge-base", "diff", "pull", "inventory a", "inventory b", "root",
-                       "volume", "edited", "missing", "checkout b", "disk", "expired"):
+                       "volume", "edited", "missing", "checkout b", "disk", "expired gh", "expired docker"):
             with self.subTest(reason=reason):
                 host = self.exercise(reason)
                 self.assertEqual(host.starts, [])
                 self.assertEqual(host.head, OLD)
+
+    def test_private_pull_lifetime_and_signal_cleanup(self):
+        for interrupt in ("gh", "docker", None):
+            with self.subTest(interrupt=interrupt), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(d, "STATE", Path(directory)), patch.object(d.subprocess, "run") as run:
+                mount = d.STATE / "auth"
+                mount.mkdir()
+                seen = []
+
+                def execute(args, *, env, input, **kw):
+                    self.assertNotIn(TOKEN, repr(args) + input)
+                    if args[0] == "findmnt":
+                        return subprocess.CompletedProcess(args, 0, "tmpfs")
+                    folder = Path(env["DOCKER_CONFIG"])
+                    self.assertEqual(folder.parent, mount)
+                    self.assertEqual(env["HOME"], str(folder))
+                    self.assertEqual(env.get("GH_TOKEN"), TOKEN if args[0] == "gh" else None)
+                    self.assertIn(LOGIN, (folder / "config.json").read_text())
+                    seen.append(args[0])
+                    if args[0] == interrupt:
+                        os.kill(os.getpid(), signal.SIGTERM)
+                    return subprocess.CompletedProcess(args, 0, "")
+
+                run.side_effect = execute
+                before = signal.signal(signal.SIGTERM, d.interrupted)
+                try:
+                    with self.assertRaises(InterruptedError) if interrupt else contextlib.nullcontext():
+                        d.fetch_image(NEW, CANDIDATE, TOKEN)
+                finally:
+                    signal.signal(signal.SIGTERM, before)
+                self.assertEqual(seen, ["gh"] if interrupt == "gh" else ["gh", "docker"])
+                self.assertEqual(list(mount.iterdir()), [])
 
     def test_startup_checks(self):
         # Both healthy processes log a handled error. Only a genuine failure rolls back.
