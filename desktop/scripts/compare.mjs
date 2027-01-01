@@ -44,7 +44,9 @@ if (mode === 'old') {
   }
   source = join(temporary, 'desktop/src/main.js')
 }
-const metadata = JSON.parse(readFileSync(join(root, 'desktop/package.json'), 'utf8'))
+const metadata = JSON.parse(
+  readFileSync(mode === 'old' ? join(temporary, 'desktop/package.json') : join(root, 'desktop/package.json'), 'utf8'),
+)
 writeFileSync(join(temporary, 'package.json'), JSON.stringify({ ...metadata, main: 'entry.mjs' }))
 writeFileSync(
   join(temporary, 'entry.mjs'),

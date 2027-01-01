@@ -7,7 +7,17 @@ bundle a server, database or a second implementation of those screens.
 
 The app identity stays `co.cowen.reciperoom`, and its normal data folder remains
 **Recipe Room**. Install the first updater-enabled release by hand. The earlier
-web wrapper cannot update itself into this version.
+web wrapper cannot update itself into this version. The first release is
+**0.0.1**, tagged **desktop-v0.0.1**; later desktop versions count up from here,
+independently of web/server versions.
+
+Quit the earlier **0.1.2** wrapper before manually replacing it. If Finder warns
+that the new app has a lower version, confirm the intentional replacement. The
+wrapper has no updater and performs no version migration or version-based data
+lock. The new app keeps its app identifier, normal data folder, window file,
+session/device keys and drafts; its About window and bridge report its own 0.0.1.
+The old wrapper is outside the new desktop update channel: automatic downgrade
+refusal applies to later updater-enabled desktop releases.
 
 The update repository is **declancowen/recipe-room-teams**, taken from
 `desktop/package.json` by the updater and packager. The release workflow checks
@@ -65,7 +75,7 @@ path, query, embedded credentials or fragment.
 # dist:mac is reserved for the protected CI certificate path.
 # Local unpacked arm64 build, explicitly unsigned; updates stay disabled
 CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack --prefix desktop -- \
-  --mac --arm64 -c.mac.identity=null
+  --mac --arm64
 ```
 
 Outputs are in `desktop/dist`. Windows packaging remains available through
@@ -235,7 +245,7 @@ comparison; its old provider display-code derivation is intentionally unchanged.
 
 `.github/workflows/desktop-release.yml` is configuration only until the owner
 runs it. It triggers on `desktop-v*` tags or a manual run naming an existing tag,
-and verifies the tag against `desktop/package.json`. With tag-only environment protection, run dispatch from that same tag, for example `gh workflow run desktop-release.yml --ref desktop-v0.1.2 -f tag=desktop-v0.1.2`. It does not trigger the
+and verifies the tag against `desktop/package.json`. With tag-only environment protection, run dispatch from that same tag, for example `gh workflow run desktop-release.yml --ref desktop-v0.0.1 -f tag=desktop-v0.0.1`. It does not trigger the
 server's `release.yml` (`v*.*.*`) and does not deploy the web app.
 
 Create a GitHub **environment named `desktop-release`**, add required reviewers,

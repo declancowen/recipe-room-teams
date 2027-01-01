@@ -8,10 +8,12 @@ function page({ origin = 'https://app.example.invalid', frame = true, pathname =
   const invokes = [],
     sends = []
   let bridge
+  let name
   vm.runInNewContext(source, {
     require: () => ({
       contextBridge: {
-        exposeInMainWorld: (_name, api) => {
+        exposeInMainWorld: (given, api) => {
+          name = given
           bridge = api
         },
       },
@@ -27,12 +29,12 @@ function page({ origin = 'https://app.example.invalid', frame = true, pathname =
     }),
     location: { origin, pathname, protocol: origin.split(':')[0] + ':' },
     process: {
-      argv: ['--recipe-room-origin=https://app.example.invalid', '--recipe-room-version=0.1.0'],
+      argv: ['--recipe-room-origin=https://app.example.invalid', '--recipe-room-version=0.0.1'],
       isMainFrame: frame,
       platform: 'darwin',
     },
   })
-  return { bridge, invokes, sends }
+  return { bridge, name, invokes, sends }
 }
 
 test('preload exposes no native surface to foreign origins or subframes', () => {
@@ -46,6 +48,8 @@ test('preload exposes no native surface to foreign origins or subframes', () => 
 
 test('native auth is a fixed IPC vocabulary with no arbitrary URL or request channel', async () => {
   const p = page()
+  assert.equal(p.name, 'recipeRoomDesktop')
+  assert.equal(p.bridge.version, '0.0.1')
   const auth = p.bridge.auth
   assert.deepEqual(Object.keys(auth).sort(), ['cancel', 'code', 'link', 'start', 'wait', 'waitLink'])
   await auth.start('google', { 'x-device': 'mine' }, 'inv_local_context')

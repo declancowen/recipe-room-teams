@@ -11,8 +11,8 @@ const { parseUpdateInfo } = require('electron-updater/out/providers/Provider.js'
 test('the actual updater parser rejects broken feeds and its digest transform rejects changed archive bytes', async () => {
   const bytes = Buffer.from('local update archive')
   const hash = createHash('sha512').update(bytes).digest('base64')
-  const feed = `version: 0.2.0\nfiles:\n  - url: Recipe-Room-0.2.0-arm64.zip\n    sha512: ${hash}\n    size: ${bytes.length}\n`
-  assert.equal(parseUpdateInfo(feed, 'latest-mac.yml', 'http://127.0.0.1:8811/latest-mac.yml').version, '0.2.0')
+  const feed = `version: 0.0.2\nfiles:\n  - url: Recipe-Room-0.0.2-arm64.zip\n    sha512: ${hash}\n    size: ${bytes.length}\n`
+  assert.equal(parseUpdateInfo(feed, 'latest-mac.yml', 'http://127.0.0.1:8811/latest-mac.yml').version, '0.0.2')
   assert.throws(() => parseUpdateInfo('files: [unterminated', 'latest-mac.yml', 'http://127.0.0.1:8811/latest-mac.yml'))
   const check = (b) =>
     pipeline(

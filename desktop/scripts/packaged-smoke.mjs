@@ -26,6 +26,8 @@ try {
   electron = await _electron.launch({ executablePath: createRequire(import.meta.url)('electron'), args: [temporary], env })
   const page = await electron.firstWindow()
   await page.waitForFunction(() => window.recipeRoomDesktop?.bundled)
+  assert.equal(await page.evaluate(() => window.recipeRoomDesktop.version), metadata.version)
+  assert.equal(await electron.evaluate(({ app }) => app.getVersion()), metadata.version)
   assert.equal(new URL(page.url()).origin, origin)
   const packed = await electron.evaluate(({ BrowserWindow }) => {
     const { build, metadata } = globalThis.qaPackage

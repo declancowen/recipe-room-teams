@@ -3,33 +3,34 @@ import test from 'node:test'
 import { EventEmitter } from 'node:events'
 import { Updates, validUpdate, signedMac } from '../src/updates.js'
 const hash = Buffer.alloc(64, 1).toString('base64')
-const info = { version: '0.2.0', files: [{ url: 'Recipe-Room-0.2.0-arm64.zip', sha512: hash }] }
-const release = { tag_name: 'desktop-v0.2.0', assets: [{ name: 'latest-mac.yml' }] }
+const info = { version: '0.0.2', files: [{ url: 'Recipe-Room-0.0.2-arm64.zip', sha512: hash }] }
+const release = { tag_name: 'desktop-v0.0.2', assets: [{ name: 'latest-mac.yml' }] }
 test('release discovery ignores server tags, drafts, prereleases, same versions and downgrades', async () => {
   const ignored = [
     { ...release, tag_name: 'v9.0.0' },
+    { ...release, tag_name: 'v0.1.2' },
     { ...release, draft: true },
     { ...release, prerelease: true },
-    { ...release, tag_name: 'desktop-v0.1.2' },
-    { ...release, tag_name: 'desktop-v0.1.1' },
-    { ...release, tag_name: 'desktop-v0.2.0-beta.1' },
+    { ...release, tag_name: 'desktop-v0.0.1' },
+    { ...release, tag_name: 'desktop-v0.0.0' },
+    { ...release, tag_name: 'desktop-v0.0.2-beta.1' },
   ]
   const selected = fixture({ request: async () => new Response(JSON.stringify([...ignored, release])) })
   await selected.updates.check()
-  assert.match(selected.updater.feed.url, /desktop-v0\.2\.0/)
+  assert.match(selected.updater.feed.url, /desktop-v0\.0\.2/)
   const absent = fixture({ request: async () => new Response(JSON.stringify(ignored)) })
   await absent.updates.check()
   assert.equal(absent.updates.state, 'current')
   assert.equal(absent.updater.feed, undefined)
-  assert.ok(validUpdate(info, '0.2.0', '0.1.2'))
+  assert.ok(validUpdate(info, '0.0.2', '0.0.1'))
   for (const bad of [
     { ...info, files: [null] },
-    { ...info, version: '0.1.1' },
+    { ...info, version: '0.0.0' },
     { ...info, files: [{ url: 'https://evil.invalid/a.zip', sha512: hash }] },
     { ...info, files: [{ url: '../a.zip', sha512: hash }] },
     { ...info, files: [{ url: 'a.zip', sha512: 'wrong' }] },
   ])
-    assert.equal(validUpdate(bad, '0.2.0', '0.1.2'), false)
+    assert.equal(validUpdate(bad, '0.0.2', '0.0.1'), false)
 })
 test('signed-app gate refuses invalid signatures, ad hoc signing and a different app identity', async () => {
   assert.equal(
@@ -81,7 +82,7 @@ function fixture({ enabled = true, request = async () => new Response(JSON.strin
   const updates = new Updates({
     updater,
     nativeUpdater,
-    version: '0.1.2',
+    version: '0.0.1',
     enabled,
     request,
     changed: (s) => states.push(s),
@@ -98,7 +99,7 @@ test('checks and downloads quietly, waits for explicit restart, never installs o
   await f.updates.check()
   assert.equal(f.updater.autoInstallOnAppQuit, false)
   assert.equal(f.updater.allowDowngrade, false)
-  assert.equal(f.updater.feed.url, 'https://github.com/declancowen/recipe-room-teams/releases/download/desktop-v0.2.0/')
+  assert.equal(f.updater.feed.url, 'https://github.com/declancowen/recipe-room-teams/releases/download/desktop-v0.0.2/')
   assert.equal(f.updates.state, 'downloading')
   f.updater.emit('update-downloaded', info)
   await new Promise((r) => setImmediate(r))
@@ -144,7 +145,7 @@ test('checksum/signature errors, invalid metadata, feed errors and unsigned app 
   f.updater.emit('update-downloaded', info)
   assert.equal(f.updates.state, 'failed')
   const g = fixture()
-  g.updater.checkForUpdates = async () => g.updater.emit('update-available', { ...info, version: '0.1.1' })
+  g.updater.checkForUpdates = async () => g.updater.emit('update-available', { ...info, version: '0.0.0' })
   await g.updates.check()
   assert.equal(g.updates.state, 'failed')
   const h = fixture({ request: async () => new Response('not-json') })
