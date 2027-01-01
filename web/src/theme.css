@@ -5457,6 +5457,14 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
 [data-mac-app] :is([role='dialog'], [data-over], [data-menu]) {
   -webkit-app-region: no-drag;
 }
+/* The name of an open file, and the count over a picture, stand in the
+   corner the system's buttons are drawn in: they start where the strip does. */
+[data-mac-app] [data-file-view] > :first-child {
+  padding-left: max(16px, calc(env(titlebar-area-x, 0px) + 4px));
+}
+[data-mac-app] [data-lightbox-counter] {
+  left: max(16px, calc(env(titlebar-area-x, 0px) + 4px));
+}
 /* A page with no strip — signing in — still has a bar to move it by. */
 [data-mac-app] body:not(:has([data-tab-strip]))::before {
   content: '';

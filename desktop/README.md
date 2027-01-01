@@ -368,7 +368,7 @@ No desktop-owned server, runner, plugin or iOS source was changed.
 | `src/ui/Access.tsx` | Give existing forced-dark recovery/confirmation pages matching native chrome. |
 | `src/ui/SignUp.tsx`, `Setup.tsx`, `Join.tsx`, `Connect.tsx` | Give their existing forced-dark appearance matching native chrome. |
 | `src/ui/app/signIn.tsx`, `hostSignIn.tsx` | Apply the saved theme and follow System while on sign-in. |
-| `src/theme.css` | Windows, panels and menus drawn over the title strip take clicks instead of moving the app window. Scoped to `[data-mac-app]`, so nothing changes in a browser. |
+| `src/theme.css` | Windows, panels and menus drawn over the title strip take clicks instead of moving the app window, and a file's name and a picture's count stand clear of the window buttons. Scoped to `[data-mac-app]`, so nothing changes in a browser. |
 | `test/desktop-theme.test.ts` | Verify both system appearances, deferred System round-trip and preference preservation. |
 
 The other new files outside `desktop/` are `.github/workflows/desktop-test.yml`
