@@ -1,12 +1,14 @@
 # Recipe Room old-name removal: council evidence
 
 Base: `9d5c96865490544b1672bc8ee4c281a6809fe219` (the coordinator's live baseline).
-Head: pending local implementation commits; final head is recorded in the implementation report and available as `git rev-parse HEAD`.
+Implementation head reviewed and tested: `bf2df163de9117d42dcb7dba81d3e85de689952f`.
+Implementation tree: `8cc1a3588e660010d3136b46688ebe7b1f93e045`.
+A documentation-only follow-up records this immutable implementation ID; the final branch head is reported by the coordinator handoff and `git rev-parse HEAD`.
 Scope: server, web, shared schema, e2e, docs, scripts, README and necessary runner/plugin sources. Desktop, iOS and CI remain separate owners. No live requests, push, merge, pull request or deployment.
 
 ## Audit before edits
 
-The companion `old-name-inventory.tsv` records every baseline matched line, its file, line, category, decision and excerpt. Categories follow the requested five-way classification. Mixed lines retain their real external addresses or durable tokens while their surrounding prose changes. Generated output is regenerated from the classified source.
+The companion `old-name-inventory.tsv` records all 2,525 baseline matched lines in 496 files, with file, line, category, decision and excerpt. The final `old-name-remaining.tsv` records 946 lines in 202 files, including history, excluded owners, natural-language substrings and explicit legacy fixtures. Categories follow the requested five-way classification. Mixed lines retain their real external addresses or durable tokens while their surrounding prose changes. Generated output is regenerated from the classified source.
 
 | Class | Uses | Decision and removal condition |
 | --- | --- | --- |

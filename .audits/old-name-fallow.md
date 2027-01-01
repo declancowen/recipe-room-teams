@@ -1,6 +1,7 @@
 # Old-name branch: Fallow advisory assessment
 
-Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`. Source identity is recorded
+Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`.
+Tested implementation: `bf2df163de9117d42dcb7dba81d3e85de689952f`. Source identity is recorded
 per file in `.reviews/council/old-name-diff-coverage.tsv`; the implementation
 commit and final evidence commit are reported by this branch.
 

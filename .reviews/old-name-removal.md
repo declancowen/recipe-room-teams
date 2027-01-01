@@ -4,6 +4,8 @@ Scope: complete branch against `9d5c96865490544b1672bc8ee4c281a6809fe219`; deskt
 
 ## Turn 3 — full branch review and rollback closure
 
+Tested implementation: `bf2df163de9117d42dcb7dba81d3e85de689952f`; final follow-up changes evidence only.
+
 Outcome: no open Critical/High implementation findings; ready for coordinator
 integration and council review. Risk remains high by contract breadth, with
 bounded local proof and explicit native/integration gaps. Nothing was pushed,
