@@ -144,6 +144,25 @@ public struct DisplayRow: Identifiable, Sendable {
   public var group: String
   public var tint: Int
   public var labels: [DisplayLabel]
+  // Optional, each with a plain fallback: see `ios/DESIGN-HANDOFF.md`.
+  public var status: DisplayStatus?
+  public var priority: DisplayPriority?
+  public var due: DisplayDate?
+  public var faces: [DisplayFace] = []
+  /// `ACM-4`, drawn in the handle's own face.
+  public var handle = ""
+  /// A project's own picture of itself, or a document's.
+  public var mark: Icon?
+  public var progress: DisplayProgress?
+  /// Words of the thing itself, two lines at most.
+  public var excerpt = ""
+  /// When, said briefly, at the row's end.
+  public var time = ""
+  public var unread = 0
+  /// Unread with nothing to count: a notification.
+  public var isNew = false
+  /// A sub-task drawn under its parent.
+  public var isStep = false
   public init(
     id: String = UUID().uuidString, title: String, detail: String = "", icon: Icon = .task,
     badge: String = "", completed: Bool = false, destination: ScreenID? = nil, tint: Int = 9,
@@ -161,7 +180,7 @@ public struct DisplayRow: Identifiable, Sendable {
     self.labels = labels
   }
 }
-public struct DisplayLabel: Identifiable, Sendable {
+public struct DisplayLabel: Identifiable, Hashable, Sendable {
   public let id: String
   public let name: String
   public let color: String?
@@ -170,12 +189,12 @@ public struct DisplayLabel: Identifiable, Sendable {
     self.name = name
     self.color = color
   }
+  public static let tints = [
+    "red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "grey",
+  ]
   public var tint: Int {
-    let names = [
-      "red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "grey",
-    ]
-    if let color, let chosen = names.firstIndex(of: color) { return chosen }
-    return id.utf16.reduce(0) { ($0 * 31 + Int($1)) % 100_000 } % 10
+    if let color, let chosen = Self.tints.firstIndex(of: color) { return chosen }
+    return Hashed.tint(id)
   }
   public static func readable(_ labels: [DisplayLabel]) -> [DisplayLabel] {
     var seen = Set<String>()
@@ -209,6 +228,24 @@ public struct DisplayMessage: Identifiable, Sendable {
   public var task: Bool
   public var blocks: [ReadBlock] = []
   public var deleted: Bool
+  // Optional, each with a plain fallback: see `ios/DESIGN-HANDOFF.md`.
+  /// With a moment, the days are separated and one person's run is grouped.
+  public var at: Date?
+  public var face: DisplayFace?
+  public var mine = false
+  public var edited = false
+  /// The first message not read yet: a line is drawn above it.
+  public var startsUnread = false
+  /// The comment this one answers.
+  public var parent: String?
+  public var marks: [DisplayReaction] = []
+  public var delivery = DisplayDelivery.sent
+  public var card: DisplayTaskCard?
+  /// Who answered, for the faces beside "3 replies".
+  public var repliers: [DisplayFace] = []
+  /// What the server lets this person do with it. Nil leaves it to the screen.
+  public var offers: Set<RowAction>?
+  var shownFace: DisplayFace { face ?? .init(id: name, name: name) }
   public init(
     id: String, name: String, initials: String, time: String, text: String, replies: Int = 0,
     task: Bool = false, deleted: Bool = false
@@ -266,6 +303,14 @@ public struct ScreenData: Sendable {
   public var canComplete: Bool = false
   public var canCreate: Bool = false
   public var completed: Bool = false
+  // Optional, each with a plain fallback: see `ios/DESIGN-HANDOFF.md`.
+  public var fields: [TaskField] = []
+  public var room: DisplayRoom?
+  public var author: DisplayFace?
+  public var writtenAt = ""
+  /// What stands under a large title: "4 projects", "2 due today".
+  public var summary = ""
+  public var unreadInbox = 0
   public var state: ContentState = .ready
   public init() {}
 }
