@@ -7,6 +7,7 @@ import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
+import { signInLocal } from './qa-sign-in.mjs'
 if (!process.argv[2]) throw Error('Pass the unsigned Recipe Room.app path.')
 const archive = join(resolve(process.argv[2]), 'Contents/Resources/app.asar')
 const origin = 'http://127.0.0.1:8811'
@@ -35,11 +36,7 @@ try {
   assert.equal(packed.build.dirty, false)
   assert.equal(packed.repository, metadata.repository.url)
   assert.deepEqual([packed.sandbox, packed.contextIsolation, packed.webSecurity, packed.nodeIntegration], [true, true, true, false])
-  const password = /const PASSWORD = '([^']+)'/.exec(await readFile(new URL('../../server/scripts/dev.ts', import.meta.url), 'utf8'))[1]
-  await page.locator('input[type=email]').fill('dev@example.com')
-  await page.locator('input[type=password]').fill(password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.locator('[data-top-bar]').waitFor()
+  await signInLocal(page)
   await page.getByText('Packaging mock with the second lockup', { exact: true }).first().waitFor()
   console.log(
     `PASS: exact packaged main/preload/UI, clean source ${packed.build.commit}, canonical repository, isolated local password sign-in and stored task; all security preferences retained`,

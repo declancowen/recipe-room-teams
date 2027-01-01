@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { signInLocal } from './qa-sign-in.mjs'
 const origin = 'http://127.0.0.1:8811'
 let ownedServer
 if (process.argv.includes('--with-server')) {
@@ -104,11 +105,7 @@ try {
     0,
     'a deep link cannot create a privileged window before the bundle handler is installed',
   )
-  const password = /const PASSWORD = '([^']+)'/.exec(readFileSync(new URL('../../server/scripts/dev.ts', import.meta.url), 'utf8'))[1]
-  await page.locator('input[type=email]').fill('dev@example.com')
-  await page.locator('input[type=password]').fill(password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.locator('[data-top-bar]').waitFor()
+  await signInLocal(page)
   console.log('PASS: bundled interface password sign-in against the real local server')
   const checks = await page.evaluate(async () => {
     const s = JSON.parse(localStorage.getItem('session'))
