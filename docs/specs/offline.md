@@ -94,6 +94,10 @@ it is said in one place.
   "You're offline — showing what this device last loaded. Changes won't be
   saved until you're back." It pushes the window down rather than covering
   its top bar, so nothing under it is hidden.
+- **In the desktop app** it goes under the tab strip, not over it. The strip
+  is the window's title bar, and the system's own buttons are fixed to the
+  top of the window: pushed down by the band, it left them across the edge
+  between the two.
 - **Back**: when the connection returns the band says "Back online" in green
   for two seconds and folds away — the moment somebody can trust the screen
   again is worth a word too.

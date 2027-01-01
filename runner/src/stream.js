@@ -114,7 +114,7 @@ export function pathIn(p, dirs = []) {
  * file, read one. Anything else is not said.
  */
 export function actOf(name) {
-  /* An MCP tool is another program's, whatever its name says (`mcp__tuff__edit_doc`). */
+  /* An MCP tool is another program's, whatever its name says (`mcp__recipe-room__edit_doc`). */
   if (typeof name !== 'string' || name.startsWith('mcp__')) return undefined
   if (/^(Bash|Shell)$/.test(name) || /(^|_)(run_command|command|shell|terminal)($|_)/i.test(name)) return 'command'
   if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(name) || /(^|_)(write|edit|replace|create_file|delete_file)($|_)/i.test(name))

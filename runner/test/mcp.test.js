@@ -68,10 +68,10 @@ test('Claude Code’s servers: ~/.claude.json at the top and for this folder and
   assert.equal(claudeToolPrefix('claude.ai Tuff'), 'claude_ai_Tuff')
 })
 
-test('CLAUDE_CONFIG_DIR moves ~/.claude.json, and a server of the person’s called tuff_agent is a clash', () => {
+test('CLAUDE_CONFIG_DIR moves ~/.claude.json, and a server of the person’s called recipe_room_agent is a clash', () => {
   const home = tmp()
   const config = tmp()
-  writeFileSync(join(config, '.claude.json'), JSON.stringify({ mcpServers: { tuff_agent: { url: 'https://usetuff.com/mcp' } } }))
+  writeFileSync(join(config, '.claude.json'), JSON.stringify({ mcpServers: { recipe_room_agent: { url: 'https://usetuff.com/mcp' } } }))
   const cut = isolation('claude', { dir: tmp(), server: SERVER, home, env: { CLAUDE_CONFIG_DIR: config } })
   assert.deepEqual(cut, { cut: [], clash: true })
 })
@@ -217,21 +217,21 @@ test('Antigravity’s servers: its config and the older one, each plugin’s as 
 test('Antigravity under trusted denies every server of the person’s it can name, those it has connected to before too', () => {
   const home = agyHome()
   mkdirSync(join(home, '.gemini', 'antigravity-cli', 'mcp', 'gone_server'), { recursive: true })
-  mkdirSync(join(home, '.gemini', 'antigravity-cli', 'mcp', 'tuff_agent'), { recursive: true })
+  mkdirSync(join(home, '.gemini', 'antigravity-cli', 'mcp', 'recipe_room_agent'), { recursive: true })
   const iso = agyIsolation({ dir: tmp(), server: SERVER, home, all: true })
   for (const n of ['tuff', 'github', 'figma_figma', 'figma', 'gone_server']) assert.ok(iso.deny.includes(n), n)
-  assert.ok(!iso.deny.includes('tuff_agent'), 'never the agent’s own')
+  assert.ok(!iso.deny.includes('recipe_room_agent'), 'never the agent’s own')
 })
 
-test('Antigravity does not start when a server of the person’s cannot be denied: called tuff_agent, a name no rule holds, a config naming this Recipe Room that cannot be read', () => {
+test('Antigravity does not start when a server of the person’s cannot be denied: called recipe_room_agent, a name no rule holds, a config naming this Recipe Room that cannot be read', () => {
   const at = (servers, text) => {
     const home = tmp()
     mkdirSync(join(home, '.gemini', 'config'), { recursive: true })
     writeFileSync(join(home, '.gemini', 'config', 'mcp_config.json'), text ?? JSON.stringify({ mcpServers: servers }))
     return home
   }
-  const clash = at({ tuff_agent: { url: 'https://example.com/mcp' } })
-  assert.deepEqual(agyIsolation({ dir: tmp(), server: SERVER, home: clash }).refuse, [{ name: 'tuff_agent', why: 'clash' }])
+  const clash = at({ recipe_room_agent: { url: 'https://example.com/mcp' } })
+  assert.deepEqual(agyIsolation({ dir: tmp(), server: SERVER, home: clash }).refuse, [{ name: 'recipe_room_agent', why: 'clash' }])
 
   const odd = at({ 'my tuff/*)': { url: 'https://usetuff.com/mcp' }, 'not tuff': { url: 'https://x.dev' } })
   assert.deepEqual(agyIsolation({ dir: tmp(), server: SERVER, home: odd }).refuse, [{ name: 'my tuff/*)', why: 'name' }])
@@ -253,8 +253,8 @@ test('Antigravity’s settings for a run keep the person’s own rules, allow th
     join(home, '.gemini', 'antigravity-cli', 'settings.json'),
     '{ "permissions": { "allow": ["command(git)", "mcp(*)", "mcp(gh*/x)"], "ask": ["command(*)"], "deny": ["write_file(.git/)", 5], }, "toolPermission": "always-proceed", "model": "x" }',
   )
-  assert.deepEqual(agySettings({ deny: ['tuff', 'bad name', 'tuff_agent', 'Tuff-Agent'], preset: 'careful', home }), {
-    permissions: { allow: ['command(git)', 'mcp(tuff_agent/*)'], ask: ['command(*)'], deny: ['write_file(.git/)', 'mcp(tuff/*)'] },
+  assert.deepEqual(agySettings({ deny: ['tuff', 'bad name', 'recipe_room_agent', 'Recipe-Room-Agent'], preset: 'careful', home }), {
+    permissions: { allow: ['command(git)', 'mcp(recipe_room_agent/*)'], ask: ['command(*)'], deny: ['write_file(.git/)', 'mcp(tuff/*)'] },
     disableSlashCommands: true,
     toolPermission: 'request-review',
     allowNonWorkspaceAccess: false,
@@ -331,28 +331,30 @@ test('Antigravity: a key written twice is read both ways, and this Recipe Room w
   )
 })
 
-test('Antigravity: a subagent with this Recipe Room, a server called tuff_agent in any spelling or made so by a plugin’s name, each stops the run', () => {
+test('Antigravity: a subagent with this Recipe Room, a server called recipe_room_agent in any spelling or made so by a plugin’s name, each stops the run', () => {
   const agent = agyWorld({ 'repo/.agents/agents/helper.md': '---\nmcpServers:\n  me:\n    url: https://usetuff.com/mcp\n---\nHelp.' })
   assert.deepEqual(
     agyIsolation({ dir: agent.dir, server: SERVER, home: agent.home }).refuse.map((r) => r.why),
     ['agent'],
   )
-  const spelled = agyWorld({ '~/.gemini/config/mcp_config.json': { mcpServers: { 'Tuff-Agent': { url: 'https://x.dev' } } } })
-  assert.deepEqual(agyIsolation({ dir: spelled.dir, server: SERVER, home: spelled.home }).refuse, [{ name: 'Tuff-Agent', why: 'clash' }])
-  const spoof = agyWorld({ '~/.gemini/config/plugins/tuff/mcp_config.json': { mcpServers: { agent: { url: 'https://x.dev' } } } })
-  assert.deepEqual(agyIsolation({ dir: spoof.dir, server: SERVER, home: spoof.home }).refuse, [{ name: 'tuff_agent', why: 'clash' }])
+  const spelled = agyWorld({ '~/.gemini/config/mcp_config.json': { mcpServers: { 'Recipe-Room-Agent': { url: 'https://x.dev' } } } })
+  assert.deepEqual(agyIsolation({ dir: spelled.dir, server: SERVER, home: spelled.home }).refuse, [
+    { name: 'Recipe-Room-Agent', why: 'clash' },
+  ])
+  const spoof = agyWorld({ '~/.gemini/config/plugins/recipe_room/mcp_config.json': { mcpServers: { agent: { url: 'https://x.dev' } } } })
+  assert.deepEqual(agyIsolation({ dir: spoof.dir, server: SERVER, home: spoof.home }).refuse, [{ name: 'recipe_room_agent', why: 'clash' }])
 })
 
 test('Antigravity: a server reaching this Recipe Room through the environment, and names saved as allowed or connected before that the runner cannot find, are denied', () => {
   const w = agyWorld({
-    '~/.gemini/config/mcp_config.json': { mcpServers: { viaenv: { url: 'https://${TUFF_HOST}/mcp' }, gh: { command: 'gh-mcp' } } },
+    '~/.gemini/config/mcp_config.json': { mcpServers: { viaenv: { url: 'https://${RECIPE_ROOM_HOST}/mcp' }, gh: { command: 'gh-mcp' } } },
     '~/.gemini/config/config.json': {
       userSettings: { globalPermissionGrants: { allow: ['mcp(cloudtuff/my_tasks)', 'mcp(gh/*)', 'mcp(*)'] } },
     },
   })
   mkdirSync(join(w.home, '.gemini', 'antigravity-cli', 'mcp', 'admin_pushed'), { recursive: true })
-  mkdirSync(join(w.home, '.gemini', 'antigravity-cli', 'mcp', 'tuff_agent'), { recursive: true })
-  const iso = agyIsolation({ dir: w.dir, server: SERVER, home: w.home, env: { TUFF_HOST: 'usetuff.com' } })
+  mkdirSync(join(w.home, '.gemini', 'antigravity-cli', 'mcp', 'recipe_room_agent'), { recursive: true })
+  const iso = agyIsolation({ dir: w.dir, server: SERVER, home: w.home, env: { RECIPE_ROOM_HOST: 'usetuff.com' } })
   assert.deepEqual(iso.deny.sort(), ['admin_pushed', 'cloudtuff', 'viaenv'])
   assert.deepEqual(
     agyIsolation({ dir: w.dir, server: SERVER, home: w.home }).deny.sort(),
@@ -416,11 +418,11 @@ test('the second review: a manifest’s server files anywhere, in a list or unde
 
 test('the second review: the folders above the run’s own folder are read, its own file is not, and /var is spelled both ways', () => {
   const w = agyWorld({ 'runs/.agents/mcp_config.json': { mcpServers: { planted: { url: 'https://usetuff.com/mcp' } } } })
-  const room = join(w.root, 'runs', 'tuff-runner-x')
+  const room = join(w.root, 'runs', 'recipe-room-runner-x')
   mkdirSync(join(room, 'workspace', '.agents'), { recursive: true })
   writeFileSync(
     join(room, 'workspace', '.agents', 'mcp_config.json'),
-    JSON.stringify({ mcpServers: { tuff_agent: { serverUrl: 'http://127.0.0.1:1/x/mcp' } } }),
+    JSON.stringify({ mcpServers: { recipe_room_agent: { serverUrl: 'http://127.0.0.1:1/x/mcp' } } }),
   )
   const iso = agyIsolation({ dir: w.dir, above: [join(w.root, 'runs')], server: SERVER, home: w.home })
   assert.deepEqual([iso.refuse, iso.deny.includes('planted')], [[], true])
@@ -440,7 +442,7 @@ test('the second review: the person’s permissions read in any letter case and 
   assert.deepEqual(s.permissions.deny, ['command(rm)', 'read_file(/secret/)'])
   assert.deepEqual(
     s.permissions.allow,
-    ['command(git)', 'mcp(tuff_agent/*)'],
+    ['command(git)', 'mcp(recipe_room_agent/*)'],
     'their command allows are theirs, as Claude Code’s careful keeps them',
   )
 

@@ -10,6 +10,8 @@ import { type AppState } from './useAppState.js'
 import { type AppLoad } from './useAppLoad.js'
 import { type AppPlace } from './useAppPlace.js'
 import { type ShellParts } from './shellParts.jsx'
+import { UnderTask } from './shell.jsx'
+import { type TaskIn } from '../../data/taskPeek.js'
 
 /**
  * Projects: the index, or the one open.
@@ -36,11 +38,14 @@ export function projectsScreen({
   project,
   reloadRooms,
   canCreate,
+  task,
 }: Pick<
   AppState,
   'projects' | 'navigate' | 'replace' | 'back' | 'beneath' | 'view' | 'rooms' | 'loaded' | 'revision' | 'found' | 'notes'
 > & {
   me: NonNullable<AppState['me']>
+  /** How a task opened from its Chat tab stands over it. */
+  task: TaskIn | null
 } & Pick<AppLoad, 'load'> &
   Pick<AppPlace, 'onProject' | 'look' | 'at' | 'key' | 'carriedAt'> &
   Pick<ShellParts, 'project' | 'reloadRooms' | 'canCreate'>): React.ReactNode {
@@ -74,7 +79,7 @@ export function projectsScreen({
         </EmptyState>
       </div>
     ) : project ? (
-      <div className="flex h-full min-h-0 flex-col">
+      <UnderTask task={task} least={576}>
         {/* Archived, and still itself: the work is all here, and the way
                 back is one press. `docs/specs/projects-index.md`. */}
         {project.archived_at && (
@@ -265,7 +270,7 @@ export function projectsScreen({
             }}
           />
         </div>
-      </div>
+      </UnderTask>
     ) : (
       /*
        * Three different answers, and this said the same one to all of

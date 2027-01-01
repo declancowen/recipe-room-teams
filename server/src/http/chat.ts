@@ -2069,7 +2069,8 @@ chat.delete('/messages/:id/reactions/:emoji', async (c) => {
  * A project's room: its project's. A direct conversation: every project all
  * of its people are on — a task one of them cannot open is a card that says
  * nothing to them. Searched by any word of the title, by number (`61`) or by
- * handle (`MYP-61`, `myp61`); open ones first, the newest numbers first.
+ * handle (`MYP-61`, `myp61`). Exact matches come first, then open tasks
+ * and the newest numbers.
  * Bounded by what the asker can see like every read.
  */
 /**
@@ -2084,6 +2085,9 @@ async function nameable(tx: Tx, projects: string[], raw: string, only?: string, 
      the start of a handle, so every task whose handle starts with it is
      offered, not only the one that matches whole. */
   const code = q.toUpperCase().replace(/[\s-]+/g, '')
+  /* The separator disambiguates a key ending in a digit. SHA2-1 and
+     SHA-21 both start with the same compact code, but only one is exact. */
+  const handle = /^([A-Z]+\d*)[\s-]+(\d+)$/.exec(q.toUpperCase())
   /* `?kind=` narrows it to one of the two, for the composer's own buttons —
      a task and a doc are each reached by their own. */
   const tasks =
@@ -2097,11 +2101,17 @@ async function nameable(tx: Tx, projects: string[], raw: string, only?: string, 
       ${
         q
           ? tx`and (t.title ilike ${like}
-               or (upper(p.key) || t.number::text) like ${code + '%'}
-               or t.number::text like ${code + '%'})`
+               or starts_with(upper(p.key) || t.number::text, ${code})
+               or starts_with(t.number::text, ${code}))`
           : tx``
       }
-    order by (t.completed_at is not null), t.number desc
+    order by ${
+      handle
+        ? tx`(upper(p.key) = ${handle[1]!} and t.number::text = ${handle[2]!}) desc,`
+        : q
+          ? tx`(t.number::text = ${code} or upper(p.key) || t.number::text = ${code}) desc,`
+          : tx``
+    } (t.completed_at is not null), t.number desc
     limit 50`
   /* And the documents written there, which # names too — a spec or a brief
      is talked about as often as a task. */

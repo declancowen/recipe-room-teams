@@ -158,13 +158,24 @@ if (typeof window !== 'undefined') {
  * `undefined` while it is read, `null` for a task the reader cannot see.
  */
 export function useTaskCard(id: string | null): Card | null | undefined {
+  return useTaskCardState(id).card
+}
+
+/** A cold link waits for the first answer, but a failed request must not lock the room. */
+export function useTaskCardState(id: string | null) {
   /* Drawn on its first frame from the last answer, when there is one. */
-  const [card, setCard] = useState<Card | null | undefined>(() => knownCard(id))
+  const [answer, setAnswer] = useState<{ id: string; card: Card | null | undefined } | null>(null)
   useEffect(() => {
-    if (!id) return setCard(undefined)
-    setCard(knownCard(id))
+    if (!id) return setAnswer(null)
     let alive = true
-    const read = () => void cardOf(id).then((c) => alive && setCard((was) => (c === undefined ? was : c)))
+    const read = () =>
+      void cardOf(id).then((card) => {
+        if (!alive) return
+        setAnswer((was) => {
+          if (card !== undefined) return { id, card }
+          return was?.id === id ? was : { id, card: knownCard(id) }
+        })
+      })
     read()
     const set = listening.get(id) ?? new Set()
     set.add(read)
@@ -175,7 +186,8 @@ export function useTaskCard(id: string | null): Card | null | undefined {
       if (set.size === 0) listening.delete(id)
     }
   }, [id])
-  return card
+  const card = answer?.id === id ? answer.card : knownCard(id)
+  return { card, pending: Boolean(id && card === undefined && answer?.id !== id) }
 }
 
 export type { Card as TaskCardData }
@@ -209,10 +221,13 @@ export function TaskName({
   title: string
 }) {
   const doors = useContext(PersonDoorsContext)
+  /* The reference came from a message body. Only a task id may reach the prefetch or the address. */
+  if (!UUID.test(id)) return <span className="chat-taskref">{title}</span>
   return (
     <button
       type="button"
       data-taskref={id}
+      onPointerEnter={() => doors?.nearTask(id)}
       onClick={() => {
         /* A name written before its project was recorded asks the card,
            which knows — rather than opening a project called nothing,
@@ -281,6 +296,7 @@ export function TaskCard({ id }: { id: string }) {
     <button
       type="button"
       data-task-card={card.id}
+      onPointerEnter={() => doors?.nearTask(card.id)}
       onClick={() => doors?.openTask(card.project_id, card.id)}
       className="flex w-full max-w-[440px] flex-col px-4 py-3 text-left transition-[filter] mouse:hover:brightness-[0.98]"
       style={{ background: 'var(--said-card)', borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)' }}

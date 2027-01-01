@@ -65,8 +65,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   newPassword: '新密碼',
   interfaceLanguage: '介面語言',
   notTranslated: '任務、訊息、名字和其他人寫的任何內容都不會翻譯。',
-  tokensAbout:
-    '供以你的身分工作的 AI 代理程式使用，例如 Claude、ChatGPT 或任何 MCP 用戶端。權杖只能做你能做的事，它的操作會以你的名字顯示在「動態」中。',
+  tokensAbout: '權杖只能做你能做的事，它的操作會以你的名字顯示在「動態」中。',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       如要在網頁版中連結 ChatGPT 或 Claude，請將 {address} 新增為連接器，系統會請你允許存取。{how}

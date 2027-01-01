@@ -15,6 +15,7 @@ import { Unconfirmed, type Waiting as Unanswered } from './Unconfirmed.jsx'
 import { useEffect, useState } from 'react'
 import { forget, setBeside, useBeside, type Route } from '../data/route.js'
 import { Beside } from './app/beside.jsx'
+import { TaskOver, useOpenTask } from './app/taskOver.jsx'
 import { Palette } from './Palette.jsx'
 import { NewDialog } from './New.jsx'
 import { roomCount } from './Sidebar.jsx'
@@ -36,7 +37,7 @@ import { NotesPanel, readable } from './app/notes.jsx'
 import { SignInNotice } from './app/signInNotice.jsx'
 import { lookAtNewSignIns } from './account/sessions.jsx'
 import { SignIn } from './app/signIn.jsx'
-import { RoomBar } from './app/shell.jsx'
+import { covers, RoomBar } from './app/shell.jsx'
 import { SettingsScreen } from './app/settingsScreen.jsx'
 import { doorSection } from '../data/settings.js'
 import { membersScreen } from './app/membersScreen.jsx'
@@ -225,6 +226,9 @@ export function App() {
     if (besideId && loaded && rooms.length > 0 && !rooms.some((r) => r.id === besideId)) setBeside(null)
   }, [besideId, loaded, rooms])
 
+  /* A task opened from the conversation on the screen, over it. */
+  const openTask = useOpenTask([...projects, ...archivedProjects], phone, wide)
+
   /*
    * Workspaces joined before the address was confirmed — `ui/Unconfirmed.tsx`,
    * Asked beside the rest rather than
@@ -344,6 +348,11 @@ export function App() {
     setAdding,
   })
 
+  const over = reading ? openTask.open : null
+  const taskView = reading ? openTask.how : null
+  /* Or one open in its own project, by its id or by the number its address says. */
+  const onTask = onProject?.tool === 'tasks' && (onProject.objectId ?? onProject.at) !== undefined
+
   const tabStrip = (
     <WindowTabs
       route={route}
@@ -384,10 +393,10 @@ export function App() {
         the search over all of it, the thing this product makes most of,
         what is addressed to you, and you.
       */}
-            {/* Not over a room on a phone: the room's own head says where you
-          are and has the way back, and a second band above it was two
-          strips of chrome over the conversation. */}
-            {!(phone && view === 'chat' && room) && (
+            {/* Not over a room or an open task on a phone: its own head says
+          where you are and has the way back, and a second band above it was
+          two strips of chrome and two ways back over the one thing. */}
+            {!(phone && ((view === 'chat' && room) || over || onTask)) && (
               <TopBar
                 me={me}
                 title={barTitle}
@@ -502,7 +511,7 @@ export function App() {
                 views={reachable}
                 away={away}
                 inProject={beneath.view === 'projects' ? project : null}
-                openTask={beneath.view === 'projects' && beneath.tool === 'tasks' ? (beneath.objectId ?? null) : null}
+                openTask={over?.id ?? (beneath.view === 'projects' && beneath.tool === 'tasks' ? (beneath.objectId ?? null) : null)}
                 canWrite={me.can.includes('content.create')}
                 onGo={(to) => void go(to)}
                 mayConnect={mayConnect}
@@ -718,6 +727,7 @@ export function App() {
                 created,
                 current,
                 reading,
+                covered: covers(taskView),
                 reloadRooms,
                 startDirect,
                 roomBeside,
@@ -744,7 +754,7 @@ export function App() {
                 /* Pages own their scrolling. This frame clips their entrance
                    motion: a full-height page translated down by page-in must
                    not create a second scrollbar and narrow the whole sheet. */
-                className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip"
+                className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip"
                 /* The one sheet everything is on, under the bar and beside the
            sidebar: a line along both and a round corner where they meet. */
                 style={
@@ -903,7 +913,7 @@ export function App() {
                     // the composer sits at the bottom of it, not at the bottom of the
                     // page. Inside the project screen it inherits that from the tool
                     // panel; here there is nothing above it to inherit from.
-                    <RoomBar>
+                    <RoomBar task={taskView}>
                       <Chat
                         key={room}
                         conversationId={room}
@@ -966,6 +976,7 @@ export function App() {
                   project,
                   reloadRooms,
                   canCreate,
+                  task: taskView,
                 })}
 
                 {view === 'members' && !membersDoor(me.can) && (
@@ -1043,6 +1054,7 @@ export function App() {
                     phone={phone}
                   />
                 )}
+                {over && <TaskOver key={over.project.id} at={over} me={me} revision={revision} navigate={navigate} />}
               </main>
               {/* Not over the room it is: the same conversation twice on one
                   window is two lines to type in and nothing more. */}

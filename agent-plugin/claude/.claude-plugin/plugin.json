@@ -1,5 +1,5 @@
 {
-  "name": "tuff",
+  "name": "recipe-room",
   "displayName": "Recipe Room",
   "version": "0.1.6",
   "description": "Recipe Room for an agent you start yourself: Recipe Room's MCP server as the agent, the steps it takes shown on its task, and a Stop that holds.",

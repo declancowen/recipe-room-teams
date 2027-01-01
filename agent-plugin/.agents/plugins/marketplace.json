@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "tuff",
+      "name": "recipe-room",
       "source": {
         "source": "local",
         "path": "./codex"

@@ -12,19 +12,18 @@ export const HELP = `Recipe Room runner ${VERSION} — waits for work given to y
 a fresh Claude Code, Codex, Grok Build, Cursor, Antigravity or OpenCode
 process on this machine for each piece.
 
-  TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js --server https://app.example.com
-  TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com
+  RECIPE_ROOM_TOKEN=tok_… node /path/to/recipe-room/runner/bin/runner.js --server https://app.example.com
+  RECIPE_ROOM_TOKEN=tok_… node /path/to/recipe-room/runner/bin/runner.js install --server https://app.example.com
 
-  tuff-runner [settings]            run in this terminal
-  tuff-runner install [settings]    run at every sign-in (macOS, Linux)
-  tuff-runner uninstall [--config <file>]
-                                    stop running that settings file at sign-in
-  tuff-runner release               let runs start again in a folder an earlier
-                                    careful run changed, once you have checked it
+  recipe-room-runner [settings]                  run in this terminal
+  recipe-room-runner install [settings]          run at every sign-in (macOS, Linux)
+  recipe-room-runner uninstall [--config <file>] stop running that settings file at sign-in
+  recipe-room-runner release                     let runs start again after checking
+                                                 the folders a careful run changed
 
 Settings (flags win over ${configPath('~').replace(homedir(), '~')}):
-  --token <token>       the agent's token — better in TUFF_TOKEN, off the command line
-  --server <address>    your Recipe Room origin (or TUFF_URL / settings file)
+  --token <token>       the agent's token — better in RECIPE_ROOM_TOKEN, off the command line
+  --server <address>    your Recipe Room origin (or RECIPE_ROOM_URL / settings file)
   --cli claude|codex|grok|cursor|opencode|agy  default claude
   --dir <folder>        where the agent works; default this folder
   --max <n>             runs at once, 1 to 8; default 8, and the agent's
@@ -49,7 +48,7 @@ Only in the settings file:
 
 /** Said when the token came on the command line, where `ps` and the shell's history keep it. */
 export const TOKEN_HINT =
-  'The token on the command line can be read by other programs here and stays in your shell history. Next time set TUFF_TOKEN instead, or run install once, which keeps it in a file only you can read.'
+  'The token on the command line can be read by other programs here and stays in your shell history. Next time set RECIPE_ROOM_TOKEN instead, or run install once, which keeps it in a file only you can read.'
 
 /**
  * Run the command. Answers the exit code; the runner itself resolves it
@@ -75,7 +74,7 @@ export async function main(args, { env = process.env, log = (l) => console.log(l
   const home = env.HOME || homedir()
   const cmd = positionals[0] ?? 'run'
   if (positionals.length > 1 || !['run', 'install', 'uninstall', 'release'].includes(cmd)) {
-    log(`Unknown command: ${positionals.join(' ')}. See tuff-runner --help.`)
+    log(`Unknown command: ${positionals.join(' ')}. See recipe-room-runner --help.`)
     return 2
   }
   /* The file's path alone: its service is found without a token or the rest of the settings. */

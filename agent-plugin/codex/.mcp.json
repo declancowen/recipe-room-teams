@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "tuff": {
+    "recipe-room": {
       "type": "http",
       "url": "https://configure-recipe-room.invalid/mcp",
-      "bearer_token_env_var": "TUFF_AGENT_TOKEN"
+      "bearer_token_env_var": "RECIPE_ROOM_AGENT_TOKEN"
     }
   }
 }

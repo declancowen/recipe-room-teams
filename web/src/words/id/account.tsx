@@ -68,8 +68,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   newPassword: 'Kata sandi baru',
   interfaceLanguage: 'Bahasa antarmuka',
   notTranslated: 'Tugas, pesan, nama, dan apa pun yang ditulis orang tidak diterjemahkan.',
-  tokensAbout:
-    'Untuk agen AI yang bekerja atas nama Anda, seperti Claude, ChatGPT, atau klien MCP apa pun. Token hanya dapat melakukan apa yang dapat Anda lakukan, dan tindakannya muncul dengan nama Anda di Aktivitas.',
+  tokensAbout: 'Token hanya dapat melakukan apa yang dapat Anda lakukan, dan tindakannya muncul dengan nama Anda di Aktivitas.',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       Untuk menghubungkan ChatGPT atau Claude di web, tambahkan {address} sebagai konektor. Anda akan diminta untuk mengizinkannya. {how}

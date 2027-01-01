@@ -650,9 +650,9 @@
   --veil: oklch(100% 0 0 / 0.78);
   /* On `--danger`: white in light; the dark theme's red is pale and wants dark ink. */
   --on-danger: #ffffff;
-  /* The open row of the sidebar: lifted off the grey, as a sheet of paper. */
-  --side-on: var(--surface);
-  --side-on-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 1px var(--line);
+  /* The open row of a column of places, and the tab in front: a ground a step
+     past the hover's, in both themes. */
+  --side-on: color-mix(in srgb, var(--n-3) 65%, var(--n-4));
 }
 
 /*
@@ -1224,15 +1224,13 @@ html:lang(ja) :is(h1, h2, h3) {
 }
 
 /*
- * The tabs floating at a phone's foot.
+ * The tabs across a phone's foot.
  *
- * `--foot-gap` is the air under them: the home indicator's height where
- * there is one, so they stand clear of it, and twenty where there is not.
- * It overlapped the indicator by eight until the page reached under the
- * phone's edges (`viewport-fit=cover`), and on an installed iPhone the
- * indicator then ran across the tabs. `--foot` is how far up anything at
- * the foot of the screen stands so the tabs do not cover it: the end of
- * every list, the line to write on, the undo toast. Nought above 640;
+ * `--foot-gap` is the ground under them: most of the home indicator's height
+ * where there is one, so they stand clear of it, and six where there is not.
+ * `--foot` is the bar whole — its line, the six over a tab, the tab's 48 and
+ * that ground — and so how far up anything at the foot of the screen stands
+ * clear of it: the end of every list, the line to write on, the undo toast. Nought above 640;
  * inside a room, where there are no tabs, the indicator's height.
  */
 :root {
@@ -1241,10 +1239,9 @@ html:lang(ja) :is(h1, h2, h3) {
 }
 @media (max-width: 639px) {
   :root {
-    /* Clear of the home indicator rather than over it: the tabs sat low
-       enough on an installed iPhone that the indicator ran across them. */
-    --foot-gap: max(20px, env(safe-area-inset-bottom, 0px));
-    --foot: calc(64px + 8px + var(--foot-gap));
+    /* The indicator itself is the lowest thirteen of its thirty-four. */
+    --foot-gap: max(6px, env(safe-area-inset-bottom, 0px) - 10px);
+    --foot: calc(55px + var(--foot-gap));
   }
   /* With the keyboard up there are no tabs and no indicator under the
      line to write on — `data/keyboard.ts` — so it sits on the keys, with
@@ -1252,6 +1249,12 @@ html:lang(ja) :is(h1, h2, h3) {
   :root[data-keyboard] {
     --foot-gap: 8px;
     --foot: 8px;
+  }
+  /* Put away, not left to the keys to cover: an installed iPhone app shrinks
+     its window to the top of them, and the tabs came up with its foot, over
+     the line being written on. */
+  :root[data-keyboard] [data-phone-tabs] {
+    display: none;
   }
 }
 
@@ -1436,6 +1439,7 @@ html:lang(ja) :is(h1, h2, h3) {
     --art-mid: #b5b1a8;
     --art-lo: #cbc7be;
     --hover: rgb(62 54 36 / 0.12);
+    --side-on: #cbc7be;
     --card-lit: color-mix(in srgb, var(--card) 90%, rgb(62 54 36));
     --line: rgb(0 0 0 / 0.22);
     --ink-2: var(--n-8);
@@ -1609,7 +1613,6 @@ html:lang(ja) :is(h1, h2, h3) {
   --dialog-edge: var(--line-strong);
   --on-danger: #1f1110;
   --side-on: var(--n-3);
-  --side-on-shadow: none;
   --scrim: rgb(0 0 0 / 0.55);
 }
 
@@ -1820,9 +1823,13 @@ html:lang(ja) :is(h1, h2, h3) {
   display: none;
 }
 
-::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+/* Under a pointer only: sized here it is no longer an overlay, and on an
+   Android phone it stood every screen in by its twelve on the right. */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 ::-webkit-scrollbar-track,
@@ -3139,7 +3146,7 @@ img[draggable='false'] {
   transition-duration: 160ms;
 }
 /*
- * A window written in is a sheet on a phone — and
+ * A window that makes something is a sheet on a phone, and
  * a sheet rises from the foot of the screen and goes back down it, as a
  * menu's sheet does. Transform only: it is opaque the whole way, the scrim
  * fading behind it.
@@ -3158,13 +3165,12 @@ img[draggable='false'] {
   transform: translateY(100%);
   transition-duration: 160ms;
 }
-/* Its top bar's buttons are a thumb's: 44 tall, and said at the size the
-   rest of a phone's chrome is. */
-[data-sheet-bar] {
-  --control-h: 44px;
-}
-[data-sheet-bar] [data-control] {
-  font-size: 15px;
+/* Its top bar's buttons are the size every button is, and a thumb's to
+   press: six more above and below, 44 in all. */
+[data-sheet-bar] [data-control]::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 /* What scrolls in it ends on the writing dock while the dock is up, and
    on the home indicator while the keys are down. */
@@ -4633,14 +4639,9 @@ img[draggable='false'] {
     color: var(--ink-2) !important;
   }
 }
-/* On a column of places a lit row is a step darker than one in the work. */
-[data-side-column],
-[data-tools-column],
-[data-settings-column] {
-  --hover: var(--n-3);
-}
 /* In the dark, short of the ground of the row you are on, or the two beside
-   each other read as one. */
+   each other read as one. Never a solid colour here: a control's hover is
+   drawn over it, and a solid one drew over the workspace's name. */
 [data-theme='dark'] :is([data-side-column], [data-tools-column], [data-settings-column]) {
   --hover: rgb(255 250 235 / 0.05);
 }
@@ -5460,6 +5461,24 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
   inset: 0 0 auto;
   height: 44px;
   -webkit-app-region: drag;
+}
+/* The offline band goes under that bar, not over it. The system's buttons
+   are fixed to the window's own top: a band above the strip pushed the strip
+   down by its height and left them across the edge between the two. */
+[data-mac-app] [data-offline-band] {
+  top: 44px;
+}
+[data-mac-app]:has([data-offline-band]) {
+  --above: calc(44px + var(--offline-h));
+}
+[data-mac-app] body:has([data-tab-strip]) {
+  padding-top: 0;
+}
+[data-mac-app] [data-app-shell]:has([data-tab-strip]) {
+  height: calc(var(--app-h) - var(--dock-h));
+}
+[data-mac-app] [data-app-shell] > [data-tab-strip] {
+  margin-bottom: var(--offline-h);
 }
 
 /*

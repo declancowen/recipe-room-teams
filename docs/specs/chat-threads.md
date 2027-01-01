@@ -144,7 +144,8 @@ laid over the page or the palette answers first, a list open under @ or #
 takes it, and words being written keep it — Escape in a line with words in
 it is the line's. The thread's own line, empty, is the exception: it has the
 hand from the moment the thread opens, so Escape there is the way out
-rather than a press that only lets go of the field.
+rather than a press that only lets go of the field. A task open over the
+room or beside it is nearer than the thread from anywhere else.
 
 ## The same room from the column
 

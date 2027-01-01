@@ -68,8 +68,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   newPassword: 'Nowe hasło',
   interfaceLanguage: 'Język interfejsu',
   notTranslated: 'Zadania, wiadomości, nazwy i wszystko inne, co piszą ludzie, nie jest tłumaczone.',
-  tokensAbout:
-    'Dla agentów AI, które działają w twoim imieniu, takich jak Claude, ChatGPT czy dowolny klient MCP. Token może tylko to, co ty, a jego działania widać w Aktywności pod twoim imieniem.',
+  tokensAbout: 'Token może tylko to, co ty, a jego działania widać w Aktywności pod twoim imieniem.',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       Aby połączyć ChatGPT lub Claude w przeglądarce, dodaj {address} jako konektor. Pojawi się prośba o zgodę. {how}

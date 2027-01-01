@@ -329,7 +329,7 @@ export function SettingsScreen({
                     style={{
                       height: 'var(--nav-h)',
                       letterSpacing: 'var(--track-body)',
-                      ...(s === section ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+                      ...(s === section ? { background: 'var(--side-on)' } : {}),
                     }}
                   >
                     <span

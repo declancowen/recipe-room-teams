@@ -34,6 +34,27 @@ Two sizes and not five. Every breakpoint is a layout somebody has to keep
 working, and the product has one shape that needs a second: three columns, or
 one with the navigation folded away.
 
+## On a phone
+
+Below 640 the drawer is a bar across the foot: Tasks, Projects, Chat, Search
+and More. It is the work's own ground with the line every column has, and
+the place you are in is filled as the sidebar fills its row; nothing of the
+work shows under it. It stands clear of the home indicator, and goes while
+the keyboard is up.
+
+A window that makes something — a task, an event, an announcement, a
+project, a chat — slides up from the foot, its buttons the size of any other
+and 44 to press. A question, or a setting changed, is still a window in the
+middle, as all of them are on a wider screen.
+
+One head at a time. The app's bar steps aside for a room and for an open
+task, whose own head says where you are and has the way back.
+
+What is on the screen before the stylesheet arrives — the launch image, the
+status bar, the splash, the icon — is in the theme's own colours, phone and
+desk, light and dark. `web/test/first-frame.test.ts` holds them to
+`theme.css`: change a colour there and run `pnpm icons`.
+
 ## What does not move
 
 The address bar still decides what is open. A drawer is not a screen: it has

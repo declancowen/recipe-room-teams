@@ -81,10 +81,10 @@ test('each actual copied plugin command prepares the fork source and installs it
       assert.equal(r.status, 0, r.stderr)
       const marketplace = join(f.home, '.local/share/recipe-room/marketplace')
       const manifest = JSON.parse(readFileSync(join(marketplace, client, '.mcp.json'), 'utf8'))
-      assert.equal(manifest.mcpServers.tuff.url, 'https://room.example:8443/mcp')
+      assert.equal(manifest.mcpServers['recipe-room'].url, 'https://room.example:8443/mcp')
       assert.ok(f.calls().some((c) => c[0] === client && c.includes(marketplace)))
-      assert.ok(f.calls().some((c) => c[0] === client && c.includes('tuff@recipe-room')))
-      assert.equal(readFileSync(join(f.home, '.config/tuff/server'), 'utf8'), 'https://room.example:8443')
+      assert.ok(f.calls().some((c) => c[0] === client && c.includes('recipe-room@recipe-room')))
+      assert.equal(readFileSync(join(f.home, '.config/recipe-room/server'), 'utf8'), 'https://room.example:8443')
       assert.equal(f.run(command).status, 0, 'a clean existing source checkout updates before preparation')
       assert.equal(f.calls().filter((c) => c[0] === 'git' && c[1] === 'clone').length, 1)
       const installed = f.calls().filter((c) => c[0] === client).length
@@ -94,7 +94,7 @@ test('each actual copied plugin command prepares the fork source and installs it
         0,
       )
       assert.equal(
-        readFileSync(join(f.home, '.config/tuff/server'), 'utf8'),
+        readFileSync(join(f.home, '.config/recipe-room/server'), 'utf8'),
         'https://room.example:8443',
         'a source check failure preserves existing credentials',
       )

@@ -20,7 +20,7 @@ const PEM = /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?(?:-----END [A-Z0-9 ]+-----|$)/g
    AWS's access key ids, Recipe Room's own, GitLab's, Stripe's keys and webhook
    secrets, Google's API keys, npm's, Hugging Face's, SendGrid's, and
    anything JWT-shaped. Each with enough after the prefix that a word like
-   `sk-learn`, `tuff_agent` or `hf_hub` is left alone. */
+   `sk-learn`, `recipe_room_agent` or `hf_hub` is left alone. */
 const PREFIXED = new RegExp(
   [
     'sk-ant-[A-Za-z0-9_-]{8,}',
@@ -171,6 +171,7 @@ export function secretsFile(path) {
   const parts = path.split(/[\\/]+/).filter(Boolean)
   const name = (parts.at(-1) ?? '').toLowerCase()
   if (!name) return false
+  if (parts.some((part, i) => part.toLowerCase() === '.config' && /^(recipe-room|tuff)$/i.test(parts[i + 1] ?? ''))) return true
   if (name === '.env') return true
   if (name.startsWith('.env.')) return name !== '.env.example' && name !== '.env.sample'
   if (SECRET_NAMES.has(name)) return true

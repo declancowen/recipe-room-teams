@@ -1265,7 +1265,7 @@ function Item({
         /* Selection is the whole row, not a bar at its edge. The rail was
            there to mark a row without changing its ground; with a ground to
            change, it is a second answer to the same question. */
-        ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+        ...(on ? { background: 'var(--side-on)' } : {}),
       }}
     >
       {/*

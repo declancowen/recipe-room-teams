@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react'
+import { useState, useEffect, useRef, useCallback, useContext, useLayoutEffect } from 'react'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { api, Refused } from '../../data/api.js'
 import { usePhone } from '../kit.jsx'
@@ -13,6 +13,7 @@ import { sending } from './thread.jsx'
 import { useAgentsWorking, useSayTyping, useTypists } from './typing.jsx'
 import { useRoomRuns } from './roomRuns.jsx'
 import { type ChatProps } from '../Chat.jsx'
+import { covers, TaskOverContext } from '../app/shell.jsx'
 
 /* What this machine kept of a room the server no longer shows this reader. */
 function forgetRoom(roomId: string): void {
@@ -250,9 +251,13 @@ export function useRoomHistory({
    * half the room somebody came to read. And not out of another field, a
    * dialog or the palette: focus is not taken from where somebody already is.
    * Escape in an empty field gives the bare keys back, 1…6 among them.
+   * A task the address brought with the room has the keys, whichever of the
+   * two was read first.
    */
+  const taskOver = useContext(TaskOverContext)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on arriving only; a task closed later gives the keys back to its card
   useEffect(() => {
-    if (!roomId || !ready) return
+    if (!roomId || !ready || taskOver) return
     if (!matchMedia('(pointer: fine)').matches) return
     const now = document.activeElement as HTMLElement | null
     if (now && !now.closest('[data-chat-composer]') && (now.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(now.tagName))) return
@@ -635,7 +640,8 @@ export function useRoomHistory({
   }, [roomId])
   /* Whether the window is being looked at: a room open in a tab behind
      others has not been read, and marking it read is what kept a direct
-     message off the phone. */
+     message off the phone. Nor one under a task that covers it. */
+  const covered = covers(taskOver)
   const [shown, setShown] = useState(() => document.visibilityState === 'visible')
   useEffect(() => {
     const look = () => setShown(document.visibilityState === 'visible')
@@ -652,12 +658,12 @@ export function useRoomHistory({
      * sidebar for one room being opened, which the shell now answers
      * without waiting. Nothing is owed until the newest message changes.
      */
-    if (!roomId || !ready || !shown || unreadHeld.current === roomId) return
+    if (!roomId || !ready || !shown || covered || unreadHeld.current === roomId) return
     const key = `${roomId}:${messages[messages.length - 1]?.id ?? ''}`
     if (marked.current === key) return
     marked.current = key
     void api(`/conversations/${roomId}/read`, { method: 'POST' }).catch(() => {})
-  }, [roomId, ready, messages, shown])
+  }, [roomId, ready, messages, shown, covered])
 
   /*
    * And again on the way out.
@@ -673,11 +679,18 @@ export function useRoomHistory({
    * room alone, so it is one request per room rather than one per message,
    * and the server marks up to its own newest rather than to a number sent
    * from here — this cannot mark anything that was not there to read.
+   *
+   * Left from under a task, what arrived there was not. Said in an effect,
+   * so the way out of a room asks how it was while it was still open.
    */
+  const coveredThen = useRef(covered)
+  useEffect(() => {
+    coveredThen.current = covered
+  }, [covered])
   useEffect(() => {
     if (!roomId) return
     return () => {
-      if (unreadHeld.current === roomId) return
+      if (coveredThen.current || unreadHeld.current === roomId) return
       void api(`/conversations/${roomId}/read`, { method: 'POST' }).catch(() => {})
     }
   }, [roomId])

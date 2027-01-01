@@ -41,7 +41,7 @@ export function client({ server, token, version, fetch = globalThis.fetch }) {
           authorization: `Bearer ${token}`,
           'content-type': 'application/json',
           accept: 'application/json',
-          'user-agent': `tuff-runner/${version}`,
+          'user-agent': `recipe-room-runner/${version}`,
         },
         body: JSON.stringify(body),
         signal: w.signal,

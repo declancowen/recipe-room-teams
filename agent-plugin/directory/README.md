@@ -11,7 +11,7 @@ the prepared directory with Claude Code's local-plugin option:
 claude --plugin-dir "$HOME/.local/share/recipe-room/marketplace/directory"
 ```
 
-Run `/mcp`, choose **tuff** and authenticate. The chosen server opens in your
+Run `/mcp`, choose **recipe-room** and authenticate. The chosen server opens in your
 browser and asks which workspace and access you allow. The server's existing
 permissions govern the tools. Revoking the connection in Account disconnects it.
 Use this personal connection or the agent plugin, according to whose permissions

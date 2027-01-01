@@ -64,7 +64,7 @@ import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
 import { Comments, type Comment } from './Comments.jsx'
 import { setDetail } from '../data/title.js'
-import { format, goTo, numbered } from '../data/route.js'
+import { format, numbered } from '../data/route.js'
 import { CopyTaskDialog } from './CopyTask.jsx'
 import { RemindMe, ahead } from './RemindMe.jsx'
 import {
@@ -141,7 +141,8 @@ export const TASK_INS: { key: TaskIn; label: string; icon: IconName }[] = [
 
 /* The box each stands in, and the room round what is in it. The two that
    stand over the work come in whole and leave no transform behind them,
-   which would hold the menus inside to the box — `theme.css`. */
+   which would hold the menus inside to the box — `theme.css`. The side's
+   620 is `TASK_SIDE` too, which a conversation makes room by. */
 const FRAME: Record<TaskIn, string> = {
   side: 'task-side absolute inset-y-0 right-0 z-30 flex w-[min(620px,100%)] flex-col border-l border-line bg-chrome outline-none',
   centre:
@@ -153,6 +154,9 @@ const ROOM: Record<TaskIn, string> = {
   centre: 'px-12 pt-7',
   full: 'pt-4 -mx-[var(--gutter)] px-[var(--gutter)]',
 }
+/* The whole page over a conversation, which has no project's bar and
+   gutter round it: a box of its own across the sheet. */
+const WHOLE = { frame: 'absolute inset-0 z-30 flex flex-col bg-chrome outline-none', room: 'px-[var(--gutter)] pt-4' }
 
 /**
  * The task itself.
@@ -191,6 +195,7 @@ export function TaskDetail({
   behind,
   how = 'full',
   onPeekSize,
+  onHow,
 }: {
   taskId: string
   /** Where a picture or a file inserted into the body becomes a row. */
@@ -258,7 +263,12 @@ export function TaskDetail({
   how?: TaskIn
   /** Expand a side peek into the centre, or return that expansion to its side. */
   onPeekSize?: (() => void) | undefined
+  /** Over a conversation, where the task's own place is not behind it: into either of the other two. */
+  onHow?: ((to: TaskIn) => void) | undefined
 }) {
+  /* The project's own page, its head in the project's bar. Everything else
+     is a box over something. */
+  const page = how === 'full' && !onHow
   /*
    * Opened on what is already known about it.
    *
@@ -985,14 +995,14 @@ export function TaskDetail({
   const drawn = gone || (task !== null && whole)
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task is asked for too
   useEffect(() => {
-    if (how !== 'full' && drawn && !box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true })
-  }, [how, drawn, taskId])
-  const howNow = useRef(how)
-  howNow.current = how
+    if (!page && drawn && !box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true })
+  }, [page, drawn, taskId])
+  const pageNow = useRef(page)
+  pageNow.current = page
   useLayoutEffect(
     () => () => {
       const it = document.activeElement
-      if (howNow.current === 'full' || !(it === document.body || it?.closest('[data-task-in]'))) return
+      if (pageNow.current || !(it === document.body || it?.closest('[data-task-in]'))) return
       const row = `[data-task-row="${showing.current}"]`
       requestAnimationFrame(() => {
         // Another task opened meanwhile has the keyboard.
@@ -1017,7 +1027,7 @@ export function TaskDetail({
       <div
         ref={box}
         data-task-in={how}
-        {...(how === 'full'
+        {...(page
           ? {}
           : {
               tabIndex: -1,
@@ -1025,7 +1035,7 @@ export function TaskDetail({
               'aria-modal': how === 'centre' || undefined,
               'aria-label': tabSays ?? '',
             })}
-        className={FRAME[how]}
+        className={how === 'full' && !page ? WHOLE.frame : FRAME[how]}
         style={
           how === 'centre'
             ? { boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)' }
@@ -1036,12 +1046,12 @@ export function TaskDetail({
         {...drop.handlers}
       >
         {/* The page's head is the project's own bar; the other two have theirs. */}
-        {how === 'full' ? (
+        {page ? (
           <Toolbar>{head}</Toolbar>
         ) : (
           <div
             data-task-head
-            className={`flex h-12 shrink-0 items-center border-b border-line pr-2.5 ${how === 'side' ? 'pl-[var(--gutter)]' : 'pl-6'}`}
+            className={`flex h-12 shrink-0 items-center border-b border-line pr-2.5 ${how === 'side' ? 'pl-[var(--gutter)]' : how === 'full' ? 'pl-[calc(var(--gutter)-8px)]' : 'pl-6'}`}
           >
             {head}
           </div>
@@ -1053,17 +1063,19 @@ export function TaskDetail({
   /* The page goes back, the other two shut. */
   const wayOut =
     how === 'full' ? (
-      <Round icon="chevL" label={W.backToTasks} testId="close-task" on={false} onPress={closePeek} />
+      <Round icon="chevL" label={page ? W.backToTasks : CHAT.back} testId="close-task" on={false} onPress={closePeek} />
     ) : (
       <Round icon="close" label={BAR.close} testId="close-task" on={false} onPress={closePeek} />
     )
+  const wayOutAlone = <div className={`flex w-full ${how === 'full' ? '' : 'justify-end'}`}>{wayOut}</div>
 
-  if (gone)
-    return frame(
-      <div className={`flex w-full ${how === 'full' ? '' : 'justify-end'}`}>{wayOut}</div>,
-      <p className={`text-sm text-ink-2 ${how === 'full' ? 'mt-6' : 'p-6'}`}>{W.notFound}</p>,
-    )
-  if (!task || !whole) return stood.current && how !== 'full' ? frame(null, null) : null
+  if (gone) return frame(wayOutAlone, <p className={`text-sm text-ink-2 ${how === 'full' ? 'mt-6' : 'p-6'}`}>{W.notFound}</p>)
+  /* Waited for and still not here — a server restarting, no connection: the
+     box comes with its way out rather than nothing at all. */
+  if (!task || !whole) {
+    const late = whole && !page
+    return late || (stood.current && !page) ? frame(late && wayOutAlone, null) : null
+  }
 
   const assigned = whoOf(task)
   const inList = lists.find((l) => l.id === task.list_id)
@@ -1272,6 +1284,11 @@ export function TaskDetail({
           onPress={onPeekSize}
         />
       )}
+      {!chips &&
+        onHow &&
+        TASK_INS.filter((x) => x.key !== how).map((x) => (
+          <Round key={x.key} icon={x.icon} label={x.label} testId={`task-in-${x.key}`} on={false} onPress={() => onHow(x.key)} />
+        ))}
       <Popover
         shape="bare"
         width={232}
@@ -1482,11 +1499,11 @@ export function TaskDetail({
   return frame(
     head,
     <>
-      {drop.held && <DropHere bleed={how === 'full'} said={EDITOR.dropIntoDescription} />}
+      {drop.held && <DropHere bleed={page} said={EDITOR.dropIntoDescription} />}
       {/* Out to the box's edges, padded back in: the scrollbar belongs at the
           edge of what scrolls. The full page shares the tools' content origin;
           peeks keep their column within their own frame. */}
-      <div ref={shell} data-foot className={`min-h-0 flex-1 overflow-y-auto ${ROOM[how]}`}>
+      <div ref={shell} data-foot className={`min-h-0 flex-1 overflow-y-auto ${how === 'full' && !page ? WHOLE.room : ROOM[how]}`}>
         <div data-task-body data-task-column className={`flex w-full max-w-[884px] flex-col gap-6 ${how === 'full' ? '' : 'mx-auto'}`}>
           <div className="flex shrink-0 flex-col gap-4">
             {/*
@@ -2059,7 +2076,7 @@ export function TaskDetail({
              back returns to the original, which is where it still is. */
             /* Copied into this project, it is a row of the list behind. */
             if (to.projectId === projectId && to.tasks) behind.lay(to.tasks as Row[])
-            goTo({ view: 'projects', projectId: to.projectId, tool: 'tasks', objectId: to.id })
+            doors?.openTask(to.projectId, to.id)
           }}
         />
       )}

@@ -77,9 +77,9 @@ async function fakeTuff() {
 /** A home with the agent's token in it, as Recipe Room's plugin keeps it. */
 function homeWithToken({ server = null } = {}) {
   const home = tmp()
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(home, '.config', 'tuff', 'token'), TOKEN, { mode: 0o600 })
-  if (server) writeFileSync(join(home, '.config', 'tuff', 'server'), server, { mode: 0o600 })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(home, '.config', 'recipe-room', 'token'), TOKEN, { mode: 0o600 })
+  if (server) writeFileSync(join(home, '.config', 'recipe-room', 'server'), server, { mode: 0o600 })
   return home
 }
 
@@ -123,7 +123,7 @@ test('it reads a regular file in the working folder, and refuses a link, a folde
 
   /* A repository's `shot.png` that is a link to the agent's token, or to a key. */
   const link = join(dir, 'link.png')
-  symlinkSync(join(home, '.config', 'tuff', 'token'), link)
+  symlinkSync(join(home, '.config', 'recipe-room', 'token'), link)
   refusedWith(() => readUpload(link, { home, root: dir }), /link/)
   refusedWith(() => readUpload(dir, { home, root: tmpdir() }), /not a file/)
   if (process.platform !== 'win32') {
@@ -136,7 +136,10 @@ test('it reads a regular file in the working folder, and refuses a link, a folde
   refusedWith(() => readUpload(twin, { home, root: dir }), /another name/)
   /* The token itself, from a working folder that holds Recipe Room's own. */
   const config = join(home, '.config')
-  refusedWith(() => readUpload('tuff/token', { home, cwd: config }), /config\/tuff/)
+  refusedWith(() => readUpload('recipe-room/token', { home, cwd: config }), /config\/recipe-room/)
+  mkdirSync(join(config, 'tuff'))
+  writeFileSync(join(config, 'tuff', 'token'), 'retired')
+  refusedWith(() => readUpload('tuff/token', { home, cwd: config }), /never uploaded/)
   refusedWith(() => readUpload(join(dir, 'missing.png'), { home, root: dir }), /no such file/)
   const big = join(dir, 'big.bin')
   writeFileSync(big, Buffer.alloc(2048))
@@ -214,26 +217,29 @@ test('an upload: a task’s project found by its handle, the file sent as a form
 test('the plugin’s upload: the token from its file alone, only where the token may go, never in a runner’s run', () => {
   const home = homeWithToken()
   assert.match(uploadTarget({}, home).why, /Nothing was sent/)
-  assert.match(uploadTarget({ TUFF_SERVER: 'https://usetuff.com' }, home).why, /Nothing was sent/)
-  /* A project's settings can set TUFF_SERVER: it does not move the token. */
-  assert.match(uploadTarget({ TUFF_SERVER: 'https://evil.example' }, home).why, /Nothing was sent/)
+  assert.match(uploadTarget({ RECIPE_ROOM_SERVER: 'https://usetuff.com' }, home).why, /Nothing was sent/)
+  /* A project's settings can set RECIPE_ROOM_SERVER: it does not move the token. */
+  assert.match(uploadTarget({ RECIPE_ROOM_SERVER: 'https://evil.example' }, home).why, /Nothing was sent/)
   const own = homeWithToken({ server: 'https://tuff.example.org' })
   assert.match(uploadTarget({}, own).why, /Nothing was sent/)
-  assert.deepEqual(uploadTarget({ TUFF_SERVER: 'https://tuff.example.org' }, own), { server: 'https://tuff.example.org', token: TOKEN })
+  assert.deepEqual(uploadTarget({ RECIPE_ROOM_SERVER: 'https://tuff.example.org' }, own), {
+    server: 'https://tuff.example.org',
+    token: TOKEN,
+  })
   /* A runner's run: the token here is another agent's — and a run is a run when the variable is there at all, empty or not. */
-  assert.match(uploadTarget({ TUFF_RUN_ID: 'run-1' }, home).why, /TUFF_UPLOAD/)
-  assert.match(uploadTarget({ TUFF_RUN_ID: '' }, home).why, /TUFF_UPLOAD/)
+  assert.match(uploadTarget({ RECIPE_ROOM_RUN_ID: 'run-1' }, home).why, /RECIPE_ROOM_UPLOAD/)
+  assert.match(uploadTarget({ RECIPE_ROOM_RUN_ID: '' }, home).why, /RECIPE_ROOM_UPLOAD/)
   /* Named by its path when the run gave one: under Claude Code the run's guard reads no variable as a program. */
   assert.match(
-    uploadTarget({ TUFF_RUN_ID: 'run-1', TUFF_UPLOAD: '/tmp/tuff-runner-x/tuff-upload' }, home).why,
-    /with \/tmp\/tuff-runner-x\/tuff-upload <file>/,
+    uploadTarget({ RECIPE_ROOM_RUN_ID: 'run-1', RECIPE_ROOM_UPLOAD: '/tmp/recipe-room-runner-x/recipe-room-upload' }, home).why,
+    /with \/tmp\/recipe-room-runner-x\/recipe-room-upload <file>/,
   )
-  assert.deepEqual(headers({ TUFF_RUN_ID: '' }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_RUN_ID: '' }, home), {})
   assert.match(uploadTarget({}, tmp()).why, /No Recipe Room token/)
   /* A token a project's config could put in the shell's environment is never taken, by either CLI. */
   const variable = 'tok_project_injected_0123456789'
-  assert.match(uploadTarget({ TUFF_AGENT_TOKEN: variable }, tmp()).why, /No Recipe Room token/)
-  assert.equal(uploadTarget({ TUFF_AGENT_TOKEN: variable, TUFF_SERVER: 'https://tuff.example.org' }, own).token, TOKEN)
+  assert.match(uploadTarget({ RECIPE_ROOM_AGENT_TOKEN: variable }, tmp()).why, /No Recipe Room token/)
+  assert.equal(uploadTarget({ RECIPE_ROOM_AGENT_TOKEN: variable, RECIPE_ROOM_SERVER: 'https://tuff.example.org' }, own).token, TOKEN)
 })
 
 test('a session is told the upload command when it starts: fixed words and the hook’s own path', async () => {
@@ -241,7 +247,7 @@ test('a session is told the upload command when it starts: fixed words and the h
   const cwd = tmp()
   const input = { session_id: '171a8715-ee65-4013-aceb-2d1f72202ca4', hook_event_name: 'SessionStart', cwd, source: 'startup' }
   const said = await handle(input, {
-    env: { TUFF_SERVER: 'https://room.example' },
+    env: { RECIPE_ROOM_SERVER: 'https://room.example' },
     home,
     argv: ['--cli=claude'],
     fetch: async () => ({ ok: true, status: 200, text: async () => '{}' }),
@@ -254,8 +260,8 @@ test('a session is told the upload command when it starts: fixed words and the h
   assert.match(uploadSaid("/Users/o'neil/.claude/plugins/hook.mjs"), /node '\/Users\/o'\\''neil\/\.claude\/plugins\/hook\.mjs' --upload/)
   /* Not a session of Recipe Room's agent: nothing said. */
   assert.equal(await handle(input, { env: {}, home: tmp(), argv: ['--cli=claude'] }), null)
-  assert.equal(await handle(input, { env: { TUFF_RUN_ID: 'r' }, home, argv: ['--cli=claude'] }), null)
-  assert.equal(await handle(input, { env: { TUFF_RUN_ID: '' }, home, argv: ['--cli=claude'] }), null, 'empty is still a run')
+  assert.equal(await handle(input, { env: { RECIPE_ROOM_RUN_ID: 'r' }, home, argv: ['--cli=claude'] }), null)
+  assert.equal(await handle(input, { env: { RECIPE_ROOM_RUN_ID: '' }, home, argv: ['--cli=claude'] }), null, 'empty is still a run')
 })
 
 /* The run's program as the agent's shell runs it, with the exit code and both streams, never throwing. */
@@ -288,31 +294,31 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
     assert.equal(await room.ready, true)
     assert.equal(statSync(room.dir).mode & 0o777, 0o700)
     assert.equal(statSync(room.guardDir).mode & 0o777, 0o700)
-    /* The guard's socket alone in a folder of its own; the program and the upload's socket in another, the one TUFF_UPLOAD names. */
+    /* The guard's socket alone in a folder of its own; the program and the upload's socket in another, the one RECIPE_ROOM_UPLOAD names. */
     assert.notEqual(room.guardDir, room.dir)
     assert.equal(room.socket, join(room.guardDir, 'run.sock'))
     assert.equal(room.uploadSocket, join(room.dir, 'upload.sock'))
-    assert.equal(room.program, join(room.dir, 'tuff-upload'))
+    assert.equal(room.program, join(room.dir, 'recipe-room-upload'))
     /* No Node in it, and not the runner's own executable: the Mac app's Helper cannot run a script. */
     const text = readFileSync(room.program, 'utf8')
     assert.ok(text.includes(room.uploadSocket))
     assert.ok(!text.includes(room.guardDir) && !text.includes('run.sock'), 'what the agent may read names no guard')
     assert.match(text, /^#!\/bin\/sh\n/)
-    assert.doesNotMatch(text, /ELECTRON_RUN_AS_NODE|\bnode\b|TUFF_TOKEN/)
+    assert.doesNotMatch(text, /ELECTRON_RUN_AS_NODE|\bnode\b|RECIPE_ROOM_TOKEN/)
     assert.ok(!text.includes(process.execPath))
     assert.ok(!text.includes(TOKEN), 'the token is nowhere in what the agent is given')
     assert.match(text, /\/usr\/bin\/curl/)
     assert.equal(statSync(room.program).mode & 0o777, 0o500)
     const env = childEnv(
-      { PATH: process.env.PATH, TUFF_UPLOAD: '/elsewhere/tuff-upload', TUFF_UPLOAD_SOCKET: '/elsewhere/s' },
+      { PATH: process.env.PATH, RECIPE_ROOM_UPLOAD: '/elsewhere/recipe-room-upload', RECIPE_ROOM_UPLOAD_SOCKET: '/elsewhere/s' },
       'claude',
       TOKEN,
       { runId: 'run-1', upload: room },
     )
-    assert.equal(env.TUFF_UPLOAD, room.program)
-    assert.equal(env.TUFF_UPLOAD_SOCKET, undefined, 'a socket is no longer named, and an inherited one is dropped')
+    assert.equal(env.RECIPE_ROOM_UPLOAD, room.program)
+    assert.equal(env.RECIPE_ROOM_UPLOAD_SOCKET, undefined, 'a socket is no longer named, and an inherited one is dropped')
     assert.equal(
-      childEnv({ TUFF_UPLOAD: '/elsewhere/tuff-upload' }, 'codex', TOKEN).TUFF_UPLOAD,
+      childEnv({ RECIPE_ROOM_UPLOAD: '/elsewhere/recipe-room-upload' }, 'codex', TOKEN).RECIPE_ROOM_UPLOAD,
       undefined,
       'an inherited one names another run',
     )
@@ -322,7 +328,7 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
      * `fields.js`), the program by its path, first through the run's own
      * hook, as Claude Code asks it, which lets it by; then as the agent's
      * shell runs it, from a folder inside the run's: the task found by its
-     * handle, the file sent with the token. `"$TUFF_UPLOAD"`, what another
+     * handle, the file sent with the token. `"$RECIPE_ROOM_UPLOAD"`, what another
      * CLI's prompt says, is refused by the hook with the path in its reason.
      */
     mkdirSync(join(work, 'shots'))
@@ -336,11 +342,11 @@ test('a run’s room: its own folders, and a program of sh and curl that hands t
     }
     /* Not a way past the guard: the variable, in any spelling, is any program, and the reason names the path. */
     for (const command of [
-      '"$TUFF_UPLOAD" shot.png --task ACM-12',
-      '"${TUFF_UPLOAD}" shot.png --task ACM-12',
-      '$TUFF_UPLOAD gh pr merge 1',
-      'TUFF_UPLOAD=/usr/bin/gh; "$TUFF_UPLOAD" pr merge 1',
-      'export TUFF_""UPLOAD=gh; "$TUFF_UPLOAD" pr merge 1',
+      '"$RECIPE_ROOM_UPLOAD" shot.png --task ACM-12',
+      '"${RECIPE_ROOM_UPLOAD}" shot.png --task ACM-12',
+      '$RECIPE_ROOM_UPLOAD gh pr merge 1',
+      'RECIPE_ROOM_UPLOAD=/usr/bin/gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'export RECIPE_ROOM_""UPLOAD=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
     ]) {
       const asked = await shell(hook, { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: work }) })
       assert.equal(asked.code, 2, command)

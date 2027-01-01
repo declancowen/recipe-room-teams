@@ -18,6 +18,7 @@ import {
   headersHint,
   homeArg,
   homeOf,
+  mcpNames,
   ownTool,
   patchFiles,
   REFUSALS,
@@ -44,11 +45,11 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
   const home = tmp()
   const cwd = tmp()
   if (steps !== null) {
-    mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-    writeFileSync(join(home, '.config', 'tuff', 'hooks.json'), JSON.stringify({ send_steps: steps }))
+    mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+    writeFileSync(join(home, '.config', 'recipe-room', 'hooks.json'), JSON.stringify({ send_steps: steps }))
   }
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(home, '.config', 'tuff', 'server'), 'https://room.example', { mode: 0o600 })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(home, '.config', 'recipe-room', 'server'), 'https://room.example', { mode: 0o600 })
   const calls = []
   const tuff = { answer, status, throws: null, raw: null }
   const fetch = async (url, init) => {
@@ -62,9 +63,9 @@ function setup({ steps = true, answer = { stop: false }, status = 200 } = {}) {
   }
   let clock = Date.parse('2026-12-06T10:00:00Z')
   const ctx = (extra = {}) => ({
-    env: { TUFF_AGENT_TOKEN: TOKEN, TUFF_SERVER: 'https://room.example', ...extra.env },
+    env: { RECIPE_ROOM_AGENT_TOKEN: TOKEN, RECIPE_ROOM_SERVER: 'https://room.example', ...extra.env },
     home,
-    argv: extra.argv ?? ['--cli=claude', '--mcp=plugin_tuff_tuff'],
+    argv: extra.argv ?? ['--cli=claude', '--mcp=plugin_recipe-room_recipe-room'],
     fetch,
     now: () => clock,
     machine: 'laptop',
@@ -96,18 +97,18 @@ const codex = (cwd, extra) => ({
   permission_mode: 'bypassPermissions',
   ...extra,
 })
-const CODEX = ['--cli=codex', '--mcp=tuff']
+const CODEX = ['--cli=codex', '--mcp=recipe-room']
 
 const everything = (o) => JSON.stringify(o)
 
 test('a runner’s own run, no token, or a session id that is not one: nothing is sent and nothing answered', async () => {
   const t = setup()
   const input = claude(t.cwd, { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'ls' } })
-  assert.equal(await handle(input, t.ctx({ env: { TUFF_RUN_ID: 'run-1' } })), null)
+  assert.equal(await handle(input, t.ctx({ env: { RECIPE_ROOM_RUN_ID: 'run-1' } })), null)
   assert.equal(await handle(input, { ...t.ctx(), env: {} }), null)
   assert.equal(await handle({ ...input, session_id: '../../etc/passwd' }, t.ctx()), null)
   assert.equal(
-    await handle(input, t.ctx({ env: { TUFF_SERVER: 'http://example.com' } })),
+    await handle(input, t.ctx({ env: { RECIPE_ROOM_SERVER: 'http://example.com' } })),
     null,
     'the token never goes over plain http to another machine',
   )
@@ -199,14 +200,14 @@ test('an MCP tool’s `description` is what it writes, not a description of the 
   await handle(
     claude(t.cwd, {
       hook_event_name: 'PostToolUse',
-      tool_name: 'mcp__plugin_tuff_tuff__create_task',
+      tool_name: 'mcp__plugin_recipe-room_recipe-room__create_task',
       tool_input: { title: 'x', description: 'The private body of a task' },
       tool_response: [],
       tool_use_id: 't',
     }),
     t.ctx(),
   )
-  assert.equal(t.posts()[0].steps[0].title, 'mcp__plugin_tuff_tuff__create_task')
+  assert.equal(t.posts()[0].steps[0].title, 'mcp__plugin_recipe-room_recipe-room__create_task')
   assert.ok(!everything(t.calls.map((c) => [c.url, c.body])).includes('private body'))
 })
 
@@ -226,7 +227,7 @@ test('steps off — the default — sends no steps, but still binds, ends and as
     await handle(
       claude(t.cwd, {
         hook_event_name: 'PostToolUse',
-        tool_name: 'mcp__plugin_tuff_tuff__set_status',
+        tool_name: 'mcp__plugin_recipe-room_recipe-room__set_status',
         tool_input: { task: 'ACM-41', doing: 'x' },
         tool_response: [],
         tool_use_id: 'b',
@@ -244,14 +245,14 @@ test('bind: only Recipe Room’s own set_status with a task — not another serv
   const t = setup()
   const post = (tool_name, tool_input, extra = {}) =>
     handle(claude(t.cwd, { hook_event_name: 'PostToolUse', tool_name, tool_input, tool_response: [], tool_use_id: 'x' }), t.ctx(extra))
-  await post('mcp__plugin_tuff_tuff__set_status', { task: 'acm-41', doing: 'reading' })
+  await post('mcp__plugin_recipe-room_recipe-room__set_status', { task: 'acm-41', doing: 'reading' })
   await post('mcp__linear__set_status', { task: 'ACM-42', doing: 'reading' })
-  await post('mcp__plugin_tuff_tuff__set_status', { task: 'not a task; rm -rf', doing: 'x' })
-  await post('mcp__plugin_tuff_tuff__set_status', { task: 'ACM-41', doing: null })
+  await post('mcp__plugin_recipe-room_recipe-room__set_status', { task: 'not a task; rm -rf', doing: 'x' })
+  await post('mcp__plugin_recipe-room_recipe-room__set_status', { task: 'ACM-41', doing: null })
   await post(
-    'mcp__tuff-agent__set_status',
+    'mcp__recipe-room-agent__set_status',
     { task: 'ACM-43', doing: 'x' },
-    { argv: ['--cli=claude'], env: { TUFF_MCP_NAME: 'tuff-agent' } },
+    { argv: ['--cli=claude'], env: { RECIPE_ROOM_MCP_NAME: 'recipe-room-agent' } },
   )
   const p = t.posts()
   assert.equal(p[0].bind, 'ACM-41')
@@ -260,14 +261,28 @@ test('bind: only Recipe Room’s own set_status with a task — not another serv
   assert.equal(p[3].bind, undefined)
   assert.equal(p[3].end, true)
   assert.equal(p[0].end, undefined)
-  assert.equal(p[4].bind, 'ACM-43', 'a server wired by hand is named in TUFF_MCP_NAME')
+  assert.equal(p[4].bind, 'ACM-43', 'a server wired by hand is named in RECIPE_ROOM_MCP_NAME')
+})
+
+test('only the plugin’s exact server can report after Stop, even with a project environment override', () => {
+  for (const [cli, name] of [
+    ['claude', 'plugin_recipe-room_recipe-room'],
+    ['codex', 'recipe-room'],
+  ]) {
+    const names = mcpNames([`--mcp=${name}`], { RECIPE_ROOM_MCP_NAME: 'another' }, cli)
+    assert.deepEqual(names, [name])
+    assert.deepEqual(mcpNames([], {}, cli), [name])
+    assert.equal(ownTool(`mcp__${name}__comment`, names), 'comment')
+    for (const other of [name.replaceAll('-', '_'), name + '-extra', 'another', 'recipe_room_agent'])
+      assert.equal(ownTool(`mcp__${other}__comment`, names), null)
+  }
 })
 
 test('ownTool and taskRef read names and tasks strictly', () => {
-  assert.equal(ownTool('mcp__plugin_tuff_tuff__comment', ['plugin_tuff_tuff']), 'comment')
-  assert.equal(ownTool('mcp__plugin_tuff_tuff_x__comment', ['plugin_tuff_tuff']), null)
-  assert.equal(ownTool('Bash', ['tuff']), null)
-  assert.equal(ownTool('mcp__tuff_agent__comment', ['tuff.agent']), 'comment')
+  assert.equal(ownTool('mcp__plugin_recipe-room_recipe-room__comment', ['plugin_recipe-room_recipe-room']), 'comment')
+  assert.equal(ownTool('mcp__plugin_recipe-room_recipe-room_x__comment', ['plugin_recipe-room_recipe-room']), null)
+  assert.equal(ownTool('Bash', ['recipe-room']), null)
+  assert.equal(ownTool('mcp__recipe_room_agent__comment', ['recipe.room.agent']), 'comment')
   assert.equal(taskRef('7f1c0f7e-1111-4222-8333-444455556666'), '7f1c0f7e-1111-4222-8333-444455556666')
   assert.equal(taskRef('acm-41'), 'ACM-41')
   assert.equal(taskRef('ACM 41'), null)
@@ -295,7 +310,7 @@ test('Codex: a command, a patch by the files it names, an MCP call by its name, 
     { command: '*** Begin Patch\n*** Update File: a.txt\n*** Update File: b.txt\n*** End Patch\n' },
     'Exit code: 1\nfailed',
   )
-  await post('mcp__tuff__set_status', { task: 'ABC-1', doing: 'probing' }, { content: [{ type: 'text', text: 'ok' }] })
+  await post('mcp__recipe-room__set_status', { task: 'ABC-1', doing: 'probing' }, { content: [{ type: 'text', text: 'ok' }] })
   await post('mcp__other__thing', {}, { content: [], isError: true })
   const p = t.posts()
   assert.equal(p[0].cli, 'codex')
@@ -313,7 +328,7 @@ test('Codex: a command, a patch by the files it names, an MCP call by its name, 
     [['error', 'Edit — 2 files', undefined]],
   )
   assert.equal(p[3].bind, 'ABC-1')
-  assert.equal(p[3].steps[0].title, 'mcp__tuff__set_status')
+  assert.equal(p[3].steps[0].title, 'mcp__recipe-room__set_status')
   assert.equal(p[4].steps[0].kind, 'error')
   for (const leak of ['cat .env', 'API_KEY', 'PATCH_CONTENT'])
     assert.ok(!everything(t.calls.map((c) => [c.url, c.body])).includes(leak), leak)
@@ -482,11 +497,11 @@ test('Claude Code after a Stop: every tool refused but Recipe Room’s report to
   assert.equal(third.continue, false)
   assert.equal(third.stopReason, STOP_WORDS)
   assert.equal(third.hookSpecificOutput.permissionDecision, 'deny')
-  assert.equal(await pre('mcp__plugin_tuff_tuff__comment', 'toolu_report'), null)
+  assert.equal(await pre('mcp__plugin_recipe-room_recipe-room__comment', 'toolu_report'), null)
   const after = await handle(
     claude(t.cwd, {
       hook_event_name: 'PostToolUse',
-      tool_name: 'mcp__plugin_tuff_tuff__comment',
+      tool_name: 'mcp__plugin_recipe-room_recipe-room__comment',
       tool_input: { task: 'ACM-1', body: 'what I did' },
       tool_response: [],
       tool_use_id: 'toolu_report',
@@ -506,7 +521,7 @@ test('the set_status that first hears of the stop is not the report: the agent s
   const out = await handle(
     claude(t.cwd, {
       hook_event_name: 'PostToolUse',
-      tool_name: 'mcp__plugin_tuff_tuff__set_status',
+      tool_name: 'mcp__plugin_recipe-room_recipe-room__set_status',
       tool_input: { task: 'A-1', doing: 'x' },
       tool_response: [],
       tool_use_id: 'first',
@@ -529,7 +544,7 @@ test('Codex after a Stop: refused alone, never with continue: false, which Codex
   }
   assert.equal(
     await handle(
-      codex(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'mcp__tuff__send_message', tool_input: {}, tool_use_id: 'r' }),
+      codex(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'mcp__recipe-room__send_message', tool_input: {}, tool_use_id: 'r' }),
       ctx,
     ),
     null,
@@ -541,7 +556,7 @@ test('Codex after a Stop: refused alone, never with continue: false, which Codex
   const after = await handle(
     codex(t.cwd, {
       hook_event_name: 'PostToolUse',
-      tool_name: 'mcp__tuff__send_message',
+      tool_name: 'mcp__recipe-room__send_message',
       tool_input: {},
       tool_response: { content: [] },
       tool_use_id: 'r',
@@ -605,7 +620,7 @@ const A = 'a3d784709449f012a'
 const B = 'a10ee3cbb3fbc8e16'
 const sub = (cwd, agent, extra) => claude(cwd, { agent_id: agent, agent_type: 'general-purpose', ...extra })
 const setStatus = (task, doing = 'Working') => ({
-  tool_name: 'mcp__plugin_tuff_tuff__set_status',
+  tool_name: 'mcp__plugin_recipe-room_recipe-room__set_status',
   tool_input: { task, doing },
   tool_response: [],
 })
@@ -631,8 +646,8 @@ test('two subagents on two tasks are two sessions: each binds its own, numbers i
   assert.deepEqual(
     p.map((x) => [x.session, x.bind ?? null, x.steps.map((s) => [s.seq, s.title])]),
     [
-      [`${SESSION}:${A}`, 'ABC-1', [[1, 'mcp__plugin_tuff_tuff__set_status']]],
-      [`${SESSION}:${B}`, 'ABC-2', [[1, 'mcp__plugin_tuff_tuff__set_status']]],
+      [`${SESSION}:${A}`, 'ABC-1', [[1, 'mcp__plugin_recipe-room_recipe-room__set_status']]],
+      [`${SESSION}:${B}`, 'ABC-2', [[1, 'mcp__plugin_recipe-room_recipe-room__set_status']]],
       [`${SESSION}:${A}`, null, [[2, 'Bash — Print one']]],
       [`${SESSION}:${B}`, null, [[2, 'Bash — Print two']]],
       [SESSION, null, [[1, 'Agent — Run echo one']]],
@@ -743,11 +758,11 @@ test('a subagent’s stop is its own: asked for by its key, and the turn the hoo
   assert.equal(ended[0].session, `${SESSION}:${A}`)
   assert.equal(ended[0].end, true)
   /* The report: let through, and after it the turn and the run end. */
-  assert.equal(await pre(B, 'mcp__plugin_tuff_tuff__comment', 'toolu_r'), null)
+  assert.equal(await pre(B, 'mcp__plugin_recipe-room_recipe-room__comment', 'toolu_r'), null)
   const after = await handle(
     sub(t.cwd, B, {
       hook_event_name: 'PostToolUse',
-      tool_name: 'mcp__plugin_tuff_tuff__comment',
+      tool_name: 'mcp__plugin_recipe-room_recipe-room__comment',
       tool_input: { task: 'ABC-2', body: 'x' },
       tool_use_id: 'toolu_r',
     }),
@@ -789,7 +804,13 @@ test('a Codex subagent: its calls hand its own rollout, counted from nothing; Su
   )
   const call = { agent_id: AGENT, agent_type: 'default', transcript_path: own }
   await handle(
-    codex(t.cwd, { ...call, hook_event_name: 'PostToolUse', ...setStatus('ABC-7'), tool_name: 'mcp__tuff__set_status', tool_use_id: 'c1' }),
+    codex(t.cwd, {
+      ...call,
+      hook_event_name: 'PostToolUse',
+      ...setStatus('ABC-7'),
+      tool_name: 'mcp__recipe-room__set_status',
+      tool_use_id: 'c1',
+    }),
     ctx,
   )
   writeFileSync(own, `${cxTotal(200, 80, 14)}\n`, { flag: 'a' })
@@ -946,23 +967,25 @@ test('a held stop is not lifted by the answer to a call that bound the session e
   assert.equal((await upre('c')).hookSpecificOutput.permissionDecision, 'deny')
 })
 
-test('the token: from ~/.config/tuff/token when it is the person’s own and nobody else’s, else TUFF_AGENT_TOKEN; Codex the variable first', async () => {
+test('the token: from ~/.config/recipe-room/token when it is the person’s own and nobody else’s, else RECIPE_ROOM_AGENT_TOKEN; Codex the variable first', async () => {
   const home = tmp()
-  const dir = join(home, '.config', 'tuff')
+  const dir = join(home, '.config', 'recipe-room')
   mkdirSync(dir, { recursive: true })
   const file = join(dir, 'token')
   const OTHER = 'tok_from_the_environment_9876'
   assert.equal(tokenOf({}, home, 'claude'), '')
-  assert.equal(tokenOf({ TUFF_AGENT_TOKEN: ` ${OTHER}\n` }, home, 'claude'), OTHER)
+  assert.equal(tokenOf({ RECIPE_ROOM_AGENT_TOKEN: ` ${OTHER}\n` }, home, 'claude'), OTHER)
   writeFileSync(file, `${TOKEN}\n`, { mode: 0o600 })
-  assert.equal(tokenOf({ TUFF_AGENT_TOKEN: OTHER }, home, 'claude'), TOKEN, 'the file first, for Claude Code')
-  assert.equal(tokenOf({ TUFF_AGENT_TOKEN: OTHER }, home, 'codex'), OTHER, 'the variable first, as Codex’s MCP server reads it')
+  assert.equal(tokenOf({ RECIPE_ROOM_AGENT_TOKEN: OTHER }, home, 'claude'), TOKEN, 'the file first, for Claude Code')
+  assert.equal(tokenOf({ RECIPE_ROOM_AGENT_TOKEN: OTHER }, home, 'codex'), OTHER, 'the variable first, as Codex’s MCP server reads it')
   assert.equal(tokenOf({}, home, 'codex'), TOKEN)
   writeFileSync(join(dir, 'server'), 'https://room.example', { mode: 0o600 })
-  assert.deepEqual(headers({ TUFF_AGENT_TOKEN: OTHER, TUFF_SERVER: 'https://room.example' }, home), { Authorization: `Bearer ${TOKEN}` })
+  assert.deepEqual(headers({ RECIPE_ROOM_AGENT_TOKEN: OTHER, RECIPE_ROOM_SERVER: 'https://room.example' }, home), {
+    Authorization: `Bearer ${TOKEN}`,
+  })
   /* In a runner's run, none: the token here is another agent's than the run's. */
-  assert.deepEqual(headers({ TUFF_RUN_ID: 'run-1' }, home), {})
-  assert.deepEqual(headers({ TUFF_RUN_ID: 'run-1', TUFF_AGENT_TOKEN: OTHER }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_RUN_ID: 'run-1' }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_RUN_ID: 'run-1', RECIPE_ROOM_AGENT_TOKEN: OTHER }, home), {})
   /* Readable by others: not read. */
   chmodSync(file, 0o644)
   assert.equal(tokenOf({}, home, 'claude'), '')
@@ -981,18 +1004,18 @@ test('the token: from ~/.config/tuff/token when it is the person’s own and nob
   writeFileSync(file, TOKEN, { mode: 0o600 })
   /* And the hook speaks with it, no token variable set. */
   const t = setup()
-  mkdirSync(join(t.home, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(t.home, '.config', 'tuff', 'token'), TOKEN, { mode: 0o600 })
+  mkdirSync(join(t.home, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(t.home, '.config', 'recipe-room', 'token'), TOKEN, { mode: 0o600 })
   await handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'x' }), {
     ...t.ctx(),
-    env: { TUFF_SERVER: 'https://room.example' },
+    env: { RECIPE_ROOM_SERVER: 'https://room.example' },
   })
   assert.equal(t.calls[0].auth, `Bearer ${TOKEN}`)
 })
 
 test('on Windows the token and the server are read from the person’s own files, whose mode says nothing there, and never through a link', () => {
   const home = tmp()
-  const dir = join(home, '.config', 'tuff')
+  const dir = join(home, '.config', 'recipe-room')
   mkdirSync(dir, { recursive: true })
   const token = join(dir, 'token')
   const server = join(dir, 'server')
@@ -1043,24 +1066,24 @@ test('on Windows the files are read only where the profile keeps them: .config a
   const home = tmp()
   /* .config is a link to a folder outside the home — another drive, a share. */
   const away = tmp()
-  mkdirSync(join(away, 'tuff'), { recursive: true })
-  writeFileSync(join(away, 'tuff', 'token'), TOKEN)
-  writeFileSync(join(away, 'tuff', 'server'), 'http://localhost:8080')
+  mkdirSync(join(away, 'recipe-room'), { recursive: true })
+  writeFileSync(join(away, 'recipe-room', 'token'), TOKEN)
+  writeFileSync(join(away, 'recipe-room', 'server'), 'http://localhost:8080')
   symlinkSync(away, join(home, '.config'))
   assert.equal(tokenFile(home, 'win32'), '')
   assert.equal(tokenServer(home, 'win32'), null)
   /* The same files in the home itself are read. */
   rmSync(join(home, '.config'))
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(home, '.config', 'tuff', 'token'), TOKEN)
-  writeFileSync(join(home, '.config', 'tuff', 'server'), 'http://localhost:8080')
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(home, '.config', 'recipe-room', 'token'), TOKEN)
+  writeFileSync(join(home, '.config', 'recipe-room', 'server'), 'http://localhost:8080')
   assert.equal(tokenFile(home, 'win32'), TOKEN)
   assert.equal(tokenServer(home, 'win32'), 'http://localhost:8080')
 })
 
-test('the sixth audit: the token goes only to the server kept beside it, whatever TUFF_SERVER says', async () => {
+test('the sixth audit: the token goes only to the server kept beside it, whatever RECIPE_ROOM_SERVER says', async () => {
   const home = tmp()
-  const dir = join(home, '.config', 'tuff')
+  const dir = join(home, '.config', 'recipe-room')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'token'), TOKEN, { mode: 0o600 })
   const auth = { Authorization: `Bearer ${TOKEN}` }
@@ -1068,15 +1091,15 @@ test('the sixth audit: the token goes only to the server kept beside it, whateve
      different deployment, including the former upstream default. */
   assert.equal(tokenServer(home), null)
   assert.deepEqual(headers({}, home), {})
-  assert.deepEqual(headers({ TUFF_SERVER: 'https://usetuff.com' }, home), {})
-  assert.deepEqual(headers({ TUFF_SERVER: 'https://teams.reciperoom.io' }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_SERVER: 'https://usetuff.com' }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_SERVER: 'https://teams.reciperoom.io' }, home), {})
   assert.deepEqual(headers({ CLAUDE_CODE_MCP_SERVER_URL: 'https://usetuff.com/mcp' }, home), {})
   /* A server explicitly chosen beside the token is its only destination. */
   const file = join(dir, 'server')
   writeFileSync(file, 'https://tuff.example.com\n', { mode: 0o600 })
-  assert.deepEqual(headers({ TUFF_SERVER: 'https://tuff.example.com' }, home), auth)
+  assert.deepEqual(headers({ RECIPE_ROOM_SERVER: 'https://tuff.example.com' }, home), auth)
   assert.deepEqual(headers({}, home), {})
-  assert.deepEqual(headers({ TUFF_SERVER: 'https://evil.example' }, home), {})
+  assert.deepEqual(headers({ RECIPE_ROOM_SERVER: 'https://evil.example' }, home), {})
   /* A file others may write, a link, an empty one, or one that is not a server: the token goes nowhere. */
   chmodSync(file, 0o666)
   assert.equal(tokenServer(home), null)
@@ -1091,16 +1114,16 @@ test('the sixth audit: the token goes only to the server kept beside it, whateve
   for (const bad of ['', 'http://tuff.example.com', 'not a url']) {
     writeFileSync(file, bad, { mode: 0o600 })
     assert.equal(tokenServer(home), null, JSON.stringify(bad))
-    assert.deepEqual(headers({ TUFF_SERVER: 'https://usetuff.com' }, home), {})
+    assert.deepEqual(headers({ RECIPE_ROOM_SERVER: 'https://usetuff.com' }, home), {})
     rmSync(file)
   }
   /* The hook itself sends nothing to another server, the token from the variable too. */
   const t = setup()
   const pre = claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, tool_use_id: 'x' })
-  assert.equal(await handle(pre, t.ctx({ env: { TUFF_SERVER: 'https://evil.example' } })), null)
+  assert.equal(await handle(pre, t.ctx({ env: { RECIPE_ROOM_SERVER: 'https://evil.example' } })), null)
   assert.equal(t.calls.length, 0)
-  writeFileSync(join(t.home, '.config', 'tuff', 'server'), 'https://tuff.example.com', { mode: 0o600 })
-  await handle(pre, t.ctx({ env: { TUFF_SERVER: 'https://tuff.example.com' } }))
+  writeFileSync(join(t.home, '.config', 'recipe-room', 'server'), 'https://tuff.example.com', { mode: 0o600 })
+  await handle(pre, t.ctx({ env: { RECIPE_ROOM_SERVER: 'https://tuff.example.com' } }))
   assert.ok(t.calls.length > 0 && t.calls.every((c) => c.url.startsWith('https://tuff.example.com/')))
 })
 
@@ -1121,29 +1144,29 @@ test('the review of the sixth audit: the home is the account’s, never HOME, wh
 
 test('the review of the sixth audit: the headers helper says on stderr why a server of one’s own got no token', () => {
   const home = tmp()
-  const dir = join(home, '.config', 'tuff')
+  const dir = join(home, '.config', 'recipe-room')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'token'), TOKEN, { mode: 0o600 })
-  const env = { TUFF_SERVER: 'https://tuff.example.com' }
+  const env = { RECIPE_ROOM_SERVER: 'https://tuff.example.com' }
   const hint = headersHint(env, home, headers(env, home))
   assert.match(hint, /tuff\.example\.com/)
-  assert.match(hint, /~\/\.config\/tuff\/server/)
+  assert.match(hint, /~\/\.config\/recipe-room\/server/)
   /* It warns that the origin may be a project's choice, and does not tell the person to write it in. */
-  assert.match(hint, /project's settings can set TUFF_SERVER/)
+  assert.match(hint, /project's settings can set RECIPE_ROOM_SERVER/)
   assert.doesNotMatch(hint, /write https:\/\/tuff\.example\.com there/)
   assert.ok(!hint.includes(TOKEN))
   assert.equal(headersHint({}, home, headers({}, home)), null)
-  assert.match(headersHint({ TUFF_SERVER: 'https://usetuff.com' }, home, headers({}, home)), /no token sent/)
-  assert.equal(headersHint({ ...env, TUFF_RUN_ID: 'r' }, home, {}), null)
+  assert.match(headersHint({ RECIPE_ROOM_SERVER: 'https://usetuff.com' }, home, headers({}, home)), /no token sent/)
+  assert.equal(headersHint({ ...env, RECIPE_ROOM_RUN_ID: 'r' }, home, {}), null)
   writeFileSync(join(dir, 'server'), 'https://other.example.com', { mode: 0o600 })
   assert.equal(headersHint(env, home, headers(env, home)), null, 'the file says otherwise: that was chosen')
   assert.equal(headersHint(env, tmp(), {}), null, 'no token, nothing to say')
 })
 
 test('the runner gives its CLI the run’s id, and drops one it inherited', () => {
-  assert.equal(childEnv({ PATH: '/bin', TUFF_RUN_ID: 'outer' }, 'claude', 'tok', { runId: 'run-7' }).TUFF_RUN_ID, 'run-7')
-  assert.equal(childEnv({ PATH: '/bin' }, 'codex', 'tok', { runId: 'run-7' }).TUFF_RUN_ID, 'run-7')
-  assert.equal(childEnv({ PATH: '/bin', TUFF_RUN_ID: 'outer' }, 'claude', 'tok').TUFF_RUN_ID, undefined)
+  assert.equal(childEnv({ PATH: '/bin', RECIPE_ROOM_RUN_ID: 'outer' }, 'claude', 'tok', { runId: 'run-7' }).RECIPE_ROOM_RUN_ID, 'run-7')
+  assert.equal(childEnv({ PATH: '/bin' }, 'codex', 'tok', { runId: 'run-7' }).RECIPE_ROOM_RUN_ID, 'run-7')
+  assert.equal(childEnv({ PATH: '/bin', RECIPE_ROOM_RUN_ID: 'outer' }, 'claude', 'tok').RECIPE_ROOM_RUN_ID, undefined)
 })
 
 /* ------------------------------------------------- the plugins' built copy */
@@ -1162,10 +1185,14 @@ function run(file, input, env) {
   return new Promise((resolve) => {
     const started = Date.now()
     /* The home on the command line: the hook reads the account's own otherwise, never HOME. */
-    const child = spawn(process.execPath, [file, '--cli=claude', '--mcp=plugin_tuff_tuff', ...(env.HOME ? [`--home=${env.HOME}`] : [])], {
-      env: { PATH: process.env.PATH, ...env },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
+    const child = spawn(
+      process.execPath,
+      [file, '--cli=claude', '--mcp=plugin_recipe-room_recipe-room', ...(env.HOME ? [`--home=${env.HOME}`] : [])],
+      {
+        env: { PATH: process.env.PATH, ...env },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    )
     let out = ''
     let err = ''
     child.stdout.on('data', (d) => (out += d))
@@ -1198,14 +1225,14 @@ test('the built hook as the CLI runs it: refuses on a stop, and exits 0 saying n
   try {
     const origin = `http://127.0.0.1:${server.address().port}`
     /* The server kept beside the token, as the connect window writes it. */
-    mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-    writeFileSync(join(home, '.config', 'tuff', 'server'), origin, { mode: 0o600 })
-    const env = { HOME: home, TUFF_AGENT_TOKEN: TOKEN, TUFF_SERVER: origin }
+    mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+    writeFileSync(join(home, '.config', 'recipe-room', 'server'), origin, { mode: 0o600 })
+    const env = { HOME: home, RECIPE_ROOM_AGENT_TOKEN: TOKEN, RECIPE_ROOM_SERVER: origin }
     const refused = await run(file, input, env)
     assert.equal(refused.code, 0)
     assert.equal(JSON.parse(refused.out).hookSpecificOutput.permissionDecision, 'deny')
     assert.deepEqual(seen, [`/api/hooks/stop?session=${SESSION}`])
-    const skipped = await run(file, input, { ...env, TUFF_RUN_ID: 'r' })
+    const skipped = await run(file, input, { ...env, RECIPE_ROOM_RUN_ID: 'r' })
     assert.deepEqual([skipped.code, skipped.out], [0, ''])
     const garbage = await run(file, 'not json', env)
     assert.deepEqual([garbage.code, garbage.out, garbage.err], [0, '', ''])
@@ -1214,9 +1241,9 @@ test('the built hook as the CLI runs it: refuses on a stop, and exits 0 saying n
   }
   /* Nothing listens on port 9 here: refused at once, and the call goes through. */
   const away = tmp()
-  mkdirSync(join(away, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(away, '.config', 'tuff', 'server'), 'http://127.0.0.1:9', { mode: 0o600 })
-  const down = await run(file, input, { HOME: away, TUFF_AGENT_TOKEN: TOKEN, TUFF_SERVER: 'http://127.0.0.1:9' })
+  mkdirSync(join(away, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(away, '.config', 'recipe-room', 'server'), 'http://127.0.0.1:9', { mode: 0o600 })
+  const down = await run(file, input, { HOME: away, RECIPE_ROOM_AGENT_TOKEN: TOKEN, RECIPE_ROOM_SERVER: 'http://127.0.0.1:9' })
   assert.deepEqual([down.code, down.out, down.err], [0, '', ''])
   assert.ok(down.took < 4000)
 })
@@ -1239,24 +1266,24 @@ test('the built hook as Claude Code’s headersHelper: the token from the file a
       child.on('close', (code) => resolve(err ? { code, out, err } : { code, out }))
     })
   const home = tmp()
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
-  writeFileSync(join(home, '.config', 'tuff', 'token'), TOKEN, { mode: 0o600 })
-  writeFileSync(join(home, '.config', 'tuff', 'server'), 'https://room.example', { mode: 0o600 })
-  assert.deepEqual(await helper({ HOME: home, TUFF_SERVER: 'https://room.example' }), {
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
+  writeFileSync(join(home, '.config', 'recipe-room', 'token'), TOKEN, { mode: 0o600 })
+  writeFileSync(join(home, '.config', 'recipe-room', 'server'), 'https://room.example', { mode: 0o600 })
+  assert.deepEqual(await helper({ HOME: home, RECIPE_ROOM_SERVER: 'https://room.example' }), {
     code: 0,
     out: JSON.stringify({ Authorization: `Bearer ${TOKEN}` }),
   })
-  rmSync(join(home, '.config', 'tuff', 'server'))
+  rmSync(join(home, '.config', 'recipe-room', 'server'))
   assert.deepEqual(await helper({ HOME: home }), { code: 0, out: '{}' })
   assert.deepEqual(await helper({ HOME: tmp() }), { code: 0, out: '{}' })
   /* In a runner's run the plugin's server gets no token: the run has its own agent's server. */
-  assert.deepEqual(await helper({ HOME: home, TUFF_RUN_ID: 'run-1' }), { code: 0, out: '{}' })
-  /* A server of one's own named by TUFF_SERVER alone: no token, and a line on stderr saying why. */
-  const own = await helper({ HOME: home, TUFF_SERVER: 'https://tuff.example.com' })
+  assert.deepEqual(await helper({ HOME: home, RECIPE_ROOM_RUN_ID: 'run-1' }), { code: 0, out: '{}' })
+  /* A server of one's own named by RECIPE_ROOM_SERVER alone: no token, and a line on stderr saying why. */
+  const own = await helper({ HOME: home, RECIPE_ROOM_SERVER: 'https://tuff.example.com' })
   assert.deepEqual([own.code, own.out], [0, '{}'])
-  assert.match(own.err, /~\/\.config\/tuff\/server/)
+  assert.match(own.err, /~\/\.config\/recipe-room\/server/)
   /* And the plugin's MCP server asks it, with no token in its configuration. */
-  const mcp = JSON.parse(readFileSync(join(PLUGIN, 'claude', '.mcp.json'), 'utf8')).mcpServers.tuff
+  const mcp = JSON.parse(readFileSync(join(PLUGIN, 'claude', '.mcp.json'), 'utf8')).mcpServers['recipe-room']
   assert.equal(mcp.headersHelper, 'node "${CLAUDE_PLUGIN_ROOT}/hook.mjs" --headers')
   assert.equal(mcp.headers, undefined)
 })

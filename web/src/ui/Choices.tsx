@@ -273,7 +273,7 @@ export function Choices({
               className="flex size-8 shrink-0 items-center justify-center text-accent disabled:text-ink-3"
               style={{ borderRadius: 'var(--r-field)', background: 'var(--hover)' }}
             >
-              <Icon name="send" size={16} />
+              <Icon name="send" size={22} />
             </button>
           </form>
         ))}

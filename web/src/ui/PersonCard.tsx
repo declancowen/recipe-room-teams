@@ -22,6 +22,7 @@ export type PersonDoors = {
   open?: (actorId: string) => void
   /** The direct conversation with them, made the first time. */
   message: (actorId: string) => void
+  nearTask: (taskId: string) => void
   openTask: (projectId: string, taskId: string) => void
   /** A document named in a message — `docs/specs/docs.md`. */
   openFile?: (projectId: string, fileId: string) => void

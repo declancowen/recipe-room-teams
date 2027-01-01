@@ -86,9 +86,9 @@ export function Dialog({
   /** What stands where the title does — the place the thing will live. */
   head?: React.ReactNode
   /**
-   * On a phone, a sheet the height of the screen rather than a box over it,
-   * with Cancel and the footer's actions across its top — the iPhone app's
-   * new-task sheet.
+   * On a phone, a window that makes something slides up from the foot rather
+   * than standing over the work. A large one is the height of the screen,
+   * with Cancel and the footer's actions across its top, above the keys.
    */
   sheet?: boolean
   /**
@@ -306,10 +306,22 @@ export function Dialog({
     )
   }
 
+  /* On a phone it stands on the foot of the screen, which the keys push up. */
+  const foot: React.CSSProperties | null =
+    sheet && phone
+      ? {
+          alignSelf: 'flex-end',
+          width: '100%',
+          maxHeight: 'calc(var(--app-h) - var(--above) - 8px)',
+          marginBottom: 'calc(100dvh - var(--app-h))',
+          background: 'var(--chrome)',
+          borderRadius: '12px 12px 0 0',
+        }
+      : null
   return createPortal(
     <div
       data-leaving={leaving || undefined}
-      className={`fixed inset-0 z-50 flex items-start justify-center ${large ? 'pt-[var(--dialog-top)]' : 'pt-[14vh]'}`}
+      className={`fixed inset-0 z-50 flex items-start justify-center ${foot ? '' : large ? 'pt-[var(--dialog-top)]' : 'pt-[14vh]'}`}
     >
       <Scrim onPress={leave} />
       {/* Solid, not glass. Making a task, a project or a conversation is
@@ -319,6 +331,7 @@ export function Dialog({
           is behind; the panel is opaque. */}
       <div
         data-dialog-panel
+        data-sheet={foot ? '' : undefined}
         className={`relative flex flex-col overflow-hidden ${large ? 'w-[min(800px,94vw)]' : 'w-[min(600px,94vw)]'} bg-surface`}
         style={{
           borderRadius: 'var(--r-panel)',
@@ -335,19 +348,20 @@ export function Dialog({
            * With the keys up a large window also ends clear of
            * the writing dock on them, `--keys-dock`.
            */
-          ...(large
-            ? {
-                height: 'min(720px, 88dvh, calc(var(--app-h) - var(--dialog-top) - 8px - var(--keys-dock)))',
-                background: 'var(--chrome)',
-              }
-            : /* Never taller than the screen below where it opens: what is
+          ...(foot ??
+            (large
+              ? {
+                  height: 'min(720px, 88dvh, calc(var(--app-h) - var(--dialog-top) - 8px - var(--keys-dock)))',
+                  background: 'var(--chrome)',
+                }
+              : /* Never taller than the screen below where it opens: what is
                  in it scrolls, and the footer's buttons stay in reach. A
                  window inviting people onto forty projects stood with its
                  Send under the fold. */
-              {
-                maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))',
-                ...(onWork ? { background: 'var(--chrome)' } : {}),
-              }),
+                {
+                  maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))',
+                  ...(onWork ? { background: 'var(--chrome)' } : {}),
+                })),
         }}
       >
         <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
@@ -374,6 +388,8 @@ export function Dialog({
               {footer}
             </div>
           )}
+          {/* Clear of the home indicator, and on the keys while they are up. */}
+          {foot && <div data-sheet-foot aria-hidden className="shrink-0" />}
         </div>
       </div>
     </div>,

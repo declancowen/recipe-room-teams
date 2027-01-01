@@ -620,8 +620,9 @@ test('a message is deleted by its author, or in a project room by whoever runs i
 test('a direct conversation names the tasks of projects all its people share', async () => {
   const { ctx, workspaceId } = await makeOwner()
   const shared = await makeProject(ctx, workspaceId, 'Shared')
+  const second = await makeProject(ctx, workspaceId, 'Shared again')
   const mine = await makeProject(ctx, workspaceId, 'Mine only')
-  const sam = await addPerson(ctx, workspaceId, 'member', [shared])
+  const sam = await addPerson(ctx, workspaceId, 'member', [shared, second])
   const dm = await channel(ctx.actorId, workspaceId, null, null as unknown as string)
   await withActor(ctx.actorId, async (tx) => {
     for (const a of [ctx.actorId, sam.actorId]) {
@@ -681,6 +682,25 @@ test('a direct conversation names the tasks of projects all its people share', a
     (await ask(`${t.project_key.toLowerCase()}-`)).map((x) => x.id),
     [both],
   )
+  // More than fifty newer numbers begin with 1. Rank before applying the limit.
+  await withActor(
+    ctx.actorId,
+    (tx) => tx`
+    insert into task (id, workspace_id, project_id, author_id, title, sort_key)
+    select gen_random_uuid(), ${workspaceId}, ${shared}, ${ctx.actorId}, 'Later ' || i, 'b' || lpad(i::text, 3, '0')
+    from generate_series(2, 151) i`,
+  )
+  for (const said of [String(t.number), `${t.project_key}-${t.number}`, `${t.project_key.toLowerCase()}${t.number}`]) {
+    const rows = await ask(said)
+    assert.equal(rows.length, 50)
+    assert.equal(rows[0]?.id, both)
+    assert.equal(rows[1]?.number, 151)
+  }
+  // A key with a numeric suffix must win even over a larger number in SHA.
+  const other = await made(second, 'Also shared')
+  assert.equal((await ask('sha2-1'))[0]?.id, other)
+  assert.equal((await ask('SHA-21'))[0]?.number, 21)
+  for (const literal of ['_', '%']) assert.deepEqual(await ask(literal), [])
 })
 
 /*

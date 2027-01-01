@@ -19,7 +19,7 @@ export { cliName }
 
 /**
  * The runner's own command: this server, and the agent's token or a place
- * for it — in `TUFF_TOKEN`, not `--token`, since every program on the
+ * for it — in `RECIPE_ROOM_TOKEN`, not `--token`, since every program on the
  * computer can read a command line and the shell keeps it in its history.
  * With `install`, the runner writes the token to a file only its owner can
  * read and starts at every sign-in.

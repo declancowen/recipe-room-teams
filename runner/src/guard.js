@@ -205,7 +205,7 @@ function byName(tool, input, own) {
  * which runs and writes nothing; `guarded` the folders
  * no run writes to, the runner's own beside the run's; `upload` the path
  * of the run's upload program, named in the refusal of a command that
- * wrote `TUFF_UPLOAD`: the judge reads the program by its path alone, and
+ * wrote `RECIPE_ROOM_UPLOAD`: the judge reads the program by its path alone, and
  * the agent is told it.
  */
 export function judge(
@@ -271,7 +271,7 @@ export function judge(
   /* The folder Claude Code runs the command in: another repository's folder, and a relative path, are read against it. */
   const cwd = typeof call.cwd === 'string' ? call.cwd : null
   const program = typeof upload === 'string' && isAbsolute(upload) && upload.length <= 4096 && !/[\r\n]/.test(upload) ? upload : null
-  const told = (deny) => (program && command.includes('TUFF_UPLOAD') ? `${deny} ${uploadSaid(program)}` : deny)
+  const told = (deny) => (program && command.includes('RECIPE_ROOM_UPLOAD') ? `${deny} ${uploadSaid(program)}` : deny)
   return thread(
     { command, cwd, allowed: kinds, defaults: branches, repo: own, aliases: plain(aliases), guarded: dirs, home: mine },
     clock,

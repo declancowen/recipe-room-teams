@@ -9,7 +9,7 @@ import { AuthError, client } from './api.js'
 import { gitTooOld, gitVersionOf } from './approvals.js'
 import { capabilities } from './capabilities.js'
 import { forHello, LOOKED_FOR, NAMES, pathFor, probe, shellCache } from './cli.js'
-import { flat, isUuid, TRIAL_CLIS } from './fields.js'
+import { flat, isUuid, TRIAL_CLIS, withoutTokens } from './fields.js'
 import { modelLists } from './models.js'
 import { chooseCli, startRun, sweepStale } from './run.js'
 import { TOO_OLD } from './stream.js'
@@ -88,7 +88,7 @@ export function createRunner(settings, deps = {}) {
   const {
     version = '0.0.0',
     log = (line) => console.log(line),
-    env = process.env,
+    env: inherited = process.env,
     fetch = globalThis.fetch,
     timings: t = {},
     shell = shellCache(),
@@ -99,6 +99,9 @@ export function createRunner(settings, deps = {}) {
        app's card draws from it (`desktop/src/runner-entry.js`). */
     onProbe = () => {},
   } = deps
+  /* Strip before any lookup, including git and the login shell. The
+     selected run token comes from settings and is passed separately. */
+  const env = withoutTokens(inherited)
   const timings = { ...TIMINGS, ...t }
   const call = client({ server: settings.server, token: settings.token, version, fetch })
   const machine = deps.machine ?? machineName()

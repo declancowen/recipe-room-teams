@@ -7,7 +7,7 @@
  */
 import { isAbsolute } from 'node:path'
 import { allowedKinds, claudeRules, codexLockSet, hookSettings, promptLine, unheldOf } from './approvals.js'
-import { flat, isLocalHost, isUuid, sessionId } from './basics.js'
+import { CLAUDE_PLUGIN_MCP, flat, isLocalHost, isUuid, sessionId, TOKEN_ENV } from './basics.js'
 import { PROGRAM_ENV, uploadWord } from './upload.js'
 
 /**
@@ -20,7 +20,7 @@ export function fullPath(p, abs = isAbsolute) {
   return typeof p === 'string' && abs(p) && !/[\0\n\r]/.test(p)
 }
 
-export { flat, isLocalHost, isUuid, sessionId }
+export { flat, isLocalHost, isUuid, sessionId, TOKEN_ENV }
 
 const HANDLE = /^[A-Z][A-Z0-9]{0,9}-\d{1,9}$/
 const PATH = /^\/[A-Za-z0-9/_.~-]*$/
@@ -199,11 +199,11 @@ export function link(run, server) {
  * agent, with the agent's token. Named so it cannot be mistaken for a Recipe Room
  * connection the person made as themselves.
  */
-export const MCP_NAME = 'tuff_agent'
+export const MCP_NAME = 'recipe_room_agent'
 
 /**
  * Recipe Room's own plugin for Claude Code, as Claude Code names its server in a
- * tool's name (`mcp__plugin_tuff_tuff__set_status`) — the same name the
+ * tool's name (`mcp__plugin_recipe-room_recipe-room__set_status`) — the same name the
  * hook knows it by (`hook.js`, `PLUGIN_MCP`). A person who installed the
  * plugin for an agent they start by hand has it in every Claude Code they
  * run, the runner's runs included, and it reads that agent's token from
@@ -211,8 +211,26 @@ export const MCP_NAME = 'tuff_agent'
  * whatever else it loads, as from any server that reaches Recipe Room as somebody
  * other than the run's agent.
  */
-export const PLUGIN_MCP_NAME = 'plugin_tuff_tuff'
-export const TOKEN_ENV = 'TUFF_AGENT_TOKEN'
+export const PLUGIN_MCP_NAME = CLAUDE_PLUGIN_MCP
+
+/** Probes and child processes must never inherit either credential. */
+export function withoutTokens(env) {
+  const rest = { ...env }
+  /* Windows can pass the same variable under another case. */
+  for (const key of Object.keys(rest)) {
+    const name = key.toUpperCase()
+    /* Retired variables may still contain live secrets. Discard them without using them. */
+    if (
+      name === 'RECIPE_ROOM_TOKEN' ||
+      name === TOKEN_ENV ||
+      name === 'TUFF_TOKEN' ||
+      name === 'TUFF_AGENT_TOKEN' ||
+      name === 'TRACKER_TOKEN'
+    )
+      delete rest[key]
+  }
+  return rest
+}
 
 /** Recipe Room's MCP endpoint on the configured server. */
 export const mcpUrl = (server) => `${new URL(server).origin}/mcp`
@@ -422,7 +440,7 @@ export function clockLine(zone, at = Date.now()) {
  * How the run puts a file from its disk into Recipe Room, when it has an upload
  * (`runRoom`): Claude Code's by the program's path, written out, since its
  * guard reads no variable as a program; any other CLI's, with no guard to
- * read it, by `"$TUFF_UPLOAD"`, the same program.
+ * read it, by `"$RECIPE_ROOM_UPLOAD"`, the same program.
  */
 function uploadLine(upload) {
   const word = typeof upload === 'string' && upload ? uploadWord(upload) : upload === true ? `"$${PROGRAM_ENV}"` : null
@@ -543,7 +561,7 @@ const toml = (v) => JSON.stringify(String(v))
 /**
  * Codex's override that keeps the agent's token out of the environment of
  * every command Codex runs. Codex hands its shell the whole environment by
- * default (`ignore_default_excludes` is true), `TUFF_AGENT_TOKEN` with it,
+ * default (`ignore_default_excludes` is true), `RECIPE_ROOM_AGENT_TOKEN` with it,
  * and a command the agent runs could print it. `exclude` is the key every
  * Codex reads; an override replaces the person's own list rather than
  * adding to it, so their patterns are written into it too. Where their
@@ -623,7 +641,7 @@ export function argv(
        Code's own rules for the plain spellings, under every preset. */
     /* Recipe Room's plugin's server is denied in every run, strict or not: its
        headers come from a program the plugin runs (`headersHelper`), which
-       gives nothing in a runner's run (`TUFF_RUN_ID`), and a rule here holds
+       gives nothing in a runner's run (`RECIPE_ROOM_RUN_ID`), and a rule here holds
        should an older copy of the plugin still give the token. */
     const tools = [
       /* A trial: every tool that runs a command or writes a file, denied —
@@ -641,7 +659,7 @@ export function argv(
        socket is the runner's own, never anything a claim said: a path, or
        on Windows the pipe it named. */
     const hook =
-      typeof guard === 'string' && (guard.startsWith('/') || /^\\\\\.\\pipe\\tuff-run-[0-9a-f]{48}$/.test(guard))
+      typeof guard === 'string' && (guard.startsWith('/') || /^\\\\\.\\pipe\\recipe-room-run-[0-9a-f]{48}$/.test(guard))
         ? [`--settings=${hookSettings(guard, { env: lockEnv })}`]
         : []
     /* Streaming input (2.1.332's `--help`: `--input-format stream-json`,

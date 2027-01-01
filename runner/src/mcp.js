@@ -1,6 +1,6 @@
 /**
  * The person's own MCP servers that reach the same Recipe Room. A run is given
- * `tuff_agent`, Recipe Room signed in as the agent; but the CLI also loads the
+ * `recipe_room_agent`, Recipe Room signed in as the agent; but the CLI also loads the
  * servers the person set up, and a person's Claude Code is often connected
  * to Recipe Room as themselves. A prompt-injected run could write through that
  * connection as the person. So before each run the runner reads the CLI's
@@ -331,7 +331,7 @@ const CODEX_NAME = /^[A-Za-z0-9_-]+$/
 /**
  * What a run in `dir` must cut off. For Claude Code: the tool prefixes of
  * the person's servers that reach this Recipe Room, and whether one of them is
- * itself called `tuff_agent` — which no rule can tell from the agent's own,
+ * itself called `recipe_room_agent` — which no rule can tell from the agent's own,
  * so the run then loads no server of the person's at all. For Codex: the
  * names to turn off (with `all`, every server of the person's), and the
  * environment policy the agent's token is kept out of the shell with.
@@ -868,7 +868,7 @@ function agyGranted(home) {
  * it may come from somewhere the runner does not read; and with `all`,
  * every server of the person's it can name.
  *
- * `refuse`: what stops the run — a server called `tuff_agent` in any
+ * `refuse`: what stops the run — a server called `recipe_room_agent` in any
  * spelling, which would stand in front of the agent's own, since theirs
  * wins by name (`clash`); one that reaches this Recipe Room under a name no rule
  * can hold (`name`); a config file that names this Recipe Room and cannot be read

@@ -132,6 +132,9 @@ export function ThreadPane({
         it.isContentEditable &&
         !it.closest('[data-message-editor]') &&
         (it.textContent ?? '').trim() === ''
+      /* A task open over the room or beside it is nearer, unless the hand
+         is in this thread's own line. */
+      if (!ownEmptyLine && document.querySelector('[data-task-in]')) return
       if (!ownEmptyLine && it instanceof HTMLElement && (it.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(it.tagName))) return
       if (ownEmptyLine) e.preventDefault()
       requestAnimationFrame(() => onClose())

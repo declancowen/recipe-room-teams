@@ -17,12 +17,13 @@
  */
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync, statSync } from 'node:fs'
 import { userInfo } from 'node:os'
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, resolve, sep } from 'node:path'
+import { credentialDirs } from './basics.js'
 
 /** The server's `MAX_FILE_BYTES` (`shared-schema/src/primitives.ts`): past it the upload would be refused anyway. */
 export const MAX_BYTES = 50 * 1024 * 1024
 /** The program a run's commands upload with — set by the runner (`proxy.js`, `runRoom`). */
-export const PROGRAM_ENV = 'TUFF_UPLOAD'
+export const PROGRAM_ENV = 'RECIPE_ROOM_UPLOAD'
 /**
  * The run's upload program as a command line names it: by its path,
  * written out, since the run's guard reads no variable as a program;
@@ -31,7 +32,7 @@ export const PROGRAM_ENV = 'TUFF_UPLOAD'
  */
 export const uploadWord = (program) => (/^[\w./-]+$/.test(program) ? program : `'${String(program).replaceAll("'", "'\\''")}'`)
 /** Where a runner before 0.7.1 named its socket: no longer set, and an inherited one is dropped (`childEnv`). */
-export const SOCKET_ENV = 'TUFF_UPLOAD_SOCKET'
+export const SOCKET_ENV = 'RECIPE_ROOM_UPLOAD_SOCKET'
 /* How long one request to Recipe Room may take: fifty megabytes on a slow line. */
 const TIMEOUT_MS = 5 * 60 * 1000
 /* What is read of an answer at most: Recipe Room's answers here are a few hundred bytes. */
@@ -143,7 +144,7 @@ function accountHome() {
 /**
  * The file's bytes, read as the spec says, or a `Refused`: a regular file
  * whose real path is inside the real path of `root` — the folder the agent
- * works in — and not in `~/.config/tuff`, with no second name, and no
+ * works in — and not in `~/.config/recipe-room`, with no second name, and no
  * larger than `max`. The real path is the opened file's own: read once it
  * is open and held to it by device and inode, so a link anywhere on the
  * way (`assets -> ~/.ssh`, then `assets/id_ed25519`) is judged by where it
@@ -196,9 +197,11 @@ export function readUpload(
     } catch {}
     if (!real) throw new Refused('The file changed while it was being opened. Try again.')
     /* Recipe Room's own folder, where the agent's token is kept: never sent from, whatever the agent was told. */
-    const tuff = home ? realDir(join(home, '.config', 'tuff'), platform) : null
-    if (tuff && (real === tuff || inside(real, tuff)))
-      throw new Refused('That file is in ~/.config/tuff, where your Recipe Room token is kept, and is never uploaded.')
+    for (const dir of home ? credentialDirs(home) : []) {
+      const config = realDir(dir, platform)
+      if (config && (real === config || inside(real, config)))
+        throw new Refused(`That file is in ~/.config/${basename(dir)}, a credentials folder, and is never uploaded.`)
+    }
     if (!inside(real, bound))
       throw new Refused(
         `Only a file inside the folder you are working in (${root}) is uploaded, judged by where its links lead, and this one is outside it.`,
@@ -244,7 +247,7 @@ export function direct(server, token, fetchImpl = globalThis.fetch) {
       headers: {
         authorization: `Bearer ${token}`,
         accept: 'application/json',
-        'user-agent': 'tuff-upload',
+        'user-agent': 'recipe-room-upload',
         ...(type ? { 'content-type': type } : {}),
       },
       body,

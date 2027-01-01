@@ -214,7 +214,7 @@ export function WindowTabs({
         className={`group/tab relative flex h-7 w-[200px] min-w-[72px] items-center rounded-[var(--r-row)] transition-colors ${
           front ? 'text-ink' : 'text-ink-2 mouse:hover:bg-[var(--n-3)] mouse:hover:text-ink'
         }`}
-        style={front ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : undefined}
+        style={front ? { background: 'var(--side-on)' } : undefined}
       >
         <button
           type="button"

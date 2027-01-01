@@ -111,7 +111,7 @@ const AGY_LINES = [
     state: 'DONE',
     step_type: 'tool',
     tool_name: 'call_mcp_tool',
-    tool_info: { name: 'call_mcp_tool', parameters: { ServerName: 'tuff_agent', ToolName: 'comment' }, output: 'ok' },
+    tool_info: { name: 'call_mcp_tool', parameters: { ServerName: 'recipe_room_agent', ToolName: 'comment' }, output: 'ok' },
   }),
   up({ step_index: 5, state: 'DONE', step_type: 'agent_response', usage: { input_tokens: 5 } }),
   up({ step_index: 6, state: 'ACTIVE', step_type: 'agent_response', text_delta: 'Fixed the login.\n' }),
@@ -134,7 +134,7 @@ test('Antigravity: deltas make one text, its tools are steps by name — an MCP 
     ['text', 'Reading the task.', undefined],
     ['tool', 'run_command', undefined],
     ['tool', 'mcp__personal__comment', undefined],
-    ['tool', 'mcp__tuff_agent__comment', undefined],
+    ['tool', 'mcp__recipe_room_agent__comment', undefined],
     ['text', 'Fixed the login.', 'Fixed the login.\nThe form posts again.'],
   ])
   assert.equal(r.seen.session, CONV)
@@ -180,7 +180,7 @@ test('too old is read from the result, an error event and standard error — not
 
 /* Full steps — the settings file's `send_output`, or the Mac app's
  *Show full steps*. */
-const AGENT_TOKEN = 'tuff_agent_own_token'
+const AGENT_TOKEN = 'tok_agent_own_token'
 const thinking = (s) => ({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: s }] } })
 const toolUse = (id, name = 'Bash', description) => ({
   type: 'assistant',
@@ -418,6 +418,9 @@ test('a secrets file read or edited sends no detail: the step stays and says so'
     '/Users/a/.netrc',
     '/Users/a/.pgpass',
     '/Users/a/.aws/credentials',
+    '/Users/a/.config/recipe-room/token',
+    '/Users/a/.config/tuff/token',
+    'C:\\Users\\a\\.config\\Recipe-Room\\runner.json',
     '/g/credentials.json',
     '/infra/prod.tfvars',
     'C:\\app\\.env',
@@ -430,6 +433,7 @@ test('a secrets file read or edited sends no detail: the step stays and says so'
     '/app/src/env.ts',
     '/Users/a/.ssh/id_rsa.pub',
     '/Users/a/.ssh/config',
+    '/Users/a/.config/recipe-room-extra/notes.md',
     '/a/key.ts',
     '/a/README.md',
   ])
@@ -499,7 +503,7 @@ test('a tool step says its name, what it did and the file inside the run’s fol
       use('b', 'Edit', { file_path: '/work/site/src/auth.ts' }),
       use('c', 'Read', { file_path: '/Users/yuri/.ssh/config' }),
       use('d', 'Write', { file_path: '/work/site/../other/x.ts' }),
-      use('e', 'mcp__tuff__edit_doc', { file_path: '/work/site/doc.md' }),
+      use('e', 'mcp__recipe-room__edit_doc', { file_path: '/work/site/doc.md' }),
       use('f', 'Grep', { pattern: 'x' }),
     ],
     { dirs },
@@ -510,7 +514,7 @@ test('a tool step says its name, what it did and the file inside the run’s fol
     { title: 'Edit', tool: 'Edit', act: 'edit', path: 'src/auth.ts' },
     { title: 'Read', tool: 'Read', act: 'read', path: undefined },
     { title: 'Write', tool: 'Write', act: 'edit', path: undefined },
-    { title: 'mcp__tuff__edit_doc', tool: 'mcp__tuff__edit_doc', act: undefined, path: undefined },
+    { title: 'mcp__recipe-room__edit_doc', tool: 'mcp__recipe-room__edit_doc', act: undefined, path: undefined },
     { title: 'Grep', tool: 'Grep', act: undefined, path: undefined },
   ])
   assert.ok(!JSON.stringify(steps).includes('rm -rf'), 'a command’s text stays on the machine')

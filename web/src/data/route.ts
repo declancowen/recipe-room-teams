@@ -1,5 +1,5 @@
 import { askedOf, type Asked } from './newTaskLink.js'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { leaveFor } from './host.js'
 
 /**
@@ -391,6 +391,17 @@ export function followHere(href: string): boolean {
 }
 
 /**
+ * The task an address of the open workspace names — what its *Copy link*
+ * writes — or null for any other address.
+ */
+export function taskAt(href: string): { projectId: string; number: number } | null {
+  if (!/^https?:\/\/\S+$/i.test(href) || !URL.canParse(href)) return null
+  if (new URL(href).origin !== location.origin || askedFor(href) !== ws) return null
+  const r = parse(href)
+  return r.view === 'projects' && r.tool === 'tasks' && r.projectId && r.at !== undefined ? { projectId: r.projectId, number: r.at } : null
+}
+
+/**
  * An address of this workspace's own, from a link the shell did not draw —
  * an edition's way up to the plans, `/:ws/settings/plan?choose=team` —
  * opened as a step here, query and all, rather than as a new page load.
@@ -444,6 +455,7 @@ export function forget(): void {
   slugOf.clear()
   numberOf.clear()
   idAt.clear()
+  projectOf.clear()
   for (const said of listeners) said()
 }
 
@@ -874,12 +886,13 @@ export function useRoute(): {
      on its new one with the way back from somewhere still on it. */
   const replace = useCallback((r: Route, carry = false) => {
     const said = format(r)
-    const next = withRun(withBeside(carry && !said.includes('?') ? said + location.search : said))
+    const next = withOver(withBeside(carry && !said.includes('?') ? said + location.search : said))
     if (next === location.pathname + location.search) return
     moves++
     /* The same place said more precisely keeps the paragraph it was
        opened at — `/files/<id>#k3j9x2ab` settling on `/files/7#k3j9x2ab`. */
-    history.replaceState(null, '', next + location.hash)
+    /* And a task still over it keeps its count of steps back. */
+    history.replaceState(taskOverOf(next) ? history.state : null, '', next + location.hash)
     const now = parse(next)
     noteMode(now)
     setRoute(now)
@@ -929,22 +942,25 @@ export function setBeside(id: string | null): void {
   for (const said of besideHeard) said()
 }
 
-/** What is beside the work now, read again whenever the address moves. */
-export function useBeside(): string | null {
-  const [id, setId] = useState(() => besideOf())
-  useEffect(() => {
-    const again = () => setId(besideOf())
-    window.addEventListener('popstate', again)
-    besideHeard.add(again)
-    listeners.add(again)
-    return () => {
-      window.removeEventListener('popstate', again)
-      besideHeard.delete(again)
-      listeners.delete(again)
-    }
-  }, [])
-  return id
+/**
+ * Hearing something the address holds over or beside a screen. Read at every
+ * draw and not only when it is said: `go` moves the address and draws, and
+ * says nothing — a task open over one conversation stood over the next.
+ */
+const hearing = (heard: Set<() => void>) => (again: () => void) => {
+  window.addEventListener('popstate', again)
+  heard.add(again)
+  listeners.add(again)
+  return () => {
+    window.removeEventListener('popstate', again)
+    heard.delete(again)
+    listeners.delete(again)
+  }
 }
+
+/** What is beside the work now. */
+const hearBeside = hearing(besideHeard)
+export const useBeside = (): string | null => useSyncExternalStore(hearBeside, () => besideOf())
 
 /*
  * A run over its task.
@@ -965,13 +981,15 @@ export function runOf(url: string = location.href): string | null {
   return id && ROOM_ID.test(id) ? id.toLowerCase() : null
 }
 
-/** An address the app settles on in place, with the run still over it when it is the same path. */
-function withRun(path: string): string {
-  const id = runOf()
-  if (!id) return path
+/** An address the app settles on in place, with the task and the run still over it when it is the same path. */
+function withOver(path: string): string {
+  const task = taskOverOf()
+  const run = runOf()
+  if (!task && !run) return path
   const u = new URL(path, location.origin)
   if (u.pathname !== location.pathname) return path
-  u.searchParams.set('run', id)
+  if (task) u.searchParams.set('task', task)
+  if (run) u.searchParams.set('run', run)
   return u.pathname + u.search
 }
 
@@ -1001,22 +1019,67 @@ export function closeRun(): void {
   sayRun()
 }
 
-/** The run open over the task, read again whenever the address moves. */
-export function useRunOpen(): string | null {
-  const [id, setId] = useState(() => runOf())
-  useEffect(() => {
-    const again = () => setId(runOf())
-    window.addEventListener('popstate', again)
-    runHeard.add(again)
-    listeners.add(again)
-    return () => {
-      window.removeEventListener('popstate', again)
-      runHeard.delete(again)
-      listeners.delete(again)
-    }
-  }, [])
-  return id
+/** The run open over the task. */
+const hearRun = hearing(runHeard)
+export const useRunOpen = (): string | null => useSyncExternalStore(hearRun, () => runOf())
+
+/*
+ * A task open over a conversation.
+ *
+ * `?task=<taskId>` is about the screen, as `?run=` is: opening it is a step
+ * in the history, so Back is the conversation again, and it does not travel.
+ * Each step says how many tasks deep it is, so Close is the conversation in
+ * one press however many were gone through — a part, its parent, the next
+ * card. `docs/specs/task-peek.md`.
+ */
+const taskHeard = new Set<() => void>()
+const sayTask = () => {
+  for (const said of taskHeard) said()
 }
+/** Which project each was opened in, as the press that opened it said. */
+const projectOf = new Map<string, string>()
+export const projectOfTaskOver = (id: string): string | undefined => projectOf.get(id)
+
+/** The task the address holds over the conversation, if any. */
+function taskOverOf(url: string = location.href): string | null {
+  const id = new URL(url, location.origin).searchParams.get('task')
+  return id && ROOM_ID.test(id) ? id.toLowerCase() : null
+}
+
+/** Open a task over the conversation on the screen: a step in the history. */
+export function openTaskOver(projectId: string, taskId: string): void {
+  if (!ROOM_ID.test(taskId)) return
+  const open = taskOverOf()
+  projectOf.set(taskId, projectId)
+  if (open === taskId) return
+  moves++
+  const had = (history.state as { deep?: number } | null)?.deep
+  /* Over one the address arrived with, there is no conversation to count
+     back to: Close takes the task off the address in place. */
+  const deep = open ? had && had + 1 : 1
+  const u = new URL(location.href)
+  u.searchParams.set('task', taskId)
+  u.searchParams.delete('run')
+  history.pushState(deep ? { deep } : null, '', u.pathname + u.search + u.hash)
+  sayTask()
+}
+
+/** Close it: back to the conversation, or in place when the address arrived with it. */
+export function closeTaskOver(): void {
+  if (!taskOverOf()) return
+  const deep = (history.state as { deep?: number } | null)?.deep
+  if (deep) {
+    history.go(-deep)
+    return
+  }
+  const u = new URL(location.href)
+  u.searchParams.delete('task')
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash)
+  sayTask()
+}
+
+const hearTask = hearing(taskHeard)
+export const useTaskOver = (): string | null => useSyncExternalStore(hearTask, () => taskOverOf())
 
 /*
  * The paragraph of a document an address points at — `#k3j9x2ab` after a

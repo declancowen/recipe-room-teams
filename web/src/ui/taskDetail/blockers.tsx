@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { api, Refused } from '../../data/api.js'
-import { goTo, numbered } from '../../data/route.js'
+import { numbered } from '../../data/route.js'
 import { TASK_DETAIL as W } from '../../words/taskDetail.js'
 import { HEADS } from '../../data/words.js'
 import { Dot, Popover, notALogin } from '../kit.jsx'
+import { PersonDoorsContext } from '../PersonCard.jsx'
 import { PART_ROW, Part } from './aside.jsx'
 import { Icon } from '../glyphs.jsx'
 
@@ -230,9 +231,11 @@ export function Blockers({
     }
   }
 
+  /* By the shell's door: over the conversation this task is over, or in its project. */
+  const doors = useContext(PersonDoorsContext)
   const open = (r: Related) => {
     numbered([{ id: r.id, number: r.number }], r.project_id, 'task')
-    goTo({ view: 'projects', projectId: r.project_id, tool: 'tasks', objectId: r.id })
+    doors?.openTask(r.project_id, r.id)
   }
 
   const row = (r: Related, removable: boolean) => (

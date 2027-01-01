@@ -36,10 +36,10 @@ export function OfflineBand() {
       data-offline-band={online ? (back ? 'back' : undefined) : 'offline'}
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 z-[100] flex items-center justify-center gap-2 overflow-hidden px-4 text-sm font-medium"
+      /* Under the phone's own band, not behind it — and in the desktop app
+         under the window's title bar: `[data-mac-app]` in `theme.css`. */
+      className="fixed inset-x-0 top-[var(--top-inset,0px)] z-[100] flex items-center justify-center gap-2 overflow-hidden px-4 text-sm font-medium"
       style={{
-        /* Under the phone's own band, not behind it. */
-        top: 'var(--top-inset, 0px)',
         height: 'var(--offline-h, 0px)',
         background: online ? 'var(--tint-3)' : 'var(--ink)',
         color: online ? '#ffffff' : 'var(--canvas)',

@@ -5,10 +5,11 @@ import { ACCOUNT as W } from '../../words/account.jsx'
 import { api, Refused } from '../../data/api.js'
 import { known, ahead } from '../../data/ahead.js'
 import { Create } from '../Create.jsx'
-import { SectionHead, Button, Empty, Panel, Hairline, InboxCode } from '../kit.jsx'
+import { SectionHead, Button, Panel, Hairline, InboxCode } from '../kit.jsx'
 import { type Token, day, type Factor, field, fieldStyle } from '../Account.jsx'
 import { CELL, RECORD, RecordTable } from '../RecordTable.jsx'
 import { AGENTS } from '../../words/agents.js'
+import { CopyButton } from './calendarLink.jsx'
 import { Line } from './line.jsx'
 
 /**
@@ -50,99 +51,108 @@ export function Tokens({ agents = true, onSettings }: { agents?: boolean; onSett
   const live = (tokens ?? []).filter((t) => !t.revoked_at)
 
   return (
-    <section className="mt-9">
-      <SectionHead>{HEADS.tokens}</SectionHead>
-      <div className="flex items-start justify-between gap-6 max-sm:flex-col max-sm:gap-4">
-        <div className="flex max-w-[520px] flex-col gap-2 text-sm leading-[18px] text-ink-2">
-          <p>{W.tokensAbout}</p>
-          {/* An agent on the web connects by address and needs no token made
-              here. Its token is listed below once it is connected, and
-              revoking it disconnects it. */}
-          <p>
-            {W.connectOnTheWeb(
-              <code data-testid="mcp-address" className="select-all text-ink">
-                {location.origin}/mcp
-              </code>,
-              edition.help ? (
-                <a href="/help/connect-chatgpt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                  {W.howToConnect}
-                </a>
-              ) : null,
-            )}
-          </p>
-        </div>
-        <Create label={MAKE.newToken} placeholder={MAKE.whatIsItFor} onCreate={make} />
-      </div>
+    <section className="mt-9 flex flex-col gap-4">
+      <Panel>
+        <Line label={HEADS.tokens} hint={W.tokensAbout} wrap>
+          {/* As wide for the button as for the field it opens into: the words
+              beside it took another line when it did, and the field shutting
+              under a press on a token below moved the token from under it. */}
+          <div className="flex w-64 max-lg:w-44 sm:justify-end">
+            <Create label={MAKE.newToken} placeholder={MAKE.whatIsItFor} onCreate={make} />
+          </div>
+        </Line>
+        {fresh && (
+          <>
+            <Hairline inset={0} />
+            <div className="flex flex-col items-start gap-3 px-4 py-3">
+              <div data-testid="fresh-token" className="flex w-full flex-col gap-2 rounded-[var(--r-row)] p-3 text-sm bg-sunken">
+                <div className="text-ink-3">{SAYS.copyItNow}</div>
+                <code className="block break-all select-all text-ink">{fresh}</code>
+                <code className="break-all text-ink-3">
+                  RECIPE_ROOM_TOKEN={fresh.slice(0, 8)}… RECIPE_ROOM_URL={location.origin}
+                </code>
+              </div>
+              <CopyButton text={fresh} testId="fresh-token-copy" />
+            </div>
+          </>
+        )}
+      </Panel>
 
-      {fresh && (
-        <div data-testid="fresh-token" className="mt-3 flex flex-col gap-2 p-3 text-sm bg-sunken" style={{ borderRadius: 'var(--r-row)' }}>
-          <div className="text-ink-3">{SAYS.copyItNow}</div>
-          <code className="block break-all select-all text-ink">{fresh}</code>
-          <code className="text-ink-3">
-            TUFF_TOKEN={fresh.slice(0, 8)}… TUFF_URL={location.origin}
-          </code>
-        </div>
+      {live.length > 0 && (
+        <RecordTable heads={[AGENTS.name, AGENTS.accessHead, W.colLastUsed, W.colExpires]} cols="minmax(0,1.4fr) minmax(0,1fr) 108px 108px">
+          {live.map((t) => {
+            const reach = t.project_ids?.length ? W.projects(t.project_ids.length) : W.allYourProjects
+            return (
+              <div key={t.id} data-token className={`group relative ${RECORD}`}>
+                <span className="flex min-w-px items-center gap-2">
+                  <span className="min-w-px truncate text-base font-medium text-ink">{t.name}</span>
+                  {/* Read only. */}
+                  {t.read_only && (
+                    <span data-testid="token-read-only" className="shrink-0 rounded-full px-2 text-sm leading-6 bg-sunken text-ink-2">
+                      {W.readOnly}
+                    </span>
+                  )}
+                </span>
+                {/* A phone has no columns: the same facts on a line under the name. */}
+                <span className="truncate text-xs tabular-nums text-ink-3 sm:hidden">
+                  {[reach, `${W.colLastUsed} ${day(t.last_used_at)}`, `${W.colExpires} ${day(t.expires_at)}`].join(' · ')}
+                </span>
+                <span className={CELL}>{reach}</span>
+                {/* Its actions stand where the dates are while the pointer is on it; under a finger, on a line of their own. */}
+                {[t.last_used_at, t.expires_at].map((at, i) => (
+                  <span key={i} className={`${CELL} tabular-nums mouse:group-focus-within:invisible on-group-hover:invisible`}>
+                    {day(at)}
+                  </span>
+                ))}
+                <span className="absolute inset-y-0 right-4 flex items-center justify-end gap-4 text-sm whitespace-nowrap mouse:pointer-events-none mouse:opacity-0 on-group-hover:pointer-events-auto on-group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-sm:static max-sm:col-span-full max-sm:justify-start touch:static touch:col-span-full touch:justify-start">
+                  <button
+                    data-testid="token-access"
+                    onClick={async () => {
+                      await api(`/tokens/${t.id}`, { method: 'PATCH', body: JSON.stringify({ read_only: !t.read_only }) })
+                      await load()
+                    }}
+                    className="text-ink-2 mouse:hover:text-[var(--ink)]"
+                  >
+                    {t.read_only ? W.giveFullAccess : W.makeReadOnly}
+                  </button>
+                  <button
+                    data-testid="revoke-token"
+                    onClick={async () => {
+                      await api(`/tokens/${t.id}/revoke`, { method: 'POST' })
+                      await load()
+                    }}
+                    className="text-danger"
+                  >
+                    {W.revoke}
+                  </button>
+                </span>
+              </div>
+            )
+          })}
+        </RecordTable>
       )}
 
-      <div className="mt-4">
-        {tokens && live.length === 0 && <Empty>{SAYS.noneYet}</Empty>}
-        {live.length > 0 && (
-          <RecordTable
-            heads={[AGENTS.name, AGENTS.accessHead, W.colLastUsed, W.colExpires]}
-            cols="minmax(0,1.4fr) minmax(0,1fr) 108px 108px"
-          >
-            {live.map((t) => {
-              const reach = t.project_ids?.length ? W.projects(t.project_ids.length) : W.allYourProjects
-              return (
-                <div key={t.id} data-token className={`group relative ${RECORD}`}>
-                  <span className="flex min-w-px items-center gap-2">
-                    <span className="min-w-px truncate text-base font-medium text-ink">{t.name}</span>
-                    {/* Read only. */}
-                    {t.read_only && (
-                      <span data-testid="token-read-only" className="shrink-0 rounded-full px-2 text-sm leading-6 bg-sunken text-ink-2">
-                        {W.readOnly}
-                      </span>
-                    )}
-                  </span>
-                  {/* A phone has no columns: the same facts on a line under the name. */}
-                  <span className="truncate text-xs tabular-nums text-ink-3 sm:hidden">
-                    {[reach, `${W.colLastUsed} ${day(t.last_used_at)}`, `${W.colExpires} ${day(t.expires_at)}`].join(' · ')}
-                  </span>
-                  <span className={CELL}>{reach}</span>
-                  {/* Its actions stand where the dates are while the pointer is on it; under a finger, on a line of their own. */}
-                  {[t.last_used_at, t.expires_at].map((at, i) => (
-                    <span key={i} className={`${CELL} tabular-nums mouse:group-focus-within:invisible on-group-hover:invisible`}>
-                      {day(at)}
-                    </span>
-                  ))}
-                  <span className="absolute inset-y-0 right-4 flex items-center justify-end gap-4 text-sm whitespace-nowrap mouse:pointer-events-none mouse:opacity-0 on-group-hover:pointer-events-auto on-group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-sm:static max-sm:col-span-full max-sm:justify-start touch:static touch:col-span-full touch:justify-start">
-                    <button
-                      data-testid="token-access"
-                      onClick={async () => {
-                        await api(`/tokens/${t.id}`, { method: 'PATCH', body: JSON.stringify({ read_only: !t.read_only }) })
-                        await load()
-                      }}
-                      className="text-ink-2 mouse:hover:text-[var(--ink)]"
-                    >
-                      {t.read_only ? W.giveFullAccess : W.makeReadOnly}
-                    </button>
-                    <button
-                      data-testid="revoke-token"
-                      onClick={async () => {
-                        await api(`/tokens/${t.id}/revoke`, { method: 'POST' })
-                        await load()
-                      }}
-                      className="text-danger"
-                    >
-                      {W.revoke}
-                    </button>
-                  </span>
-                </div>
-              )
-            })}
-          </RecordTable>
-        )}
-      </div>
+      {/* An agent on the web connects by address and needs no token made
+          here. Its token is listed above once it is connected, and
+          revoking it disconnects it. */}
+      <Panel>
+        <Line
+          label={AGENTS.serverLabel}
+          hint={W.connectOnTheWeb(
+            <code data-testid="mcp-address" className="break-all select-all text-ink-2">
+              {location.origin}/mcp
+            </code>,
+            edition.help ? (
+              <a href="/help/connect-chatgpt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                {W.howToConnect}
+              </a>
+            ) : null,
+          )}
+          wrap
+        >
+          <CopyButton text={`${location.origin}/mcp`} testId="mcp-address-copy" />
+        </Line>
+      </Panel>
     </section>
   )
 }

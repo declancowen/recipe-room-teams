@@ -164,7 +164,7 @@ the normal checks. `pnpm check` runs server tests and browser flows against the
 local development database. Trial/production containers do not use that database.
 
 The packages and database roles retain `tracker`, and internal cookies, storage
-keys, `TUFF_` environment variables and `window.tuffDesktop` remain compatibility
+keys, the server's `TUFF_` variables and `window.tuffDesktop` remain compatibility
 contracts. A visual rebrand does not migrate or rename those contracts.
 
 ## License and provenance

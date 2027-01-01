@@ -65,7 +65,7 @@ test('Codex’s highest effort is its own max: Recipe Room’s four words pass t
 })
 
 test('Antigravity: -p and stream-json, its folder and settings as one argument each, careful as accept-edits, trusted as its own flag', () => {
-  const room = { workspace: '/tmp/tuff-runner-x/workspace', settings: '/tmp/tuff-runner-x/settings.json' }
+  const room = { workspace: '/tmp/recipe-room-runner-x/workspace', settings: '/tmp/recipe-room-runner-x/settings.json' }
   const a = argv('agy', { ...base, ...room, model: 'gemini-4-pro', effort: 'max', dirs: ['/Users/me/apple'], session: SESSION_ID })
   assert.deepEqual(a, [
     '-p',
@@ -75,9 +75,9 @@ test('Antigravity: -p and stream-json, its folder and settings as one argument e
     '--disable-slash-commands',
     '--model=gemini-4-pro',
     '--effort=max',
-    '--add-dir=/tmp/tuff-runner-x/workspace',
+    '--add-dir=/tmp/recipe-room-runner-x/workspace',
     '--add-dir=/Users/me/apple',
-    '--settings=/tmp/tuff-runner-x/settings.json',
+    '--settings=/tmp/recipe-room-runner-x/settings.json',
     '--conversation',
     SESSION_ID,
     '--mode',
@@ -103,12 +103,12 @@ test('Antigravity: -p and stream-json, its folder and settings as one argument e
 })
 
 test('a whole path is one on Windows too: a drive letter or a share, so a run there keeps its folder, its settings and its more folders', () => {
-  for (const p of ['C:\\Users\\me\\AppData\\Local\\Temp\\tuff-runner-x\\workspace', 'D:/work', '\\\\server\\share\\repo']) {
+  for (const p of ['C:\\Users\\me\\AppData\\Local\\Temp\\recipe-room-runner-x\\workspace', 'D:/work', '\\\\server\\share\\repo']) {
     assert.ok(fullPath(p, win32.isAbsolute), p)
     assert.ok(!fullPath(p, posix.isAbsolute), `${p} is not one on a Mac or Linux`)
   }
   for (const p of ['relative', '-x', 'C:relative', 'C:\\x\nrm', 'C:\\x\0', 42, null]) assert.ok(!fullPath(p, win32.isAbsolute), String(p))
-  assert.ok(fullPath('/tmp/tuff-runner-x/workspace', posix.isAbsolute))
+  assert.ok(fullPath('/tmp/recipe-room-runner-x/workspace', posix.isAbsolute))
 })
 
 test('more folders are --add-dir, one argument each: Claude Code’s followed by a flag, Codex’s before resume', () => {

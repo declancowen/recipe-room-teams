@@ -81,6 +81,7 @@ export function NewChannel({
         <Dialog
           title={CHATS.start}
           testId="new-channel"
+          sheet
           onClose={() => setOpen(false)}
           footer={
             <>

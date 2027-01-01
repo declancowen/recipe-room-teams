@@ -22,7 +22,7 @@
   ],
   "type": "module",
   "bin": {
-    "tuff-runner": "bin/runner.js"
+    "recipe-room-runner": "bin/runner.js"
   },
   "files": [
     "bin/",

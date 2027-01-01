@@ -1,5 +1,5 @@
 {
-  "name": "tuff",
+  "name": "recipe-room",
   "displayName": "Recipe Room",
   "version": "1.0.2",
   "description": "Recipe Room's MCP server in Claude Code, signed in as you: read and write your projects' tasks, docs, chat and announcements.",

@@ -407,7 +407,7 @@ app.use('/api/*', async (c, next) => {
 const DIGEST_STYLE = `@font-face{font-family:'Geist';src:url('/fonts/geist-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;--canvas:#f4f3f0;--ink:#1d1c1a;--ink-2:#57544e;--accent:#302d28;--on-accent:#fffaf2}
 @media (max-width:1023px){:root{--canvas:#ffffff}}
-@media (prefers-color-scheme:dark){:root{--canvas:#151514;--ink:#eceae5;--ink-2:#b5b2ab;--accent:#e8ddc9;--on-accent:#28241f}}
+@media (prefers-color-scheme:dark){:root{--canvas:#151514;--ink:#eceae5;--ink-2:#b5b2ab;--accent:#eeeae3;--on-accent:#282622}}
 @media (max-width:1023px) and (prefers-color-scheme:dark){:root{--canvas:#1d1d1c}}
 body{margin:0;padding:max(64px,calc(50dvh - 300px)) 16px 64px;background:var(--canvas);color:var(--ink-2);font:14.5px/1.5 ${SANS};font-feature-settings:'ss01','cv11';text-align:center;-webkit-font-smoothing:antialiased}
 main{max-width:400px;margin:0 auto}

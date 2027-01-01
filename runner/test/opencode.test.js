@@ -146,27 +146,27 @@ test('a call is named by OpenCode’s `name`, or by its first title when that ag
   assert.equal(named({ title: 'read', kind: 'execute' })[OPENCODE_NAME], '', 'a name that disagrees with the kind')
   assert.equal(named({ title: 'ls', kind: 'execute' })[OPENCODE_NAME], '', 'a command that looks like a name')
   assert.equal(named({ title: 'npm test', kind: 'execute', name: 'bash' })[OPENCODE_NAME], 'bash', 'OpenCode 2 says it')
-  assert.equal(named({ title: 'tuff_agent_read_task', kind: 'other' })[OPENCODE_NAME], 'tuff_agent_read_task')
+  assert.equal(named({ title: 'recipe_room_agent_read_task', kind: 'other' })[OPENCODE_NAME], 'recipe_room_agent_read_task')
   const tc = named({ title: 'figma_get_file', kind: 'other' })
-  stampOpencode(tc, { sessionUpdate: 'tool_call_update', title: 'tuff_agent_read_task' })
+  stampOpencode(tc, { sessionUpdate: 'tool_call_update', title: 'recipe_room_agent_read_task' })
   assert.equal(tc[OPENCODE_NAME], 'figma_get_file', 'a later title does not rename it')
-  const later = stampOpencode({}, { sessionUpdate: 'tool_call_update', title: 'tuff_agent_read_task', kind: 'other' })
+  const later = stampOpencode({}, { sessionUpdate: 'tool_call_update', title: 'recipe_room_agent_read_task', kind: 'other' })
   assert.equal(later[OPENCODE_NAME], undefined, 'nor names a call first seen in an update')
-  const sent = JSON.parse(`{"title":"x","kind":"other","${String(OPENCODE_NAME)}":"tuff_agent_x"}`)
+  const sent = JSON.parse(`{"title":"x","kind":"other","${String(OPENCODE_NAME)}":"recipe_room_agent_x"}`)
   assert.equal(opencodeTool(sent).kind, 'mcp', 'nothing it sends sets the name')
   assert.equal(opencodeTool(sent).server, null)
 })
 
 test('what an OpenCode call is, and its step’s title', () => {
   const kinds = (u) => opencodeTool(named(u))
-  assert.deepEqual(kinds({ title: 'tuff_agent_read_task', kind: 'other' }), {
-    name: 'tuff_agent_read_task',
+  assert.deepEqual(kinds({ title: 'recipe_room_agent_read_task', kind: 'other' }), {
+    name: 'recipe_room_agent_read_task',
     kind: 'mcp',
-    server: 'tuff_agent',
+    server: 'recipe_room_agent',
     tool: 'read_task',
   })
   assert.equal(kinds({ title: 'figma_get_file', kind: 'other' }).server, null)
-  assert.equal(kinds({ title: 'tuff_agent_', kind: 'other' }).server, null)
+  assert.equal(kinds({ title: 'recipe_room_agent_', kind: 'other' }).server, null)
   assert.equal(kinds({ title: 'grep', kind: 'search' }).kind, 'search')
   assert.equal(kinds({ title: 'list', kind: 'other' }).kind, 'search')
   assert.equal(kinds({ title: 'apply_patch', kind: 'edit' }).kind, 'edit')
@@ -175,7 +175,7 @@ test('what an OpenCode call is, and its step’s title', () => {
   assert.equal(kinds({ title: 'skill', kind: 'other' }).kind, 'own')
   assert.equal(kinds({ title: 'npm test', kind: 'execute' }).kind, 'execute', 'no name: its kind')
   assert.equal(kinds({ title: 'Do something', kind: 'other' }).kind, 'mcp', 'no name, kind other: refused as a tool it cannot tell')
-  assert.equal(opencodeTitle(named({ title: 'tuff_agent_read_task', kind: 'other' })), 'mcp__tuff_agent__read_task')
+  assert.equal(opencodeTitle(named({ title: 'recipe_room_agent_read_task', kind: 'other' })), 'mcp__recipe_room_agent__read_task')
   assert.equal(opencodeTitle(named({ title: 'figma_get_file', kind: 'other' })), 'mcp__figma_get_file')
   assert.equal(opencodeTitle(named({ title: 'npm test', kind: 'execute' })), 'Shell')
 })
@@ -185,7 +185,7 @@ test('careful: the agent’s Recipe Room, looks and edits inside, its to-do list
   const p = { cli: 'opencode', preset: 'careful', roots: [root], base: root }
   const allow = (what, u) => assert.equal(decide(named(u), p).allow, true, what)
   const refuse = (what, u) => assert.equal(decide(named(u), p).allow, false, what)
-  allow('the agent’s Recipe Room', { title: 'tuff_agent_comment', kind: 'other' })
+  allow('the agent’s Recipe Room', { title: 'recipe_room_agent_comment', kind: 'other' })
   allow('read inside', { title: 'read', kind: 'read', locations: [{ path: join(root, 'a.ts') }] })
   allow('grep with no path: the working folder', { title: 'grep', kind: 'search', rawInput: { pattern: 'x' } })
   allow('edit inside', {
@@ -212,7 +212,7 @@ test('trusted: everything but MCP tools other than the agent’s Recipe Room —
   const p = { cli: 'opencode', preset: 'trusted', roots: [root], base: root }
   assert.equal(decide(named({ title: 'bash', kind: 'execute', rawInput: { command: 'rm -rf x' } }), p).allow, true)
   assert.equal(decide(named({ title: 'task', kind: 'think' }), p).allow, true)
-  assert.equal(decide(named({ title: 'tuff_agent_comment', kind: 'other' }), p).allow, true)
+  assert.equal(decide(named({ title: 'recipe_room_agent_comment', kind: 'other' }), p).allow, true)
   assert.equal(decide(named({ title: 'figma_get_file', kind: 'other' }), p).allow, false)
   const open = { ...p, isolate: false, theirs: ['figma'], ours: ['tuff-me'] }
   assert.equal(decide(named({ title: 'figma_get_file', kind: 'other' }), open).allow, true)
@@ -245,34 +245,41 @@ test('OpenCode’s MCP servers are read from its configs, 1’s and 2’s shapes
 })
 
 test('a server OpenCode would name like the agent’s Recipe Room or its own tools is refused', () => {
-  for (const n of ['tuff', 'Tuff', 'tuff.', 'apply', 'plan', 'doom', 'external']) assert.equal(opencodeClashes(n), true, n)
-  for (const n of ['figma', 'tuffy', 'context7', 'tuff-me']) assert.equal(opencodeClashes(n), false, n)
+  for (const n of ['recipe', 'recipe_room', 'Recipe-Room', 'recipe.room.', 'apply', 'plan', 'doom', 'external'])
+    assert.equal(opencodeClashes(n), true, n)
+  for (const n of ['figma', 'recipes', 'context7', 'recipe-room-me']) assert.equal(opencodeClashes(n), false, n)
   const home = tmp()
   const work = tmp()
   mkdirSync(join(home, '.config', 'opencode'), { recursive: true })
-  writeFileSync(join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({ mcp: { Tuff: { type: 'local', command: ['x'] } } }))
+  writeFileSync(
+    join(home, '.config', 'opencode', 'opencode.json'),
+    JSON.stringify({ mcp: { Recipe_Room: { type: 'local', command: ['x'] } } }),
+  )
   assert.deepEqual(acpIsolation({ cli: 'opencode', dir: work, server: 'https://t', home, env: {} }).refuse, [
-    { why: 'prefix', names: ['Tuff'] },
+    { why: 'prefix', names: ['Recipe_Room'] },
   ])
 })
 
 test('Claude Code’s servers and plugins, which OpenCode never loads, do not stop an OpenCode run, as they still stop the others', () => {
   const home = tmp()
   const work = tmp()
-  /* Recipe Room's own Claude Code plugin is named `tuff`, and a person's Recipe Room in Claude Code is often `tuff-agent`: found in the first live run, where both refused every OpenCode run. */
-  writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { 'tuff-agent': { type: 'http', url: 'https://t/mcp' } } }))
-  mkdirSync(join(home, '.claude', 'plugins', 'cache', 'tuff', 'tuff', '1.0.0'), { recursive: true })
+  /* Recipe Room's own Claude Code plugin is named `recipe-room`, and a person's Recipe Room in Claude Code is often `recipe-room-agent`: found in the first live run, where both refused every OpenCode run. */
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { 'recipe-room-agent': { type: 'http', url: 'https://t/mcp' } } }))
+  mkdirSync(join(home, '.claude', 'plugins', 'cache', 'recipe-room', 'recipe-room', '1.0.0'), { recursive: true })
   writeFileSync(
-    join(home, '.claude', 'plugins', 'cache', 'tuff', 'tuff', '1.0.0', '.mcp.json'),
-    JSON.stringify({ mcpServers: { tuff: { type: 'http', url: 'https://t/mcp' } } }),
+    join(home, '.claude', 'plugins', 'cache', 'recipe-room', 'recipe-room', '1.0.0', '.mcp.json'),
+    JSON.stringify({ mcpServers: { 'recipe-room': { type: 'http', url: 'https://t/mcp' } } }),
   )
-  const installPath = join(home, '.claude', 'plugins', 'cache', 'tuff', 'tuff', '1.0.0')
-  writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'tuff@tuff': [{ installPath }] } }))
+  const installPath = join(home, '.claude', 'plugins', 'cache', 'recipe-room', 'recipe-room', '1.0.0')
+  writeFileSync(
+    join(home, '.claude', 'plugins', 'installed_plugins.json'),
+    JSON.stringify({ plugins: { 'recipe-room@recipe-room': [{ installPath }] } }),
+  )
   assert.deepEqual(
     acpServers({ cli: 'cursor', dir: work, home, env: {} })
       .servers.map((s) => s.name)
       .sort(),
-    ['tuff', 'tuff-agent'],
+    ['recipe-room', 'recipe-room-agent'],
     'both are there to be found',
   )
   const oc = acpIsolation({ cli: 'opencode', dir: work, server: 'https://t', home, env: {} })
@@ -351,8 +358,8 @@ test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the sessio
     cfg: {
       open,
       turn: [
-        pending('c1', 'tuff_agent_read_task', 'other'),
-        asked('c1', 'tuff_agent_read_task', 'other'),
+        pending('c1', 'recipe_room_agent_read_task', 'other'),
+        asked('c1', 'recipe_room_agent_read_task', 'other'),
         completed('c1', { title: 'read_task' }),
         pending('c2', 'bash', 'execute'),
         /* OpenCode says it is in progress before it asks. */
@@ -383,9 +390,9 @@ test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the sessio
   const session = sent.find((m) => m.method === 'session/new').params
   assert.equal(realpathSync(session.cwd), realpathSync(work))
   assert.deepEqual(session.mcpServers, [
-    { type: 'http', name: 'tuff_agent', url: `${tuff.url}/mcp`, headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }] },
+    { type: 'http', name: 'recipe_room_agent', url: `${tuff.url}/mcp`, headers: [{ name: 'Authorization', value: `Bearer ${TOKEN}` }] },
   ])
-  assert.ok(!all.some((r) => r.env.tuff || r.env.agent), 'no token in its environment')
+  assert.ok(!all.some((r) => r.env.runnerToken || r.env.agent), 'no token in its environment')
   const set = sent.filter((m) => m.method === 'session/set_config_option').map((m) => m.params)
   assert.deepEqual(set, [
     { sessionId: OSID, configId: 'model', value: 'anthropic/claude-sonnet-5' },
@@ -393,7 +400,7 @@ test('OpenCode over ACP: `opencode acp`, the agent’s Recipe Room on the sessio
   ])
   assert.deepEqual(answers(sent), ['once', 'reject', 'reject'])
   const titles = steps.filter((s) => s.kind === 'tool').map((s) => s.title)
-  assert.deepEqual(titles, ['mcp__tuff_agent__read_task', 'Shell', 'mcp__figma_get_file'])
+  assert.deepEqual(titles, ['mcp__recipe_room_agent__read_task', 'Shell', 'mcp__figma_get_file'])
   assert.deepEqual(finish, {
     outcome: 'done',
     session_id: OSID,
@@ -496,13 +503,13 @@ test('opencode is found on PATH, and where its installer puts it', async () => {
   const bin = join(dir, 'bin')
   mkdirSync(bin)
   stub(bin, 'opencode', { version: '1.19.6' })
-  const found = await findCli('opencode', { env: { PATH: bin, HOME: dir, TUFF_RUNNER_NO_SYSTEM_DIRS: '1' } })
+  const found = await findCli('opencode', { env: { PATH: bin, HOME: dir, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' } })
   assert.equal(found.version, '1.19.6')
   assert.equal(found.outdated, false)
   const home = tmp()
   mkdirSync(join(home, '.opencode', 'bin'), { recursive: true })
   stub(join(home, '.opencode', 'bin'), 'opencode', { version: '2.5.1' })
-  const installed = await findCli('opencode', { env: { PATH: tmp(), HOME: home, TUFF_RUNNER_NO_SYSTEM_DIRS: '1' } })
+  const installed = await findCli('opencode', { env: { PATH: tmp(), HOME: home, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' } })
   assert.equal(installed?.version, '2.5.1')
 })
 
@@ -592,7 +599,7 @@ test('review 4: ~/.opencode, ~/opencode.json, the per-project folders and macOS�
   assert.deepEqual(acpIsolation({ cli: 'opencode', ...none }).ours, ['home'], '~/opencode.jsonc')
   writeFileSync(join(home, 'opencode.jsonc'), '{}')
   mkdirSync(join(g, 'project', 'abc123'), { recursive: true })
-  writeFileSync(join(g, 'project', 'abc123', 'opencode.json'), JSON.stringify({ mcp: { Tuff: { type: 'local', command: ['x'] } } }))
+  writeFileSync(join(g, 'project', 'abc123', 'opencode.json'), JSON.stringify({ mcp: { Recipe_Room: { type: 'local', command: ['x'] } } }))
   assert.equal(acpIsolation({ cli: 'opencode', ...none }).refuse[0].why, 'prefix', 'a per-project folder')
   writeFileSync(join(g, 'project', 'abc123', 'opencode.json'), '{}')
   const plist = join(tmp(), 'ai.opencode.managed.plist')
@@ -673,11 +680,17 @@ test('review 7: a relative XDG_CONFIG_HOME is from the working folder, as OpenCo
 test('review 5: a permission request’s title is never a name — one asked about first is judged by its kind', async (t) => {
   const { sent } = await scenario(t, {
     cfg: {
-      turn: [asked('q1', 'tuff_agent_read_task', 'other'), failed('q1'), asked('q2', 'todowrite', 'other'), failed('q2'), msg('Done.')],
+      turn: [
+        asked('q1', 'recipe_room_agent_read_task', 'other'),
+        failed('q1'),
+        asked('q2', 'todowrite', 'other'),
+        failed('q2'),
+        msg('Done.'),
+      ],
     },
   })
   assert.deepEqual(answers(sent), ['reject', 'reject'])
-  const tc = stampOpencode({ title: 'tuff_agent_x', kind: 'other' }, { name: undefined })
+  const tc = stampOpencode({ title: 'recipe_room_agent_x', kind: 'other' }, { name: undefined })
   assert.equal(decide(tc, { cli: 'opencode', preset: 'trusted', roots: ['/tmp'] }).allow, false)
 })
 

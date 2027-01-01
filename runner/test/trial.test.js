@@ -32,7 +32,7 @@ test('the command line of a trial: Claude Code in plan mode, its writing tools d
     assert.ok(!a.includes('--dangerously-skip-permissions'), preset)
     assert.ok(!a.includes('acceptEdits'), preset)
     const mode = a.indexOf('--permission-mode')
-    assert.deepEqual(a.slice(mode, mode + 3), ['--permission-mode', 'plan', '--allowedTools=mcp__tuff_agent__*'])
+    assert.deepEqual(a.slice(mode, mode + 3), ['--permission-mode', 'plan', '--allowedTools=mcp__recipe_room_agent__*'])
     assert.ok(a.includes('--strict-mcp-config'), 'no server of the person’s is loaded')
     const deny = a.filter((x) => x.startsWith('--disallowedTools='))
     assert.equal(deny.length, 1)
@@ -94,7 +94,7 @@ test('the guard of a trial refuses every command and every file written, a read 
     assert.deepEqual(await judge(call(tool, input), { trial: true }), { deny: TRIAL_REFUSED }, tool)
   assert.deepEqual(await judge(call('Read', { file_path: '/tmp/x.txt' }), { trial: true }), { allow: true })
   for (const [tool, input] of [
-    ['mcp__tuff_agent__read_task', { task: 'ACM-41' }],
+    ['mcp__recipe_room_agent__read_task', { task: 'ACM-41' }],
     ['Agent', { prompt: 'Read the tests', description: 'Read' }],
     ['ExitPlanMode', { plan: 'x' }],
   ])
@@ -111,10 +111,10 @@ test('only the server’s own true makes a trial, and only a token of the server
 })
 
 test('the prompt of a trial says so first, and has no upload and no approvals', () => {
-  const p = prompt(aTrial({ allowed: ['git.push'] }), 'https://usetuff.com', { upload: '/x/tuff-upload' })
+  const p = prompt(aTrial({ allowed: ['git.push'] }), 'https://usetuff.com', { upload: '/x/recipe-room-upload' })
   assert.ok(p.startsWith(TRIAL_WHY), p)
   assert.match(p, /describe step by step what you would do/)
-  assert.ok(!p.includes('tuff-upload'))
+  assert.ok(!p.includes('recipe-room-upload'))
   assert.ok(!/approv/i.test(p.split('From Recipe Room')[0]))
   assert.match(p, /\nTask: ACM-41 — Fix the login\n/)
 })
@@ -203,7 +203,7 @@ test('a trial run: plan mode, the trial’s own token and never the agent’s, n
   /* git push stays refused: the claim's approval is not a trial's. */
   assert.ok(deny.includes('Bash(git push:*)'))
   /* The CLI's Recipe Room is the trial's token, which only reads. */
-  assert.deepEqual(r.mcp.body.mcpServers.tuff_agent.headers, { Authorization: `Bearer ${TRIAL_TOKEN}` })
+  assert.deepEqual(r.mcp.body.mcpServers.recipe_room_agent.headers, { Authorization: `Bearer ${TRIAL_TOKEN}` })
   assert.ok(!JSON.stringify(r).includes(TOKEN), 'the agent’s own token is nowhere the CLI can see')
   const first = records(record).find((x) => x.stdin)?.stdin
   assert.ok(first.message.content.startsWith(TRIAL_WHY))

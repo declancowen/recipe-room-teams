@@ -4,6 +4,7 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import {
   AGY_MIN,
+  askLoginShell,
   CLAUDE_MIN,
   compareVersions,
   findCli,
@@ -13,10 +14,27 @@ import {
   parseVersion,
   probe,
   shellCache,
+  versionText,
   whichAll,
   wontStart,
 } from '../src/cli.js'
 import { stub, tmp } from './helpers.js'
+
+test('version and login shell probes never inherit the runner or agent token', async () => {
+  const path = join(tmp(), 'probe')
+  writeFileSync(
+    path,
+    [
+      '#!/bin/sh',
+      '[ -z "${RECIPE_ROOM_TOKEN+x}${RECIPE_ROOM_AGENT_TOKEN+x}" ] || exit 1',
+      'if [ "$1" = --version ]; then echo 1.2.3; else echo __RECIPE_ROOM_ENV__; echo PATH=/bin; echo __RECIPE_ROOM_CMD__; fi',
+    ].join('\n'),
+    { mode: 0o700 },
+  )
+  const env = { SHELL: path, RECIPE_ROOM_TOKEN: 'runner', RECIPE_ROOM_AGENT_TOKEN: 'agent' }
+  assert.equal(parseVersion(await versionText(path, { env })), '1.2.3')
+  assert.deepEqual(await askLoginShell({ env }), { path: '/bin', found: [] })
+})
 
 test('versions are read from what --version prints and compared as numbers', () => {
   assert.equal(parseVersion('2.1.332 (Claude Code)'), '2.1.332')
@@ -97,7 +115,7 @@ test('a copy that is there but will not start is reported as broken, not missing
   const agy = join(bin, 'agy')
   writeFileSync(agy, Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0, 2, 0, 0, 0]))
   chmodSync(agy, 0o755)
-  const env = { PATH: '', HOME: home, TUFF_RUNNER_NO_SYSTEM_DIRS: '1' }
+  const env = { PATH: '', HOME: home, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' }
   const found = await findCli('agy', { env })
   assert.deepEqual([found.path, found.version, found.outdated, found.broken], [agy, null, true, true])
   assert.deepEqual(forHello({ agy: found }), [{ name: 'agy', version: null, path: agy, outdated: true, broken: true, others: [] }])
@@ -221,21 +239,24 @@ test('the login shell’s answer is kept half an hour, and asked again when PATH
 test('what an interactive shell prints around the answer is ignored; an alias is a path', () => {
   const out = [
     'Welcome back! oh-my-zsh is up to date',
-    '__TUFF_ENV__',
+    '__RECIPE_ROOM_ENV__',
     'HOME=/Users/x',
     'PATH=/Users/x/.nvm/versions/node/v22/bin:/usr/bin',
     'SHELL=/bin/zsh',
-    '__TUFF_CMD__',
+    '__RECIPE_ROOM_CMD__',
     'alias claude=/Users/x/.claude/local/claude',
     '/Users/x/.nvm/versions/node/v22/bin/codex',
-    '__TUFF_END__',
+    '__RECIPE_ROOM_END__',
     'bye',
   ].join('\n')
   assert.deepEqual(parseShell(out), {
     path: '/Users/x/.nvm/versions/node/v22/bin:/usr/bin',
     found: ['/Users/x/.claude/local/claude', '/Users/x/.nvm/versions/node/v22/bin/codex'],
   })
-  assert.deepEqual(parseShell("__TUFF_ENV__\nPATH=/a\n__TUFF_CMD__\nalias claude='/opt/c/claude'\n__TUFF_END__").found, ['/opt/c/claude'])
+  assert.deepEqual(
+    parseShell("__RECIPE_ROOM_ENV__\nPATH=/a\n__RECIPE_ROOM_CMD__\nalias claude='/opt/c/claude'\n__RECIPE_ROOM_END__").found,
+    ['/opt/c/claude'],
+  )
   assert.equal(parseShell('nothing here'), null)
 })
 
@@ -243,13 +264,13 @@ test('Antigravity is found where its installer puts it, ~/.gemini/bin, held to 1
   const home = tmp()
   mkdirSync(join(home, '.gemini', 'bin'), { recursive: true })
   const path = stub(join(home, '.gemini', 'bin'), 'agy', { version: '1.5.21' })
-  const found = await findCli('agy', { env: { PATH: tmp(), HOME: home, TUFF_RUNNER_NO_SYSTEM_DIRS: '1' }, shell: async () => null })
+  const found = await findCli('agy', { env: { PATH: tmp(), HOME: home, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' }, shell: async () => null })
   assert.deepEqual([found.path, found.version, found.outdated], [path, '1.5.21', false])
   assert.equal(AGY_MIN, '1.5.21')
   assert.ok(isOutdated('agy', '1.5.20') && !isOutdated('agy', '1.5.21') && !isOutdated('agy', '1.6.0'))
   /* A version with no number in it is too old where there is an oldest that works; Codex has none. */
   assert.ok(isOutdated('agy', null) && !isOutdated('claude', null) && !isOutdated('codex', null))
-  const all = await probe({ env: { PATH: tmp(), HOME: home, TUFF_RUNNER_NO_SYSTEM_DIRS: '1' }, shell: async () => null })
+  const all = await probe({ env: { PATH: tmp(), HOME: home, RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' }, shell: async () => null })
   assert.deepEqual(
     forHello(all).map((c) => c.name),
     ['agy'],
@@ -257,7 +278,10 @@ test('Antigravity is found where its installer puts it, ~/.gemini/bin, held to 1
 })
 
 test('nowhere at all: nothing found', async () => {
-  const found = await findCli('codex', { env: { PATH: tmp(), HOME: tmp(), TUFF_RUNNER_NO_SYSTEM_DIRS: '1' }, shell: async () => null })
+  const found = await findCli('codex', {
+    env: { PATH: tmp(), HOME: tmp(), RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1' },
+    shell: async () => null,
+  })
   assert.equal(found, null)
 })
 

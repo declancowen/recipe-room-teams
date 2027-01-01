@@ -6,18 +6,16 @@
  * own token — so permissions, validation and the client-visibility rules are
  * the same by construction rather than by two implementations agreeing.
  *
- * Run with: TRACKER_TOKEN=tok_... TRACKER_URL=http://localhost:8787
+ * Run with: RECIPE_ROOM_TOKEN=tok_... RECIPE_ROOM_URL=http://localhost:8787
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { siteOf, tuffServer } from './tools.js'
 
-/* `TUFF_*` since the product was named; `TRACKER_*` still read, so an
-   agent set up before then keeps working. */
-const token = process.env.TUFF_TOKEN ?? process.env.TRACKER_TOKEN
+const token = process.env.RECIPE_ROOM_TOKEN
 /* Without the slashes at its end, `https://x.example/` and `https://x.example//`
    included: every path below starts with its own. */
-const base = siteOf(process.env.TUFF_URL ?? process.env.TRACKER_URL ?? 'http://localhost:8787')
-if (!token) throw new Error('TUFF_TOKEN is not set')
+const base = siteOf(process.env.RECIPE_ROOM_URL ?? 'http://localhost:8787')
+if (!token) throw new Error('RECIPE_ROOM_TOKEN is not set')
 
 async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   const res = await fetch(`${base}${path}`, {

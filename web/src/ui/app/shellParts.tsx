@@ -4,7 +4,7 @@ import { PLACES, HEADS } from '../../data/words.js'
 import { LABEL } from '../../data/tools.js'
 import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
-import { type Route, setBeside } from '../../data/route.js'
+import { openTaskOver, type Route, setBeside } from '../../data/route.js'
 import { ProjectMark, markOf } from '../icons.jsx'
 import { type Destination } from '../Palette.jsx'
 import { type IconName } from '../glyphs.jsx'
@@ -14,6 +14,7 @@ import { SETTINGS } from '../../words/settings.js'
 import { doorSection } from '../../data/settings.js'
 import { sectionName } from './settingsScreen.jsx'
 import { type PersonDoors } from '../PersonCard.jsx'
+import { near } from '../taskDetail/model.js'
 import { inboxCount } from './model.js'
 import { type AppState } from './useAppState.js'
 import { type AppLoad } from './useAppLoad.js'
@@ -165,7 +166,14 @@ export function shellParts({
     ...(canMembers ? { open: (actorId: string) => navigate({ view: 'members', actorId }) } : {}),
     show: (actorId) => setShownPerson(actorId),
     message: (actorId) => void startDirect(actorId),
-    openTask: (projectId, taskId) => navigate(keepLook({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })),
+    nearTask: near,
+    /* From a conversation, over it: what is being talked about is still
+       there to talk about. From anywhere else, in its project. */
+    openTask: (projectId, taskId) => {
+      if (!reading) return navigate(keepLook({ view: 'projects', projectId, tool: 'tasks', objectId: taskId }))
+      /* An old reference may name a project the reader has since left. */
+      if ([...projects, ...archivedProjects].some((p) => p.id === projectId)) openTaskOver(projectId, taskId)
+    },
     openFile: (projectId, fileId) => navigate({ view: 'projects', projectId, tool: 'files', objectId: fileId }),
     openPost: (projectId, postId) => navigate({ view: 'projects', projectId, tool: 'posts', objectId: postId }),
     openRoom: (roomId) => navigate({ view: 'chat', roomId }),

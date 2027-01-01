@@ -8,6 +8,7 @@ import {
   CLAUDE_MODELS,
   cleanModels,
   codexModels,
+  grokModels,
   MAX_MODELS,
   modelLists,
   parseAgyModels,
@@ -119,6 +120,24 @@ test('Codex says its catalog now through `codex debug models`, no shell, and the
   assert.deepEqual(await codexModels({ env: { HOME: home }, path: '/bin/codex', run: failing }), [{ id: 'old', name: 'Old' }])
   const empty = (_p, _a, _o, cb) => cb(null, '{"models":[]}')
   assert.deepEqual(await codexModels({ env: { HOME: home }, path: '/bin/codex', run: empty }), [{ id: 'old', name: 'Old' }])
+})
+
+test('model discovery keeps both credentials out of every CLI', async () => {
+  const seen = []
+  const env = { HOME: tmp(), RECIPE_ROOM_TOKEN: 'runner', RECIPE_ROOM_AGENT_TOKEN: 'agent' }
+  const run = (_file, _args, opts, cb) => {
+    seen.push(opts.env)
+    cb(null, '')
+  }
+  await codexModels({ path: '/bin/codex', env, run })
+  await agyModels('/bin/agy', { env, run })
+  await grokModels('/bin/grok', { env, run })
+  assert.equal(seen.length, 3)
+  for (const child of seen) {
+    assert.equal(child.HOME, env.HOME)
+    assert.ok(!('RECIPE_ROOM_TOKEN' in child))
+    assert.ok(!('RECIPE_ROOM_AGENT_TOKEN' in child))
+  }
 })
 
 test('agy models: its header line skipped, a line of id and name by tab each, garbage dropped', () => {

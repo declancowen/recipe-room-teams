@@ -7,7 +7,7 @@
  * Codex keep the direct launch they have (`run.js`).
  *
  * A run is `initialize`, then `session/new` with the working folder and
- * the agent's Recipe Room as its one MCP server — `tuff_agent`, over HTTP, its
+ * the agent's Recipe Room as its one MCP server — `recipe_room_agent`, over HTTP, its
  * token in a header sent down the pipe and never written anywhere — or,
  * continuing a task, `session/resume` (or `session/load`, whose replay of
  * the old conversation is not shown again); then `session/prompt` with the
@@ -20,7 +20,7 @@
  * config or of git's (`PROTECTED_DIRS`) — and nothing else: no command, no
  * fetch, no mode change, no subagent, no scheduled task. Trusted:
  * everything but a scheduled task. In both, an MCP tool on any server but
- * `tuff_agent` is refused (under trusted, `"isolate_mcp": false` lets the
+ * `recipe_room_agent` is refused (under trusted, `"isolate_mcp": false` lets the
  * person's own back, never one that reaches this Recipe Room). It answers once,
  * `allow_once` or `reject_once`, never an "always" that the program could
  * save into the person's own settings.
@@ -45,7 +45,7 @@
  * `~/.claude.json`, Claude Code's plugins, and `.cursor/mcp.json`,
  * `.grok/config.toml` and `.mcp.json` in the working folder and above, and
  * Antigravity's own (`mcp.js`). A program that runs an MCP tool other than
- * `tuff_agent` without asking, while one of those exists — or on a server
+ * `recipe_room_agent` without asking, while one of those exists — or on a server
  * in no config, like Grok Build's own `cursor` — has its run cancelled.
  * Only Grok Build was seen asking before every MCP tool (1.0.92, tried
  * live): Cursor, OpenCode and Antigravity were not, so none starts while
@@ -58,7 +58,7 @@
  * outranks it would let a tool through (`opencodePreflight`). Its calls
  * are judged by its own name for the tool (`opencodeTool`): it names an
  * MCP tool `<server>_<tool>`, and a shell's title is its command. A server of the person's whose name starts
- * `tuff_agent` stops every run before it starts, as it could stand in for
+ * `recipe_room_agent` stops every run before it starts, as it could stand in for
  * the agent's own.
  *
  * Nothing in this file writes a file.
@@ -561,7 +561,7 @@ export function acpServers({ cli, dir, more = [], home = homedir(), env = {}, pl
   const unsure = []
   /* OpenCode loads its own config's servers and the ones handed to it over ACP, and no other
      program's: neither Claude Code's, its plugins', Cursor's nor Grok Build's (the 1.19 and 2.5
-     sources). Counted for it, Recipe Room's own Claude Code plugin, named `tuff`, refused every OpenCode
+     sources). Counted for it, Recipe Room's own Claude Code plugin, named `recipe-room`, refused every OpenCode
      run on a machine that has it — found in the first live run. */
   if (cli === 'opencode') {
     const got = opencodeServers({ dirs, home, env, ...(plists ? { plists } : {}) })
@@ -584,10 +584,10 @@ export function acpServers({ cli, dir, more = [], home = homedir(), env = {}, pl
 }
 
 /**
- * A name that could be taken for the agent's own server: `tuff_agent`, or
+ * A name that could be taken for the agent's own server: `recipe_room_agent`, or
  * one that starts so once a client has made it a tool name — any letter
- * case, any run of other characters as `_` (`Recipe Room Agent`, `tuff-agent`,
- * `tuff.agent`).
+ * case, any run of other characters as `_` (`Recipe Room Agent`, `recipe-room-agent`,
+ * `recipe.room.agent`).
  */
 export const clashes = (name) =>
   typeof name === 'string' &&
@@ -604,20 +604,15 @@ export const opencodeName = (name) => (typeof name === 'string' ? name.replace(/
 const OPENCODE_JOINED = ['apply_patch', 'plan_enter', 'plan_exit', 'external_directory', 'doom_loop']
 
 /**
- * OpenCode names a tool `<server>_<tool>`, so a server of the person's
- * named `tuff`, any case, with a tool `agent_x` would read as the agent's
- * own `tuff_agent_x`, and one named `apply` with a tool `patch` as its
- * own `apply_patch`: for OpenCode those names are held as a clash too.
+ * OpenCode joins a server and tool with one underscore. Both `recipe`
+ * with `room_agent_x` and `recipe_room` with `agent_x` look like our
+ * `recipe_room_agent_x`. Refuse every such prefix, including aliases.
  */
 export const opencodeClashes = (name) => {
   if (typeof name !== 'string') return false
   const n = opencodeName(name).toLowerCase()
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '') === 'tuff' || OPENCODE_JOINED.some((j) => j.startsWith(`${n}_`))
-  )
+  const prefix = n.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+  return MCP_NAME.startsWith(`${prefix}_`) || OPENCODE_JOINED.some((j) => j.startsWith(`${n}_`))
 }
 
 /**
@@ -1079,7 +1074,7 @@ const namesFile = (raw) => Object.keys(raw).some((k) => PATH_KEYS.includes(k) ||
  *   is never an MCP call, whatever its title or input say; one whose output
  *   says it was is not told;
  * - a name it does not know is judged by its own kind and name when what
- *   the model wrote points at `tuff_agent`, and refused when it points at
+ *   the model wrote points at `recipe_room_agent`, and refused when it points at
  *   any other server or cannot be told.
  *
  * Without a Grok name (Cursor, Antigravity): Grok Build's `use_tool` shape
@@ -1087,7 +1082,7 @@ const namesFile = (raw) => Object.keys(raw).some((k) => PATH_KEYS.includes(k) ||
  * server when done, the server among the input, or `mcp__server__tool` in
  * the title, whatever kind the call says it is. Every place that names a
  * server must name the same one, and a tool whose name starts with `_` is
- * not told (`tuff_agent___x` could be `tuff_agent_`'s `x`).
+ * not told (`recipe_room_agent___x` could be `recipe_room_agent_`'s `x`).
  */
 export function mcpTarget(tc) {
   if (!tc || typeof tc !== 'object') return null
@@ -1555,8 +1550,8 @@ export function stampOpencode(tc, u) {
 /**
  * What an OpenCode call is: `{ name, kind }`, where `kind` is one of its
  * tools' (`read`, `search`, `edit`, `execute`, `fetch`), `harmless`,
- * `subagent`, `own`, or `mcp` with the server and tool — `tuff_agent` only
- * for a name `tuff_agent_<tool>`, null for any other tool, a plugin's
+ * `subagent`, `own`, or `mcp` with the server and tool — `recipe_room_agent` only
+ * for a name `recipe_room_agent_<tool>`, null for any other tool, a plugin's
  * included. A call whose name could not be told is what its kind says
  * when that is one OpenCode gives its own tools, and refused otherwise.
  */
@@ -1617,7 +1612,7 @@ function decideOpencode(tc, { preset = 'careful', roots = [], base, ours = [], t
   return carefully(tc, t.kind, { roots, at: base ?? roots[0], harmless: t.kind === 'harmless', here: t.kind === 'search' })
 }
 
-/** An OpenCode call's step title: the agent's Recipe Room as `mcp__tuff_agent__<tool>`, another tool as `mcp__<its name>`, its own by what they do. */
+/** An OpenCode call's step title: the agent's Recipe Room as `mcp__recipe_room_agent__<tool>`, another tool as `mcp__<its name>`, its own by what they do. */
 export function opencodeTitle(tc) {
   const t = opencodeTool(tc)
   if (t.kind === 'mcp')
@@ -1986,7 +1981,7 @@ const connected = (status) =>
  * `_x.ai/mcp/server_status` for each, `_x.ai/mcp_initialized`, before and
  * after `session/new`'s answer) is waited for, up to `mcpWaitMs`: until
  * every server it counted has a status, or it said it was done when it
- * counted none. Any server but `tuff_agent` that was ever connected —
+ * counted none. Any server but `recipe_room_agent` that was ever connected —
  * any status but the few that say it is not, in any letter case — fails
  * the run, `acp_other_mcp`, but a server of the person's, found in a
  * config and not reaching this Recipe Room, under trusted with `isolate_mcp` off.
@@ -2423,7 +2418,7 @@ export function driveAcp({
         {
           protocolVersion: PROTOCOL,
           clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-          clientInfo: { name: 'tuff-runner', version: '1' },
+          clientInfo: { name: 'recipe-room-runner', version: '1' },
         },
         t,
       )

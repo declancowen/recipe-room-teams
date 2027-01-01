@@ -1,19 +1,46 @@
-import { useState, useEffect, useRef } from 'react'
+import { createContext, useState, useEffect, useRef } from 'react'
 import { ToolbarSlot } from '../kit.jsx'
 import { setPlace } from '../../data/title.js'
+import { TASK_SIDE, type TaskIn } from '../../data/taskPeek.js'
 import { pictureKey, wearPlaceMark } from '../../data/tabMark.js'
 import type { Marked } from '../icons.jsx'
 import type { WorkspaceLook } from '../WorkspaceMark.jsx'
 
+/** How a task opened from a conversation stands over it, for the conversation itself; null with none. */
+export const TaskOverContext = createContext<TaskIn | null>(null)
+/**
+ * Whether it covers it. Nobody is looking at a room under one: what arrives
+ * there is not read, and is said as it is for a room that is not open.
+ */
+export const covers = (task: TaskIn | null): boolean => task !== null && task !== 'side'
+
+/**
+ * A conversation, under the task opened from it: it stands aside for one
+ * beside it, down to `least` wide, so its line and its controls are not
+ * under the panel; and is out of reach under one that covers it.
+ */
+export function UnderTask({ task, least, children }: { task: TaskIn | null; least: number; children: React.ReactNode }) {
+  return (
+    <div
+      className="flex h-full min-h-0 flex-col"
+      inert={covers(task)}
+      style={task === 'side' ? { paddingRight: `max(0px, min(${TASK_SIDE}px, 100% - ${least}px))` } : undefined}
+    >
+      <TaskOverContext.Provider value={task}>{children}</TaskOverContext.Provider>
+    </div>
+  )
+}
+
 /**
  * A room opened from the column: a bar across the whole sheet for its name,
  * its people and its controls — the bar an open task has — and the room
- * under it. `docs/specs/room-people.md`.
+ * under it. `docs/specs/room-people.md`. `task` is how one opened from it
+ * stands over it.
  */
-export function RoomBar({ children }: { children: React.ReactNode }) {
+export function RoomBar({ children, task = null }: { children: React.ReactNode; task?: TaskIn | null }) {
   const [bar, setBar] = useState<HTMLElement | null>(null)
   return (
-    <div className="flex h-full flex-col">
+    <UnderTask task={task} least={320}>
       <div
         ref={setBar}
         data-room-bar
@@ -27,7 +54,7 @@ export function RoomBar({ children }: { children: React.ReactNode }) {
       <div className="min-h-0 flex-1 px-6 pb-1 max-md:px-2 max-md:pb-2">
         <ToolbarSlot value={bar}>{children}</ToolbarSlot>
       </div>
-    </div>
+    </UnderTask>
   )
 }
 

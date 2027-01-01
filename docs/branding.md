@@ -9,7 +9,7 @@ Labs, Inc. Keep it with the source and redistributed assets. The app's AGPL
 license and upstream copyright/history remain in force separately.
 
 The light palette uses accent `#302d28` / on-accent `#fffaf2`; dark uses
-`#e8ddc9` / `#28241f`. Inline `BrandMark` uses the app's accent token, so a saved
+`#eeeae3` / `#282622`, the app's own accents (`web/test/first-frame.test.ts`). Inline `BrandMark` uses the app's accent token, so a saved
 app theme works independently of the OS theme. Public SVGs adapt to the OS
 scheme. Fixed PNG/desktop tiles use the light pair so their contrast does not
 depend on the desktop wallpaper. Splash and launch assets have both themes.
@@ -34,8 +34,8 @@ notices. Plugin metadata and preparation are documented in
 source to produce actual 16–1024px ICNS resources and a PNG-compressed 256px ICO.
 `web/scripts/icon.mjs` remains a compatibility entry point to this generator.
 
-The browser manifest/icon URL version is 3, so existing PWA installs can discover
-the changed artwork. Public/auth pages use the same source. Workspace/project
+The browser manifest/icon URL version is 3 and the iOS launch images' is 4, so
+existing PWA installs can discover the changed artwork. Public/auth pages use the same source. Workspace/project
 custom brands remain their own. The previous app's App Store banner, artwork,
 upstream hosted offer and one-click deployment template are not used as this
 fork's product identity.
@@ -43,6 +43,8 @@ fork's product identity.
 Desktop `productName` is Recipe Room and `build.appId` is
 `co.cowen.reciperoom`. App-data storage follows Electron's product name; old
 Tuff Desktop data is not automatically migrated. Database names, package IDs,
-cookies, persisted web storage, technical `TUFF_` variables and
-`window.tuffDesktop` retain their existing compatibility names. Production URL,
+cookies, persisted web storage, the server's and desktop's technical `TUFF_`
+variables and `window.tuffDesktop` retain their existing compatibility names.
+What connects an agent does not: its variables are `RECIPE_ROOM_*`, its folder
+`~/.config/recipe-room`, and its plugin and runner are `recipe-room`. Production URL,
 code-signing credentials, notarization and an update service remain unconfigured.

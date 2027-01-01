@@ -444,6 +444,20 @@ test('a token can be made from the product, shown once, and revoked', async ({ p
   await login(page)
   await openAccount(page, 'tokens')
 
+  /* Keep the test key off the system clipboard and out of failure output. */
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text: string) {
+          const key = document.querySelector('[data-testid="fresh-token"] code')?.textContent
+          document.body.dataset.copied = text === key ? 'key' : text === `${location.origin}/mcp` ? 'server' : 'other'
+        },
+      },
+    })
+  })
+  await page.getByTestId('mcp-address-copy').click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', 'server')
+
   const name = `Agent ${Date.now()}`
   await add(page, 'new-token', name)
 
@@ -451,9 +465,16 @@ test('a token can be made from the product, shown once, and revoked', async ({ p
   // exists in readable form anywhere.
   await expect(page.getByTestId('fresh-token')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('fresh-token')).toContainText('tok_')
+  await page.getByTestId('fresh-token-copy').click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', 'key')
+  /* Keep the field open so the press on Revoke also tests the blur that closes it. */
+  await page.getByTestId('create-new-token').click()
+  await expect(page.getByTestId('draft-new-token')).toBeFocused()
 
   const row = page.locator('[data-token]').filter({ hasText: name })
   await expect(row).toBeVisible()
+  // Its actions come up under the pointer.
+  await row.hover()
   await row.getByTestId('revoke-token').click()
   await expect(row).toHaveCount(0)
 })
@@ -2542,6 +2563,9 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
   expect(tab.height).toBeGreaterThanOrEqual(44)
   const search = (await page.getByTestId('tab-search').boundingBox())!
   expect(search.height).toBeGreaterThanOrEqual(44)
+  /* One bar across the foot, with nothing of the work showing under it. */
+  const foot = (await page.locator('[data-phone-tabs]').boundingBox())!
+  expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, page.viewportSize()!.width, page.viewportSize()!.height])
 
   /*
    * And the tab row says that it scrolls.
@@ -3909,7 +3933,12 @@ test.describe('a phone makes a task in a sheet', () => {
         const b = (await page.getByTestId(id).boundingBox())!
         expect(b.y).toBeGreaterThanOrEqual(p.y)
         expect(b.y + b.height).toBeLessThanOrEqual(p.y + 72)
-        expect(b.height).toBeGreaterThanOrEqual(44)
+        expect(b.height).toBe(32)
+        // Drawn as any button is, and pressed from six over it and under it.
+        for (const y of [b.y - 5, b.y + b.height + 5])
+          expect(
+            await page.evaluate(([x, at]) => document.elementFromPoint(x!, at!)?.closest('button')?.dataset.testid, [b.x + 8, y]),
+          ).toBe(id)
       }
       await expect(page.getByTestId('dialog-close')).toHaveText('Cancel')
       await expect(page.getByTestId('create-more')).toBeInViewport()
@@ -4135,17 +4164,16 @@ test('on a phone the end of a long task scrolls clear of the tabs, and the bar l
   expect(end.scrolls).toBe(true)
   expect(end.bottom).toBeLessThanOrEqual(end.tabsTop)
 
-  // The bar's controls stand where the task's own do: the same edge on both
-  // sides, and as far down from the top as in from the sides.
+  // One head over it, the task's own, and so one way back: its controls as far
+  // in from the one edge as from the other.
+  await expect(page.locator('[data-top-bar]')).toHaveCount(0)
+  await expect(page.getByTestId('bar-back')).toHaveCount(0)
   const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!
-  const bar = await box('[data-top-bar]')
-  const back = await box('[data-testid="bar-back"]')
-  const me = await box('[data-testid="my-presence"]')
   const close = await box('[data-testid="close-task"]')
   const menu = await box('[data-testid="task-menu"]')
-  expect(Math.round(back.x)).toBe(Math.round(close.x))
-  expect(Math.round(me.x + me.width)).toBe(Math.round(menu.x + menu.width))
-  expect(Math.round(back.y - bar.y)).toBe(Math.round(back.x))
+  expect(Math.abs(close.x - (page.viewportSize()!.width - menu.x - menu.width))).toBeLessThanOrEqual(1)
+  await page.getByTestId('close-task').click()
+  await expect(page.locator('[data-bar-title]')).toBeVisible()
 })
 
 test('a task on My tasks opens the task, not the project it lives in', async ({ page }) => {
@@ -14023,13 +14051,13 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await expect(shown.getByTestId('agent-mcp-setup')).toContainText(`claude mcp add --transport http recipe-room-agent`)
   await expect(shown.getByTestId('agent-mcp-setup')).toContainText(token)
   // And Recipe Room's plugin, the other way in for Claude Code, with its token and the steps' own switch.
-  await expect(shown.getByTestId('agent-plugin-setup')).toContainText('claude plugin install tuff@recipe-room')
+  await expect(shown.getByTestId('agent-plugin-setup')).toContainText('claude plugin install recipe-room@recipe-room')
   await expect(shown.getByTestId('agent-plugin-setup')).toContainText(token)
   // Its token in a file only its person reads, not in every program's environment.
   await expect(shown.getByTestId('agent-plugin-setup')).toContainText(
-    `rm -f ~/.config/tuff/token && (umask 077 && printf '%s' '${token}' > ~/.config/tuff/token)`,
+    `rm -f ~/.config/recipe-room/token && (umask 077 && printf '%s' '${token}' > ~/.config/recipe-room/token)`,
   )
-  await expect(shown.getByTestId('agent-plugin-setup')).not.toContainText('export TUFF_AGENT_TOKEN')
+  await expect(shown.getByTestId('agent-plugin-setup')).not.toContainText('export RECIPE_ROOM_AGENT_TOKEN')
   await expect(shown.getByTestId('agent-steps-on')).toContainText('"send_steps": true')
   // A second way in to the same Tuff is a second identity the model may pick: said beside the plugin.
   await expect(shown.getByTestId('agent-plugin-alone')).toContainText('remove that connection first')

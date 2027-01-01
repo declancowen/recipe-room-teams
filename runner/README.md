@@ -11,19 +11,22 @@ No fork npm package is published. The retained package name `@usetuff/runner` is
 a compatibility identifier; `npx @usetuff/runner` downloads upstream code.
 
 ```sh
-git clone --branch main https://github.com/declancowen/tuff.git
-cd tuff
-TUFF_TOKEN=tok_… node runner/bin/runner.js --server https://app.example.com
+git clone --branch main https://github.com/declancowen/tuff.git recipe-room
+cd recipe-room
+RECIPE_ROOM_TOKEN=tok_… node runner/bin/runner.js --server https://app.example.com
 ```
 
-Use your own origin. `--server`, `TUFF_URL` or a saved `server` is required; an
+The package command is `recipe-room-runner`. When running from source, use
+`node /path/to/recipe-room/runner/bin/runner.js` in its place, with the same arguments.
+
+Use your own origin. `--server`, `RECIPE_ROOM_URL` or a saved `server` is required; an
 unconfigured fork runner never connects to the upstream hosted service. The
 app's connection screen supplies source-checkout commands and the actual origin.
 Update the clean checkout with `git pull --ff-only origin main` and restart the
 runner. Installed services retain the exact local Node and source paths, so keep
 that checkout in place and reinstall the service after moving it.
 
-The token goes in `TUFF_TOKEN` rather than `--token`: other programs on the
+The token goes in `RECIPE_ROOM_TOKEN` rather than `--token`: other programs on the
 machine can read a command line, and your shell keeps it in its history.
 `--token` still works, and the runner says once where the token is better
 kept.
@@ -39,7 +42,7 @@ Node 20 or later. No dependencies. On a Mac and on Linux, `/bin/sh` and
    signed in as you normally are.
 
 There is nothing to connect by hand. Each run is given its own connection
-to Recipe Room's MCP server, signed in as the agent, named `tuff_agent`. Your own
+to Recipe Room's MCP server, signed in as the agent, named `recipe_room_agent`. Your own
 CLI settings are not touched. If Recipe Room is also connected there as you — in
 `~/.claude.json`, a `.mcp.json`, Codex's `config.toml`, or Antigravity's
 `mcp_config.json` — that connection is cut off for the run, so nothing can
@@ -57,7 +60,7 @@ says so once.
 ## What happens on a run
 
 For each piece of work the runner starts the CLI in the working folder with
-a prompt of its own: open the link through the `tuff_agent` server, read the task and its
+a prompt of its own: open the link through the `recipe_room_agent` server, read the task and its
 thread, do the work, answer there, and move the task on as the project's
 instructions for agents say. The task's title, who asked and the link
 follow, each on one line, under a line saying they were written by people
@@ -75,9 +78,9 @@ the agent more rights.
 claude -p --input-format stream-json --output-format stream-json --verbose --replay-user-messages \
   --mcp-config=<file> [--strict-mcp-config] [--resume <session>] <preset> \
   [--disallowedTools=mcp__<your Recipe Room server>__*]           # the prompt on its input
-codex exec --json <preset> -c mcp_servers.tuff_agent.url="<server>/mcp" \
-  -c mcp_servers.tuff_agent.bearer_token_env_var="TUFF_AGENT_TOKEN" \
-  -c shell_environment_policy.exclude=[…,"TUFF_AGENT_TOKEN"] \
+codex exec --json <preset> -c mcp_servers.recipe_room_agent.url="<server>/mcp" \
+  -c mcp_servers.recipe_room_agent.bearer_token_env_var="RECIPE_ROOM_AGENT_TOKEN" \
+  -c shell_environment_policy.exclude=[…,"RECIPE_ROOM_AGENT_TOKEN"] \
   [-c mcp_servers.<your Recipe Room server>.enabled=false] [resume <session>] <prompt>
 agy -p <prompt> --output-format stream-json --disable-slash-commands \
   --add-dir=<run folder>/workspace --settings=<run folder>/settings.json \
@@ -95,10 +98,10 @@ The agent's token never goes on the command line, where other programs on
 the machine can read it. For Claude Code it is in the `--mcp-config` file,
 written for the run in a private folder, readable by you alone — the
 temporary folder on macOS, which is yours alone there, and on Linux
-`$XDG_RUNTIME_DIR` or `~/.cache/tuff-runner`, never the shared `/tmp` —
+`$XDG_RUNTIME_DIR` or `~/.cache/recipe-room-runner`, never the shared `/tmp` —
 and deleted when the run ends (a runner killed outright clears what it left
 at its next start). For Codex it is in the process's environment as
-`TUFF_AGENT_TOKEN`, set on that process only, and kept out of the
+`RECIPE_ROOM_AGENT_TOKEN`, set on that process only, and kept out of the
 commands Codex runs; your own `exclude` patterns are kept beside it. For
 Antigravity it is nowhere on disk: `workspace/.agents/mcp_config.json`
 inside such a private folder, which the run is given as one more
@@ -108,13 +111,13 @@ way to Recipe Room and closes with the run. Antigravity reads the MCP config of
 every workspace folder, its config cannot read a header from the
 environment, and a Mac's disk ignores letter case, which lets a path in
 other letters past a rule that keeps the folder closed. The same folder holds the
-run's `settings.json` — your own permission rules, `mcp(tuff_agent/*)`
+run's `settings.json` — your own permission rules, `mcp(recipe_room_agent/*)`
 allowed in careful, and `mcp(<your Recipe Room server>/*)` denied — and the
 agent's file tools may not read or write anything in the folder. Both go
 when the run ends.
 
 A run can put a file from the disk into Recipe Room — a screenshot of the screen
-it changed — with `"$TUFF_UPLOAD" shot.png --task ACM-12`, for a file
+it changed — with `"$RECIPE_ROOM_UPLOAD" shot.png --task ACM-12`, for a file
 inside the run's working folder, judged by where any link on the way
 leads. The command hands its words to a socket the runner opens for the
 run in a folder only you can open; the runner reads the file, checks it,
@@ -132,12 +135,12 @@ Stop ends the process within five seconds.
 
 ## Settings
 
-Flags, or `~/.config/tuff/runner.json`. Flags win.
+Flags, or `~/.config/recipe-room/runner.json`. Flags win.
 
 | Flag | In the file | Default | |
 |---|---|---|---|
-| `--token` | `token` | `TUFF_TOKEN` | The agent's token. Better in `TUFF_TOKEN` or the file. |
-| `--server` / `TUFF_URL` | `server` | Required | Your Recipe Room origin; flags override the environment, then the file. |
+| `--token` | `token` | `RECIPE_ROOM_TOKEN` | The agent's token. Better in `RECIPE_ROOM_TOKEN` or the file. |
+| `--server` / `RECIPE_ROOM_URL` | `server` | Required | Your Recipe Room origin; flags override the environment, then the file. |
 | `--cli` | `cli` | `claude` | `claude`, `codex`, `grok`, `cursor`, `opencode` or `agy`. |
 | `--dir` | `dir` | this folder | Where the agent works. |
 | `--max` | `max` | `8` | Runs at once on this machine, up to 8. The agent's *How many at once* in Recipe Room caps it too, so by default that setting decides. |
@@ -164,27 +167,27 @@ Flags, or `~/.config/tuff/runner.json`. Flags win.
 ## Presets
 
 - **careful** (the default): the CLI's own permission settings, with file
-  edits accepted and the `tuff_agent` server's tools allowed. Claude Code
+  edits accepted and the `recipe_room_agent` server's tools allowed. Claude Code
   runs with `--permission-mode acceptEdits` and
-  `--allowedTools=mcp__tuff_agent__*`; Codex with
+  `--allowedTools=mcp__recipe_room_agent__*`; Codex with
   `--sandbox workspace-write`; Antigravity with `--mode accept-edits`,
-  `mcp(tuff_agent/*)` allowed, `toolPermission: request-review` whatever
+  `mcp(recipe_room_agent/*)` allowed, `toolPermission: request-review` whatever
   yours says, and no writing to `.agents/`, `.git/` and the other files an
   agent or git starts from next time — a command or anything else it would
   ask about ends its turn, and the run fails saying what it needed. Your other MCP servers are loaded, less any
   that reach this Recipe Room. Cursor asks the runner before each tool, and it
   allows reading and editing files inside the working folders and the
-  `tuff_agent` server's tools, and refuses the rest. **Grok Build does not
+  `recipe_room_agent` server's tools, and refuses the rest. **Grok Build does not
   run under careful** for now (below): its run ends `acp_needs_trusted`
   before anything starts.
 - **trusted**: no questions at all. Claude Code runs with
   `--dangerously-skip-permissions`; Codex with
   `--dangerously-bypass-approvals-and-sandbox`; Antigravity with
   `--dangerously-skip-permissions`. No MCP server of yours is loaded, only
-  `tuff_agent` (`--strict-mcp-config`; for Codex, every server in its
+  `recipe_room_agent` (`--strict-mcp-config`; for Codex, every server in its
   config is turned off for the run; for Antigravity, every one the runner
   can name is denied; for Grok Build and Cursor, every MCP tool but
-  `tuff_agent`'s is refused when it asks) — `"isolate_mcp": false` in the
+  `recipe_room_agent`'s is refused when it asks) — `"isolate_mcp": false` in the
   settings file lets them back. For a machine or a container where you are willing to have
   the agent act freely.
 
@@ -285,7 +288,8 @@ CREDENTIAL as a word of it, and the agent's own token by its value. A
 Read or an Edit of a secrets file — `.env` and `.env.*` (not
 `.env.example` or `.env.sample`), `*.pem`, `*.key`, an `id_*` key under
 `.ssh`, `.npmrc`, `.netrc`, `.pgpass`, `credentials`, `credentials.json`,
-`*.tfvars` — sends no output at all, only *Not sent: a secrets file*. A
+`*.tfvars`, anything under `~/.config/recipe-room/` — sends no output at
+all, only *Not sent: a secrets file*. A
 secret with no recognisable shape is not caught, so this is a net, not a
 reason to send output.
 
@@ -391,7 +395,7 @@ every mode, trusted too. So:
   whose config the runner cannot find is denied as well: it may be set up
   where the runner cannot look;
 - a run does not start, ending as `agy_tuff_server` with a step saying
-  why, when that cannot be done: a server of yours called `tuff_agent` in
+  why, when that cannot be done: a server of yours called `recipe_room_agent` in
   any spelling, or made so by a plugin's name; one that reaches this Recipe Room
   under a name a rule cannot hold; a config that names this Recipe Room and
   cannot be read, or names it outside a server; a subagent of yours with
@@ -411,11 +415,11 @@ every mode, trusted too. So:
   fingerprinted before the run: a change, in any letter case, ends it with
   a step naming the file. Ending the run does not undo the file, so the
   folder is then held: no run of any CLI starts there until the file is as
-  it was — put it back or remove it — or you run `tuff-runner release`
+  it was — put it back or remove it — or you run `recipe-room-runner release`
   once you have checked it. A restart does not let it go, and a held list
-  that cannot be read holds every folder until `tuff-runner release`.
+  that cannot be read holds every folder until `recipe-room-runner release`.
   Claude Code's settings are compared whole, the tools they allow
-  included. Careful also keeps the file tools out of `~/.config/tuff/`,
+  included. Careful also keeps the file tools out of `~/.config/recipe-room/`,
   where the runner keeps its token. On a Mac the short names are also
   denied in every letter case.
 
@@ -439,7 +443,7 @@ permission asks, and the runner answers once, as the preset says:
   folders, links followed — never an agent's or git's own config, an
   editor's settings, or a file that makes the next commit or install run
   a program (`.pre-commit-config.yaml`, `.npmrc`, `.tool-versions`…) —
-  and the `tuff_agent` server's tools. Commands, fetches, subagents and
+  and the `recipe_room_agent` server's tools. Commands, fetches, subagents and
   every other server's tools are refused. Cursor only, for now.
 - **trusted**: everything but another server's MCP tools
   (`"isolate_mcp": false` lets yours back, never one that reaches this
@@ -464,8 +468,8 @@ but its own Recipe Room:
 
 - an MCP tool is the agent's Recipe Room only when Grok Build's own name for the
   call (which its harness writes and the model cannot) says it is one —
-  its `use_tool`, or a name that is itself `tuff_agent__…` — and what the
-  model wrote names `tuff_agent` too. A shell, a read or a fetch is what it
+  its `use_tool`, or a name that is itself `recipe_room_agent__…` — and what the
+  model wrote names `recipe_room_agent` too. A shell, a read or a fetch is what it
   is, whatever server its title or input name. A `use_tool` that names a
   file, a tool name outside the names' characters, or a call whose server
   cannot be told is refused, and so is any call that names another server
@@ -487,7 +491,7 @@ Before a run the runner reads `~/.cursor/mcp.json`, `~/.grok/config.toml`,
 `.mcp.json` in the working folder and above. Grok Build is started with
 its scan of Claude Code's and Cursor's configs off. Then:
 
-- a server of yours called `tuff_agent` stops the run before it starts
+- a server of yours called `recipe_room_agent` stops the run before it starts
   (`acp_tuff_server`);
 - a tool of another server run without asking, while one of yours reaches
   this Recipe Room, cancels the run (`acp_unasked_mcp`);
@@ -500,7 +504,7 @@ its scan of Claude Code's and Cursor's configs off. Then:
   refused like any other server's, and one run without asking stops the
   run.
 - before the prompt the runner waits for Grok Build to report every MCP
-  server it connected; any but `tuff_agent` that was ever connected stops
+  server it connected; any but `recipe_room_agent` that was ever connected stops
   the run (`acp_other_mcp`), and so, unless `"isolate_mcp": false`, does a
   report that does not come in 20 seconds.
 
@@ -537,12 +541,13 @@ for each run. Then:
   beyond reading — read from its database with Node's own `node:sqlite`;
   one that cannot be read refuses careful too;
 - each call is judged by OpenCode's own name for its tool, kept from its
-  first report: `tuff_agent_<tool>` is the agent's Recipe Room, any other MCP or
+  first report: `recipe_room_agent_<tool>` is the agent's Recipe Room, any other MCP or
   plugin tool is refused under both presets, a shell or a fetch under
   careful;
 - a run does not start beside an MCP server of yours in OpenCode's
   configs that reaches this Recipe Room, one whose address is filled in from
-  `{env:…}` or `{file:…}`, or one called `tuff` (`acp_tuff_server`);
+  `{env:…}` or `{file:…}`, or one whose tool names could collide with
+  `recipe_room_agent`, including `recipe` and `recipe_room` (`acp_tuff_server`);
 - its tokens are ACP's `usage`; its cost only on a new session, as
   OpenCode says the whole session's.
 
@@ -604,19 +609,19 @@ Codex refuses to work outside a git repository; point `--dir` at one.
 ## As a service
 
 ```
-TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com --dir ~/code/our-app
+RECIPE_ROOM_TOKEN=tok_… node /path/to/recipe-room/runner/bin/runner.js install --server https://app.example.com --dir ~/code/our-app
 ```
 
-writes your settings to `~/.config/tuff/runner.json` (created readable by
+writes your settings to `~/.config/recipe-room/runner.json` (created readable by
 you alone, then moved into place) and starts the runner now and at every sign-in: a launchd agent on
-macOS (`~/Library/LaunchAgents/com.usetuff.runner.plist`, log in
-`~/Library/Logs/tuff-runner.log`) or a systemd user unit on Linux
-(`~/.config/systemd/user/tuff-runner.service`, log through
-`journalctl --user -u tuff-runner`). The token stays in the settings file and
+macOS (`~/Library/LaunchAgents/co.cowen.reciperoom.runner.plist`, log in
+`~/Library/Logs/recipe-room-runner.log`) or a systemd user unit on Linux
+(`~/.config/systemd/user/recipe-room-runner.service`, log through
+`journalctl --user -u recipe-room-runner`). The token stays in the settings file and
 is not written into the service.
 
 ```
-node /path/to/tuff/runner/bin/runner.js uninstall
+node /path/to/recipe-room/runner/bin/runner.js uninstall
 ```
 
 takes it away. Windows is not supported as a service yet; run it in a
@@ -628,14 +633,14 @@ Each agent has its own settings file, and each settings file installed is
 a service of its own:
 
 ```
-TUFF_TOKEN=tok_… node /path/to/tuff/runner/bin/runner.js install --server https://app.example.com --config ~/.config/tuff/runner-codex.json --cli codex
-node /path/to/tuff/runner/bin/runner.js uninstall --config ~/.config/tuff/runner-codex.json
+RECIPE_ROOM_TOKEN=tok_… node /path/to/recipe-room/runner/bin/runner.js install --server https://app.example.com --config ~/.config/recipe-room/runner-codex.json --cli codex
+node /path/to/recipe-room/runner/bin/runner.js uninstall --config ~/.config/recipe-room/runner-codex.json
 ```
 
 The default file keeps the names above. Any other is named after the file,
-less `.json`: `runner-codex.json` is `com.usetuff.runner.runner-codex`
-(log in `~/Library/Logs/tuff-runner-runner-codex.log`) or
-`tuff-runner-runner-codex.service`. Characters other than letters, digits,
+less `.json`: `runner-codex.json` is `co.cowen.reciperoom.runner.runner-codex`
+(log in `~/Library/Logs/recipe-room-runner-runner-codex.log`) or
+`recipe-room-runner-runner-codex.service`. Characters other than letters, digits,
 `_`, `.` and `-` become `-`. Any other file called `runner.json`, or one
 whose name keeps nothing, takes eight characters of a hash of its full
 path as well (`runner-1a2b3c4d`), so two folders that each hold a
@@ -648,14 +653,10 @@ the service — rename one, or `uninstall --config` the other first.
 `uninstall` needs only the file's path, not its token; with no `--config`
 it removes the default file's service.
 
-Up to 0.8.0 every file was installed as `com.usetuff.runner`. Installing
-such a file again moves it to its own service, and `uninstall --config`
-with it removes the old one.
-
 ## On the terminal
 
 ```
-Tuff runner 0.1.1 · MacBook-Pro · https://app.example.com
+Recipe Room runner 0.9.1 · MacBook-Pro · https://app.example.com
 Working in /Users/anna/code/our-app · careful
 Claude Code 2.1.332 at /Users/anna/.local/bin/claude
 On air. Waiting for work.
@@ -708,7 +709,7 @@ The historical notes below describe the upstream package before this fork.
   OpenCode's own MCP servers are counted for it, so Recipe Room's Claude Code
   plugin no longer stops its runs. Run live on OpenCode 1.19.6.
 - **0.7.4** — On Windows, a path with a drive letter or a share is a
-  path: Antigravity gets the folder that holds `tuff_agent` and the run's
+  path: Antigravity gets the folder that holds `recipe_room_agent` and the run's
   permission rules, the folders given beside the configured one reach
   every CLI and ACP, and the check on pushing reads each of them. Before,
   a run under `agy` started without Recipe Room's tools.
@@ -742,27 +743,27 @@ The historical notes below describe the upstream package before this fork.
   under Claude Code in the Mac and Linux apps a run could merge a pull
   request or delete a remote branch without approval, change Claude
   Code's settings, hooks and git's config, and read the GitHub token;
-  only git's own lock on pushing held. `"$TUFF_UPLOAD"` failed in the app
+  only git's own lock on pushing held. `"$RECIPE_ROOM_UPLOAD"` failed in the app
   the same way. `npx @usetuff/runner` was not affected. Now the runner
   judges every hooked call itself, on its own thread, behind a socket in
   the run's private folder, and the hook is `/bin/sh` and `curl`, with no
   Node: it exits 0 only on the runner's allow, and 2 with the reason on
   anything else — no curl, no socket, no answer in eight seconds, an
-  answer it cannot read — under npx too. `"$TUFF_UPLOAD"` is `/bin/sh` and
+  answer it cannot read — under npx too. `"$RECIPE_ROOM_UPLOAD"` is `/bin/sh` and
   `curl` the same way, and the runner reads and checks the file — inside
   the working folder by its real path, through links, no larger than the
   ceiling — before anything reaches Recipe Room. On Windows both are Node from
   npx, speaking to a named pipe. The Linux packages depend on curl.
   After review: the guard's socket is in a folder of its own, not the
-  one `TUFF_UPLOAD` names, and the runner watches it — removed, replaced
+  one `RECIPE_ROOM_UPLOAD` names, and the runner watches it — removed, replaced
   or touched while the run goes, and the run is ended at once, stopped,
   with a step that says why. Under Claude Code the upload is let by only
   by the program's path, written out — the line the run's prompt gives,
-  its words judged as any program's — and `"$TUFF_UPLOAD"` in any
+  its words judged as any program's — and `"$RECIPE_ROOM_UPLOAD"` in any
   spelling is refused with that path in the reason: a shell can rename
-  the variable unseen (`export TUFF_""UPLOAD=gh`). The upload's folder
+  the variable unseen (`export RECIPE_ROOM_""UPLOAD=gh`). The upload's folder
   is guarded and watched as the guard's, so a program replaced there
-  ends the run. Other CLIs' prompts still name `"$TUFF_UPLOAD"`. The
+  ends the run. Other CLIs' prompts still name `"$RECIPE_ROOM_UPLOAD"`. The
   hook compares names as a disk that ignores case reads them, so
   `.git/conﬁg`, `.claude/ſettings.json` or `~/.config/gh/hoſts.yml` is
   refused as the real one; guards your own `~/.claude` but for Claude
@@ -786,7 +787,7 @@ The historical notes below describe the upstream package before this fork.
   ones and let by in a project's.
 
 - **0.7.0** — An agent can put a file from its disk into Recipe Room: each run
-  gets `$TUFF_UPLOAD`, which sends a file inside the run's working folder
+  gets `$RECIPE_ROOM_UPLOAD`, which sends a file inside the run's working folder
   (judged by where links lead) to the run's task or project with the
   agent's token, without the bytes passing through the model, and prints
   the file's id. It is a socket in the run's own folder that adds the
@@ -844,14 +845,14 @@ The historical notes below describe the upstream package before this fork.
   a new server ending it under trusted; the agent's token never on disk,
   only an address of the runner's own on this machine for the run; under
   careful, a file that runs things by itself changed by a run ends it and
-  holds the folder until it is as it was, or `tuff-runner release`.
+  holds the folder until it is as it was, or `recipe-room-runner release`.
   A run that needed what nobody could allow fails saying so. On Linux the
-  run folders are in `$XDG_RUNTIME_DIR` or `~/.cache/tuff-runner`, not
+  run folders are in `$XDG_RUNTIME_DIR` or `~/.cache/recipe-room-runner`, not
   `/tmp`. A closed terminal (`SIGHUP`) stops the runs as Ctrl-C does. A
   line from a CLI longer than 16 MB is dropped rather than held.
   `"experimental_agy": true` means nothing now; `"acp"` still drives it
   over ACP. Under careful, Claude Code's and Antigravity's file tools are
-  kept out of `~/.config/tuff/`, where the runner keeps its token. A copy
+  kept out of `~/.config/recipe-room/`, where the runner keeps its token. A copy
   of a CLI the system will not load, such as one a self-update left
   half-installed, is taken as a copy with no version, and the runner goes
   on to the next one it finds instead of stopping.
@@ -884,7 +885,7 @@ The historical notes below describe the upstream package before this fork.
   anywhere; every permission answered by the runner as the preset says,
   once; an MCP tool of any other server refused; a run cancelled when a
   tool runs without asking beside a server of yours that reaches this
-  Recipe Room, and one of yours called `tuff_agent` stopping it before it starts;
+  Recipe Room, and one of yours called `recipe_room_agent` stopping it before it starts;
   their updates read into the same steps, masked the same way; their
   sessions continued; their tokens (and Grok's cost) reported. `--cli grok`,
   `--cli cursor`, `--grok-path`, `--cursor-path`; Grok Build's models from

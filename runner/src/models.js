@@ -22,7 +22,7 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathFor } from './cli.js'
-import { flat } from './fields.js'
+import { flat, withoutTokens } from './fields.js'
 
 export const MAX_MODELS = 40
 export const MODEL_NAME_MAX = 60
@@ -131,7 +131,7 @@ export async function codexModels({
         run(
           path,
           ['debug', 'models'],
-          { timeout: timeoutMs, maxBuffer: 4 << 20, env: { ...env, PATH: pathFor(path, env) }, windowsHide: true },
+          { timeout: timeoutMs, maxBuffer: 4 << 20, env: { ...withoutTokens(env), PATH: pathFor(path, env) }, windowsHide: true },
           (err, stdout) => {
             resolve(err ? null : parseCodexCache(String(stdout ?? '')))
           },
@@ -165,7 +165,7 @@ export function grokModels(path, opts = {}) {
 
 /* Started with the runner's environment less its token, which listing models has no use for. */
 function listed(path, parse, { env = process.env, timeoutMs = AGY_TIMEOUT_MS, run = execFile } = {}) {
-  const { TUFF_TOKEN, TUFF_AGENT_TOKEN, ...rest } = env
+  const rest = withoutTokens(env)
   return new Promise((resolve) => {
     try {
       run(

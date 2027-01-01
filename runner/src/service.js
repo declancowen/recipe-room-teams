@@ -9,15 +9,17 @@ import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { withoutTokens } from './fields.js'
 import { configPath, PATH_KEYS, readFile } from './settings.js'
 
-/** The default settings file's service, named as it always was. */
-export const LABEL = 'com.usetuff.runner'
-export const UNIT = 'tuff-runner.service'
+/** The default settings file's launchd label and systemd unit. */
+export const LABEL = 'co.cowen.reciperoom.runner'
+export const UNIT = 'recipe-room-runner.service'
 
 export const plistPath = (home, label = LABEL) => join(home, 'Library', 'LaunchAgents', `${label}.plist`)
 export const unitPath = (home, unit = UNIT) => join(home, '.config', 'systemd', 'user', unit)
-export const logPath = (home, name = null) => join(home, 'Library', 'Logs', name ? `tuff-runner-${name}.log` : 'tuff-runner.log')
+export const logPath = (home, name = null) =>
+  join(home, 'Library', 'Logs', name ? `recipe-room-runner-${name}.log` : 'recipe-room-runner.log')
 
 /* A launchd label and a systemd unit hold letters, digits, `_`, `.` and
    `-` safely; `@` makes a systemd template and `\` an escape, so neither
@@ -26,10 +28,9 @@ const MAX_NAME = 64
 const hash = (file) => createHash('sha256').update(file).digest('hex').slice(0, 8)
 
 /**
- * The service one settings file runs as. The default file keeps the names
- * it always had, so an existing install is the same service; any other
- * file is named after itself — `runner-codex.json` is
- * `com.usetuff.runner.runner-codex` and `tuff-runner-runner-codex.service`
+ * The default file uses LABEL and UNIT. Any other file is named after
+ * itself — `runner-codex.json` is
+ * `co.cowen.reciperoom.runner.runner-codex` and `recipe-room-runner-runner-codex.service`
  * — so several agents on one machine are several services. A file called
  * `runner.json` somewhere else, or one whose name keeps nothing, takes
  * eight characters of its full path's hash too: two folders that each hold
@@ -49,7 +50,7 @@ export function serviceFor({ home, file }) {
     .replace(/^[-.]+|[-.]+$/g, '')
   if (!name || name.toLowerCase() === 'runner') name = `${name || 'config'}-${hash(abs)}`
   const label = `${LABEL}.${name}`
-  const unit = `tuff-runner-${name}.service`
+  const unit = `recipe-room-runner-${name}.service`
   return { file: abs, name, label, unit, plist: plistPath(home, label), unitFile: unitPath(home, unit), log: logPath(home, name) }
 }
 
@@ -107,13 +108,13 @@ function taken(svc, path, verb) {
   if (!other || same(other, svc.file)) return null
   const lines = [`${svc.label} is already installed for another settings file, ${other}. Nothing was changed.`]
   if (svc.name === null) {
-    lines.push(`Move that one to a service of its own first, with: tuff-runner install --config ${shq(other)}. Then run this again.`)
+    lines.push(`Move that one to a service of its own first, with: recipe-room-runner install --config ${shq(other)}. Then run this again.`)
   } else if (verb === 'install') {
     lines.push(
-      `To run both, give ${svc.file} another name. To replace that one, remove it first: tuff-runner uninstall --config ${shq(other)}`,
+      `To run both, give ${svc.file} another name. To replace that one, remove it first: recipe-room-runner uninstall --config ${shq(other)}`,
     )
   } else {
-    lines.push(`To remove that one, run: tuff-runner uninstall --config ${shq(other)}`)
+    lines.push(`To remove that one, run: recipe-room-runner uninstall --config ${shq(other)}`)
   }
   return lines
 }
@@ -353,5 +354,5 @@ export function uninstall({ home, file = configPath(home), platform = process.pl
 }
 
 function run(cmd, args, { quiet = false } = {}) {
-  execFileSync(cmd, args, { stdio: quiet ? 'ignore' : 'inherit' })
+  execFileSync(cmd, args, { env: withoutTokens(process.env), stdio: quiet ? 'ignore' : 'inherit' })
 }

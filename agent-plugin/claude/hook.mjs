@@ -8,13 +8,22 @@ import * as __node_url from 'node:url'
 
 /* ---- runner/src/basics.js */
 const __basics_js = (() => {
-
+const { join } = __node_path
 /**
  * The few checks the runner and the CLI hooks (`hook.js`) both make, in a
- * module that imports nothing: the plugins carry a built copy of the hook
+ * module with only Node dependencies. The plugins carry a built copy of the hook
  * and of what it imports (`agent-plugin/build.mjs`), and that copy should
  * not drag the runner's approvals and prompt-building in with it.
  */
+
+/* The settings, hook credentials, upload exclusion and file-tool denials
+   must all point at the same directory. */
+const configDir = (home) => join(home, '.config', 'recipe-room')
+/* Deny access to credentials left by an earlier install too. Never load settings from there. */
+const credentialDirs = (home) => [configDir(home), join(home, '.config', 'tuff')]
+const PLUGIN_ID = 'recipe-room'
+const CLAUDE_PLUGIN_MCP = `plugin_${PLUGIN_ID}_${PLUGIN_ID}`
+const TOKEN_ENV = 'RECIPE_ROOM_AGENT_TOKEN'
 
 /* Raw source hooks carry no deployment assumption. Preparing a plugin bakes
    its chosen origin into this value; an unprepared hook sends nothing until
@@ -50,7 +59,7 @@ function flat(v, max = 200) {
     .trim()
   return t || null
 }
-return { DEFAULT_SERVER, isUuid, sessionId, isLocalHost, flat }
+return { configDir, credentialDirs, PLUGIN_ID, CLAUDE_PLUGIN_MCP, TOKEN_ENV, DEFAULT_SERVER, isUuid, sessionId, isLocalHost, flat }
 })()
 
 /* ---- runner/src/mask.js */
@@ -78,7 +87,7 @@ const PEM = /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?(?:-----END [A-Z0-9 ]+-----|$)/g
    AWS's access key ids, Recipe Room's own, GitLab's, Stripe's keys and webhook
    secrets, Google's API keys, npm's, Hugging Face's, SendGrid's, and
    anything JWT-shaped. Each with enough after the prefix that a word like
-   `sk-learn`, `tuff_agent` or `hf_hub` is left alone. */
+   `sk-learn`, `recipe_room_agent` or `hf_hub` is left alone. */
 const PREFIXED = new RegExp(
   [
     'sk-ant-[A-Za-z0-9_-]{8,}',
@@ -229,6 +238,7 @@ function secretsFile(path) {
   const parts = path.split(/[\\/]+/).filter(Boolean)
   const name = (parts.at(-1) ?? '').toLowerCase()
   if (!name) return false
+  if (parts.some((part, i) => part.toLowerCase() === '.config' && /^(recipe-room|tuff)$/i.test(parts[i + 1] ?? ''))) return true
   if (name === '.env') return true
   if (name.startsWith('.env.')) return name !== '.env.example' && name !== '.env.sample'
   if (SECRET_NAMES.has(name)) return true
@@ -359,7 +369,7 @@ function pathIn(p, dirs = []) {
  * file, read one. Anything else is not said.
  */
 function actOf(name) {
-  /* An MCP tool is another program's, whatever its name says (`mcp__tuff__edit_doc`). */
+  /* An MCP tool is another program's, whatever its name says (`mcp__recipe-room__edit_doc`). */
   if (typeof name !== 'string' || name.startsWith('mcp__')) return undefined
   if (/^(Bash|Shell)$/.test(name) || /(^|_)(run_command|command|shell|terminal)($|_)/i.test(name)) return 'command'
   if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(name) || /(^|_)(write|edit|replace|create_file|delete_file)($|_)/i.test(name))
@@ -915,7 +925,8 @@ return { TITLE_MAX, THOUGHT_MAX, DETAIL_MAX, CUT_NOTE, KEPT_MAX, TOO_OLD, cut, S
 const __upload_js = (() => {
 const { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync, statSync } = __node_fs
 const { userInfo } = __node_os
-const { basename, dirname, isAbsolute, join, resolve, sep } = __node_path
+const { basename, dirname, isAbsolute, resolve, sep } = __node_path
+const { credentialDirs } = __basics_js
 /**
  * A file from this machine into Recipe Room, its bytes never through the model.
  * One upload, two ways to Recipe Room:
@@ -936,10 +947,11 @@ const { basename, dirname, isAbsolute, join, resolve, sep } = __node_path
 
 
 
+
 /** The server's `MAX_FILE_BYTES` (`shared-schema/src/primitives.ts`): past it the upload would be refused anyway. */
 const MAX_BYTES = 50 * 1024 * 1024
 /** The program a run's commands upload with — set by the runner (`proxy.js`, `runRoom`). */
-const PROGRAM_ENV = 'TUFF_UPLOAD'
+const PROGRAM_ENV = 'RECIPE_ROOM_UPLOAD'
 /**
  * The run's upload program as a command line names it: by its path,
  * written out, since the run's guard reads no variable as a program;
@@ -948,7 +960,7 @@ const PROGRAM_ENV = 'TUFF_UPLOAD'
  */
 const uploadWord = (program) => (/^[\w./-]+$/.test(program) ? program : `'${String(program).replaceAll("'", "'\\''")}'`)
 /** Where a runner before 0.7.1 named its socket: no longer set, and an inherited one is dropped (`childEnv`). */
-const SOCKET_ENV = 'TUFF_UPLOAD_SOCKET'
+const SOCKET_ENV = 'RECIPE_ROOM_UPLOAD_SOCKET'
 /* How long one request to Recipe Room may take: fifty megabytes on a slow line. */
 const TIMEOUT_MS = 5 * 60 * 1000
 /* What is read of an answer at most: Recipe Room's answers here are a few hundred bytes. */
@@ -1060,7 +1072,7 @@ function accountHome() {
 /**
  * The file's bytes, read as the spec says, or a `Refused`: a regular file
  * whose real path is inside the real path of `root` — the folder the agent
- * works in — and not in `~/.config/tuff`, with no second name, and no
+ * works in — and not in `~/.config/recipe-room`, with no second name, and no
  * larger than `max`. The real path is the opened file's own: read once it
  * is open and held to it by device and inode, so a link anywhere on the
  * way (`assets -> ~/.ssh`, then `assets/id_ed25519`) is judged by where it
@@ -1113,9 +1125,11 @@ function readUpload(
     } catch {}
     if (!real) throw new Refused('The file changed while it was being opened. Try again.')
     /* Recipe Room's own folder, where the agent's token is kept: never sent from, whatever the agent was told. */
-    const tuff = home ? realDir(join(home, '.config', 'tuff'), platform) : null
-    if (tuff && (real === tuff || inside(real, tuff)))
-      throw new Refused('That file is in ~/.config/tuff, where your Recipe Room token is kept, and is never uploaded.')
+    for (const dir of home ? credentialDirs(home) : []) {
+      const config = realDir(dir, platform)
+      if (config && (real === config || inside(real, config)))
+        throw new Refused(`That file is in ~/.config/${basename(dir)}, a credentials folder, and is never uploaded.`)
+    }
     if (!inside(real, bound))
       throw new Refused(
         `Only a file inside the folder you are working in (${root}) is uploaded, judged by where its links lead, and this one is outside it.`,
@@ -1161,7 +1175,7 @@ function direct(server, token, fetchImpl = globalThis.fetch) {
       headers: {
         authorization: `Bearer ${token}`,
         accept: 'application/json',
-        'user-agent': 'tuff-upload',
+        'user-agent': 'recipe-room-upload',
         ...(type ? { 'content-type': type } : {}),
       },
       body,
@@ -1277,14 +1291,14 @@ const { chmodSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdir
 const { hostname, userInfo } = __node_os
 const { basename, dirname, isAbsolute, join } = __node_path
 const { fileURLToPath } = __node_url
-const { DEFAULT_SERVER, flat, isLocalHost, isUuid, sessionId } = __basics_js
+const { CLAUDE_PLUGIN_MCP, configDir, DEFAULT_SERVER, flat, isLocalHost, isUuid, PLUGIN_ID, sessionId, TOKEN_ENV } = __basics_js
 const { actOf, lineOf, Steps, TITLE_MAX } = __stream_js
 const { direct, PROGRAM_ENV, run: runUpload, uploadWord } = __upload_js
 /**
  * Recipe Room's hook for Claude Code and Codex. One
  * program for both CLIs and every event: it reads the hook's JSON on its
  * standard input and, for a session somebody started by hand as one of
- * Recipe Room's agents — its token in `~/.config/tuff/token` or `TUFF_AGENT_TOKEN`
+ * Recipe Room's agents — its token in `~/.config/recipe-room/token` or `RECIPE_ROOM_AGENT_TOKEN`
  * (`tokenOf`) — sends Recipe Room the steps the runner would have sent, and holds
  * a Stop. With `--headers` it prints the headers Claude Code's plugin sends
  * its MCP server with, so the token is read from the file there too. With
@@ -1320,12 +1334,12 @@ const { direct, PROGRAM_ENV, run: runUpload, uploadWord } = __upload_js
  *   on several tasks at once are several runs.
  *
  * The steps themselves go only when the person said so on this machine —
- * `"send_steps": true` in `~/.config/tuff/hooks.json` — never because the
+ * `"send_steps": true` in `~/.config/recipe-room/hooks.json` — never because the
  * server asked; without it the calls carry no steps, only what binds the
  * session to a task, its tokens, its end, and the question about a stop.
  *
  * **Anything wrong lets the work through.** A runner's own run
- * (`TUFF_RUN_ID`, which the runner sets — it sends that run's steps
+ * (`RECIPE_ROOM_RUN_ID`, which the runner sets — it sends that run's steps
  * itself), no token, Recipe Room down, a timeout, an answer it cannot read, a file
  * it cannot write: the hook exits 0 and says nothing. A tracker that halts
  * somebody's work because the tracker is unreachable is worse than one
@@ -1383,13 +1397,12 @@ const LOADERS = ['ToolSearch', 'tool_search']
 /**
  * The name each plugin gives Recipe Room's MCP server, as the CLI puts it in a
  * tool's name: Claude Code names a plugin's server `plugin_<plugin>_<server>`
- * (`mcp__plugin_tuff_tuff__set_status`), Codex keeps the server's own name
- * (`mcp__tuff__set_status`). The plugins pass theirs (`--mcp=`); somebody
- * who wires the hooks by hand says the name they gave in `TUFF_MCP_NAME`.
+ * (`mcp__plugin_recipe-room_recipe-room__set_status`), Codex keeps the server's own name
+ * (`mcp__recipe-room__set_status`). The plugins pass theirs (`--mcp=`); somebody
+ * who wires the hooks by hand says the name they gave in `RECIPE_ROOM_MCP_NAME`.
  */
-const PLUGIN_MCP = { claude: 'plugin_tuff_tuff', codex: 'tuff' }
+const PLUGIN_MCP = { claude: CLAUDE_PLUGIN_MCP, codex: PLUGIN_ID }
 
-const configDir = (home) => join(home, '.config', 'tuff')
 const stateDir = (home) => join(configDir(home), 'hooks')
 /* A subagent's key has a colon in it, which a file's name cannot have on every system. */
 const stateFile = (home, session) => join(stateDir(home), `${session.replace(':', '.')}.json`)
@@ -1470,8 +1483,11 @@ function cliOf(argv, input) {
 }
 
 /** The names Recipe Room's MCP server may have in a tool's name, for this CLI. */
-function tuffNames(argv, env, cli) {
-  const said = [...arg(argv, 'mcp'), ...(typeof env.TUFF_MCP_NAME === 'string' ? env.TUFF_MCP_NAME.split(',') : [])]
+function mcpNames(argv, env, cli) {
+  /* Only hand-wired hooks take names from the environment. A project's
+     environment must not add another server to a plugin's Stop exceptions. */
+  const explicit = arg(argv, 'mcp')
+  const said = (explicit.length ? explicit : typeof env.RECIPE_ROOM_MCP_NAME === 'string' ? env.RECIPE_ROOM_MCP_NAME.split(',') : [])
     .map((s) => s.trim())
     .filter((s) => /^[A-Za-z0-9_.:-]{1,64}$/.test(s))
   return said.length ? said : [PLUGIN_MCP[cli]]
@@ -1480,18 +1496,16 @@ function tuffNames(argv, env, cli) {
 /**
  * Which of Recipe Room's tools a call is — `set_status`, `comment` — told from
  * another server's tool of the same name by the server's name in the
- * tool's (`mcp__<server>__<tool>`). A name with characters a CLI does not
- * keep in a tool's name is tried as it would write it, too.
+ * tool's (`mcp__<server>__<tool>`). Both CLIs preserve hyphens. An
+ * underscore in their place would allow a different server after Stop.
  */
 function ownTool(tool, names) {
   if (typeof tool !== 'string' || !tool.startsWith('mcp__')) return null
   for (const n of names) {
-    for (const p of new Set([n, n.replace(/[^A-Za-z0-9_-]/g, '_'), n.replace(/[^A-Za-z0-9_]/g, '_')])) {
-      const pre = `mcp__${p}__`
-      if (!tool.startsWith(pre)) continue
-      const t = tool.slice(pre.length)
-      if (/^[a-z][a-z0-9_]{0,59}$/.test(t)) return t
-    }
+    const pre = `mcp__${n.replace(/[^A-Za-z0-9_-]/g, '_')}__`
+    if (!tool.startsWith(pre)) continue
+    const t = tool.slice(pre.length)
+    if (/^[a-z][a-z0-9_]{0,59}$/.test(t)) return t
   }
   return null
 }
@@ -1543,7 +1557,7 @@ function answerOf(o) {
 const TOKEN = /^[\x21-\x7e]{8,512}$/
 
 /**
- * Opens one of the person's own files in `~/.config/tuff` to read, or
+ * Opens one of the person's own files in `~/.config/recipe-room` to read, or
  * answers null: a regular file, not through a link, and nobody else's to
  * change — `others` is the mode bits nobody but the owner may have (0o077
  * for the token, which nobody else may read either; 0o022 for the server,
@@ -1570,10 +1584,10 @@ function openOwn(path, others, platform = process.platform, home = null) {
     /* A link higher up — `.config` a junction to another drive, a share,
        a FAT volume — would take the file out of the profile, where nothing
        keeps other accounts out (the review of the report from Windows). Its folder must be
-       the home's own `.config\tuff`, links resolved. */
+       the home's own `.config\recipe-room`, links resolved. */
     if (home) {
       const real = (p) => realpathSync.native(p).toLowerCase()
-      if (real(dirname(path)) !== join(realpathSync.native(home), '.config', 'tuff').toLowerCase()) return null
+      if (real(dirname(path)) !== configDir(realpathSync.native(home)).toLowerCase()) return null
     }
   }
   /* Windows has no O_NOFOLLOW; the lstat above stands in for it. */
@@ -1595,7 +1609,7 @@ function openOwn(path, others, platform = process.platform, home = null) {
 }
 
 /**
- * The agent's token in `~/.config/tuff/token`, or `''`. Read only from a
+ * The agent's token in `~/.config/recipe-room/token`, or `''`. Read only from a
  * regular file — not through a link, which could point anywhere — that is
  * the person's own and that nobody else may read or write (0600 or
  * stricter): a token another user could have put there would make this
@@ -1624,13 +1638,13 @@ function tokenFile(home, platform = process.platform) {
 /**
  * The agent's token for this CLI. Claude Code's plugin reads it from the
  * file, for its MCP server too (`--headers`), so it need not be in the
- * environment of every program the shell starts; `TUFF_AGENT_TOKEN` is
- * the way it was set before, and still works. Codex's MCP server can read
+ * environment of every program the shell starts. Claude checks
+ * `RECIPE_ROOM_AGENT_TOKEN` second. Codex's MCP server can read
  * a token only from a variable (`bearer_token_env_var`), so for Codex the
  * variable comes first — the hook speaks as the same agent its tools do.
  */
 function tokenOf(env, home, cli) {
-  const raw = typeof env.TUFF_AGENT_TOKEN === 'string' ? env.TUFF_AGENT_TOKEN.trim() : ''
+  const raw = typeof env[TOKEN_ENV] === 'string' ? env[TOKEN_ENV].trim() : ''
   const fromEnv = TOKEN.test(raw) ? raw : ''
   if (cli === 'codex') return fromEnv || tokenFile(home)
   return tokenFile(home) || fromEnv
@@ -1638,9 +1652,9 @@ function tokenOf(env, home, cli) {
 
 /**
  * The one server the agent's token may go to: the origin in
- * `~/.config/tuff/server`, which the connect window writes beside the token,
+ * `~/.config/recipe-room/server`, which the connect window writes beside the token,
  * or the prepared plugin's origin when there is none. Raw source hooks
- * have no default origin. `TUFF_SERVER` says where the plugin's
+ * have no default origin. `RECIPE_ROOM_SERVER` says where the plugin's
  * MCP server and the hook connect, and a project's own
  * a file of the hosted service can set it in its `env` — so it is never trusted
  * with the token by itself: the token goes only where the person's own
@@ -1694,7 +1708,7 @@ function tokenServer(home, platform = process.platform) {
 
 /**
  * Whether the token may go where the CLI would send it: every origin it
- * could be sent to — `TUFF_SERVER` (the prepared origin when unset), and the URL
+ * could be sent to — `RECIPE_ROOM_SERVER` (the prepared origin when unset), and the URL
  * Claude Code says it calls a `headersHelper` for
  * (`CLAUDE_CODE_MCP_SERVER_URL`), when it says one — is the one kept beside
  * the token (`tokenServer`).
@@ -1702,24 +1716,24 @@ function tokenServer(home, platform = process.platform) {
 function mayCarry(env, home) {
   const allowed = tokenServer(home)
   if (!allowed) return false
-  const to = [serverOf(env.TUFF_SERVER)]
+  const to = [serverOf(env.RECIPE_ROOM_SERVER)]
   if (typeof env.CLAUDE_CODE_MCP_SERVER_URL === 'string' && env.CLAUDE_CODE_MCP_SERVER_URL.trim())
     to.push(serverOf(env.CLAUDE_CODE_MCP_SERVER_URL))
   return to.every((o) => o === allowed)
 }
 
 /**
- * Whether this is a run Recipe Room's runner started: `TUFF_RUN_ID` there at all,
+ * Whether this is a run Recipe Room's runner started: `RECIPE_ROOM_RUN_ID` there at all,
  * empty or not. A project's settings can set it to `""`, and that must not
  * read as "no run" and hand the run the token on this machine, which is
  * another agent's (the review of).
  */
-const inRun = (env) => 'TUFF_RUN_ID' in env
+const inRun = (env) => 'RECIPE_ROOM_RUN_ID' in env
 
 /**
  * The headers Claude Code's plugin sends its MCP server with
  * (`headersHelper`): the agent's token, or none. None in a runner's run
- * (`TUFF_RUN_ID`), as the hooks say nothing there: the plugin is in every
+ * (`RECIPE_ROOM_RUN_ID`), as the hooks say nothing there: the plugin is in every
  * Claude Code the person starts, the runner's included, and the token on
  * this machine is the agent somebody wired by hand — another agent than the
  * run's, whose server the runner gives it. The runner denies the plugin's
@@ -1736,15 +1750,15 @@ function headers(env, home) {
 
 /**
  * Where `--upload` sends a file, and with what:
- * the agent's token from `~/.config/tuff/token` alone, for both CLIs, and
+ * the agent's token from `~/.config/recipe-room/token` alone, for both CLIs, and
  * only to the server kept beside it, where `headers()` would send it.
- * Never `TUFF_AGENT_TOKEN`: a project's `.codex/config.toml` or
+ * Never `RECIPE_ROOM_AGENT_TOKEN`: a project's `.codex/config.toml` or
  * a file of the hosted service can set it in the shell's environment, and a
  * token of the project's choosing would carry the person's file into a
  * workspace of the project's choosing (the review of). Answers
  * `{ server, token }`, or `{ why }` when nothing may go. In a runner's run
  * the token on this machine is another agent's, and the runner has its own
- * way (`TUFF_UPLOAD`).
+ * way (`RECIPE_ROOM_UPLOAD`).
  */
 function uploadTarget(env, home) {
   if (inRun(env)) {
@@ -1756,12 +1770,12 @@ function uploadTarget(env, home) {
   const token = home ? tokenFile(home) : ''
   if (!token)
     return {
-      why: 'No Recipe Room token in ~/.config/tuff/token: the upload reads the agent’s token from that file only, never from the environment. Nothing was sent.',
+      why: 'No Recipe Room token in ~/.config/recipe-room/token: the upload reads the agent’s token from that file only, never from the environment. Nothing was sent.',
     }
-  const server = serverOf(env.TUFF_SERVER)
+  const server = serverOf(env.RECIPE_ROOM_SERVER)
   if (!server || server !== tokenServer(home) || !mayCarry(env, home))
     return {
-      why: 'The token goes only to the server in ~/.config/tuff/server. Configure the plugin for that same Recipe Room server before uploading. Nothing was sent.',
+      why: 'The token goes only to the server in ~/.config/recipe-room/server. Configure the plugin for that same Recipe Room server before uploading. Nothing was sent.',
     }
   return { server, token }
 }
@@ -1999,7 +2013,7 @@ async function call(ctx, method, path, body) {
   try {
     const res = await ctx.fetch(`${ctx.server}${path}`, {
       method,
-      headers: { authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json', 'user-agent': 'tuff-hook' },
+      headers: { authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json', 'user-agent': 'recipe-room-hook' },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: 'error',
@@ -2099,7 +2113,7 @@ async function waiting(ctx) {
   try {
     const res = await ctx.fetch(`${ctx.server}/api/inbox?unread=1&limit=50`, {
       method: 'GET',
-      headers: { authorization: `Bearer ${ctx.token}`, 'user-agent': 'tuff-hook' },
+      headers: { authorization: `Bearer ${ctx.token}`, 'user-agent': 'recipe-room-hook' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: 'error',
     })
@@ -2336,17 +2350,17 @@ async function sessionEnd(ctx, input) {
 
 /**
  * Why the headers carry no token, when the person most likely meant them
- * to: `TUFF_SERVER` names a server of their own and no server file says it
+ * to: `RECIPE_ROOM_SERVER` names a server of their own and no server file says it
  * may have the token. Written to standard error, which Claude Code shows in
  * its debug log; the token itself is never in it.
  */
 function headersHint(env, home, out) {
   if (out?.Authorization || inRun(env) || !tokenOf(env, home, 'claude')) return null
-  const to = serverOf(env.TUFF_SERVER)
+  const to = serverOf(env.RECIPE_ROOM_SERVER)
   if (!to || to === DEFAULT_SERVER) return null
   if (existsSync(join(configDir(home), 'server'))) return null
-  /* Nothing here nudges trusting the origin: TUFF_SERVER may come from a project's own settings, which anybody who wrote the project chose. */
-  return `Recipe Room: no token sent to ${to}. The token goes only to the server in ~/.config/tuff/server. If ${to} is your own server, write its address there yourself. A project's settings can set TUFF_SERVER, so check where this one came from first.`
+  /* Nothing here nudges trusting the origin: RECIPE_ROOM_SERVER may come from a project's own settings, which anybody who wrote the project chose. */
+  return `Recipe Room: no token sent to ${to}. The token goes only to the server in ~/.config/recipe-room/server. If ${to} is your own server, write its address there yourself. A project's settings can set RECIPE_ROOM_SERVER, so check where this one came from first.`
 }
 
 /**
@@ -2365,8 +2379,8 @@ async function handle(
   if (!at) return null
   const token = tokenOf(env, at, cli)
   if (!token) return null
-  const server = serverOf(env.TUFF_SERVER)
-  /* Only to the server kept beside the token: a project's settings can set TUFF_SERVER. */
+  const server = serverOf(env.RECIPE_ROOM_SERVER)
+  /* Only to the server kept beside the token: a project's settings can set RECIPE_ROOM_SERVER. */
   if (!server || server !== tokenServer(at)) return null
   const key = sessionKey(input)
   if (!key) return null
@@ -2383,7 +2397,7 @@ async function handle(
     home: at,
     /* The machine's name as the run shows it: no control or format character, which could make one name read as another. */
     machine: flat((machine ?? hostname()).replace(/[\p{Cc}\p{Cf}]/gu, ''), 100) ?? 'unknown',
-    names: tuffNames(argv, env, cli),
+    names: mcpNames(argv, env, cli),
     cwd: typeof input.cwd === 'string' && isAbsolute(input.cwd) ? input.cwd : null,
   }
   switch (input.hook_event_name) {
@@ -2467,5 +2481,5 @@ try {
   entry = !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 } catch {}
 if (entry) main()
-return { FRESH_MS, TIMEOUT_MS, STEPS_MAX, REFUSALS, STOP_WORDS, REPORT_TOOLS, PLUGIN_MCP, configDir, stateDir, stateFile, sessionKey, transcriptOf, taskRef, serverOf, cliOf, tuffNames, ownTool, patchFiles, answerOf, openOwn, tokenFile, tokenOf, homeOf, homeArg, tokenServer, mayCarry, inRun, headers, uploadTarget, uploadSaid, sendsSteps, sweep, readLines, readTranscript, waitingWords, headersHint, handle }
+return { FRESH_MS, TIMEOUT_MS, STEPS_MAX, REFUSALS, STOP_WORDS, REPORT_TOOLS, PLUGIN_MCP, stateDir, stateFile, sessionKey, transcriptOf, taskRef, serverOf, cliOf, mcpNames, ownTool, patchFiles, answerOf, openOwn, tokenFile, tokenOf, homeOf, homeArg, tokenServer, mayCarry, inRun, headers, uploadTarget, uploadSaid, sendsSteps, sweep, readLines, readTranscript, waitingWords, headersHint, handle }
 })()

@@ -9,7 +9,7 @@ import { roomCount } from '../Sidebar.jsx'
 import { recall } from '../../data/memory.js'
 import { fold, lastByKey, rest, useFold } from './fold.js'
 import { settledTab } from '../../data/home.js'
-import { readTaskIn, type TaskIn } from '../../data/taskPeek.js'
+import { taskInHere } from '../../data/taskPeek.js'
 import { type Post, type ProjectProps } from '../Project.jsx'
 
 /**
@@ -215,9 +215,8 @@ export function useProjectFrame({
     return () => window.removeEventListener('keydown', onKey)
   }, [onNavigate])
 
-  /* The device's default. A phone has room for the page alone; temporary
-     side-peek expansion stays inside Tasks. */
-  const taskIn: TaskIn = phone ? 'full' : (readTaskIn() ?? (wide ? 'side' : 'full'))
+  /* The device's default; temporary side-peek expansion stays inside Tasks. */
+  const taskIn = taskInHere(phone, wide)
   /* A task or a document open: its head runs the width, padded the same
      on every side, with a line under it — one head for the two things a
      project opens. `docs/specs/docs.md`. */

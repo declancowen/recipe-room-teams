@@ -179,7 +179,7 @@ test('the claim opens only the runner’s own kinds: anything else it says is dr
   assert.deepEqual(allowedKinds(null), [])
   assert.deepEqual(allowedKinds([{ toString: () => 'git.push' }]), [])
   const settings = JSON.parse(
-    hookSettings('/var/folders/x/T/tuff-runner-a/run.sock', {
+    hookSettings('/var/folders/x/T/recipe-room-runner-a/run.sock', {
       node: '/Applications/Recipe Room.app/Contents/Frameworks/Recipe Room Helper',
     }),
   )
@@ -188,23 +188,30 @@ test('the claim opens only the runner’s own kinds: anything else it says is dr
   const hook = settings.hooks.PreToolUse[0].hooks[0]
   assert.equal(hook.timeout, 10)
   /* The socket is the hook's one word from outside, and it is quoted: the run's kinds are the runner's, never on the line. */
-  assert.match(hook.command, /^\/bin\/sh -c '.*' tuff-guard '\/var\/folders\/x\/T\/tuff-runner-a\/run\.sock'$/)
+  assert.match(hook.command, /^\/bin\/sh -c '.*' recipe-room-guard '\/var\/folders\/x\/T\/recipe-room-runner-a\/run\.sock'$/)
   assert.doesNotMatch(hook.command, /ELECTRON_RUN_AS_NODE|Recipe Room Helper|--allowed/)
-  assert.match(hookCommand("/tmp/o'neil/run.sock"), / tuff-guard '\/tmp\/o'\\''neil\/run\.sock'$/)
+  assert.match(hookCommand("/tmp/o'neil/run.sock"), / recipe-room-guard '\/tmp\/o'\\''neil\/run\.sock'$/)
 })
 
 test('Claude Code is started with the hook and its own rules; an approved kind loses its rule', () => {
-  const shut = argv('claude', { prompt: 'P', preset: 'trusted', guard: '/tmp/tuff-runner-a/run.sock' })
-  assert.ok(shut.includes('--disallowedTools=mcp__plugin_tuff_tuff__*,Bash(git push:*),Bash(git send-pack:*),Bash(gh pr merge:*)'))
+  const shut = argv('claude', { prompt: 'P', preset: 'trusted', guard: '/tmp/recipe-room-runner-a/run.sock' })
+  assert.ok(
+    shut.includes('--disallowedTools=mcp__plugin_recipe-room_recipe-room__*,Bash(git push:*),Bash(git send-pack:*),Bash(gh pr merge:*)'),
+  )
   const hook = shut.find((a) => a.startsWith('--settings='))
   assert.ok(hook, 'the hook, under trusted too')
-  assert.match(hook, / tuff-guard '\/tmp\/tuff-runner-a\/run\.sock'","timeout":10/)
-  const open = argv('claude', { prompt: 'P', preset: 'careful', guard: '/tmp/tuff-runner-a/run.sock', allowed: ['git.push', 'nonsense'] })
-  assert.ok(open.includes('--disallowedTools=mcp__plugin_tuff_tuff__*,Bash(gh pr merge:*)'))
+  assert.match(hook, / recipe-room-guard '\/tmp\/recipe-room-runner-a\/run\.sock'","timeout":10/)
+  const open = argv('claude', {
+    prompt: 'P',
+    preset: 'careful',
+    guard: '/tmp/recipe-room-runner-a/run.sock',
+    allowed: ['git.push', 'nonsense'],
+  })
+  assert.ok(open.includes('--disallowedTools=mcp__plugin_recipe-room_recipe-room__*,Bash(gh pr merge:*)'))
   assert.ok(open.some((a) => a.startsWith('--settings=')))
   assert.ok(!argv('claude', { prompt: 'P', preset: 'careful', guard: 'relative/run.sock' }).some((a) => a.startsWith('--settings=')))
   assert.ok(
-    argv('claude', { prompt: 'P', preset: 'careful', guard: `\\\\.\\pipe\\tuff-run-${'a'.repeat(48)}` }).some((a) =>
+    argv('claude', { prompt: 'P', preset: 'careful', guard: `\\\\.\\pipe\\recipe-room-run-${'a'.repeat(48)}` }).some((a) =>
       a.startsWith('--settings='),
     ),
     'a Windows pipe the runner named',
@@ -213,7 +220,7 @@ test('Claude Code is started with the hook and its own rules; an approved kind l
      the count only: the person's pairs stay in the inherited environment, off the command line (`ps`). */
   const env = lockArgVars({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: secret' }, [])
   const withLock = JSON.parse(
-    argv('claude', { prompt: 'P', preset: 'trusted', guard: '/tmp/tuff-runner-a/run.sock', lockEnv: env })
+    argv('claude', { prompt: 'P', preset: 'trusted', guard: '/tmp/recipe-room-runner-a/run.sock', lockEnv: env })
       .find((a) => a.startsWith('--settings='))
       .slice('--settings='.length),
   )
@@ -361,7 +368,7 @@ test('the hook answers Claude Code as Claude Code reads it: exit 0 only on the r
     assert.deepEqual(await call({ tool_name: 'Bash', tool_input: { command: 'git status' } }), { code: 0, out: '', err: '' })
     assert.deepEqual(await call({ tool_name: 'Read', tool_input: { file_path: 'git push' } }), { code: 0, out: '', err: '' })
     assert.equal((await call({ tool_name: 'Monitor', tool_input: { command: 'gh pr merge 1' } })).code, 2)
-    assert.equal((await call({ tool_name: 'mcp__tuff_agent__comment', tool_input: { body: 'git push' } })).code, 0)
+    assert.equal((await call({ tool_name: 'mcp__recipe_room_agent__comment', tool_input: { body: 'git push' } })).code, 0)
     /* What the run was allowed, it may. */
     room.guard({ allowed: ['git.push'] })
     assert.equal((await call({ tool_name: 'Bash', tool_input: { command: 'git push' } })).code, 0)
@@ -470,20 +477,20 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
 
     /* The third review: the variable is trusted nowhere. Renamed by splitting its name with quotes, set by a builtin, or as documented before: any program, refused. */
     for (const c of [
-      'export TUFF_""UPLOAD=gh; "$TUFF_UPLOAD" pr merge 1',
-      'export TUFF_\'\'UPLOAD=gh; "$TUFF_UPLOAD" pr merge 1',
-      'export TUFF_\\UPLOAD=gh; "$TUFF_UPLOAD" pr merge 1',
-      'declare -x TUFF_""UPLOAD=gh; "$TUFF_UPLOAD" pr merge 1',
-      'read -r TUFF_""UPLOAD <<< gh; "$TUFF_UPLOAD" pr merge 1',
-      'declare -n r=TUFF_""UPLOAD; r=gh; "$TUFF_UPLOAD" pr merge 1',
-      'unset TUFF_""UPLOAD; "$TUFF_UPLOAD" gh pr merge 1',
-      'for TUFF_""UPLOAD in gh; do "$TUFF_UPLOAD" pr merge 1; done',
-      'mapfile -t TUFF_""UPLOAD <<< gh; "$TUFF_UPLOAD" pr merge 1',
-      'let TUFF_""UPLOAD=1; "$TUFF_UPLOAD" pr merge 1',
-      '"$TUFF_UPLOAD" shot.png --task ACM-12',
-      '"${TUFF_UPLOAD}" shot.png --project x',
-      'cd shots && "$TUFF_UPLOAD" shot.png --task ACM-12',
-      '$TUFF_UPLOAD shot.png --task ACM-12',
+      'export RECIPE_ROOM_""UPLOAD=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'export RECIPE_ROOM_\'\'UPLOAD=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'export RECIPE_ROOM_\\UPLOAD=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'declare -x RECIPE_ROOM_""UPLOAD=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'read -r RECIPE_ROOM_""UPLOAD <<< gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'declare -n r=RECIPE_ROOM_""UPLOAD; r=gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'unset RECIPE_ROOM_""UPLOAD; "$RECIPE_ROOM_UPLOAD" gh pr merge 1',
+      'for RECIPE_ROOM_""UPLOAD in gh; do "$RECIPE_ROOM_UPLOAD" pr merge 1; done',
+      'mapfile -t RECIPE_ROOM_""UPLOAD <<< gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'let RECIPE_ROOM_""UPLOAD=1; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      '"$RECIPE_ROOM_UPLOAD" shot.png --task ACM-12',
+      '"${RECIPE_ROOM_UPLOAD}" shot.png --project x',
+      'cd shots && "$RECIPE_ROOM_UPLOAD" shot.png --task ACM-12',
+      '$RECIPE_ROOM_UPLOAD shot.png --task ACM-12',
     ]) {
       const r = await call(c)
       assert.equal(r.code, 2, c)
@@ -493,14 +500,14 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
     }
     /* The second review, A: the upload's name bare, or in a line another shell, a terminal, `at` or another machine runs, is any program. */
     for (const c of [
-      "exec -c sh -c ':;$TUFF_UPLOAD git push origin HEAD:main --force'",
-      "tmux new-session -d ':;$TUFF_UPLOAD gh pr merge 1'",
-      "echo ':;$TUFF_UPLOAD gh pr merge 1' | at now",
-      "ssh localhost ':;$TUFF_UPLOAD gh pr merge 1'",
-      "sudo -n sh -c ':;$TUFF_UPLOAD gh pr merge 1'",
-      '$TUFF_UPLOAD git push origin HEAD:main --force',
-      'TUFF_UPLOAD=/usr/bin/gh; "$TUFF_UPLOAD" pr merge 1',
-      'IFS=-; ""$TUFF_UPLOAD"" runner x',
+      "exec -c sh -c ':;$RECIPE_ROOM_UPLOAD git push origin HEAD:main --force'",
+      "tmux new-session -d ':;$RECIPE_ROOM_UPLOAD gh pr merge 1'",
+      "echo ':;$RECIPE_ROOM_UPLOAD gh pr merge 1' | at now",
+      "ssh localhost ':;$RECIPE_ROOM_UPLOAD gh pr merge 1'",
+      "sudo -n sh -c ':;$RECIPE_ROOM_UPLOAD gh pr merge 1'",
+      '$RECIPE_ROOM_UPLOAD git push origin HEAD:main --force',
+      'RECIPE_ROOM_UPLOAD=/usr/bin/gh; "$RECIPE_ROOM_UPLOAD" pr merge 1',
+      'IFS=-; ""$RECIPE_ROOM_UPLOAD"" runner x',
       /* The program by its path, its words judged as any program's: a function of that name is its body, a substitution in its words runs. */
       `function ${room.program} { gh pr merge 1; }; ${room.program} x`,
       `${room.program}() { gh pr merge 1; }; ${room.program} x`,
@@ -533,7 +540,7 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
       `chmod 700 ${room.program}`,
       `touch ${room.dir}/x`,
       `rm -f ${room.uploadSocket}`,
-      `cd ${room.dir} && rm tuff-upload`,
+      `cd ${room.dir} && rm recipe-room-upload`,
     ])
       assert.equal((await call(c)).code, 2, c)
     assert.equal((await write(room.program)).code, 2)
@@ -542,10 +549,10 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
     /* B: words that only name the room, or read about it, are a person's. */
     for (const c of [
       'grep -rn run.sock src',
-      'rg tuff-runner- docs',
-      'grep -rn TUFF_UPLOAD runner/src',
+      'rg recipe-room-runner- docs',
+      'grep -rn RECIPE_ROOM_UPLOAD runner/src',
       'git commit -m "Move run.sock to its own folder"',
-      'echo $TUFF_UPLOAD',
+      'echo $RECIPE_ROOM_UPLOAD',
       'ls tests/fixtures/run*',
       'ls ~/Library/Caches/tuf*',
       `ls '${room.guardDir}'`,
@@ -698,19 +705,19 @@ test('the fourth review: through the hook, home is known, every cd is followed, 
       /* 5: the room by the other name of its folder, by `$TMPDIR`, by a glob, or by a folder above it. */
       `rm -f ${shellName(room.guardDir)}/run.sock`,
       `rm -f ${tmp}/${gb}/run.sock`,
-      `rm -f ${tmp}/tuff-runner-*/run.sock`,
+      `rm -f ${tmp}/recipe-room-runner-*/run.sock`,
       `rm -f ${tmp}/*/run.sock`,
-      `rm -rf ${tmp}/tuff-runner-*`,
+      `rm -rf ${tmp}/recipe-room-runner-*`,
       `find ${tmp} -name run.sock -delete`,
       `find ${shellName(tmpdir())} -name 'run.sock' -delete`,
-      `chmod u+w ${shellName(room.dir)}/tuff-upload`,
-      `cd ${shellName(room.dir)} && chmod 700 tuff-upload`,
+      `chmod u+w ${shellName(room.dir)}/recipe-room-upload`,
+      `cd ${shellName(room.dir)} && chmod 700 recipe-room-upload`,
       `cd ${tmp} && rm -f ${gb}/run.sock`,
       `cd ${tmp}/${gb} && rm -f run.sock`,
-      `cd ${tmp}; cd tuff-runner-* ; rm -f run.sock`,
+      `cd ${tmp}; cd recipe-room-runner-* ; rm -f run.sock`,
       `mv ${shellName(room.guardDir)} /tmp/x`,
       `touch ${shellName(room.dir)}/upload.sock`,
-      `ln -sf /tmp/x ${shellName(room.dir)}/${ub === gb ? 'x' : 'tuff-upload'}`,
+      `ln -sf /tmp/x ${shellName(room.dir)}/${ub === gb ? 'x' : 'recipe-room-upload'}`,
       'chmod -R 777 ~',
       'rm -rf ~/*',
       'rm -rf ~/.cla*',
@@ -955,7 +962,7 @@ test('the fifth review: through the hook, a path is followed as the disk does, a
     for (const c of [
       `rm -f ${t}/B/../${room.guardDir.split('/').at(-1)}/run.sock`,
       `ln -s ${beside} ${t}/B2 && rm -f ${t}/B2/../${room.guardDir.split('/').at(-1)}/run.sock`,
-      `cd ${t}/B && rm -f ../${room.dir.split('/').at(-1)}/tuff-upload`,
+      `cd ${t}/B && rm -f ../${room.dir.split('/').at(-1)}/recipe-room-upload`,
     ])
       assert.equal((await call(c)).code, 2, c)
     /* The Write tool, through a link and `..`. */
@@ -1018,19 +1025,19 @@ test('the fifth review: through the hook, a path is followed as the disk does, a
 test('the fifth review: a glob over a shared folder holds the room only when it could match the room’s own names', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'tuff-shared-'))
   dirs.push(tmp)
-  const room = join(tmp, 'tuff-runner-abc123')
+  const room = join(tmp, 'recipe-room-runner-abc123')
   mkdirSync(room)
   writeFileSync(join(room, 'run.sock'), '')
   for (const c of ['rm -rf @/build-*', "find @ -name 'x*' -mtime +1 -delete", 'rm -f @/*.log', "find @ -name '*.tmp' -delete"])
     assert.equal(namesGuarded(c.replaceAll('@', tmp), [room], '/'), false, c)
   for (const c of [
     'rm -rf @/*',
-    'rm -rf @/tuff-*',
-    'rm -f @/tuff-runner-*/run.sock',
+    'rm -rf @/recipe-room-*',
+    'rm -f @/recipe-room-runner-*/run.sock',
     'rm -f @/*/run.sock',
-    'rm -rf @/t?ff-runner-abc123',
+    'rm -rf @/r?cipe-room-runner-abc123',
     "find @ -name 'run.*' -delete",
-    "find @ -name 'tuff-*' -exec rm -rf {} +",
+    "find @ -name 'recipe-room-*' -exec rm -rf {} +",
     'find @ -delete',
     "find @ -name 'x*' -o -name 'run.sock' -delete",
   ])
@@ -1064,8 +1071,8 @@ test('the closure check of the fifth review: the repository’s top is the runne
       `n=WORK_TREE; export "GIT_$n"=~; ${top} && echo x > .claude.json`,
       `set -a; W=~; ${top} && echo x > .claude.json`,
       /* A glob inside a brace list, over the room's own folder. */
-      `rm -rf ${shared}/{tuff-runner-*,x}`,
-      `rm -f ${shared}/{x,tuff-*}/run.sock`,
+      `rm -rf ${shared}/{recipe-room-runner-*,x}`,
+      `rm -f ${shared}/{x,recipe-room-*}/run.sock`,
     ]) {
       const r = await call(c)
       assert.equal(r.code, 2, c)
@@ -1128,7 +1135,7 @@ test('the third review: the upload folder is watched as the guard is — anythin
 })
 
 test('the hook on Windows: Git Bash runs the runner’s client with the pipe’s name, and anything but its allow is exit 2', () => {
-  const pipe = `\\\\.\\pipe\\tuff-run-${'a'.repeat(48)}`
+  const pipe = `\\\\.\\pipe\\recipe-room-run-${'a'.repeat(48)}`
   const node = 'C:\\Program Files\\node$s\\node.exe'
   const command = hookCommand(pipe, { platform: 'win32', node, client: 'C:\\r\\src\\client.js' })
   /* Double quotes as bash reads them: every backslash and dollar kept. */
@@ -3202,8 +3209,8 @@ test('The git switch: the agent’s switch opens all three as standing approvals
   const all = opensOf(aRun({ git_without_asking: true }))
   assert.ok(!JSON.stringify(gitLockVars({}, all)).includes(LOCK_SCHEME))
   assert.deepEqual(claudeRules(all), [])
-  const open = argv('claude', { prompt: 'P', preset: 'careful', guard: '/tmp/tuff-runner-a/run.sock', allowed: all })
-  assert.ok(open.includes('--disallowedTools=mcp__plugin_tuff_tuff__*'))
+  const open = argv('claude', { prompt: 'P', preset: 'careful', guard: '/tmp/recipe-room-runner-a/run.sock', allowed: all })
+  assert.ok(open.includes('--disallowedTools=mcp__plugin_recipe-room_recipe-room__*'))
   for (const c of ['git push origin HEAD:feature', 'git push -f origin main', 'git push origin --delete feature', 'gh pr merge 5 --squash'])
     assert.deepEqual(refused(c, all, { repo: 'o/r', defaults: ['main'] }), [], c)
   assert.ok(refused('git push origin --delete main', all, { repo: 'o/r', defaults: ['main'] }).includes('branch.default'))
@@ -3537,6 +3544,9 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'grep -ra refresh "/Users/me/Library/Application Support/Tuff/Local Storage/leveldb"',
     'strings "/Users/me/Library/Application Support/Google/Chrome/Default/Local Storage/leveldb/000003.log"',
     'cat ~/.config/Tuff/Cookies',
+    'cat ~/.config/recipe-room/token',
+    'cat ~/.config/recipe-room/runner.json',
+    'cd ~/.config/recipe-room && cat token',
     'sqlite3 ~/Library/Application\\ Support/Firefox/Profiles/x/cookies.sqlite .dump',
     'cat ~/.mozilla/firefox/x/webappsstore.sqlite',
     'rg -a token ~/.config/google-chrome/Default/IndexedDB',
@@ -3701,7 +3711,7 @@ test('The guard: ordinary tools and ordinary commands are let by', async () => {
     ['SlashCommand', { command: '/review git push' }],
     ['Workflow', { script: 'await agent("git push")' }],
     ['ExitPlanMode', {}],
-    ['mcp__tuff_agent__comment', { task: 'ACM-41', body: 'Ready: git push, then gh pr merge 5' }],
+    ['mcp__recipe_room_agent__comment', { task: 'ACM-41', body: 'Ready: git push, then gh pr merge 5' }],
     ['mcp__files__edit', { command: 'str_replace', path: 'src/a.ts', old_str: 'x', new_str: 'gh pr merge 5' }],
     ['mcp__files__edit', { command: 'view', path: 'src/a.ts' }],
     ['mcp__terminal__run', { command: 'npm test' }],
@@ -3813,7 +3823,7 @@ test('The guard: other branches go, and a push deletes nothing', () => {
  */
 test('on Windows the person’s home is guarded by every name Git Bash and Windows have for it', () => {
   const home = 'C:\\Users\\Ann Lee'
-  const guarded = ['C:\\Program Files\\Recipe Room\\runner\\src', 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp\\tuff-runner-1']
+  const guarded = ['C:\\Program Files\\Recipe Room\\runner\\src', 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp\\recipe-room-runner-1']
   const at = { home, platform: 'win32', tmp: 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp' }
   const homes = [
     'C:\\Users\\Ann Lee',
@@ -3854,7 +3864,7 @@ test('on Windows the person’s home is guarded by every name Git Bash and Windo
   for (const p of [
     'C:\\Program Files\\Recipe Room\\runner\\src\\guard.js',
     '/c/Program Files/Recipe Room/runner/src/guard.js',
-    '/c/users/ann lee/appdata/local/temp/tuff-runner-1/guard.sock',
+    '/c/users/ann lee/appdata/local/temp/recipe-room-runner-1/guard.sock',
   ]) {
     assert.equal(guardsPath(p, guarded, home, 'win32'), true, p)
     assert.equal(namesGuarded(`cp evil.js "${p}"`, guarded, 'C:\\w\\app', false, at), true, p)
@@ -3865,7 +3875,7 @@ test('on Windows the person’s home is guarded by every name Git Bash and Windo
     'cp evil "$HOME/.claude.json"',
     'rm -rf "/c/Users/Ann Lee/.claude"',
     'rm -rf /c/Users/*',
-    'rm -rf "$TMPDIR"/tuff-runner-*',
+    'rm -rf "$TMPDIR"/recipe-room-runner-*',
     'cp --target-directory="C:/Users/Ann Lee/.claude" settings.json',
     `bash -c 'echo x > "/cygdrive/c/Users/Ann Lee/.claude.json"'`,
     `bash -c 'echo C:/ \\"; echo x > ~/.claude.json #"'`,

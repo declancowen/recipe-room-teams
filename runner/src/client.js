@@ -19,7 +19,7 @@
 import { request } from 'node:http'
 
 /* A pipe the runner made for a run (`runRoom`), and nothing else this connects to. */
-const PIPE = /^\\\\\.\\pipe\\tuff-run-[0-9a-f]{48}$/
+const PIPE = /^\\\\\.\\pipe\\recipe-room-run-[0-9a-f]{48}$/
 /* As much of Claude Code's JSON as the room reads (`MOST` in `guard.js`), and one byte to know it was more. */
 const MOST = 4 * 1024 * 1024 + 1
 
@@ -30,7 +30,7 @@ function ask(pipe, path, body, type, ms) {
         socketPath: pipe,
         method: 'POST',
         path,
-        headers: { host: 'tuff-runner', 'content-type': type, 'content-length': body.length },
+        headers: { host: 'recipe-room-runner', 'content-type': type, 'content-length': body.length },
         timeout: ms,
       },
       (res) => {

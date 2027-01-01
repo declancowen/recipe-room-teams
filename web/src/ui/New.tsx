@@ -582,6 +582,7 @@ function Maker({ what, d, setD, onClose, onMade }: MakerProps) {
   return (
     <Dialog
       title={TITLE[what.kind]}
+      sheet
       onClose={onClose}
       testId={`new-${what.kind}`}
       footer={
@@ -835,8 +836,6 @@ export function Writing<D extends Written>({
     <Dialog
       title={TITLE[what.kind]}
       size="large"
-      /* A sheet the height of the screen on a phone, as the iPhone app
-         makes a task. */
       sheet
       onClose={onClose}
       testId={testId}

@@ -32,6 +32,40 @@ and the list steady throughout the exit. Reduced motion closes it at once.
 Opening another task or leaving the screen cancels any unfinished exit,
 so the old close cannot navigate away from the new task.
 
+## Over a conversation
+
+A task opened from a channel or a direct conversation — its card, its name
+in the words, a message's made task — opens over that conversation, in the
+same three ways and by the same preference; a phone gets the page. From
+anywhere else it opens in its project, as above.
+
+- **Side** stands beside the conversation, which narrows to make room: its
+  line, its send button and its head stay clear and usable, down to 320
+  wide, past which the panel lies over it.
+- **Centre** and **full** cover it, and what is under them is out of reach
+  of the pointer and the keyboard. Full is the width of the sheet. Nobody is
+  reading a conversation under one: what arrives there stays unread, with its
+  count in the sidebar and its sound, until the task is beside it or gone.
+- The head offers the other two views, whichever one it is in: the task's
+  own place is not behind it, so there is no list to go back to for a
+  different one. A change of view keeps what is being written, and is for
+  that task alone; Settings keeps the default. A phone has neither.
+
+The conversation stays mounted, with its place and its draft. The address
+keeps the conversation's path and gains `?task=<id>`: opening is a step in
+the history, so Back walks the tasks gone through and Close, Escape and the
+scrim are the conversation in one press however many there were. It survives
+a reload, does not travel to another screen, and *Copy link* still copies
+the task's own address. A sub-task, a copy, and a task it is blocked by or
+blocks open over the same conversation. The task has the keyboard, on a
+reload too, and gives it back to the card that was pressed.
+
+A change made there is on the cards at once, and a delete is offered back in
+the shell's toast. A task of a project the reader no longer has opens
+nothing. `e2e/chat-task-open.spec.ts`.
+
+## Checks
+
 `e2e/task-peek.spec.ts` checks the three defaults, the side peek's expand
 and collapse controls, draft preservation, preferences, address navigation,
 focus, Escape and phone behaviour. It

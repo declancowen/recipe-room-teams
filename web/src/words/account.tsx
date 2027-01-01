@@ -72,8 +72,7 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   interfaceLanguage: 'Interface language',
   notTranslated: 'Tasks, messages, names and anything else people write aren’t translated.',
 
-  tokensAbout:
-    'For AI agents that work as you, like Claude, ChatGPT or any MCP client. A token can do only what you can do, and its actions show under your name in Activity.',
+  tokensAbout: 'A token can do only what you can do, and its actions show under your name in Activity.',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       To connect ChatGPT or Claude on the web, add {address} as a connector. You’ll be asked to allow it. {how}

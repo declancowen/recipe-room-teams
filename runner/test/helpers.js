@@ -9,7 +9,7 @@ import { createRunner } from '../src/runner.js'
 
 export const TOKEN = 'tuff_test_token'
 
-export const tmp = () => mkdtempSync(join(tmpdir(), 'tuff-runner-'))
+export const tmp = () => mkdtempSync(join(tmpdir(), 'recipe-room-runner-'))
 
 export const FAST = {
   helloIdle: 200,
@@ -71,7 +71,7 @@ const after = (p) => { const a = process.argv.find((x) => x.startsWith(p)); retu
 const room = process.argv.filter((x) => x.startsWith('--add-dir=')).map((x) => x.slice(10)).find((d) => fs.existsSync(d + '/.agents/mcp_config.json'))
 const settingsFile = after('--settings=')
 const agy = room ? { workspace: room, mode: fs.statSync(room + '/.agents/mcp_config.json').mode & 0o777, dirMode: fs.statSync(require('path').dirname(room)).mode & 0o777, config: JSON.parse(fs.readFileSync(room + '/.agents/mcp_config.json', 'utf8')), settings: settingsFile ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : null, settingsMode: settingsFile ? fs.statSync(settingsFile).mode & 0o777 : null } : null
-if (cfg.record) fs.appendFileSync(cfg.record, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), token: process.env.TUFF_TOKEN ?? null, agentToken: process.env.TUFF_AGENT_TOKEN ?? null, claudeAi: process.env.ENABLE_CLAUDEAI_MCP_SERVERS ?? null, mcp, agy, pid: process.pid }) + '\\n')
+if (cfg.record) fs.appendFileSync(cfg.record, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), token: process.env.RECIPE_ROOM_TOKEN ?? null, agentToken: process.env.RECIPE_ROOM_AGENT_TOKEN ?? null, claudeAi: process.env.ENABLE_CLAUDEAI_MCP_SERVERS ?? null, mcp, agy, pid: process.pid }) + '\\n')
 if (cfg.ignoreTerm) process.on('SIGTERM', () => {})
 /* \`lateBy\`: milliseconds before it reads or says anything, as a CLI slow to start is. */
 if (cfg.lateBy) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, cfg.lateBy)
@@ -304,8 +304,9 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
       CLAUDE_CONFIG_DIR: '',
       CODEX_HOME: '',
       XDG_CONFIG_HOME: '',
-      TUFF_TOKEN: TOKEN,
-      TUFF_RUNNER_NO_SYSTEM_DIRS: '1',
+      RECIPE_ROOM_TOKEN: TOKEN,
+      RECIPE_ROOM_AGENT_TOKEN: 'inherited_agent_token',
+      RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS: '1',
       SHELL: '',
       ...env,
     },

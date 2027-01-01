@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "tuff": {
+    "recipe-room": {
       "type": "http",
       "url": "https://configure-recipe-room.invalid/mcp",
       "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/hook.mjs\" --headers"

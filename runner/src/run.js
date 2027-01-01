@@ -21,6 +21,7 @@ import {
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join } from 'node:path'
+import { credentialDirs } from './basics.js'
 import {
   aliasesOf,
   allowedKinds,
@@ -70,6 +71,7 @@ import {
   trialOf,
   trialToken,
   userLine,
+  withoutTokens,
 } from './fields.js'
 import { agyFingerprint, agyIsolation, agySettings, bothSpellings, DOT_DIRS, isolation, realAndGiven } from './mcp.js'
 import { contentKey, hold, stillHeld } from './held.js'
@@ -110,7 +112,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * written), so its token stays in the runner, which forwards (`proxy.js`), and nothing of
  * Recipe Room's is in its environment.
  *
- * Every CLI is given the run's id as `TUFF_RUN_ID`: Recipe Room's plugin for
+ * Every CLI is given the run's id as `RECIPE_ROOM_RUN_ID`: Recipe Room's plugin for
  * Claude Code and Codex, when the person installed it, runs hooks after
  * every tool that send the steps of a session started by hand
  * (`hook.js`), and a hook that sees the
@@ -118,16 +120,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * they would arrive twice. One inherited from wherever the runner was
  * started is dropped, so it names this run and no other.
  *
- * And the run's upload, when it has one (`runRoom`): `TUFF_UPLOAD`, the
+ * And the run's upload, when it has one (`runRoom`): `RECIPE_ROOM_UPLOAD`, the
  * program that puts a file from the disk into Recipe Room through the run's
  * socket — the token stays in the runner. An
  * inherited one is dropped as the run's id is: it would name another
- * run's; and so is `TUFF_UPLOAD_SOCKET`, which a runner before 0.7.1 set.
+ * run's; and so is `RECIPE_ROOM_UPLOAD_SOCKET`, which a runner before 0.7.1 set.
  */
 export function childEnv(env, cli, token, { preset = 'careful', more = [], allowed = [], runId, upload = null } = {}) {
-  const { TUFF_TOKEN, [TOKEN_ENV]: inherited, TUFF_RUN_ID: outer, [PROGRAM_ENV]: p, [SOCKET_ENV]: s, ...kept } = env
+  const { RECIPE_ROOM_RUN_ID: outer, [PROGRAM_ENV]: p, [SOCKET_ENV]: s, ...kept } = withoutTokens(env)
   const own = upload?.program ? { [PROGRAM_ENV]: upload.program } : {}
-  const rest = { ...kept, ...(typeof runId === 'string' && runId ? { TUFF_RUN_ID: runId } : {}), ...own }
+  const rest = { ...kept, ...(typeof runId === 'string' && runId ? { RECIPE_ROOM_RUN_ID: runId } : {}), ...own }
   /* Every CLI, git's lock on pushing unless a person approved one for
      this run (`approvals.js`). */
   if (cli === 'codex') return gitLock({ ...rest, [TOKEN_ENV]: token }, allowed)
@@ -146,7 +148,7 @@ process.on('exit', () => {
   for (const dir of configs) rmSync(dir, { recursive: true, force: true })
 })
 
-export const PREFIX = 'tuff-runner-'
+export const PREFIX = 'recipe-room-runner-'
 
 /** The step a run ends with when its guard's folder changed under it (`guardTampered`). */
 export const GUARD_TAMPERED =
@@ -191,7 +193,12 @@ export function descendants(pid, table) {
 /* The process table, as `descendants` reads it, or nothing when `ps` cannot be run. */
 function processTable() {
   try {
-    return execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: 2000, maxBuffer: 8 << 20 })
+    return execFileSync('ps', ['-A', '-o', 'pid=,ppid='], {
+      env: withoutTokens(process.env),
+      encoding: 'utf8',
+      timeout: 2000,
+      maxBuffer: 8 << 20,
+    })
   } catch {
     return ''
   }
@@ -231,7 +238,7 @@ const upwardsOf = (d) => {
 }
 
 /**
- * The run folders a runner killed outright left behind: `tuff-runner-*`
+ * The run folders a runner killed outright left behind: `recipe-room-runner-*`
  * in the temporary directory, older than a day, that are folders (never a
  * link to one — `lstat`, not `stat`) owned by this user. A day leaves alone
  * whatever a runner still going on this machine is using. Removing one
@@ -274,7 +281,7 @@ export function sweepStale({ root, now = Date.now(), uid = process.getuid?.() } 
  * macOS the temporary directory is one already (`/var/folders/…/T`, per
  * user). On Linux it is `/tmp`, shared by every user, so the folder is
  * made in `$XDG_RUNTIME_DIR` — the user's own, mode 700, gone at sign-out
- * — or else in `~/.cache/tuff-runner`, made mode 700. A folder that is a
+ * — or else in `~/.cache/recipe-room-runner`, made mode 700. A folder that is a
  * link, someone else's, or open to others is not used; with neither, the
  * run does not start rather than put its token in a shared place.
  */
@@ -290,14 +297,14 @@ export function runRoot({ platform = process.platform, env = process.env, home =
   }
   const xdg = env.XDG_RUNTIME_DIR
   if (typeof xdg === 'string' && xdg.startsWith('/') && own(xdg)) return xdg
-  const cache = join(home, '.cache', 'tuff-runner')
+  const cache = join(home, '.cache', 'recipe-room-runner')
   try {
     mkdirSync(cache, { recursive: true, mode: 0o700 })
     const st = lstatSync(cache)
     if (st.isDirectory() && !st.isSymbolicLink() && (uid === undefined || st.uid === uid)) chmodSync(cache, 0o700)
   } catch {}
   if (own(cache)) return cache
-  throw new Error('no private folder for the run: $XDG_RUNTIME_DIR and ~/.cache/tuff-runner are not this user’s alone')
+  throw new Error('no private folder for the run: $XDG_RUNTIME_DIR and ~/.cache/recipe-room-runner are not this user’s alone')
 }
 
 /**
@@ -326,7 +333,7 @@ export function writeMcpConfig(server, token, { root = runRoot() } = {}) {
 /**
  * Antigravity's folder for one run, private to this user:
  *
- *   tuff-runner-XXXXXX/                 0700
+ *   recipe-room-runner-XXXXXX/                 0700
  *     workspace/.agents/mcp_config.json 0600  the agent's Recipe Room: an address on this machine
  *     settings.json                     0600  the run's permission rules
  *
@@ -554,11 +561,11 @@ const AGY_REFUSED = {
     'The Antigravity config changed while the run went, so the run was ended before Antigravity could start anything new from it.',
   room: () => 'The config folder of the run itself changed while it went, which only the runner writes. The run was ended.',
   guarded: (file) =>
-    `The run changed ${file}, which git or an AI reads to run things by itself, and careful does not allow that. The run was ended, and no run starts in this folder until that file is as it was. Check it, then put it back or remove it, or run tuff-runner release.`,
+    `The run changed ${file}, which git or an AI reads to run things by itself, and careful does not allow that. The run was ended, and no run starts in this folder until that file is as it was. Check it, then put it back or remove it, or run recipe-room-runner release.`,
   held: (files) =>
-    `An earlier run changed ${files}, which git or an AI reads to run things by itself, so no run starts in this folder until it is as it was. Check it, then put it back or remove it, or run tuff-runner release on that computer.`,
+    `An earlier run changed ${files}, which git or an AI reads to run things by itself, so no run starts in this folder until it is as it was. Check it, then put it back or remove it, or run recipe-room-runner release on that computer.`,
   heldUnread: () =>
-    'The list of folders an earlier run changed cannot be read on that computer, so no run starts until it is checked. Run tuff-runner release there once you have.',
+    'The list of folders an earlier run changed cannot be read on that computer, so no run starts until it is checked. Run recipe-room-runner release there once you have.',
 }
 /* Why a run does not start at all, whatever its CLI: an earlier careful run planted something in its folder (`held.js`). */
 export const FOLDER_HELD = 'folder_held'
@@ -582,7 +589,7 @@ const ACP_REFUSED = {
   clash: () =>
     `You have an MCP server called ${MCP_NAME}, or a name a CLI would make ${MCP_NAME}, the name the agent's own Recipe Room takes for a run. Rename it.`,
   prefix: (product, r) =>
-    `You have an MCP server called ${flat(r.names[0], 60) ?? 'tuff'}, and ${product} would name its tools like its own or like the agent's own Recipe Room's. Rename it.`,
+    `You have an MCP server called ${flat(r.names[0], 60) ?? 'recipe_room'}, and ${product} would name its tools like its own or like the agent's own Recipe Room's. Rename it.`,
   unsure: (product, r) =>
     `Your MCP server ${r.names.join(', ')} takes its address or command from {env:…} or {file:…}, so whether it reaches this Recipe Room cannot be told. Write it out, or remove it.`,
   unasked: (product, r) =>
@@ -850,7 +857,7 @@ export function startRun({
      once (`guardTampered`). */
   let upload = null
   let roomless = null
-  /* How its prompt names the upload: Claude Code's by the program's path, which its guard reads; another CLI's by `"$TUFF_UPLOAD"` (`prompt`). */
+  /* How its prompt names the upload: Claude Code's by the program's path, which its guard reads; another CLI's by `"$RECIPE_ROOM_UPLOAD"` (`prompt`). */
   const uploadTold = () => (upload && !trial ? (settings.cli === 'claude' ? upload.program : true) : null)
   let tamperSeen = false
   if (cli && !missing && !spawnError) {
@@ -859,11 +866,11 @@ export function startRun({
       if (process.platform === 'win32') secrets.push(upload.socket, upload.uploadSocket)
       upload.onTamper(() => guardTampered())
       upload.ready.then((ok) => {
-        if (!ok) log(`  ${name}: no tuff-upload for this run — its socket would not open`)
+        if (!ok) log(`  ${name}: no recipe-room-upload for this run — its socket would not open`)
       })
     } catch (e) {
       roomless = e
-      log(`  ${name}: no tuff-upload for this run — ${e?.message ?? e}`)
+      log(`  ${name}: no recipe-room-upload for this run — ${e?.message ?? e}`)
     }
   }
   const resuming = Boolean(cliSession(settings.cli, run.session_id))
@@ -887,7 +894,7 @@ export function startRun({
         return f ? p.slice(f.length + 1) : basename(p)
       }
       if (held[0].broken) {
-        log(`  ${held[0].path} cannot be read, so every folder is held. Check it, then run tuff-runner release.`)
+        log(`  ${held[0].path} cannot be read, so every folder is held. Check it, then run recipe-room-runner release.`)
         missing = { why: FOLDER_HELD, said: AGY_REFUSED.heldUnread() }
       } else {
         for (const h of held) log(`  Held since an earlier run changed it: ${h.path}`)
@@ -998,7 +1005,7 @@ export function startRun({
       effort: agent?.thinking,
       dirs: dirs.ok,
       /* The runner's own settings folder, its token in it and what it holds (`held.js`): not the agent's to read or change. */
-      denyPaths: realAndGiven([join(home, '.config', 'tuff')]),
+      denyPaths: realAndGiven(credentialDirs(home)),
       /* Claude Code's hook and rules for what a person has not approved. */
       allowed,
       guard: settings.cli === 'claude' ? guardOf(upload) : null,
@@ -1010,7 +1017,7 @@ export function startRun({
   /* Antigravity: the person's servers that reach this Recipe Room denied by
      name for the run (`agyIsolation`), and the agent's own in a workspace
      folder of the run's, through the runner's forwarder (`proxy.js`). Where
-     one cannot be denied — a server of theirs called `tuff_agent`, a name
+     one cannot be denied — a server of theirs called `recipe_room_agent`, a name
      no rule can hold, a config that names this Recipe Room and cannot be read,
      more config than the runner reads, the config not read at all — the
      run does not start: nothing is written and nothing is spawned. What
@@ -1090,7 +1097,7 @@ export function startRun({
           )
     /* The runner's own settings folder — its token, what it holds (`held.js`) — closed to the file tools in careful. */
     if (careful)
-      for (const d of realAndGiven([join(home, '.config', 'tuff')]).flatMap(bothSpellings))
+      for (const d of realAndGiven(credentialDirs(home)).flatMap(bothSpellings))
         rules.permissions.deny.push(`read_file(${d}/)`, `write_file(${d}/)`)
     /* What an agent or git starts from next time, as it was before the run — careful's guard (`guardPaths`). */
     const guard = careful ? guardPaths(folders) : []
@@ -1153,7 +1160,7 @@ export function startRun({
 
   /* Over ACP: the person's servers that reach this Recipe Room, read now, so a
      tool of theirs run without asking stops the run; where the program
-     was not seen asking, or one is called `tuff_agent`, it does not start. */
+     was not seen asking, or one is called `recipe_room_agent`, it does not start. */
   function prepareAcp(more) {
     /* Grok Build runs only under trusted for now (`needsTrusted`): under
        careful nothing of the machine's is read and nothing is spawned. */

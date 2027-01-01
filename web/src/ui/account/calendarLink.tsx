@@ -224,13 +224,13 @@ export function CalendarLinkInSecurity({ onOpen }: { onOpen: () => void }) {
  * as wide as the longer of them in every language and does not change size
  * when it is pressed.
  */
-function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, testId = 'calendar-link-copy' }: { text: string; testId?: string }) {
   const [copied, setCopied] = useState(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new link is a new copy to make, so the tick goes
   useEffect(() => setCopied(false), [text])
   return (
     <Button
-      data-testid="calendar-link-copy"
+      data-testid={testId}
       onClick={() => {
         void navigator.clipboard
           .writeText(text)

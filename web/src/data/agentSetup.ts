@@ -58,29 +58,28 @@ fi`
  * Install the source bundle, configured for this server, through a local
  * marketplace. The chosen origin is baked into MCP and hooks; the token's
  * server file remains the authority for where headers may be sent.
- * Keep tuff as the tool/plugin ID so existing guards recognize its tools.
  */
 export function pluginSetup(origin: string, client: AgentClient, token = '<token>'): string | null {
   if (client !== 'claude' && client !== 'codex') return null
   const credentials =
     client === 'claude'
-      ? `mkdir -p ~/.config/tuff && rm -f ~/.config/tuff/token && (umask 077 && printf '%s' '${token}' > ~/.config/tuff/token)`
-      : `export TUFF_AGENT_TOKEN="${token}" && mkdir -p ~/.config/tuff`
+      ? `mkdir -p ~/.config/recipe-room && rm -f ~/.config/recipe-room/token && (umask 077 && printf '%s' '${token}' > ~/.config/recipe-room/token)`
+      : `export RECIPE_ROOM_AGENT_TOKEN="${token}" && mkdir -p ~/.config/recipe-room`
   return `${SOURCE_CHECKOUT} &&
 node "$HOME/.local/share/recipe-room/source/agent-plugin/prepare.mjs" --server '${origin}' --out "$HOME/.local/share/recipe-room/marketplace" &&
 ${credentials} &&
-rm -f ~/.config/tuff/server && (umask 077 && printf '%s' '${origin}' > ~/.config/tuff/server) &&
+rm -f ~/.config/recipe-room/server && (umask 077 && printf '%s' '${origin}' > ~/.config/recipe-room/server) &&
 ${client} plugin marketplace add "$HOME/.local/share/recipe-room/marketplace" &&
-${client} plugin ${client === 'claude' ? 'install' : 'add'} tuff@recipe-room${client === 'codex' ? '\n# then trust its hooks in Codex: /hooks' : ''}`
+${client} plugin ${client === 'claude' ? 'install' : 'add'} recipe-room@recipe-room${client === 'codex' ? '\n# then trust its hooks in Codex: /hooks' : ''}`
 }
 
 /** Run this fork's local runner, including its service installer, at the chosen origin. */
 export function runnerSetup(origin: string, token = '<token>', install = false): string {
-  return `${SOURCE_CHECKOUT} &&\nTUFF_TOKEN='${token}' node "$HOME/.local/share/recipe-room/source/runner/bin/runner.js"${install ? ' install' : ''} --server '${origin}'`
+  return `${SOURCE_CHECKOUT} &&\nRECIPE_ROOM_TOKEN='${token}' node "$HOME/.local/share/recipe-room/source/runner/bin/runner.js"${install ? ' install' : ''} --server '${origin}'`
 }
 
 /** What turns the steps on, on the machine alone — the server cannot (`agent-hooks.md`, "Installing it"). */
-export const STEPS_ON = `mkdir -p ~/.config/tuff && echo '{ "send_steps": true }' > ~/.config/tuff/hooks.json`
+export const STEPS_ON = `mkdir -p ~/.config/recipe-room && echo '{ "send_steps": true }' > ~/.config/recipe-room/hooks.json`
 
 /**
  * What the agent is told. In English for every reader: it is read by the

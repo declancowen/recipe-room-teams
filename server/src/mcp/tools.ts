@@ -7,7 +7,7 @@
  * and every tool here is made of those.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { FROM_HOOK_SAID, sourceSaid } from '../hookTasks.js'
+import { FROM_HOOK_SAID, sourceSaid } from '../hookSource.js'
 import { McpServer, type RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js'
 import {
   AGENT_MEMORY_NOTE_MOST,
@@ -2724,7 +2724,7 @@ export function tuffServer(
    */
   made.upload_file = server.tool(
     'upload_file',
-    `Put a file into a project's Docs. Give text for a text file you wrote, or content_base64 for anything else with size, its length in bytes, so a copy cut short is refused rather than kept broken. For a file on your disk (a screenshot, a build) inside the folder you work in, do not copy its bytes here: from that folder run the upload command your run's prompt names (a run Recipe Room's runner started; "$TUFF_UPLOAD" if it names none), or the one Recipe Room's plugin for Claude Code or Codex named when the session started, with <path> --task <handle or id> — --project <id> in place of --task, --doc <document id> to put it in a document. It takes only a file inside the working folder, and prints the file's id. Either way, to show the file in a task, comment, document, post or message, pass the id in attachments, or write ![caption](file:<id>) on a line of its own.`,
+    `Put a file into a project's Docs. Give text for a text file you wrote, or content_base64 for anything else with size, its length in bytes, so a copy cut short is refused rather than kept broken. For a file on your disk (a screenshot, a build) inside the folder you work in, do not copy its bytes here: from that folder run the upload command your run's prompt names (a run Recipe Room's runner started; "$RECIPE_ROOM_UPLOAD" if it names none), or the one Recipe Room's plugin for Claude Code or Codex named when the session started, with <path> --task <handle or id> — --project <id> in place of --task, --doc <document id> to put it in a document. It takes only a file inside the working folder, and prints the file's id. Either way, to show the file in a task, comment, document, post or message, pass the id in attachments, or write ![caption](file:<id>) on a line of its own.`,
     {
       project_id: z.uuid(),
       name: z.string().min(1).max(300),

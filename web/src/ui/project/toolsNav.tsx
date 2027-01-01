@@ -290,7 +290,7 @@ export function toolsNav({
                             borderRadius: 'var(--r-row)',
                             color: 'var(--ink)',
                             letterSpacing: 'var(--track-body)',
-                            ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+                            ...(on ? { background: 'var(--side-on)' } : {}),
                           },
                         }
                       : liftTool(t, {
@@ -300,7 +300,7 @@ export function toolsNav({
                              of them is what says which tab is open. */
                           color: 'var(--ink)',
                           letterSpacing: 'var(--track-body)',
-                          ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+                          ...(on ? { background: 'var(--side-on)' } : {}),
                         }))}
                   >
                     <span className="flex size-5 shrink-0 items-center justify-center">
@@ -403,7 +403,7 @@ export function toolsNav({
                                 borderRadius: 'var(--r-row)',
                                 color: 'var(--ink)',
                                 letterSpacing: 'var(--track-body)',
-                                ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+                                ...(on ? { background: 'var(--side-on)' } : {}),
                               },
                             }
                           : liftTool(t, {
@@ -411,7 +411,7 @@ export function toolsNav({
                               borderRadius: 'var(--r-row)',
                               color: 'var(--ink)',
                               letterSpacing: 'var(--track-body)',
-                              ...(on ? { background: 'var(--side-on)', boxShadow: 'var(--side-on-shadow)' } : {}),
+                              ...(on ? { background: 'var(--side-on)' } : {}),
                             }))}
                       >
                         <span className="flex size-[18px] shrink-0 items-center justify-center">

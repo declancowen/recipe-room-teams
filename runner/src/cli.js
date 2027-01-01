@@ -11,7 +11,7 @@ import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join } from 'node:path'
-import { TRIAL_CLIS } from './fields.js'
+import { TRIAL_CLIS, withoutTokens } from './fields.js'
 
 /**
  * The oldest Claude Code that works with the current models. Older ones
@@ -95,7 +95,7 @@ const WELL_KNOWN = (home, env = {}) => [
   /* The machine's own, which a test of a made-up HOME and PATH says to
      leave out — or whatever the machine running the tests has installed
      there is found. */
-  ...(env.TUFF_RUNNER_NO_SYSTEM_DIRS === '1' ? [] : ['/opt/homebrew/bin', '/usr/local/bin']),
+  ...(env.RECIPE_ROOM_RUNNER_NO_SYSTEM_DIRS === '1' ? [] : ['/opt/homebrew/bin', '/usr/local/bin']),
 ]
 
 /** `1.2.3` → [1, 2, 3], from the first such run in the text. */
@@ -192,14 +192,14 @@ export async function whichAll(name, dirs) {
 export function askLoginShell({ env = process.env, timeoutMs = 8000 } = {}) {
   const shell = env.SHELL
   if (!shell || !shell.startsWith('/')) return Promise.resolve(null)
-  const script = `echo __TUFF_ENV__; env; echo __TUFF_CMD__; ${NAMES.flatMap(binaries)
+  const script = `echo __RECIPE_ROOM_ENV__; env; echo __RECIPE_ROOM_CMD__; ${NAMES.flatMap(binaries)
     .map((n) => `command -v ${n}`)
-    .join('; ')}; echo __TUFF_END__`
+    .join('; ')}; echo __RECIPE_ROOM_END__`
   return new Promise((resolve) => {
     /* A spawn can throw rather than call back — a binary the system will
        not load does — and a throw here was the probe's unhandled end. */
     try {
-      execFile(shell, ['-l', '-i', '-c', script], { timeout: timeoutMs, env, maxBuffer: 1 << 20 }, (_err, stdout) => {
+      execFile(shell, ['-l', '-i', '-c', script], { timeout: timeoutMs, env: withoutTokens(env), maxBuffer: 1 << 20 }, (_err, stdout) => {
         resolve(parseShell(String(stdout ?? '')))
       })
     } catch {
@@ -209,10 +209,10 @@ export function askLoginShell({ env = process.env, timeoutMs = 8000 } = {}) {
 }
 
 export function parseShell(out) {
-  const envAt = out.indexOf('__TUFF_ENV__')
-  const cmdAt = out.indexOf('__TUFF_CMD__')
+  const envAt = out.indexOf('__RECIPE_ROOM_ENV__')
+  const cmdAt = out.indexOf('__RECIPE_ROOM_CMD__')
   if (envAt < 0 || cmdAt < envAt) return null
-  const endAt = out.indexOf('__TUFF_END__', cmdAt)
+  const endAt = out.indexOf('__RECIPE_ROOM_END__', cmdAt)
   const envPart = out.slice(envAt, cmdAt).split('\n')
   const cmdPart = out.slice(cmdAt, endAt < 0 ? undefined : endAt).split('\n')
   const pathLine = envPart.find((l) => l.startsWith('PATH='))
@@ -287,13 +287,13 @@ export const wontStart = (err) => Boolean(err && (typeof err.code === 'string' |
  * replace, so the page has to say "installed but won't start" rather
  * than "how to install".
  */
-export function versionText(path, { timeoutMs = 10000, env } = {}) {
+export function versionText(path, { timeoutMs = 10000, env = process.env } = {}) {
   return new Promise((resolve) => {
     /* A copy the system will not load — a self-update left half-signed,
        a Mach-O cut short — makes the spawn throw (`-88`) rather than call
        back. Uncaught, it ended the probe and every run with it. */
     try {
-      execFile(path, ['--version'], { timeout: timeoutMs, ...(env ? { env } : {}) }, (err, stdout, stderr) => {
+      execFile(path, ['--version'], { timeout: timeoutMs, env: withoutTokens(env) }, (err, stdout, stderr) => {
         resolve(err && !stdout ? (wontStart(err) ? false : null) : `${stdout}\n${stderr}`)
       })
     } catch {

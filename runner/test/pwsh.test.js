@@ -289,7 +289,7 @@ test('an MCP tool named for merging, deleting a branch or pushing needs that app
   await refuses('mcp__github__delete_branch', { owner: 'x', repo: 'y', branch: 'feature' }, /GitHub/, { allowed: all })
   await refuses(...merge, /trial run/, { trial: true })
   await lets('mcp__github__pull_request_read', { owner: 'o', repo: 'r', pullNumber: 5 })
-  await lets('mcp__tuff_agent__delete_file', { id: 'x' })
+  await lets('mcp__recipe_room_agent__delete_file', { id: 'x' })
   await lets('mcp__github__list_branches', { owner: 'o', repo: 'r' })
 })
 

@@ -2,9 +2,9 @@
 
 These are the plugins maintained in [declancowen/tuff](https://github.com/declancowen/tuff),
 with the checked-in runner hook bundled by `build.mjs`. They are derived from
-[Tuff](https://github.com/usetuff/tuff) and keep its AGPL license and technical
-`tuff` tool IDs. The displayed name and icon are Recipe Room. The icon is the
-MIT-licensed Heroicons bubble; each plugin includes Tailwind Labs' notice.
+[Tuff](https://github.com/usetuff/tuff) and keep its AGPL license. The plugin
+and MCP server are both named `recipe-room`. The icon is the MIT-licensed
+Heroicons bubble. Each plugin includes Tailwind Labs' notice.
 
 There is no separate Recipe Room plugin repository or published npm artifact.
 The upstream `usetuff/tuff-plugin` marketplace and `@usetuff/runner` package do
@@ -18,8 +18,8 @@ may go, so an old credential is never silently moved to another server.
 Clone this fork, or use an existing clean checkout on `main`:
 
 ```sh
-git clone --branch main https://github.com/declancowen/tuff.git
-cd tuff
+git clone --branch main https://github.com/declancowen/tuff.git recipe-room
+cd recipe-room
 node agent-plugin/prepare.mjs --server https://app.example.com --out "$HOME/.local/share/recipe-room/marketplace"
 ```
 
@@ -40,36 +40,43 @@ Copy the token shown on the agent's connection screen to a private file, and
 write the same server origin beside it:
 
 ```sh
-mkdir -p ~/.config/tuff
-rm -f ~/.config/tuff/token ~/.config/tuff/server
-(umask 077 && printf '%s' 'tok_…' > ~/.config/tuff/token && printf '%s' 'https://app.example.com' > ~/.config/tuff/server)
+mkdir -p ~/.config/recipe-room
+rm -f ~/.config/recipe-room/token ~/.config/recipe-room/server
+(umask 077 && printf '%s' 'tok_…' > ~/.config/recipe-room/token && printf '%s' 'https://app.example.com' > ~/.config/recipe-room/server)
 claude plugin marketplace add "$HOME/.local/share/recipe-room/marketplace"
-claude plugin install tuff@recipe-room
+claude plugin install recipe-room@recipe-room
 ```
 
 Use the generated command in the app to include the actual token and origin.
 Claude's MCP connection reads its token through `hook.mjs --headers`. The token
 is sent only when the private server file agrees with the prepared origin and
 any MCP URL Claude reports. Existing permission and ownership checks remain.
-No `TUFF_SERVER` export is needed for a prepared plugin.
+No `RECIPE_ROOM_SERVER` export is needed for a prepared plugin.
 
 ## Codex: an agent
 
-Prepare the same local marketplace, write its origin to `~/.config/tuff/server`,
-and set the token where you start Codex:
+Prepare the same local marketplace, save the origin and set the token
+where you start Codex.
 
 ```sh
-export TUFF_AGENT_TOKEN='tok_…'
+export RECIPE_ROOM_AGENT_TOKEN='tok_…'
+mkdir -p ~/.config/recipe-room
+rm -f ~/.config/recipe-room/server
+(umask 077 && printf '%s' 'https://app.example.com' > ~/.config/recipe-room/server)
 codex plugin marketplace add "$HOME/.local/share/recipe-room/marketplace"
-codex plugin add tuff@recipe-room
+codex plugin add recipe-room@recipe-room
 ```
 
 Then read and trust the hooks in `/hooks`. Codex's MCP URL is a literal chosen by
 preparation, so it works with a self-hosted origin without URL-variable support.
 The token environment variable is readable by programs your shell starts.
 Do not configure the same MCP connection twice: remove the manual connection or
-use it instead of this plugin. The plugin ID remains `tuff`, and its MCP server
-ID remains `tuff`, so existing tool guards recognize them.
+use it instead of this plugin.
+
+Claude Code names the plugin's tools `mcp__plugin_recipe-room_recipe-room__<tool>`.
+Codex uses `mcp__recipe-room__<tool>`. The plugins pass these server names to
+their hooks. If you wire a hook by hand, set `RECIPE_ROOM_MCP_NAME` to the
+name you gave your server.
 
 ## Personal OAuth connection
 
@@ -84,7 +91,7 @@ The agent plugins report status and Stop checks. Detailed steps stay off until
 the person enables them locally:
 
 ```sh
-mkdir -p ~/.config/tuff && echo '{ "send_steps": true }' > ~/.config/tuff/hooks.json
+mkdir -p ~/.config/recipe-room && echo '{ "send_steps": true }' > ~/.config/recipe-room/hooks.json
 ```
 
 Stop permits only the existing reporting tools. If the service cannot be

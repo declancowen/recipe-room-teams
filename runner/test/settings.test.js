@@ -9,7 +9,7 @@ import { tmp } from './helpers.js'
 function home(file) {
   const h = tmp()
   if (file) {
-    mkdirSync(join(h, '.config', 'tuff'), { recursive: true })
+    mkdirSync(join(h, '.config', 'recipe-room'), { recursive: true })
     writeFileSync(configPath(h), JSON.stringify({ server: 'https://recipe-room.example', ...file }))
   }
   return h
@@ -17,7 +17,7 @@ function home(file) {
 
 const flags = (...a) => parseFlags(a).values
 
-test('defaults, the file, TUFF_TOKEN and flags, each over the one before', () => {
+test('defaults, the file, RECIPE_ROOM_TOKEN and flags, each over the one before', () => {
   const h = home({ token: 'from_file', cli: 'codex', max: 2 })
   const cwd = tmp()
   const s = load({ values: {}, env: {}, home: h, cwd })
@@ -28,10 +28,10 @@ test('defaults, the file, TUFF_TOKEN and flags, each over the one before', () =>
   assert.equal(s.dir, cwd)
   assert.equal(s.preset, 'careful')
   assert.equal(s.send_output, false)
-  assert.equal(load({ values: {}, env: { TUFF_TOKEN: 'from_env' }, home: h, cwd }).token, 'from_env')
+  assert.equal(load({ values: {}, env: { RECIPE_ROOM_TOKEN: 'from_env' }, home: h, cwd }).token, 'from_env')
   const f = load({
     values: flags('--token', 'flag', '--cli', 'claude', '--max', '3', '--dir', '~'),
-    env: { TUFF_TOKEN: 'x' },
+    env: { RECIPE_ROOM_TOKEN: 'x' },
     home: h,
     cwd,
   })
@@ -56,7 +56,7 @@ test('trusted and send_output come only from the settings file', () => {
 test('what is refused, and said so', () => {
   const h = home()
   const l =
-    (v, env = { TUFF_TOKEN: 't' }) =>
+    (v, env = { RECIPE_ROOM_TOKEN: 't' }) =>
     () =>
       load({ values: { server: 'https://recipe-room.example', ...v }, env, home: h, cwd: h })
   assert.throws(l({}, {}), /No token/)
@@ -67,18 +67,18 @@ test('what is refused, and said so', () => {
   assert.throws(l(flags('--max', '1.5')), /1 to 8/)
   assert.throws(l(flags('--dir', '/no/such/folder')), /does not exist/)
   assert.throws(l(flags('--claude-path', 'claude')), /absolute/)
-  assert.throws(() => parseFlags(['--nope']), /tuff-runner --help/)
+  assert.throws(() => parseFlags(['--nope']), /recipe-room-runner --help/)
   assert.equal(
-    load({ values: flags('--server', 'http://localhost:3000/'), env: { TUFF_TOKEN: 't' }, home: h, cwd: h }).server,
+    load({ values: flags('--server', 'http://localhost:3000/'), env: { RECIPE_ROOM_TOKEN: 't' }, home: h, cwd: h }).server,
     'http://localhost:3000',
   )
 })
 
 test('a broken settings file is said to be broken', () => {
   const h = tmp()
-  mkdirSync(join(h, '.config', 'tuff'), { recursive: true })
+  mkdirSync(join(h, '.config', 'recipe-room'), { recursive: true })
   writeFileSync(configPath(h), '{ nope')
-  assert.throws(() => load({ values: {}, env: { TUFF_TOKEN: 't' }, home: h, cwd: h }), /not valid JSON/)
+  assert.throws(() => load({ values: {}, env: { RECIPE_ROOM_TOKEN: 't' }, home: h, cwd: h }), /not valid JSON/)
 })
 
 test('--help, --version and a wrong command', async () => {
@@ -89,7 +89,9 @@ test('--help, --version and a wrong command', async () => {
   assert.equal(await main(['--help'], { log }), 0)
   const help = out.pop()
   assert.match(help, /Recipe Room runner/)
-  assert.match(help, /node \/path\/to\/tuff\/runner\/bin\/runner[.]js/)
+  assert.ok(help.includes('recipe-room-runner install'))
+  assert.ok(help.includes('~/.config/recipe-room/runner.json'))
+  assert.match(help, /node \/path\/to\/recipe-room\/runner\/bin\/runner[.]js/)
   assert.ok(!help.includes('npx'))
   assert.equal(await main(['frobnicate'], { log, env: { HOME: tmp() } }), 2)
   assert.equal(await main(['--preset', 'trusted', '--token', 't'], { log, env: { HOME: tmp() } }), 78)
@@ -121,13 +123,20 @@ test('a CLI path any user could change is refused: an open folder, an open file,
   assert.equal(load({ values: flags('--grok-path', '/nowhere/grok'), env: {}, home: h, cwd: h }).grok_path, '/nowhere/grok')
 })
 
-test('runner requires an explicit server and respects flags, TUFF_URL and file in order', () => {
+test('runner requires an explicit server and respects flags, RECIPE_ROOM_URL and file in order', () => {
   const h = home()
-  assert.throws(() => load({ env: { TUFF_TOKEN: 't' }, home: h, cwd: h }), /No server/)
-  assert.equal(load({ env: { TUFF_TOKEN: 't', TUFF_URL: 'https://room.example' }, home: h, cwd: h }).server, 'https://room.example')
+  assert.throws(() => load({ env: { RECIPE_ROOM_TOKEN: 't' }, home: h, cwd: h }), /No server/)
   assert.equal(
-    load({ values: { server: 'http://localhost:8787' }, env: { TUFF_TOKEN: 't', TUFF_URL: 'https://room.example' }, home: h, cwd: h })
-      .server,
+    load({ env: { RECIPE_ROOM_TOKEN: 't', RECIPE_ROOM_URL: 'https://room.example' }, home: h, cwd: h }).server,
+    'https://room.example',
+  )
+  assert.equal(
+    load({
+      values: { server: 'http://localhost:8787' },
+      env: { RECIPE_ROOM_TOKEN: 't', RECIPE_ROOM_URL: 'https://room.example' },
+      home: h,
+      cwd: h,
+    }).server,
     'http://localhost:8787',
   )
 })

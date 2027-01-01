@@ -36,6 +36,7 @@ export function sideColumn({
   created,
   current,
   reading,
+  covered,
   reloadRooms,
   startDirect,
   roomBeside,
@@ -59,7 +60,11 @@ export function sideColumn({
   | 'wide'
   | 'column'
   | 'setMaking'
-> & { me: NonNullable<AppState['me']> } & Pick<AppPlace, 'onProject' | 'projectNear' | 'roomNear' | 'pressRoom' | 'pressing'> &
+> & {
+  me: NonNullable<AppState['me']>
+  /** Whether a task covers the room on the screen. */
+  covered: boolean
+} & Pick<AppPlace, 'onProject' | 'projectNear' | 'roomNear' | 'pressRoom' | 'pressing'> &
   Pick<
     ShellParts,
     'created' | 'current' | 'reading' | 'reloadRooms' | 'startDirect' | 'roomBeside' | 'besideRoom' | 'listed' | 'tabTitle'
@@ -171,9 +176,9 @@ export function sideColumn({
          * Said as a rule rather than remembered as a change: whatever the
          * last fetch said, the room being read has no unread. So there is
          * nothing to undo if the server is slow and nothing to go stale if
-         * it never answers.
+         * it never answers. Under a task that covers it nobody is reading.
          */
-        rooms={listed.map((r) => (r.id === reading ? { ...r, unread: '0', mentions: 0 } : r))}
+        rooms={listed.map((r) => (r.id === reading && !covered ? { ...r, unread: '0', mentions: 0 } : r))}
         loaded={loaded}
         can={me.can}
         onView={(v) => navigate({ view: v } as Route)}

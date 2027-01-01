@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useLayoutEffect } from 'react'
+import { useContext, useEffect, useState, useRef, useLayoutEffect } from 'react'
 import { CHAT as W } from '../../words/chat.js'
 import { api, writingNow } from '../../data/api.js'
 import { useAttach } from '../kit.jsx'
@@ -14,6 +14,7 @@ import { NewChannel } from './newChannel.jsx'
 import type { TakeDelivery } from './agentField.jsx'
 import { FACES, RoomPeople } from './roomPeople.jsx'
 import { type ChatProps } from '../Chat.jsx'
+import { covers, TaskOverContext } from '../app/shell.jsx'
 import { type RoomHistory } from './useRoomHistory.js'
 import { ROOM_KEEPS, useThreadWidth } from './threadWidth.js'
 import { goTo } from '../../data/route.js'
@@ -112,10 +113,11 @@ export function useRoomTools({
   >) {
   const room = rooms.find((r) => r.id === roomId) ?? null
   /* This is the room on the screen: no sound for what arrives in it. */
+  const covered = covers(useContext(TaskOverContext))
   useEffect(() => {
-    looking(roomId)
+    looking(covered ? null : roomId)
     return () => looking(null)
-  }, [roomId])
+  }, [roomId, covered])
   /* A conversation with one other person, which is that person rather than
      a room: its head is their face and name, and it lists nobody. */
   const alone = Boolean(room && oneOther(room))

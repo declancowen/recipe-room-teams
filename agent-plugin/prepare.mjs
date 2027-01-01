@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prepare this checkout's plugins for one server. No network, credentials,
-// package registry or external repository is used. Stable tool IDs stay tuff.
+// package registry or external repository is used.
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,12 +41,12 @@ export function prepare({ server, out }) {
     const declaration = 'const DEFAULT_SERVER = null'
     if (!raw.includes(declaration)) throw new Error('Hook default changed; update the preparation step before installing.')
     const hook = raw.replace(declaration, `const DEFAULT_SERVER = ${JSON.stringify(origin.origin)}`).replace(
-      '#!/usr/bin/env node\n', `#!/usr/bin/env node\nprocess.env.TUFF_SERVER = ${JSON.stringify(origin.origin)}\n`,
+      '#!/usr/bin/env node\n', `#!/usr/bin/env node\nprocess.env.RECIPE_ROOM_SERVER = ${JSON.stringify(origin.origin)}\n`,
     )
     for (const folder of ['claude', 'codex', 'directory']) {
       const root = join(temp, folder)
       const mcp = json(join(root, '.mcp.json'))
-      mcp.mcpServers.tuff.url = `${origin.origin}/mcp`
+      mcp.mcpServers['recipe-room'].url = `${origin.origin}/mcp`
       write(join(root, '.mcp.json'), mcp)
       const manifest = join(root, folder === 'codex' ? '.codex-plugin' : '.claude-plugin', 'plugin.json')
       const metadata = json(manifest)

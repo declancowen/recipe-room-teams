@@ -247,6 +247,7 @@ export function NewChat({
     <Dialog
       title={W.newConversation}
       testId="new-chat"
+      sheet
       onClose={onClose}
       footer={
         tab === 'channel' ? (

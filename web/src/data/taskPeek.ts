@@ -5,6 +5,9 @@
  */
 export type TaskIn = 'side' | 'centre' | 'full'
 
+/** How wide the one beside the work is — `FRAME.side` in `ui/TaskDetail.tsx`. */
+export const TASK_SIDE = 620
+
 const KEY = 'open-tasks-in'
 
 /** What was chosen here, or null: beside the work where the window has room. */
@@ -16,6 +19,9 @@ export function readTaskIn(): TaskIn | null {
     return null
   }
 }
+
+/** How one opens here: a phone has room for the page alone, and a narrow window starts with it. */
+export const taskInHere = (phone: boolean, wide: boolean): TaskIn => (phone ? 'full' : (readTaskIn() ?? (wide ? 'side' : 'full')))
 
 export function writeTaskIn(to: TaskIn): void {
   try {

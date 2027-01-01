@@ -31,6 +31,15 @@ task body uses, so what it sends is drawn by `Doc` like every other body.
   pointer, filtered as one types; ↑↓ choose, Enter or Tab take, Escape
   leaves. The pick is a `mention` node `{ id, label }`, and the server tells
   that person (`mentionedIds` reads the node — `docs/api.md`, Inbox).
+- **@ names a task too**, by words of its title, spaces and all, or the
+  start of its handle. The people come first and the tasks that match under
+  them, in one list to the arrows, from the first letter after `@`; the pick
+  is the `taskref` that `#` writes, with its card under the message. Only
+  tasks everybody in the room can open. Digits alone are a time — "@5" — and
+  offer nothing: a number is named with `#`.
+- **A task's own link, pasted**, becomes that task's chip, asked of the same
+  list: a task somebody in the room cannot open stays a link, and so does an
+  address in another workspace.
 - **No @ button with one other person or agent**. A direct
   conversation of two is already addressed to the other one: a person is
   told every message in it, and an agent takes every line said

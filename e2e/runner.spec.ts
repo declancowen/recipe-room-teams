@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { drawnWhole, login, openProject } from './helpers.js'
+import { runnerSetup } from '../web/src/data/agentSetup.js'
 
 /**
  * The runner, seen from the task and the agent's page.
@@ -275,18 +276,18 @@ test('the connect window offers a runner, and hands over the command with its to
   expect(token).toMatch(/^tok_/)
   /* The token in the environment, never on the command line, and the line that installs it. */
   const origin = new URL(page.url()).origin
-  await expect(made.getByTestId('runner-command')).toHaveText(`TUFF_TOKEN=${token} npx -y @usetuff/runner --server ${origin}`)
-  await expect(made.getByTestId('runner-install')).toHaveText(`TUFF_TOKEN=${token} npx -y @usetuff/runner install --server ${origin}`)
+  await expect(made.getByTestId('runner-command')).toHaveText(runnerSetup(origin, token))
+  await expect(made.getByTestId('runner-install')).toHaveText(runnerSetup(origin, token, true))
   await made.getByRole('button', { name: 'Done' }).click()
   /* Its page: not connected yet, and the command with a place for the token. */
   const open = page.locator('[data-agent-open]')
   await expect(open.locator('[data-runner-status="never"]')).toBeVisible({ timeout: 15_000 })
-  await expect(open.getByTestId('runner-command')).toContainText('TUFF_TOKEN=<token> npx')
+  await expect(open.getByTestId('runner-command')).toContainText("RECIPE_ROOM_TOKEN='<token>' node")
   await expect(open.getByTestId('runner-command')).not.toContainText('--token')
 
   /* The token was shown once. New token is right there, by the command,
      and opens the header's dialog: the commands with the new one in them. */
-  await expect(open.locator('[data-runner-token-once]')).toContainText('Tuff shows a token only once')
+  await expect(open.locator('[data-runner-token-once]')).toContainText('Recipe Room shows a token only once')
   await open.getByTestId('runner-new-token').click()
   const dialog = page.getByTestId('agent-new-token-dialog')
   await expect(dialog).toBeVisible()
@@ -294,8 +295,8 @@ test('the connect window offers a runner, and hands over the command with its to
   const fresh = (await dialog.getByTestId('agent-token').textContent())?.trim() ?? ''
   expect(fresh).toMatch(/^tok_/)
   expect(fresh).not.toBe(token)
-  await expect(dialog.getByTestId('runner-command')).toHaveText(`TUFF_TOKEN=${fresh} npx -y @usetuff/runner --server ${origin}`)
-  await expect(dialog.getByTestId('runner-install')).toHaveText(`TUFF_TOKEN=${fresh} npx -y @usetuff/runner install --server ${origin}`)
+  await expect(dialog.getByTestId('runner-command')).toHaveText(runnerSetup(origin, fresh))
+  await expect(dialog.getByTestId('runner-install')).toHaveText(runnerSetup(origin, fresh, true))
 })
 
 /*

@@ -8,6 +8,7 @@ import type { PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Avatar, NotTold, Popover, agentLabel, linkField, findField } from './kit.jsx'
 import { api } from '../data/api.js'
+import { taskAt } from '../data/route.js'
 import { findGifs, gifKey, type Gif } from '../data/gifs.js'
 import { BAR, MORE } from '../data/words.js'
 import { COMPOSER as W } from '../words/chatComposer.js'
@@ -69,6 +70,19 @@ type TaskHit = {
   project_id: string
   project_key?: string | null
   completed_at?: string | null
+}
+
+/**
+ * Whether a task is one `@` and these words could mean: its title has them,
+ * or its handle begins with them. Held against the list in hand, so an
+ * answer to fewer letters is narrowed at once and Enter never takes a row
+ * that no longer matches. Bare digits are a time — "@5" — and `#` names a
+ * number.
+ */
+function named(t: TaskHit, q: string): boolean {
+  if (t.kind === 'doc' || !q || /^\d+\s*$/.test(q)) return false
+  const code = q.toUpperCase().replace(/[\s-]+/g, '')
+  return t.title.toLowerCase().includes(q.toLowerCase()) || `${t.project_key ?? ''}${t.number ?? ''}`.toUpperCase().startsWith(code)
 }
 
 export type ChatComposerHandle = {
@@ -227,15 +241,17 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   useEffect(() => {
     if (calling?.kind !== '#') setOnly(null)
   }, [calling?.kind])
-  /* The tasks `#` is offering, asked for as the words after it change. */
+  /* The tasks `#` is offering, and `@` under the people, asked for as the
+     words after it change. */
   const [tasks, setTasks] = useState<TaskHit[]>([])
   /* The question the list answers, so "no task" is never said about a
      question still being asked. */
   const [answered, setAnswered] = useState('')
   useEffect(() => {
-    if (calling?.kind !== '#' || !roomId) return
+    const q = calling?.q.trim() ?? ''
+    if (!roomId || !(calling?.kind === '#' || (calling?.kind === '@' && q))) return
+    const kind = calling.kind === '@' ? 'task' : only
     let alive = true
-    const q = calling.q.trim()
     /*
      * The room's own list of what it can name: its project's tasks, or in
      * a direct conversation those of every project all of its people are
@@ -243,7 +259,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
      */
     const wait = setTimeout(
       () => {
-        void api<{ tasks: TaskHit[] }>(`/conversations/${roomId}/tasks?q=${encodeURIComponent(q)}${only ? `&kind=${only}` : ''}`)
+        void api<{ tasks: TaskHit[] }>(`/conversations/${roomId}/tasks?q=${encodeURIComponent(q)}${kind ? `&kind=${kind}` : ''}`)
           .then((r) => {
             if (!alive) return
             setTasks(r.tasks)
@@ -270,7 +286,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           ...(roomId && ['everyone', W.everyone].some((w) => w.startsWith(calling.q.toLowerCase())) ? [everyone] : []),
         ]
       : []
-  const offered = calling?.kind === '#' ? tasks : []
+  const offered = calling?.kind === '#' ? tasks : calling?.kind === '@' ? tasks.filter((t) => named(t, calling.q)) : []
   /*
    * : and two letters of a name offers the emoji that match, as Slack's
    * line does — `docs/specs/emoji.md`. The list is asked for when the line
@@ -364,16 +380,22 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
        * caret is in, and all. That paste has no clipboard, so it is never
        * taken as a file a second time.
        */
-      handlePaste: (view, e) =>
-        onPaste?.(e.clipboardData, (p) => {
-          if (view.isDestroyed) return
-          view.focus()
-          if (p.html) view.pasteHTML(p.html)
-          else view.pasteText(p.text)
-        }) ?? false,
+      handlePaste: (view, e) => {
+        const text = e.clipboardData?.getData('text/plain') ?? ''
+        void linked(text.trim(), view.state.selection.from + text.length - text.trimStart().length)
+        return (
+          onPaste?.(e.clipboardData, (p) => {
+            if (view.isDestroyed) return
+            view.focus()
+            if (p.html) view.pasteHTML(p.html)
+            else view.pasteText(p.text)
+          }) ?? false
+        )
+      },
       handleKeyDown: (view, e) => {
         const now = live.current
-        const rows = now.calling?.kind === '#' ? now.tasks.length : now.calling?.kind === ':' ? now.faces.length : now.found.length
+        /* Under @ the people, then the tasks: one list to the arrows. */
+        const rows = now.calling?.kind === ':' ? now.faces.length : now.found.length + now.tasks.length
         if (now.calling && rows) {
           if (e.key === 'ArrowDown') {
             setChose((i) => (i + 1) % rows)
@@ -384,16 +406,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
             return true
           }
           if (e.key === 'Enter' || e.key === 'Tab') {
-            if (now.calling.kind === '#') {
-              const t = now.tasks[now.chose] ?? now.tasks[0]
-              if (t) name(t)
-            } else if (now.calling.kind === ':') {
-              const x = now.faces[now.chose] ?? now.faces[0]
-              if (x) face(x)
-            } else {
-              const who = now.found[now.chose] ?? now.found[0]
-              if (who) call(who)
-            }
+            const at = now.chose < rows ? now.chose : 0
+            const x = now.faces[at]
+            const who = now.found[at]
+            const t = now.tasks[at - now.found.length]
+            if (x) face(x)
+            else if (who) call(who)
+            else if (t) name(t)
             return true
           }
           if (e.key === 'Escape') {
@@ -477,12 +496,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     const { $from, empty: collapsed } = e.state.selection
     if (!collapsed) return setCalling(null)
     const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼')
-    /* @ for a person, # for a task — the words after it, up to the caret. A
-       task's title has spaces in it, so # takes them too, up to forty. */
-    const person = /(?:^|\s)@([\p{L}\p{N}._-]*)$/u.exec(before)
-    const work = /(?:^|\s)#([^#\n]{0,40})$/u.exec(before)
     /* : for an emoji, from the second letter: "12:30" and "Note: " are not. */
     const smile = /(?:^|\s):([\p{L}\p{N}_+-]{2,30})$/u.exec(before)
+    /* @ for a person or a task, # for a task or a doc — the words after it,
+       up to the caret. A title has spaces in it, so both take them, up to
+       forty; @ not as its first, and not past another mark of these. */
+    const person = smile ? null : /(?:^|\s)@((?:[^\s@#][^@#\n]{0,39})?)$/u.exec(before)
+    const work = /(?:^|\s)#([^#\n]{0,40})$/u.exec(before)
     const said = person ?? work ?? smile
     if (!said) return setCalling(null)
     setCalling({ from: $from.pos - said[1]!.length - 1, q: said[1] ?? '', kind: person ? '@' : work ? '#' : ':' })
@@ -542,26 +562,49 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     editor.chain().insertContent(`${gap}${mark}`).run()
   }
 
+  /* A task or a document as the line holds it, and the space after it. */
+  const refTo = (t: TaskHit) => [
+    /* The project from the row, or this room's: a project's own list
+       does not say which project its rows are in. */
+    t.kind === 'doc'
+      ? { type: 'docref', attrs: { id: t.id, projectId: t.project_id ?? projectId, number: t.number, title: t.title } }
+      : {
+          type: 'taskref',
+          attrs: { id: t.id, projectId: t.project_id ?? projectId, number: t.number, key: t.project_key ?? null, title: t.title },
+        },
+    { type: 'text', text: ' ' },
+  ]
+
   function name(t: TaskHit) {
     if (!editor || !live.current.calling) return
     const to = editor.state.selection.$from.pos
-    editor
-      .chain()
-      .focus()
-      .deleteRange({ from: live.current.calling.from, to })
-      .insertContent([
-        /* The project from the row, or this room's: a project's own list
-           does not say which project its rows are in. */
-        t.kind === 'doc'
-          ? { type: 'docref', attrs: { id: t.id, projectId: t.project_id ?? projectId, number: t.number, title: t.title } }
-          : {
-              type: 'taskref',
-              attrs: { id: t.id, projectId: t.project_id ?? projectId, number: t.number, key: t.project_key ?? null, title: t.title },
-            },
-        { type: 'text', text: ' ' },
-      ])
-      .run()
+    editor.chain().focus().deleteRange({ from: live.current.calling.from, to }).insertContent(refTo(t)).run()
     setCalling(null)
+  }
+
+  /*
+   * A task's own link, pasted, becomes the task: the chip `#` writes, whose
+   * card is drawn under the message. Asked of the room's own list, so a task
+   * somebody here cannot open stays a link. The link is in the line while
+   * that is asked, and stays when it is refused — or is sent first.
+   */
+  async function linked(href: string, from: number) {
+    const at = roomId ? taskAt(href) : null
+    if (!at) return
+    const r = await api<{ tasks: TaskHit[] }>(`/conversations/${roomId}/tasks?kind=task&q=${at.number}`).catch(() => null)
+    const t = r?.tasks.find((x) => x.project_id === at.projectId && x.number === at.number)
+    if (!t || !editor || editor.isDestroyed) return
+    /* Replace only this paste, never an earlier copy. The reader may have
+       kept writing, edited the address or sent the message by now. */
+    const doc = editor.state.doc
+    const to = from + href.length
+    if (to > doc.content.size) return
+    const start = doc.resolve(from)
+    const n = start.nodeAfter
+    if (start.parent.type.spec.code || !n?.isText || n.marks.some((m) => m.type.spec.code)) return
+    if (!n.text!.startsWith(href) || /^\S/.test(start.parent.textBetween(start.parentOffset + href.length, start.parent.content.size)))
+      return
+    editor.commands.insertContentAt({ from, to }, refTo(t), { updateSelection: false })
   }
 
   /* What is in the line, as one message: the words, then the GIF. Null
@@ -691,6 +734,44 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   }
   const folded = foldable.slice(0, tight.folded)
   const onRow = (t: Fold) => (t !== 'at' || atButton) && !folded.includes(t)
+
+  /* A task or a doc offered, under # and, after the people, under @. */
+  const taskRow = (t: TaskHit, n: number) => {
+    const i = found.length + n
+    return (
+      <button
+        key={t.id}
+        type="button"
+        ref={(el) => {
+          if (el && i === chose) el.scrollIntoView({ block: 'nearest' })
+        }}
+        data-task-row={t.id}
+        onMouseDown={(e) => {
+          e.preventDefault()
+          name(t)
+        }}
+        onMouseEnter={() => setChose(i)}
+        className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+        style={{ height: 'var(--row-h)', background: i === chose ? 'var(--hover)' : undefined }}
+      >
+        {t.kind === 'doc' ? (
+          <span className="flex shrink-0 items-center text-ink-3">
+            <Icon name="doc" size={14} />
+          </span>
+        ) : (
+          <span className="shrink-0 font-mono text-xs tabular-nums text-ink-3">
+            {t.project_key ? `${t.project_key}-${t.number}` : `#${t.number}`}
+          </span>
+        )}
+        <span
+          className="truncate"
+          style={{ textDecoration: t.completed_at ? 'line-through' : undefined, color: t.completed_at ? 'var(--ink-3)' : undefined }}
+        >
+          {t.title}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <div
@@ -1027,39 +1108,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
                    to type rather than as a code from somewhere else. */
                   W.typeTitleOrCode(offered[0] ? `${offered[0].project_key}-${offered[0].number}` : null)}
           </div>
-          {offered.map((t, i) => (
-            <button
-              key={t.id}
-              type="button"
-              ref={(el) => {
-                if (el && i === chose) el.scrollIntoView({ block: 'nearest' })
-              }}
-              data-task-row={t.id}
-              onMouseDown={(e) => {
-                e.preventDefault()
-                name(t)
-              }}
-              onMouseEnter={() => setChose(i)}
-              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-              style={{ height: 'var(--row-h)', background: i === chose ? 'var(--hover)' : undefined }}
-            >
-              {t.kind === 'doc' ? (
-                <span className="flex shrink-0 items-center text-ink-3">
-                  <Icon name="doc" size={14} />
-                </span>
-              ) : (
-                <span className="shrink-0 font-mono text-xs tabular-nums text-ink-3">
-                  {t.project_key ? `${t.project_key}-${t.number}` : `#${t.number}`}
-                </span>
-              )}
-              <span
-                className="truncate"
-                style={{ textDecoration: t.completed_at ? 'line-through' : undefined, color: t.completed_at ? 'var(--ink-3)' : undefined }}
-              >
-                {t.title}
-              </span>
-            </button>
-          ))}
+          {offered.map(taskRow)}
         </div>
       )}
       {/* Nothing to offer yet: say what to do rather than show nothing —
@@ -1101,17 +1150,22 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           ))}
         </div>
       )}
-      {/* Who to call in, over the line, as somebody types after @. */}
-      {calling?.kind === '@' && found.length > 0 && (
+      {/* Who to call in, over the line, as somebody types after @ — and
+          under them the tasks with those words in their title. */}
+      {calling?.kind === '@' && found.length + offered.length > 0 && (
         <div
           data-mention-list
-          className="absolute bottom-full left-2 z-40 mb-2 w-[260px] max-w-[calc(100%-16px)] overflow-hidden py-1 bg-surface"
+          data-menu
+          className="absolute bottom-full left-2 z-40 mb-2 max-h-[360px] w-[400px] max-w-[calc(100%-16px)] overflow-y-auto py-1 bg-surface"
           style={{ borderRadius: 'var(--r-card)', border: '1px solid var(--line-strong)' }}
         >
           {found.map((p, i) => (
             <button
               key={p.actor_id}
               type="button"
+              ref={(el) => {
+                if (el && i === chose) el.scrollIntoView({ block: 'nearest' })
+              }}
               data-mention-row={p.actor_id}
               onMouseDown={(e) => {
                 e.preventDefault()
@@ -1142,6 +1196,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
               <NotTold p={p as PersonInWorkspace} />
             </button>
           ))}
+          {offered.length > 0 && <div className="px-3 pt-1 pb-2 text-xs text-ink-3">{W.matching('task', calling.q.trim())}</div>}
+          {offered.map(taskRow)}
         </div>
       )}
     </div>

@@ -70,8 +70,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   interfaceLanguage: 'इंटरफ़ेस की भाषा',
   notTranslated: 'टास्क, मैसेज, नाम और लोगों का लिखा बाकी सब कुछ अनुवाद नहीं होता।',
 
-  tokensAbout:
-    'उन AI एजेंट के लिए जो आपकी ओर से काम करते हैं, जैसे Claude, ChatGPT या कोई भी MCP क्लाइंट। टोकन सिर्फ़ वही कर सकता है जो आप कर सकते हैं, और उसके काम गतिविधि में आपके नाम से दिखते हैं।',
+  tokensAbout: 'टोकन सिर्फ़ वही कर सकता है जो आप कर सकते हैं, और उसके काम गतिविधि में आपके नाम से दिखते हैं।',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       वेब पर ChatGPT या Claude कनेक्ट करने के लिए {address} को कनेक्टर के तौर पर जोड़ें। आपसे अनुमति मांगी जाएगी। {how}

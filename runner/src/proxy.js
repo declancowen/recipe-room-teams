@@ -6,7 +6,7 @@
  * `workspace/.agents/mcp_config.json`. The deny rules that kept the
  * agent's file tools out of that folder match the path as written, letter
  * case and all, and a Mac's disk does not care about case: in 1.5.21 a
- * read of `…/TUFF-RUNNER-…/settings.json` went through (the second review,
+ * read of `…/RECIPE-ROOM-RUNNER-…/settings.json` went through (the second review,
  * M1). Antigravity also refuses a config that is a link, so the file
  * cannot be put outside the folder either.
  *
@@ -149,7 +149,7 @@ export function uploadScript(socket) {
     'n=$#',
     'for a do set -- "$@" --data-urlencode "arg=$a"; done',
     'shift "$n"',
-    `a=$("$c" -q -s -f --noproxy "*" --connect-timeout 5 --max-time 330 --unix-socket ${shq(socket)} -H "Expect:" --data-urlencode "cwd=$d" "$@" http://tuff-runner/upload 2>/dev/null) || a=`,
+    `a=$("$c" -q -s -f --noproxy "*" --connect-timeout 5 --max-time 330 --unix-socket ${shq(socket)} -H "Expect:" --data-urlencode "cwd=$d" "$@" http://recipe-room-runner/upload 2>/dev/null) || a=`,
     'case $a in',
     '  "ok "*) printf "%s\\n" "${a#ok }"; exit 0 ;;',
     '  "no "*) printf "%s\\n" "${a#no }" >&2; exit 1 ;;',
@@ -210,7 +210,7 @@ function realish(p) {
 
 /* A Unix socket's path has a short limit (104 bytes on a Mac); the longer of a room's two, at its root. */
 const SOCKET_MOST = 100
-const longest = (root) => join(root, 'tuff-runner-XXXXXX', 'upload.sock')
+const longest = (root) => join(root, 'recipe-room-runner-XXXXXX', 'upload.sock')
 /* What a room's path may hold: nothing a shell splits, globs or unescapes, so the upload program's path is one word written out. */
 const PLAIN_PATH = /^[\w./-]+$/
 /* How often the room's folders are looked at besides what `fs.watch` says. */
@@ -265,15 +265,15 @@ function served(handle) {
  * own, mode 700, each with a socket (a Unix socket, or on Windows a pipe
  * with a random name) the runner itself answers on:
  *
- * - The guard's, `tuff-runner-…/run.sock` and nothing else: `POST /guard`,
+ * - The guard's, `recipe-room-runner-…/run.sock` and nothing else: `POST /guard`,
  *   Claude Code's JSON for one hooked call, answered `allow` or
  *   `deny <reason>` by `judge` (`guard.js`) with the run's rules
  *   (`guard()`); until they are set, every call is refused. Its path is in
  *   Claude Code's hook and in no variable the agent is handed.
- * - The upload's, `tuff-runner-…/upload.sock` beside `tuff-upload`, the
+ * - The upload's, `recipe-room-runner-…/upload.sock` beside `recipe-room-upload`, the
  *   program a run's commands upload with (`uploadScript`; on Windows a
  *   `.cmd` that runs `client.js` with the runner's Node), named by its
- *   path in Claude Code's prompt and by `TUFF_UPLOAD` in every run's
+ *   path in Claude Code's prompt and by `RECIPE_ROOM_UPLOAD` in every run's
  *   environment: `POST /upload`, the command's words (`arg`, in
  *   order) and the folder it ran in (`cwd`), as a form. The runner reads
  *   the file — its real path inside `work`, the run's working folder, read
@@ -310,7 +310,7 @@ export function runRoom({
   token,
   root,
   work,
-  prefix = 'tuff-runner-',
+  prefix = 'recipe-room-runner-',
   node = process.execPath,
   client = fileURLToPath(new URL('./client.js', import.meta.url)),
   platform = process.platform,
@@ -338,7 +338,7 @@ export function runRoom({
   try {
     const dir = folder()
     const guardDir = windows ? null : folder()
-    const pipe = () => `\\\\.\\pipe\\tuff-run-${randomBytes(24).toString('hex')}`
+    const pipe = () => `\\\\.\\pipe\\recipe-room-run-${randomBytes(24).toString('hex')}`
     const socket = windows ? pipe() : join(guardDir, 'run.sock')
     const uploadSocket = windows ? pipe() : join(dir, 'upload.sock')
     /* Past the limit still (a root that would not do, and no `/tmp`): no room for this run rather than a socket somewhere shared. */
@@ -346,13 +346,13 @@ export function runRoom({
       throw new Error('the run’s folder has too long a path for a socket')
     let program
     if (windows) {
-      program = join(dir, 'tuff-upload.cmd')
+      program = join(dir, 'recipe-room-upload.cmd')
       writeFileSync(program, ['@echo off', `"${node}" "${client}" upload "${uploadSocket}" %*`, ''].join('\r\n'), {
         mode: 0o500,
         flag: 'wx',
       })
     } else {
-      program = join(dir, 'tuff-upload')
+      program = join(dir, 'recipe-room-upload')
       writeFileSync(program, uploadScript(uploadSocket), { mode: 0o500, flag: 'wx' })
     }
     /* The guard's rules for this run, once the runner knows them; none, and every call is refused. */
@@ -455,7 +455,7 @@ export function runRoom({
           same(now.us, was.us, SOCKET) &&
           same(now.p, was.p, FILE) &&
           readdirSync(guardDir).join('/') === 'run.sock' &&
-          readdirSync(dir).sort().join('/') === 'tuff-upload/upload.sock'
+          readdirSync(dir).sort().join('/') === 'recipe-room-upload/upload.sock'
         )
       } catch {
         return false

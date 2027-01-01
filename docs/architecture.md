@@ -116,7 +116,8 @@ everything it does shows under its name in Activity.
   `/oauth/register`, `/oauth/token`); the person approves it on the app's
   own page. Coding agents connect with a token in a header.
 - **On a machine.** `pnpm --filter @tracker/server mcp` runs the same tools
-  over stdio, with `TUFF_TOKEN` and `TUFF_URL` set.
+  over stdio, with `RECIPE_ROOM_TOKEN` and
+  `RECIPE_ROOM_URL` set.
 
 The tools (`server/src/mcp/tools.ts`) are each one HTTP call to the
 endpoint the web app uses, inside the process, so the permissions are the

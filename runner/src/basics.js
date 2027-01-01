@@ -1,9 +1,19 @@
 /**
  * The few checks the runner and the CLI hooks (`hook.js`) both make, in a
- * module that imports nothing: the plugins carry a built copy of the hook
+ * module with only Node dependencies. The plugins carry a built copy of the hook
  * and of what it imports (`agent-plugin/build.mjs`), and that copy should
  * not drag the runner's approvals and prompt-building in with it.
  */
+import { join } from 'node:path'
+
+/* The settings, hook credentials, upload exclusion and file-tool denials
+   must all point at the same directory. */
+export const configDir = (home) => join(home, '.config', 'recipe-room')
+/* Deny access to credentials left by an earlier install too. Never load settings from there. */
+export const credentialDirs = (home) => [configDir(home), join(home, '.config', 'tuff')]
+export const PLUGIN_ID = 'recipe-room'
+export const CLAUDE_PLUGIN_MCP = `plugin_${PLUGIN_ID}_${PLUGIN_ID}`
+export const TOKEN_ENV = 'RECIPE_ROOM_AGENT_TOKEN'
 
 /* Raw source hooks carry no deployment assumption. Preparing a plugin bakes
    its chosen origin into this value; an unprepared hook sends nothing until

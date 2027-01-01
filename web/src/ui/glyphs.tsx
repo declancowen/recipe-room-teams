@@ -4,8 +4,8 @@
  *
  * The shapes are kept here and not a package's: `currentColor` everywhere,
  * so an icon follows the theme, and the callsite decides by setting `color`.
- * What Lucide has no drawing of stays as it was: the statuses, the send
- * button, the product's own mark, and GitHub's and Slack's.
+ * What Lucide has no drawing of stays as it was: the statuses, the
+ * product's own mark, and GitHub's and Slack's.
  *
  * The attributes inside these strings are SVG's, not React's:
  * `stroke-width`, not `strokeWidth`. Nothing here is JSX — the body goes in
@@ -319,9 +319,10 @@ const SHAPES = {
     vb: '0 0 24 24',
     body: `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></g>`,
   },
+  /* Lucide's plane on a round ground of the button's own colour. */
   send: {
     vb: '0 0 28 28',
-    body: `<path d="M14.0004 2.1C20.5724 2.10021 25.8998 7.42833 25.8998 14.0004C25.8996 20.5723 20.5723 25.8996 14.0004 25.8998C7.42833 25.8998 2.10021 20.5724 2.1 14.0004C2.1 7.4282 7.4282 2.1 14.0004 2.1ZM14.9398 7.45937C14.4532 6.97311 13.6838 6.9424 13.1615 7.36758L13.06 7.45937L8.29922 12.2201C7.78041 12.7394 7.78038 13.5807 8.29922 14.1C8.81862 14.6194 9.66166 14.6194 10.1811 14.1L12.6703 11.6098V20.0199C12.6704 20.7543 13.266 21.3499 14.0004 21.35C14.7346 21.3497 15.3294 20.7542 15.3295 20.0199V11.6098L17.8187 14.1C18.3381 14.6194 19.1812 14.6194 19.7006 14.1C20.2196 13.5807 20.2195 12.7394 19.7006 12.2201L14.9398 7.45937Z" fill="currentColor"/>`,
+    body: `<circle cx="14" cy="14" r="11.9" fill="currentColor"/><g transform="translate(7 7.6) scale(.54)" stroke="var(--on-accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></g>`,
   },
   reply: {
     vb: '0 0 24 24',

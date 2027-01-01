@@ -69,8 +69,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   newPassword: 'Yeni şifre',
   interfaceLanguage: 'Arayüz dili',
   notTranslated: 'Görevler, mesajlar, adlar ve kişilerin yazdığı diğer her şey çevrilmez.',
-  tokensAbout:
-    'Claude, ChatGPT veya herhangi bir MCP istemcisi gibi sizin adınıza çalışan yapay zekâ ajanları için. Bir token yalnızca sizin yapabildiklerinizi yapabilir ve işlemleri Akış’ta sizin adınızla görünür.',
+  tokensAbout: 'Bir token yalnızca sizin yapabildiklerinizi yapabilir ve işlemleri Akış’ta sizin adınızla görünür.',
   connectOnTheWeb: (address: ReactNode, how: ReactNode) => (
     <>
       ChatGPT’yi veya web’deki Claude’u bağlamak için şu adresi bağlayıcı olarak ekleyin: {address}. Sizden izin vermeniz istenecek. {how}

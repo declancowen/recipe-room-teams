@@ -3,7 +3,6 @@ import { PHONE_TABS as W } from '../words/phoneTabs.js'
 import { INSTANCE } from '../words/instance.js'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Panel, Hairline } from './kit.jsx'
-import { Glass } from './Glass.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
 import type { WorkspaceLook } from './WorkspaceMark.jsx'
 import { useWorkspaces, waitingElsewhere } from '../data/workspaces.js'
@@ -14,18 +13,17 @@ import { edition } from '../edition.jsx'
 /**
  * The places, along the foot of a phone.
  *
- * Drawn the way the phone's own apps draw theirs: My tasks, Projects, Chat
- * and More in one floating capsule of glass, and Search in a circle of its
- * own beside it, because it is not a place in the workspace but the way to
- * any of them. The column down the side came over the work as a drawer
- * behind a button in the bar's far corner; below 640 it is this instead,
- * and the drawer is a tablet's.
+ * My tasks, Projects, Chat, Search and More, in a bar across the foot: the
+ * work's own ground with the line every column has, and the place you are in
+ * filled as the sidebar fills its row. The column down the side came over the
+ * work as a drawer behind a button in the bar's far corner; below 640 it is
+ * this instead, and the drawer is a tablet's.
  *
- * Fixed over the foot of the work rather than under it, so a list scrolls
- * on beneath the glass; `--foot` is how far up the work's last row stands
- * so it can still be reached.
+ * Fixed over the foot of the work rather than under it, so every screen's
+ * scroller is the window's own; `--foot` is how far up the work's last row
+ * stands so it can still be reached.
  */
-const PLACES_AT = ['my', 'projects-all', 'chat', 'more'] as const
+const PLACES_AT = ['my', 'projects-all', 'chat', 'search', 'more'] as const
 
 export function PhoneTabs({
   view,
@@ -43,14 +41,14 @@ export function PhoneTabs({
   /* Something waiting for this person in another workspace: a dot on More,
      where the switch is. */
   const elsewhere = waitingElsewhere(useWorkspaces(), here)
-  /* Which of the four is lit. A project is inside Projects, and Members and
+  /* Which of them is lit. A project is inside Projects, and Members and
      Settings are reached from More, so More stays lit over them — as a
      screen pushed inside a tab does on the phone. */
   const lit =
     view === 'projects'
       ? 1
       : view === 'reports' || view === 'members' || view === 'settings' || view === 'admin' || view === 'instance'
-        ? 3
+        ? PLACES_AT.indexOf('more')
         : PLACES_AT.indexOf(view as never)
   const tab = (at: number, icon: IconName, label: string, count = 0, dot = false) => {
     const key = PLACES_AT[at]!
@@ -63,11 +61,9 @@ export function PhoneTabs({
         aria-current={on ? 'page' : undefined}
         onClick={() => onGo(key)}
         /* The word close under its glyph, one mark rather than two, and
-           what is not lit steps back to the second ink — the phone's own
-           tabs, measured. */
-        /* Round, so the ring a keyboard draws follows the capsule. */
-        className="relative z-10 flex min-w-px flex-1 flex-col items-center justify-center gap-1 rounded-[var(--r-row)]"
-        style={{ color: on ? 'var(--ink)' : 'var(--ink-3)' }}
+           what is not lit steps back to the third ink. */
+        className="flex h-12 min-w-px flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--r-row)]"
+        style={{ color: on ? 'var(--ink)' : 'var(--ink-3)', background: on ? 'var(--side-on)' : undefined }}
       >
         <span className="relative flex size-6 items-center justify-center">
           <Icon name={icon} size={22} />
@@ -99,45 +95,16 @@ export function PhoneTabs({
     <nav
       data-phone-tabs
       aria-label={W.places}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end gap-2 px-4"
+      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-line bg-canvas px-2 pt-1.5"
       style={{ paddingBottom: 'var(--foot-gap)' }}
     >
-      <Glass radius={12} className="pointer-events-auto relative flex h-16 min-w-px flex-1 items-stretch p-1">
-        {/* The lit tab's own lighter capsule. It slides to the tab pressed
-            rather than reappearing under it — the one motion in the row,
-            and the story of a single thing moving rather than two
-            blinking. Gone when what is lit is Search. */}
-        <span
-          aria-hidden
-          data-tab-lens
-          className="absolute top-1 bottom-1 left-1 rounded-[var(--r-row)] motion-safe:transition-[transform,opacity] motion-safe:duration-200 bg-track"
-          style={{
-            width: 'calc((100% - 8px) / 4)',
-            transform: `translateX(${Math.max(lit, 0) * 100}%)`,
-            opacity: lit < 0 ? 0 : 1,
-            transitionTimingFunction: 'var(--ease-out)',
-          }}
-        />
-        {/* "Tasks": the tab is a word under a glyph, and "My" is what the
-            glyph already says — they are the ones on you. */}
-        {tab(0, 'tasks', W.tasks)}
-        {tab(1, 'folder', HEADS.projects)}
-        {tab(2, 'bubble', W.chat, waiting)}
-        {tab(3, 'ellipsis', W.more, 0, elsewhere)}
-      </Glass>
-      <Glass radius={12} className="pointer-events-auto flex size-16 shrink-0">
-        <button
-          type="button"
-          data-testid="tab-search"
-          aria-label={W.search}
-          aria-current={view === 'search' ? 'page' : undefined}
-          onClick={() => onGo('search')}
-          className="flex size-full items-center justify-center rounded-[var(--r-row)]"
-          style={{ color: view === 'search' ? 'var(--ink)' : 'var(--ink-3)' }}
-        >
-          <Icon name="search" size={22} />
-        </button>
-      </Glass>
+      {/* "Tasks": the tab is a word under a glyph, and "My" is what the
+          glyph already says — they are the ones on you. */}
+      {tab(0, 'tasks', W.tasks)}
+      {tab(1, 'folder', HEADS.projects)}
+      {tab(2, 'bubble', W.chat, waiting)}
+      {tab(3, 'search', W.search)}
+      {tab(4, 'ellipsis', W.more, 0, elsewhere)}
     </nav>
   )
 }

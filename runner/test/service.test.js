@@ -16,7 +16,8 @@ function setup(platform) {
   const ran = []
   const exec = (cmd, args) => ran.push([cmd, ...args])
   const deps = { service: { platform, exec, uid: 501, node: '/usr/local/bin/node', script: '/opt/tuff/bin/runner.js' } }
-  const go = (args) => main(args, { env: { HOME: home, TUFF_URL: 'https://recipe-room.example' }, log: (l) => out.push(l), cwd: dir, deps })
+  const go = (args) =>
+    main(args, { env: { HOME: home, RECIPE_ROOM_URL: 'https://recipe-room.example' }, log: (l) => out.push(l), cwd: dir, deps })
   return { home, dir, out, ran, go, deps }
 }
 
@@ -24,7 +25,7 @@ test('install on macOS writes a launchd agent and a settings file only this user
   const { home, dir, ran, go } = setup('darwin')
   assert.equal(await go(['install', '--token', 'tuff_secret', '--cli', 'codex', '--max', '2']), 0)
   const p = plistPath(home)
-  assert.equal(p, join(home, 'Library', 'LaunchAgents', 'com.usetuff.runner.plist'))
+  assert.equal(p, join(home, 'Library', 'LaunchAgents', 'co.cowen.reciperoom.runner.plist'))
   const plist = readFileSync(p, 'utf8')
   assert.match(plist, new RegExp(`<string>${LABEL}</string>`))
   assert.match(
@@ -57,7 +58,7 @@ test('install keeps what the settings file already says, trusted included, and n
 
 test('install with --preset careful over a trusted file writes careful, and says so', async () => {
   const { home, out, go } = setup('darwin')
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
   writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'trusted', send_output: true }))
   assert.equal(await go(['install', '--preset', 'careful']), 0)
   const s = JSON.parse(readFileSync(configPath(home), 'utf8'))
@@ -77,7 +78,7 @@ test('install with --preset careful over a trusted file writes careful, and says
 
 test('install with --preset careful over a preset it cannot read rewrites it, and says so', async () => {
   const { home, out, go } = setup('darwin')
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
   writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'Trusted' }))
   assert.equal(await go(['install', '--preset', 'careful']), 0)
   assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).preset, 'careful')
@@ -90,7 +91,7 @@ test('install with --preset careful over a preset it cannot read rewrites it, an
 
 test('install with no preset flag over a trusted file keeps trusted; --preset trusted is refused and changes nothing', async () => {
   const { home, out, go } = setup('darwin')
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
   writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'trusted' }))
   assert.equal(await go(['install']), 0)
   assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).preset, 'trusted')
@@ -121,18 +122,18 @@ test('install writes the settings as a new 600 file renamed into place, and repl
   const { home, out, go } = setup('darwin')
   const elsewhere = join(tmp(), 'victim.json')
   writeFileSync(elsewhere, '{"keep": true}\n', { mode: 0o644 })
-  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  mkdirSync(join(home, '.config', 'recipe-room'), { recursive: true })
   symlinkSync(elsewhere, configPath(home))
   assert.equal(await go(['install']), 78, 'no token yet')
   out.length = 0
-  const env = { HOME: home, TUFF_URL: 'https://recipe-room.example', TUFF_TOKEN: 'tuff_from_env' }
+  const env = { HOME: home, RECIPE_ROOM_URL: 'https://recipe-room.example', RECIPE_ROOM_TOKEN: 'tuff_from_env' }
   assert.equal(await main(['install'], { env, log: (l) => out.push(l), cwd: home, deps: setup('darwin').deps }), 0)
   assert.ok(!lstatSync(configPath(home)).isSymbolicLink(), 'the link is replaced')
   assert.equal(readFileSync(elsewhere, 'utf8'), '{"keep": true}\n', 'and what it pointed at is untouched')
   assert.equal(statSync(configPath(home)).mode & 0o777, 0o600)
   assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).token, 'tuff_from_env')
   assert.deepEqual(
-    readdirSync(join(home, '.config', 'tuff')).filter((n) => n.endsWith('.tmp')),
+    readdirSync(join(home, '.config', 'recipe-room')).filter((n) => n.endsWith('.tmp')),
     [],
     'no temporary file is left',
   )
@@ -143,7 +144,7 @@ test('a token given with --token still works, with one line saying where it is b
   const { out, go } = setup('darwin')
   assert.equal(await go(['install', '--token', 'tuff_secret']), 0)
   assert.equal(out.filter((l) => l === TOKEN_HINT).length, 1)
-  assert.match(TOKEN_HINT, /TUFF_TOKEN/)
+  assert.match(TOKEN_HINT, /RECIPE_ROOM_TOKEN/)
   assert.match(TOKEN_HINT, /install/)
 })
 
@@ -151,7 +152,7 @@ test('install on Linux writes a systemd user unit', async () => {
   const { home, ran, go } = setup('linux')
   assert.equal(await go(['install', '--token', 'tuff_secret']), 0)
   const p = unitPath(home)
-  assert.equal(p, join(home, '.config', 'systemd', 'user', 'tuff-runner.service'))
+  assert.equal(p, join(home, '.config', 'systemd', 'user', 'recipe-room-runner.service'))
   const unit = readFileSync(p, 'utf8')
   assert.match(unit, /^ExecStart="\/usr\/local\/bin\/node" "\/opt\/tuff\/bin\/runner\.js" "--config" ".*runner\.json"$/m)
   assert.match(unit, /^WantedBy=default\.target$/m)
@@ -193,20 +194,24 @@ test('the default settings file keeps its names; any other file is a service nam
   assert.deepEqual(def, {
     file: configPath(home),
     name: null,
-    label: 'com.usetuff.runner',
-    unit: 'tuff-runner.service',
-    plist: join(home, 'Library', 'LaunchAgents', 'com.usetuff.runner.plist'),
-    unitFile: join(home, '.config', 'systemd', 'user', 'tuff-runner.service'),
-    log: join(home, 'Library', 'Logs', 'tuff-runner.log'),
+    label: 'co.cowen.reciperoom.runner',
+    unit: 'recipe-room-runner.service',
+    plist: join(home, 'Library', 'LaunchAgents', 'co.cowen.reciperoom.runner.plist'),
+    unitFile: join(home, '.config', 'systemd', 'user', 'recipe-room-runner.service'),
+    log: join(home, 'Library', 'Logs', 'recipe-room-runner.log'),
   })
-  assert.equal(serviceFor({ home, file: `${home}/.config/tuff/../tuff/runner.json` }).name, null, 'the same file spelled another way')
+  assert.equal(
+    serviceFor({ home, file: `${home}/.config/recipe-room/../recipe-room/runner.json` }).name,
+    null,
+    'the same file spelled another way',
+  )
 
-  const codex = serviceFor({ home, file: `${home}/.config/tuff/runner-codex.json` })
-  assert.equal(codex.label, 'com.usetuff.runner.runner-codex')
-  assert.equal(codex.unit, 'tuff-runner-runner-codex.service')
-  assert.equal(codex.plist, join(home, 'Library', 'LaunchAgents', 'com.usetuff.runner.runner-codex.plist'))
-  assert.equal(codex.unitFile, join(home, '.config', 'systemd', 'user', 'tuff-runner-runner-codex.service'))
-  assert.equal(codex.log, join(home, 'Library', 'Logs', 'tuff-runner-runner-codex.log'))
+  const codex = serviceFor({ home, file: `${home}/.config/recipe-room/runner-codex.json` })
+  assert.equal(codex.label, 'co.cowen.reciperoom.runner.runner-codex')
+  assert.equal(codex.unit, 'recipe-room-runner-runner-codex.service')
+  assert.equal(codex.plist, join(home, 'Library', 'LaunchAgents', 'co.cowen.reciperoom.runner.runner-codex.plist'))
+  assert.equal(codex.unitFile, join(home, '.config', 'systemd', 'user', 'recipe-room-runner-runner-codex.service'))
+  assert.equal(codex.log, join(home, 'Library', 'Logs', 'recipe-room-runner-runner-codex.log'))
 })
 
 test('a name launchd and systemd cannot hold is made safe, and a runner.json elsewhere is told apart by its path', () => {
@@ -218,7 +223,7 @@ test('a name launchd and systemd cannot hold is made safe, and a runner.json els
   assert.equal(name('/w/codex'), 'codex', 'a file not ending in .json keeps its name')
   assert.equal(name(`/w/${'x'.repeat(300)}.json`).length, 64)
   for (const n of [name('/w/my agent@work!.json'), name('/w/--lead\\\\x.JSON')]) {
-    assert.match(serviceFor({ home, file: `/w/${n}.json` }).unit, /^tuff-runner-[A-Za-z0-9_.-]+\.service$/)
+    assert.match(serviceFor({ home, file: `/w/${n}.json` }).unit, /^recipe-room-runner-[A-Za-z0-9_.-]+\.service$/)
   }
 
   const a = name('/Users/anna/code/a/runner.json')
@@ -239,14 +244,14 @@ test('install with --config writes that file’s own service beside the default�
   assert.equal(await go(['install', '--token', 'b', '--config', 'runner-codex.json']), 0)
   const svc = serviceFor({ home, file })
   const p = readFileSync(svc.plist, 'utf8')
-  assert.match(p, /<string>com\.usetuff\.runner\.runner-codex<\/string>/)
+  assert.match(p, /<string>co\.cowen\.reciperoom\.runner\.runner-codex<\/string>/)
   assert.ok(p.includes(`<string>--config</string>\n    <string>${file}</string>`))
-  assert.ok(p.includes(`<string>${join(home, 'Library', 'Logs', 'tuff-runner-runner-codex.log')}</string>`))
+  assert.ok(p.includes(`<string>${join(home, 'Library', 'Logs', 'recipe-room-runner-runner-codex.log')}</string>`))
   assert.equal(readFileSync(plistPath(home), 'utf8'), def, 'the default service is untouched')
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).token, 'b')
   assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).token, 'a')
   assert.deepEqual(ran, [
-    ['launchctl', 'bootout', 'gui/501/com.usetuff.runner.runner-codex'],
+    ['launchctl', 'bootout', 'gui/501/co.cowen.reciperoom.runner.runner-codex'],
     ['launchctl', 'bootstrap', 'gui/501', svc.plist],
   ])
   assert.ok(out.includes(`It starts now and at every sign-in. Its log: ${svc.log}`), out.join('\n'))
@@ -255,7 +260,7 @@ test('install with --config writes that file’s own service beside the default�
   assert.equal(await go(['install', '--token', 'c', '--config', file]), 0)
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).token, 'c')
   assert.deepEqual(ran, [
-    ['launchctl', 'bootout', 'gui/501/com.usetuff.runner.runner-codex'],
+    ['launchctl', 'bootout', 'gui/501/co.cowen.reciperoom.runner.runner-codex'],
     ['launchctl', 'bootstrap', 'gui/501', svc.plist],
   ])
   assert.equal(readFileSync(plistPath(home), 'utf8'), def)
@@ -266,16 +271,16 @@ test('on Linux each settings file is its own unit, its log under its own name', 
   assert.equal(await go(['install', '--token', 'a']), 0)
   ran.length = 0
   assert.equal(await go(['install', '--token', 'b', '--config', 'runner-codex.json']), 0)
-  const p = join(home, '.config', 'systemd', 'user', 'tuff-runner-runner-codex.service')
+  const p = join(home, '.config', 'systemd', 'user', 'recipe-room-runner-runner-codex.service')
   const u = readFileSync(p, 'utf8')
   assert.ok(u.includes(`"--config" "${join(dir, 'runner-codex.json')}"`))
   assert.match(u, /^Description=Recipe Room runner \(runner-codex\) — /m)
   assert.ok(existsSync(unitPath(home)))
   assert.deepEqual(ran, [
     ['systemctl', '--user', 'daemon-reload'],
-    ['systemctl', '--user', 'enable', '--now', 'tuff-runner-runner-codex.service'],
+    ['systemctl', '--user', 'enable', '--now', 'recipe-room-runner-runner-codex.service'],
   ])
-  assert.ok(out.includes('It starts now and at every sign-in. Its log: journalctl --user -u tuff-runner-runner-codex.service'))
+  assert.ok(out.includes('It starts now and at every sign-in. Its log: journalctl --user -u recipe-room-runner-runner-codex.service'))
 })
 
 for (const platform of ['darwin', 'linux']) {
@@ -296,14 +301,17 @@ for (const platform of ['darwin', 'linux']) {
     assert.deepEqual(ran, [])
     out.splice(out.indexOf(TOKEN_HINT), 1)
     assert.equal(out[0], `${svc.label} is already installed for another settings file, ${a}. Nothing was changed.`)
-    assert.equal(out[1], `To run both, give ${b} another name. To replace that one, remove it first: tuff-runner uninstall --config ${a}`)
+    assert.equal(
+      out[1],
+      `To run both, give ${b} another name. To replace that one, remove it first: recipe-room-runner uninstall --config ${a}`,
+    )
 
     /* Nor is it removed by the other file's uninstall. */
     out.length = 0
     assert.equal(await go(['uninstall', '--config', b]), 1)
     assert.equal(readFileSync(path, 'utf8'), before)
     assert.deepEqual(ran, [])
-    assert.match(out[1], /^To remove that one, run: tuff-runner uninstall --config /)
+    assert.match(out[1], /^To remove that one, run: recipe-room-runner uninstall --config /)
   })
 }
 
@@ -319,7 +327,7 @@ test('uninstall --config takes away that file’s service and no other, with no 
   assert.equal(await mac.go(['uninstall', '--config', file]), 0)
   assert.ok(!existsSync(svc.plist))
   assert.ok(existsSync(plistPath(mac.home)), 'the default service stays')
-  assert.deepEqual(mac.ran, [['launchctl', 'bootout', 'gui/501/com.usetuff.runner.runner-codex']])
+  assert.deepEqual(mac.ran, [['launchctl', 'bootout', 'gui/501/co.cowen.reciperoom.runner.runner-codex']])
   assert.deepEqual(mac.out, [`Removed ${svc.plist}`])
 
   mac.out.length = 0
@@ -336,10 +344,10 @@ test('uninstall --config takes away that file’s service and no other, with no 
   await linux.go(['install', '--token', 'b', '--config', 'runner-codex.json'])
   linux.ran.length = 0
   assert.equal(await linux.go(['uninstall', '--config', 'runner-codex.json']), 0)
-  assert.ok(!existsSync(join(linux.home, '.config', 'systemd', 'user', 'tuff-runner-runner-codex.service')))
+  assert.ok(!existsSync(join(linux.home, '.config', 'systemd', 'user', 'recipe-room-runner-runner-codex.service')))
   assert.ok(existsSync(unitPath(linux.home)))
   assert.deepEqual(linux.ran, [
-    ['systemctl', '--user', 'disable', '--now', 'tuff-runner-runner-codex.service'],
+    ['systemctl', '--user', 'disable', '--now', 'recipe-room-runner-runner-codex.service'],
     ['systemctl', '--user', 'daemon-reload'],
   ])
 })
@@ -362,7 +370,10 @@ test('a file an earlier version installed under the default’s name moves to it
   assert.deepEqual(ran, [])
   out.splice(out.indexOf(TOKEN_HINT), 1)
   assert.equal(out[0], `${LABEL} is already installed for another settings file, ${file}. Nothing was changed.`)
-  assert.equal(out[1], `Move that one to a service of its own first, with: tuff-runner install --config ${file}. Then run this again.`)
+  assert.equal(
+    out[1],
+    `Move that one to a service of its own first, with: recipe-room-runner install --config ${file}. Then run this again.`,
+  )
 
   out.length = 0
   assert.equal(await go(['install', '--config', file]), 0)
