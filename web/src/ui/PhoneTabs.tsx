@@ -102,7 +102,7 @@ export function PhoneTabs({
           glyph already says — they are the ones on you. */}
       {tab(0, 'tasks', W.tasks)}
       {tab(1, 'folder', HEADS.projects)}
-      {tab(2, 'bubble', W.chat, waiting)}
+      {tab(2, 'chat', W.chat, waiting)}
       {tab(3, 'search', W.search)}
       {tab(4, 'ellipsis', W.more, 0, elsewhere)}
     </nav>

@@ -21,7 +21,7 @@ const GLYPH: Partial<Record<Route['view'], IconName>> = {
   my: 'tasks',
   reports: 'chart',
   members: 'people',
-  chat: 'bubble',
+  chat: 'chat',
   settings: 'gear',
   'projects-all': 'folder',
   search: 'search',

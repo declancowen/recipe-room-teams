@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { Icon, type IconName } from '../glyphs.jsx'
-import { ROW_CONTROL } from './lists.jsx'
+import { ROW_CONTROL, ROW_WORD } from './lists.jsx'
 import { Hairline } from './page.jsx'
 import { Popover } from './popover.jsx'
 
@@ -18,15 +18,17 @@ type Question = {
  * menu under a line: which way the order runs.
  */
 export function RowPick({ icon, then, ...first }: Question & { icon: IconName; then?: Question }) {
+  const says = `${first.said}: ${(first.options.find((o) => o.id === first.value) ?? first.options[0])?.label}`
   return (
     <Popover
       testId={first.testId}
+      said={says}
       width={208}
       shape="bare"
       label={
         <span data-control data-value={first.value} className={ROW_CONTROL}>
           <Icon name={icon} size={14} />
-          {first.said}: {first.options.find((o) => o.id === first.value)?.label ?? first.options[0]?.label}
+          <span className={ROW_WORD}>{says}</span>
         </span>
       }
     >

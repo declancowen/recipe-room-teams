@@ -280,11 +280,11 @@ export async function shownAs(page: Page, which: 'list' | 'board') {
  * Narrow to one list, or to every one of them.
  *
  * It was a row of chips across the top of the screen — Everything, Backlog,
- * Todo — and it is a field in the View panel now, beside the other five
- * answers about how the work is being looked at.
+ * Todo — and it is a field in the Filter panel now, beside whose and which
+ * labels.
  */
 export async function narrowTo(page: Page, name: string | null) {
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   const field = page.getByTestId('view-which-list')
   await expect(field).toBeVisible({ timeout: 10_000 })
   await field.selectOption({ label: name ?? 'All lists' })
@@ -312,12 +312,26 @@ export function statusOf(page: Page, title: string) {
  * Make the view's answers readable, or put them away: the View menu, open or
  * shut. It covers the button while it is open, so Escape is what shuts it.
  */
-export async function viewAnswers(page: Page, want: boolean) {
-  const button = page.getByTestId('view-menu')
+export const viewAnswers = (page: Page, want: boolean) => answers(page, want, 'view')
+
+/** The same for what narrows the tasks: the Filter menu, or the one menu a narrow screen has for both. */
+export async function filterAnswers(page: Page, want: boolean) {
+  await expect(page.getByTestId('filter-menu').or(page.getByTestId('view-menu')).first()).toBeVisible({ timeout: 15_000 })
+  await answers(page, want, (await page.getByTestId('filter-menu').count()) ? 'filter' : 'view')
+}
+
+async function answers(page: Page, want: boolean, which: 'view' | 'filter') {
+  /* One menu at a time: the other covers the row while it is open. */
+  const other = page.getByTestId(which === 'view' ? 'filter-panel' : 'view-panel')
+  if (await other.isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape')
+    await expect(other).toBeHidden({ timeout: 10_000 })
+  }
+  const button = page.getByTestId(`${which}-menu`)
   /* The screen first: asked straight after a reload, before anything is
      drawn, "is it open?" is always no. */
   await expect(button).toBeVisible({ timeout: 15_000 })
-  const panel = page.getByTestId('view-panel')
+  const panel = page.getByTestId(`${which}-panel`)
   if ((await panel.isVisible().catch(() => false)) === want) return
   if (want) await button.click()
   else await page.keyboard.press('Escape')

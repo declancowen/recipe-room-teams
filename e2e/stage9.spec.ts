@@ -15,6 +15,7 @@ import {
   settleThenReload,
   shownAs,
   statusOf,
+  filterAnswers,
   viewAnswers,
   pickView,
   pickDate,
@@ -1449,10 +1450,9 @@ test('the list can be narrowed to one person, and ticking a row does not move it
 
   /* Nothing here is mine, so "Mine" empties it.
 
-     Asked through the view panel beside the list, which is where every
-     answer about how this list is being looked at lives on a wide screen.
-     Shut until asked for, so asked for here. */
-  await viewAnswers(page, true)
+     Asked through the Filter menu, which is where what narrows a list
+     lives on a wide screen. Shut until asked for, so asked for here. */
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"mine\"]').click()
   await expect(page.locator('[data-task]')).toHaveCount(0)
@@ -3154,12 +3154,14 @@ test('a task can be thrown away, and a list can be given a better name', async (
   })
 
   /* And the new name is what the screen offers to narrow by — the chips
-     across the top are a field in the View panel now. */
+     across the top are a field in the Filter panel now. */
   await page.getByTestId('tool-tasks').click()
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-which-list')).toContainText(`Week one ${stamp}`, {
     timeout: 15_000,
   })
+
+  await filterAnswers(page, false)
 
   // And a task made by mistake was a row somebody looked at every day:
   // `DELETE /api/tasks/:id` was never called either.
@@ -4475,7 +4477,9 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
   /* Which columns a row carries is not in the address: it is how somebody
      likes it drawn, the same kind of question as how wide their sidebar is,
      and a link should not rearrange the rows of whoever opens it. */
+  await viewAnswers(page, true)
   await page.getByTestId('shows-due').click()
+  await viewAnswers(page, false)
   await expect(page).not.toHaveURL(/shows/)
 
   /*
@@ -4565,12 +4569,13 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
    * either, so the button undid everything except the thing somebody could
    * see.
    */
+  await filterAnswers(page, true)
   await page.getByTestId('view-which-list').selectOption({ index: 1 })
   await expect(page).toHaveURL(/list=/)
-  await expect(page.locator('[data-view-changed]')).toHaveCount(1, { timeout: 15_000 })
-  await page.getByTestId('view-reset').click()
+  await expect(page.getByTestId('filter-menu')).toContainText('1', { timeout: 15_000 })
+  await page.getByTestId('filter-clear').click()
   await expect(page.getByTestId('view-which-list')).toHaveValue('all', { timeout: 15_000 })
-  await expect(page.locator('[data-view-changed]')).toHaveCount(0)
+  await expect(page.getByTestId('filter-menu')).not.toContainText('1')
 })
 
 test('a row under the pointer is lit, not boxed, and a press moves nothing', async ({ page }) => {
@@ -4820,12 +4825,12 @@ test('the board is looked at through the same menu, minus what it cannot answer'
    * whether finished work belonged — so the same two answers described two
    * different projects, and only one of them was the one asked for.
    */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"mine\"]').click()
   await expect(page.locator('[data-card]')).toHaveCount(0, { timeout: 15_000 })
 
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await page.getByTestId('view-who').click()
   await page.locator('[data-who-option=\"all\"]').click()
   await page.keyboard.press('Escape')
@@ -4837,8 +4842,9 @@ test('the board is looked at through the same menu, minus what it cannot answer'
    * direction have no meaning here — a control that does nothing where it
    * lands is the fault the project's handbook names about `?view=`.
    */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-who')).toBeVisible()
+  await viewAnswers(page, true)
   await expect(page.getByTestId('shows-due')).toBeVisible()
   /* Ordering and Direction were refused on the same grounds as Grouping
      and are offered now: an order *and* a free hand at once is the lie,
@@ -5736,10 +5742,11 @@ test('a list carries the mark it is given', async ({ page }) => {
     timeout: 15_000,
   })
   await page.getByTestId('tool-tasks').click()
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-which-list')).toContainText(`Waiting ${stamp}`, {
     timeout: 15_000,
   })
+  await filterAnswers(page, false)
 
   // A task put in it wears that mark, and the six defaults all differ.
   await make(page, page.getByTestId('create-new-task'), `Held ${stamp}`)
@@ -12491,7 +12498,7 @@ test('the palette finds a room by its name, and keeps what was opened and asked'
 test('the list narrows by label, and says so in its address', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   const chip = page.locator('[data-view-label]').first()
   await expect(chip).toBeVisible({ timeout: 15_000 })
   const before = await page.locator('[data-task]').count()

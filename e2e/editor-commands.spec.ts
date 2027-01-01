@@ -169,3 +169,32 @@ for (const picker of ['no-results', 'references'] as const) {
     await expect(title).toHaveCount(0)
   })
 }
+
+test('the plus stands between a peek’s edge and its words, beside it and over the page', async ({ page }) => {
+  /* Narrow enough for the centre peek to lie over the sidebar. */
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await page.addInitScript(() => localStorage.setItem('open-tasks-in', 'side'))
+  await login(page)
+  await openProject(page, 'Website')
+  const title = `Plus ${Date.now()}`
+  await make(page, page.getByTestId('create-new-task'), title)
+  await page.locator('[data-open-task]').filter({ hasText: title }).click()
+  const body = page.getByTestId('task-body')
+  await body.click()
+  /* Left of the words, and wholly inside the frame it belongs to. */
+  const stands = () =>
+    page.evaluate(() => {
+      const at = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+      const plus = document.querySelector('[data-testid="block-menu"]')?.getBoundingClientRect()
+      if (!plus) return 'no plus'
+      if (plus.left < at('[data-task-in]').left) return 'over the edge'
+      return plus.right > at('[data-testid="task-body"]').left + 1 ? 'over the words' : 'in the margin'
+    })
+  await expect.poll(stands).toBe('in the margin')
+  /* Pressed without taking the caret, as Safari does. */
+  await page.getByTestId('task-in-centre').evaluate((b: HTMLElement) => b.click())
+  await expect(page.getByRole('dialog', { name: title })).toBeVisible()
+  await expect.poll(stands).toBe('in the margin')
+  await page.getByTestId('task-in-side').evaluate((b: HTMLElement) => b.click())
+  await expect.poll(stands).toBe('in the margin')
+})

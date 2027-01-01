@@ -846,7 +846,7 @@ export function AgentPage({
               onClick={() => onMessage(agent.actor_id)}
               className="flex h-8 items-center gap-1.5 rounded-[var(--r-row)] px-3 text-sm font-medium bg-track text-ink"
             >
-              <Icon name="bubble" size={14} />
+              <Icon name="chat" size={14} />
               {W.message}
             </button>
           )}

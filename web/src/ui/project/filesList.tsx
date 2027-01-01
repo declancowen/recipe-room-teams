@@ -25,6 +25,7 @@ import { TemplateRows } from './templateRows.jsx'
 import { RecentlyDeleted, readBin } from './recentlyDeleted.jsx'
 import { DEEPEST_FOLDER, FolderNameDialog, FolderPath, FolderRow, MoveDialog, byPinThenName, levelsIn, pathTo, within } from './folders.jsx'
 import { DOCS } from '../../words/docs.js'
+import { CREATE_LOOK } from '../Create.jsx'
 import { type DocRow } from '../Docs.jsx'
 import { type DragKit, DragCard, pickUp } from '../filesDrag.jsx'
 
@@ -357,12 +358,8 @@ export function filesList({
               testId="docs-add"
               said={W.addToDocs}
               label={
-                <span
-                  data-control
-                  className="flex shrink-0 items-center gap-2 rounded-[var(--r-pill)] bg-accent pr-4 pl-3 text-base font-medium text-on-accent"
-                  style={{ height: 'var(--control-h)' }}
-                >
-                  <Icon name="plusThin" size={13} />
+                <span data-control className={`${CREATE_LOOK} rounded-[var(--r-pill)] bg-accent text-on-accent`}>
+                  <Icon name="plusThin" size={12} />
                   {DOCS.make}
                 </span>
               }

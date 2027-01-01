@@ -75,10 +75,11 @@ export function Create({
       autoFocus
       data-testid={`draft-${id}`}
       className={`bg-transparent outline-none placeholder:text-[var(--ink-3)] ${
-        variant === 'accent' || variant === 'plain' || variant === 'round' ? 'w-64 px-3 text-base max-lg:w-44' : 'w-full px-4 text-base'
+        variant === 'accent' || variant === 'plain' || variant === 'round'
+          ? 'h-7 w-64 px-2.5 text-sm max-lg:w-44 max-sm:h-8'
+          : 'h-9 w-full px-4 text-base'
       }`}
       style={{
-        height: variant === 'quiet' || variant === 'row' ? '36px' : 'var(--control-h)',
         color: 'var(--ink)',
         letterSpacing: 'var(--track-body)',
       }}
@@ -132,6 +133,10 @@ export function Create({
     <CreateButton label={label} variant={variant} icon={icon} onClick={() => setOpen(true)} />
   )
 }
+
+/** The height and the type of the switcher and the filters beside it —
+    `Segments` and `ROW_CONTROL` in `kit/lists.tsx` — on a phone too. */
+export const CREATE_LOOK = 'flex h-7 shrink-0 items-center gap-1.5 pr-3 pl-2.5 text-sm font-medium max-sm:h-8'
 
 /**
  * The way in, without what it opens.
@@ -245,9 +250,8 @@ export function CreateButton({
       data-control
       data-testid={testId ?? `create-${id}`}
       onClick={onClick}
-      className="flex shrink-0 items-center gap-2 pr-4 pl-3 text-base font-medium"
+      className={CREATE_LOOK}
       style={{
-        height: 'var(--control-h)',
         borderRadius: 'var(--r-pill)',
         background: variant === 'plain' ? 'var(--hover)' : 'var(--accent)',
         color: variant === 'plain' ? 'var(--ink)' : 'var(--on-accent)',
@@ -262,9 +266,9 @@ export function CreateButton({
         `plusThin` into a viewBox nine tenths the size, so at one rendered
         size it comes out two fifths thicker — on an accent ground, where
         white on blue already gains weight, that is a plus shouting over the
-        words. The thin one at thirteen is the mark, not a second word.
+        words. The thin one at twelve is the mark, not a second word.
       */}
-      <Icon name="plusThin" size={13} />
+      <Icon name="plusThin" size={12} />
       {label}
     </button>
   )

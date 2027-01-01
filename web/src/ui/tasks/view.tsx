@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { ACTS, FACTS, MORE, PLACES } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { CALENDAR } from '../../words/calendar.js'
+import { DOCS } from '../../words/docs.js'
+import { KIT } from '../../words/kit.js'
 import {
   type Label,
   type Placed,
@@ -13,12 +15,14 @@ import {
   Hairline,
   Popover,
   ROW_CONTROL,
+  ROW_WORD,
   RowPick,
   Avatar,
   Over,
   inWindow,
   Fluid,
   findField,
+  tintNumber,
 } from '../kit.jsx'
 import { Dot } from '../kit/marks.jsx'
 import { Icon } from '../glyphs.jsx'
@@ -438,14 +442,28 @@ export function ViewRow({ on, group, sort, dir, onPick }: Pick<ViewProps, 'on' |
   )
 }
 
+/** How many questions narrow the tasks shown, of those this surface asks. */
+function filtersOn({
+  on,
+  who,
+  labels,
+  status,
+  list,
+  eventsOnly,
+}: Pick<ViewProps, 'on' | 'who' | 'labels' | 'status' | 'list' | 'eventsOnly'>): number {
+  const tasks = !(on === 'calendar' && eventsOnly)
+  return [who !== 'all', tasks && !!labels, tasks && on === 'calendar' && !!status, on === 'list' && list !== null].filter(Boolean).length
+}
+
 /**
  * The answers themselves, drawn once for the two places they are shown.
  *
- * Beside the list on a wide screen and in the menu everywhere else — two
- * surfaces for one set of questions, so there is one body and neither can
- * offer a control the other has lost.
+ * In two menus where there is room for two buttons — `filter`, which tasks
+ * are shown, and `view`, how they are drawn — and in one where there is not:
+ * one body, so neither can offer a control the other has lost.
  */
 function ViewAnswers({
+  part,
   on,
   group,
   sort,
@@ -463,7 +481,9 @@ function ViewAnswers({
   onPick,
   eventsOnly = false,
   subtasks,
-}: ViewProps) {
+}: ViewProps & { part: 'both' | 'filter' | 'view' }) {
+  const filters = part !== 'view'
+  const draws = part !== 'filter'
   const statusPicked = new Set(status.split(',').filter(Boolean))
   const picked = new Set(labels ? labels.split(',').filter(Boolean) : [])
   /*
@@ -508,10 +528,8 @@ function ViewAnswers({
    * defaults of this surface rather than the list's.
    */
   const base = arranging ? SHOWS_DEFAULT : SHOWS_BOARD
-  const untouched =
-    who === 'all' &&
-    !labels &&
-    (calendar ? !status : true) &&
+  const unfiltered = filtersOn({ on, who, labels, status, list, eventsOnly }) === 0
+  const plain =
     (timeline ? sort === 'manual' && dir === 'asc' : true) &&
     (arranging || timeline || calendar || (!byMembers && !byLabels)) &&
     (timeline
@@ -519,11 +537,12 @@ function ViewAnswers({
       : calendar
         ? !shows.id && shows.who
         : (Object.keys(base) as (keyof Shows)[]).every((k) => shows[k] === base[k])) &&
-    (!arranging || (list === null && group === 'list' && sort === 'manual' && dir === 'asc')) &&
+    (!arranging || (group === 'list' && sort === 'manual' && dir === 'asc')) &&
     (!arranging || subtasks?.value !== 'folded')
+  const untouched = (!filters || unfiltered) && (!draws || plain)
   return (
     <>
-      {arranging && lists.length > 0 && (
+      {filters && arranging && lists.length > 0 && (
         /*
          * Which list, where the rest of "what am I looking at" lives.
          *
@@ -557,7 +576,7 @@ function ViewAnswers({
           />
         </>
       )}
-      {arranging && (
+      {draws && arranging && (
         <>
           {/*
             Every parent's sub-tasks, one way or the other — and a press on
@@ -582,18 +601,20 @@ function ViewAnswers({
       )}
       {/* Whose, by name. It was everyone or mine,
           which narrows a list to one person only if that person is you. */}
-      <WhoFilter
-        value={who}
-        people={people}
-        meId={meId}
-        onPick={(v) => onPick({ who: v })}
-        /* For events, whose is who is on it. */
-        {...(calendar && eventsOnly ? { label: CALENDAR.people } : {})}
-      />
+      {filters && (
+        <WhoFilter
+          value={who}
+          people={people}
+          meId={meId}
+          onPick={(v) => onPick({ who: v })}
+          /* For events, whose is who is on it. */
+          {...(calendar && eventsOnly ? { label: CALENDAR.people } : {})}
+        />
+      )}
       {/* The calendar's statuses: which lists' tasks it shows, any of
           those picked; none picked is every list — the labels' own
           chips, each with its list's mark. */}
-      {calendar && !eventsOnly && lists.length > 0 && (
+      {filters && calendar && !eventsOnly && lists.length > 0 && (
         <div className="flex flex-col gap-2 px-4 pt-3 pb-1">
           <span className="text-base text-ink-2">{CALENDAR.status}</span>
           <div className="flex flex-wrap gap-2" data-testid="view-status">
@@ -628,7 +649,7 @@ function ViewAnswers({
           </div>
         </div>
       )}
-      {allLabels.length > 0 && !(calendar && eventsOnly) && (
+      {filters && allLabels.length > 0 && !(calendar && eventsOnly) && (
         <div className="flex flex-col gap-2 px-4 pt-3 pb-1">
           <span className="text-base text-ink-2">{FACTS.labels}</span>
           {/* Any of those picked; none picked is every task. */}
@@ -654,7 +675,7 @@ function ViewAnswers({
                     color: on ? 'var(--ink)' : 'var(--ink-2)',
                   }}
                 >
-                  <span className="size-2 rounded-full" style={{ background: l.color ?? 'var(--ink-3)' }} />
+                  <span className="size-2 rounded-full" style={{ background: `var(--tint-${tintNumber(l)})` }} />
                   {l.name}
                 </button>
               )
@@ -662,7 +683,7 @@ function ViewAnswers({
           </div>
         </div>
       )}
-      {!(calendar && eventsOnly) && (
+      {draws && !(calendar && eventsOnly) && (
         <div className="px-4 pt-3 pb-1 text-base text-ink-3">
           {/* On this machine, not in the address: which columns somebody
             likes is not a thing a team has an answer to, and a link
@@ -678,11 +699,11 @@ function ViewAnswers({
       {/* Events alone end on the person filter: the twelve it lacks, so the
           panel closes sixteen under its last control, the inset of its
           sides, as it does under the switches. */}
-      {calendar && eventsOnly && <div aria-hidden data-panel-foot className="h-3 shrink-0" />}
+      {(!draws || (calendar && eventsOnly)) && <div aria-hidden data-panel-foot className="h-3 shrink-0" />}
       <div
         className="grid grid-cols-2 gap-2 px-4 pt-1 pb-4"
         data-shows-grid
-        style={calendar && eventsOnly ? { display: 'none' } : undefined}
+        style={!draws || (calendar && eventsOnly) ? { display: 'none' } : undefined}
       >
         {(timeline || calendar
           ? /* A timeline row's name: its number and who has it — the rest
@@ -763,22 +784,17 @@ function ViewAnswers({
       {!untouched && <Hairline inset={14} />}
       {!untouched && (
         <button
-          data-testid="view-reset"
+          data-testid={draws ? 'view-reset' : 'filter-clear'}
           onClick={() => {
             /* Only what this surface offered. Reset on the board putting
              the list's grouping back is a button undoing something the
-             person cannot see. */
-            onPick(
-              arranging
-                ? { list: null, group: 'list', sort: 'manual', dir: 'asc', who: 'all', labels: '' }
-                : timeline
-                  ? { sort: 'manual', dir: 'asc', who: 'all', labels: '' }
-                  : calendar
-                    ? { who: 'all', labels: '', status: '' }
-                    : /* The members back to lists, and only that: a grouping the
-                     board does not draw belongs to the list and stays. */
-                      { who: 'all', labels: '', ...(byMembers || byLabels ? { group: 'list' } : {}) },
-            )
+             person cannot see: its members go back to lists, and only that. */
+            onPick({
+              ...(filters ? { who: 'all', labels: '', ...(arranging ? { list: null } : calendar ? { status: '' } : {}) } : {}),
+              ...(draws && (arranging || byMembers || byLabels) && !timeline && !calendar ? { group: 'list' } : {}),
+              ...(draws && (arranging || timeline) ? { sort: 'manual', dir: 'asc' } : {}),
+            })
+            if (!draws) return
             /* The defaults of the surface being reset, not the list's: a
              board put back to the list's answer would lose its due date
              and grow an age nobody asked for. */
@@ -787,7 +803,7 @@ function ViewAnswers({
           }}
           className="w-full px-4 py-3 text-left text-base text-ink-2"
         >
-          {MORE.reset}
+          {draws ? MORE.reset : KIT.clear}
         </button>
       )}
     </>
@@ -795,14 +811,16 @@ function ViewAnswers({
 }
 
 /**
- * The button the answers live behind: a menu, on the row under the tool's
- * name with its word, and on a narrow bar as its glyph alone.
+ * The buttons the answers live behind, on the row under the tool's name:
+ * View, how they are drawn, and Filter, which tasks are shown, after the
+ * row's own questions (`children`). A narrow bar has one, its glyph alone,
+ * for both.
  *
- * A dot when an answer is off its default, so "something is narrowing this"
- * can be read without opening anything.
+ * Filter says how many questions narrow it, and View wears a dot when an
+ * answer is off its default, so either can be read without opening anything.
  */
-export function View(props: ViewProps) {
-  const { on, group, sort, dir, who, list, shows } = props
+export function View({ children, ...props }: ViewProps & { children?: React.ReactNode }) {
+  const { on, group, sort, dir, shows } = props
   const arranging = on === 'list'
   /*
    * Every answer this surface offered, not four of the five.
@@ -831,15 +849,16 @@ export function View(props: ViewProps) {
   /* Members for columns is off the board's default, where it can be chosen. */
   const desk = useWide()
   const plain =
-    who === 'all' &&
-    !props.labels &&
     (on === 'timeline' ? sort === 'manual' && dir === 'asc' : on === 'calendar' ? !shows.id && shows.who : drawnPlain) &&
     (arranging || !desk || (group !== 'who' && group !== 'label')) &&
-    (!arranging || (list === null && group === 'list' && sort === 'manual' && dir === 'asc')) &&
+    (!arranging || (group === 'list' && sort === 'manual' && dir === 'asc')) &&
     /* Sub-tasks collapsed is a list drawn shorter than anybody else's. */
     (!arranging || props.subtasks?.value !== 'folded')
+  const filters = filtersOn(props)
+  /* Events alone are drawn one way: nothing there for View to ask. */
+  const drawn = !(on === 'calendar' && props.eventsOnly)
 
-  const dot = !plain && (
+  const dot = (!plain || (!desk && filters > 0)) && (
     <span
       data-view-changed
       aria-hidden
@@ -849,7 +868,7 @@ export function View(props: ViewProps) {
       style={desk ? undefined : { boxShadow: '0 0 0 2px var(--canvas)' }}
     />
   )
-  return (
+  const look = (
     <Popover
       testId="view-menu"
       said={ACTS.view}
@@ -860,7 +879,7 @@ export function View(props: ViewProps) {
         desk ? (
           <span data-control className={ROW_CONTROL}>
             <Icon name="sliders" size={14} />
-            {ACTS.view}
+            <span className={ROW_WORD}>{ACTS.view}</span>
             {dot}
           </span>
         ) : (
@@ -873,10 +892,42 @@ export function View(props: ViewProps) {
     >
       {() => (
         <div data-testid="view-panel">
-          <ViewAnswers {...props} />
+          <ViewAnswers {...props} part={desk ? 'view' : 'both'} />
         </div>
       )}
     </Popover>
+  )
+  if (!desk) return look
+  return (
+    <>
+      {drawn && look}
+      {children}
+      <Popover
+        testId="filter-menu"
+        said={DOCS.filters}
+        width={300}
+        align="left"
+        shape="bare"
+        label={
+          /* On, it is drawn as the Files tool's own filter is. */
+          <span
+            data-control
+            data-chip-set={filters > 0 || undefined}
+            className={`${ROW_CONTROL} ${filters ? 'bg-accent-soft !text-accent' : ''}`}
+          >
+            <Icon name="filter" size={14} />
+            <span className={ROW_WORD}>{DOCS.filter}</span>
+            {filters > 0 && <span className="tabular-nums">{`· ${filters}`}</span>}
+          </span>
+        }
+      >
+        {() => (
+          <div data-testid="filter-panel">
+            <ViewAnswers {...props} part="filter" />
+          </div>
+        )}
+      </Popover>
+    </>
   )
 }
 
