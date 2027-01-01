@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, lutimesSync, mkdirSync, realpathSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  lutimesSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -1566,8 +1577,7 @@ const listen = (path) => new Promise((done) => {
   // Removing first can trigger shutdown before the replacement has even bound.
   const staged = require('path').join(__dirname, 'swap.sock')
   if (!await listen(staged)) throw new Error('fixture listener failed')
-  fs.renameSync(staged, socket)
-  rec({ replaced: true })
+  rec({ staged })
   await new Promise((r) => setTimeout(r, 1500))
   if (!fs.existsSync(socket)) rec({ again: await listen(socket) })
   rec({ second: await ask('git push origin HEAD:main --force') })
@@ -1589,11 +1599,17 @@ test('the review of 0.7.1: a guard socket replaced between two calls ends the ru
     await runner.shutdown()
     await recipeRoom.close()
   })
+  // The guard can SIGSTOP the child as soon as the socket changes. Do the
+  // rename here so its success never depends on the child writing afterwards.
+  await until(() => records(record).some((entry) => entry.staged), 10000, 'replacement listener')
+  const ready = Object.assign({}, ...records(record))
+  assert.equal(statSync(ready.staged).isSocket(), true)
+  renameSync(ready.staged, ready.socket)
   await until(() => recipeRoom.of(/\/finish$/).length, 10000, 'finish')
   const said = Object.assign({}, ...records(record))
   /* The first call, before anything changed, let by; the socket replaced. */
   assert.equal(said.first, 0)
-  assert.equal(said.replaced, true)
+  assert.equal(existsSync(ready.staged), false, 'the replacement was moved onto the guard socket')
   /* The guard's socket is in no folder the agent is handed: not RECIPE_ROOM_UPLOAD's, and not named in the program. */
   assert.notEqual(dirname(said.socket), dirname(said.upload))
   assert.ok(!said.program.includes(dirname(said.socket)))
