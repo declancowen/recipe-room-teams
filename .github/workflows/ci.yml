@@ -257,16 +257,14 @@ jobs:
           TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          check_private() {
+          check_public() {
             local status
             status=$(printf 'Authorization: Bearer %s\n' "$TOKEN" | curl -sS -H @- \
               -o "$RUNNER_TEMP/package.json" -w '%{http_code}' \
               "$GITHUB_API_URL/users/$GITHUB_REPOSITORY_OWNER/packages/container/${GITHUB_REPOSITORY#*/}") || return 1
-            # GHCR creates a new package privately on its first push.
-            if [[ "$1" == before && "$status" == 404 ]]; then return 0; fi
-            [[ "$status" == 200 ]] && jq -e '.visibility == "private"' "$RUNNER_TEMP/package.json" >/dev/null
+            [[ "$status" == 200 ]] && jq -e '.visibility == "public"' "$RUNNER_TEMP/package.json" >/dev/null
           }
-          check_private before || { echo "::error::Cannot confirm private destination"; exit 1; }
+          check_public || { echo "::error::Cannot confirm public destination"; exit 1; }
           tag="$IMAGE:web-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           docker tag "$BUILT" "$tag"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -275,7 +273,7 @@ jobs:
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Registry digest unavailable"; exit 1; }
           docker pull "$IMAGE@$digest"
           test "$(docker image inspect -f '{{.Id}}' "$IMAGE@$digest")" = "$BUILT"
-          check_private after || { echo "::error::Private package visibility unconfirmed"; exit 1; }
+          check_public || { echo "::error::Public package visibility unconfirmed"; exit 1; }
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

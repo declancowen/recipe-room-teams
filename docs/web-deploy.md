@@ -6,6 +6,8 @@ select the waiting run on `main`, click **Review deployments**, select
 **production** and click **Approve and deploy**. The engineer handles all
 setup. No owner-created keys, tokens or passwords are required.
 
+The owner pushes reviewed changes directly to `main` because the **Close pull requests** workflow closes every pull request.
+
 ## First release, in order
 
 1. **Finish the current web release.** Confirm the site is healthy and
@@ -21,7 +23,7 @@ setup. No owner-created keys, tokens or passwords are required.
    and the approval can be granted. Leave the protection in place.
 4. **The engineer merges the reviewed pipeline into main.** This workflow
    file itself triggers testing, building and publication. The run then
-   waits for approval. Check the SHA, digest and private package access
+   waits for approval. Check the SHA, digest and public package visibility
    before asking the owner to approve. No separate manual publish is needed.
 5. **The owner approves.** The first automatic deployment runs. The engineer
    monitors the release receipt and HTTPS from another network, checks both
@@ -51,17 +53,19 @@ access and a quiet release window. Confirm a clean checkout and matching
 full `GIT_SHA` in its mode-0600 environment file. Do not display its contents.
 The existing checkout operator must be trusted to administer Docker.
 
-### 1. Prepare the private package and SSH identity
+### 1. Prepare the public package and SSH identity
 
-The workflow publishes `ghcr.io/declancowen/recipe-room-teams`. New GHCR
-packages are private by default. The image job checks package visibility
-before pushing, allows a missing package on the first push, then requires
-private visibility after pulling the digest back. If the package already exists, confirm
-**Private** under its package settings and give this repository **Write**
-under **Manage Actions access** before merging. The same repository can
-then download the image with the deployment job's read permission. Confirm
-private visibility and access again after publication. Never make the image
-public to resolve an access failure.
+The image at `ghcr.io/declancowen/recipe-room-teams` is public. It contains
+the public source build, migrations and dependencies. The build excludes
+deployment configuration, uploads and backups. Runtime secrets and data
+stay on the server. The [first image audit](../.reviews/council/web-pipeline.md)
+checked every layer, including files removed by later layers.
+
+Confirm **Public** under package settings and give this repository **Write**
+under **Manage Actions access**. The image job requires public visibility
+both before pushing and after pulling the digest back. Anyone may download
+the image. Activation still requires the protected approval, the exact
+digest and a verified build attestation from this repository's workflow.
 
 On the engineer's trusted workstation, create one new, dedicated SSH key
 pair. Run these commands in the same private shell session. Supply `WEB_HOST`
@@ -173,7 +177,7 @@ joins the two with a NUL separator. The server refuses an invalid pair,
 missing or malformed token, over 2,048 token bytes, extra input or a slow
 incomplete request before touching the checkout or starting a backup.
 
-The server checks the encrypted backup first, then verifies the private
+The server checks the encrypted backup first, then verifies the signed
 digest with GitHub and pulls it. Only these two commands have access to
 the temporary Docker login. Only the verifier receives `GH_TOKEN`. The
 mode-0700 directory is on a private, non-swappable memory mount under

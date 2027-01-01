@@ -1,5 +1,29 @@
 # Review packet for the Recipe Room web deployment
 
+## Public image audit
+
+[The first publication](https://github.com/declancowen/recipe-room-teams/actions/runs/53195933807)
+pushed a public package at commit `7d9ab9cc`. The private visibility check
+stopped that run before attestation and deployment. The owner approved
+public distribution after the following independent review of
+`sha256:4106feebe3cab68d8e0f062f79be09db9845215c5e8f9b94c8bfa6af296a6b6b`.
+
+- Downloaded the exact image anonymously. Verified all 17 compressed
+  digests and uncompressed layer IDs. Reviewed the configuration, build
+  history, environment, labels and deleted files, including eight whiteouts.
+  The first four layers matched the official Node base.
+- Compared 5,077 dependency files to 103 lockfile-pinned packages. A clean
+  rebuild matched 460 server and 63 schema files. All 461 migrations matched
+  Git. All 483 web files matched the running predecessor.
+- No credentials, private hostnames, personal data or deployment files were
+  found. The removed npm configuration was empty. Future builds must keep
+  deployment data out of the build context and image history.
+
+Require public visibility before and after publishing. Keep digest checks,
+signed provenance and the protected production approval. The unsigned
+first image is excluded from activation. The packet below records the
+original proposal. This audit supersedes its private visibility assumption.
+
 ## Decision in front of the council
 
 Can the reviewed branch publish on merge and then activate safely with
