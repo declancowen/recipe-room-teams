@@ -6,12 +6,83 @@ Scope: `desktop/`, desktop-only workflows, the narrow web desktop adapter,
 notification settings/copy, and these explicitly requested review records.
 Rules: architecture-standards Build Mode, design/simplicity gates, diff-review
 with separate correctness and maintainability passes, and Fallow companion checks.
-No desktop-owned server/runner/plugin/iOS changes, publishing, deployment or main-checkout work. The owner separately authorized merging rename base 8b9ff624 into this branch.
+No runner/plugin/iOS changes, publishing, deployment or main-checkout work. The owner separately authorized upstream merges and the narrow server display-code contract documented in Turn7.
 
 Status: implementation review in progress. Signing, installed OS integration and
 real provider credentials are release acceptance gates; no all-clear is claimed.
 Hotspots: startup trust transfer, origin/IPC boundary, account recovery lifecycle,
 protected file cookies, update integrity/consent, and release artifact ordering.
+
+## Turn 7 — 2027-01-01 — checked code, awaiting final integration
+
+Exact code target: `a7985bac037ac92b2db065aa25c91bc644926aae`. The independent
+button-alignment commit2c17548a is merged by d6133c9e: native buttons start at x16,
+with the existing y15/44px strip. The reviewer is independently comparing the UI.
+No final installer has been built at this target; ea9023d5 artifacts are interim.
+The owner requested handback until the reviewed phone release reaches main and
+the reviewer's commit is supplied. Outcome: unit/type/static checks complete;
+final integrated package/provider/offline and signed release acceptance pending.
+
+Pass A found D024 High as a release dependency: new native code used
+recipe-room-desktop-code while main's server still derived the old label.
+Password login was unaffected; browser provider-code confirmation would fail.
+The owner explicitly authorized only the server part of19c68a75. Commit2d0ce081
+takes the label in server/src/http/access.ts, matching github-sign-in test vectors
+and corresponding API/branding documentation. No migration, credential reseal or
+other retirement change is included. The installed-app web bridge alias stays.
+The actual private native code function now passes the published V2Y-8WE vector
+through a disposable module exposure in its test; no production export was added.
+The full provider file will run directly with node --test, never server pretest,
+in the final isolated proof. It has not yet run at this target.
+
+The obsolete QA source-repair branch was removed in a7985bac. The local launcher
+now reads the actual native/server labels and refuses a mismatch. It never edits
+server source or a fixed vector. Final provider proof therefore cannot silently
+repair the source under test. D025 Low: inherited API documentation named the
+general app scheme as the sign-in return. Corrected that one URL to the unchanged
+reciperoom-desktop scheme; no parser, callback or privilege policy changed.
+
+Release dependency is explicit in README: deploy reviewed phone main, merge/build
+desktop, put the reviewed desktop/server contract in main and deploy/verify it,
+then tag desktop-v0.0.1. The owner has authorized the future release but has not
+yet authorized this child to push/tag. Neither was done. Local signing is an
+optional owner action; the protected workflow may perform the first signing.
+
+31/31 desktop units pass at a7985bac, including the private native vector and
+both D022/D023 cleanups.275/275 web units and typecheck pass; web tree is identical
+to the checked56d0c3be tree and unchanged since ea9023d5. All full/standalone and
+changed Fallow4.2.0 checks were repeated serially with one Rayon thread under the
+shared lock. Full4,210 (exit1); dead863 (exit1); production1,014 (exit1);
+standalone duplication430 groups/4.55% (exit0); health2,870 estimated findings
+(exit0); fix dry-run666 suggestions/zero applied (exit0). Desktop plus authorized
+contract audit vs a5d6c72b is exit0/warn, zero introduced dead/duplicate findings,
+28 complexity advisories and11 worsened metrics. D022/D023 are now rechecked.
+The prior obsolete dupes-alias failure is superseded by the real standalone run.
+
+Original-base audit remains exit1/fail, six independently merged rename export
+identities; no new introduced duplication. Dynamic sign-mac.cjs remains a traced
+builder hook, and four DesktopSignIn methods remain directly called through
+native IPC/callbacks. They are not removed or suppressed. No analyzer policy was
+changed. Full inventories remain debt reports, not a repository-clean claim.
+
+Reading-only workflow review checked current official runner inventory, both
+Electron45.8.2 Mac assets and all five pinned action commits. macOS15/Xcode16.4
+fits the runtime's minimum13.0 and Apple's notarytool/Xcode14+ requirement.
+Pinned builder26.18 API-key names are tested directly. Base64 .p8 is decoded to
+a private0600 path; five secret formats and public team are documented. The owner
+confirms protected secrets, team-key permission, desktop-v* policy and approval;
+we did not inspect their values. latest=false is compatible with the explicit
+public release-list/desktop-v selector and tag metadata feed. No static workflow
+blocker remains beyond deploying the paired contract and running actual signing.
+Sources and first-run limits are linked in desktop/RELEASE.md.
+
+The runtime retry failed safely during database startup because the UI reviewer
+already owned8811/5471; it launched no Electron. The owner explicitly deferred
+the full provider/offline proof until the final package and release of those
+ports. The temporary attempt was cleaned up. All implementation-owned processes
+and windows are stopped and our heavy-job lock was released; the reviewer's
+server/database were left alone. Final build, package integrity checks, packaged
+screen checks and provider/offline proof remain the next turn's bounded work.
 
 ## Turn 6 — 2027-01-01 — interim handback
 

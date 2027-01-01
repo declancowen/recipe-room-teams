@@ -3,65 +3,65 @@
 This pack is for a reviewer without the implementation conversation. It contains
 no credentials or machine-specific home paths. No council has been run.
 
-## Current acceptance status — 2027-01-01
+## Current acceptance status — 2027-01-01, Turn7
 
-This is an interim handoff, not a release-ready verdict. The owner requested a
-separate traffic-light design commit, then one final unsigned build and runtime
-pass. Implementation-owned processes/windows are stopped. Another agent's local
-server/database and the shared Mac heavy-job lock were left alone. High machine
-load prevented the final post-cleanup rerun; it is explicitly pending.
+Exact checked code is `a7985bac037ac92b2db065aa25c91bc644926aae`. This includes
+Opus's button-alignment commit2c17548a (merge d6133c9e), the narrow authorized
+provider-code contract and the final static cleanups. No final package was built
+here: desktop/dist still contains interim clean ea9023d5 arm64 app/DMG/ZIP.
+The owner will supply the phone-main and UI-review commits before the one final
+unsigned build and packaged/provider/offline checks. No release all-clear.
 
-The interim clean ea9023d5 arm64 app, DMG and ZIP are in desktop/dist. Exact
-packaged main/preload/UI passed local password sign-in, canonical repository,
-version0.0.1 and security-preference checks. Tasks toolbar fits1024x640 with tools
-open; View/Filter and side/centre editor block menus pass.30 desktop units,
-275 web units and typecheck pass before two subsequent static cleanups in
-e0ebf3d8 (private signing constant; shared placement test sequence). Repeat them
-after integrating the design commit. No native appearance screenshot is claimed.
+31/31 desktop tests pass at this code, including the actual private display-code
+function against the server's published V2Y-8WE vector.275/275 web tests and
+web typecheck pass; web source is identical to the tested56d0c3be tree. Full
+serial Fallow4.2.0 rerun: full4,210/dead863/production1,014 exit1; standalone
+duplication430 groups/4.55%, health2,870 estimated findings and fix dry-run exit0
+(666 suggestions, zero applied). Delta vs integrated main a5d6c72b exits0/warn:
+zero introduced dead/duplicate findings,28 complexity advisories,11 worsened.
+Original-base gate still exits1 on six independently merged rename identities.
+The real dynamic signing hook and four IPC/callback methods are traced, not
+suppressed. Analyzer config, baselines and thresholds were not changed.
 
-At cca3a531 Fallow4.2.0 reported full4,211, dead863, production1,015 and
-health2,870 findings with estimated coverage. Full/dead/production exit1;
-health exit0. Full inventory includes431 clone groups/4.55%. Fix dry-run
-suggested666 fixes and applied0. The obsolete standalone `dupes` alias failed;
-rerun `duplication`. Desktop audit vs a5d6c72b exits0/warn, zero introduced dead
-code, one new five-line duplicate (then fixed),28 new complexity advisories.
-Original-base audit still exits1 on six independently merged rename identities
-in runner/import/translation; no cumulative repository all-clear is claimed.
-The production-only dynamic sign-mac.cjs candidate is a real builder hook,
-excluded from the installed app. No analyzer policy was weakened.
+The new native code label previously differed from main's server, blocking
+provider-code confirmation. The owner authorized the server portion of19c68a75
+as a separate commit2d0ce081: access.ts label, github-sign-in vectors and matching
+API/branding lines only. No retirement migration/reseal or web alias removal.
+The old installed app's bridge remains supported. The API's inherited wrong
+return-scheme URL was corrected to the unchanged reciperoom-desktop return.
+General app links still use recipe-room://open. No auth/security policy changed.
 
-Desktop version is0.0.1; the old0.1.2 wrapper must be quit/replaced manually.
-Identity/data paths stay stable, and later desktop versions count up separately.
-Draft creation and publication both set latest=false. Explicit architecture CLI
-selection and lipo verification replace misleading nested builder arch lists;
-only arm64 unsigned artifacts are retained locally. Intel signed proof is pending.
+The QA launcher no longer patches source. It refuses mismatched actual labels.
+The next proof runs the entire github-sign-in.test.ts file directly, without
+server pretest, and the real runtime/offline journey against the merged server.
+That full file has not run at this code. A startup retry failed safely because
+the independent reviewer owns8811/5471; it launched no Electron and cleaned its
+attempt. The owner explicitly deferred the full provider/offline proof until
+final integration. All our processes/windows are stopped and our lock released;
+the reviewer's server/database were left alone.
 
-Protected desktop-release needs exactly CSC_LINK, CSC_KEY_PASSWORD,
-APPLE_API_KEY_P8, APPLE_API_KEY_ID and APPLE_API_ISSUER. Expected public team is
-Y4RT2Q3K9R. CI decodes the API key into a private temporary path for APPLE_API_KEY,
-signs/notarizes/verifies both architectures and removes the key. The owner-only
-local command uses an ignored0600 settings file with the complete approved
-fingerprint and an external API-key path. A small hook preserves that hash through
-the pinned builder's existing signer; duplicate names cannot select an identity.
-All identity tests use invented inputs. No real keychain query/export, signing,
-notarization or release workflow was executed.
+Release ordering is now: deploy reviewed phone main; merge/build desktop; put
+reviewed desktop/server code in main and deploy/verify that paired label; only
+then tag desktop-v0.0.1. No push/tag is authorized for this child yet. No final
+installer, workflow, signing, notarization, publication or deployment was run.
+The owner confirms five protected secrets, a team API key checked for notarization,
+desktop-v* environment policy and required approval. Values were not inspected.
 
-Native theme now receives the user's Light/Dark/System choice, persists it before
-the first window and keeps System following macOS. Legacy state defaults System.
-Forced-dark access screens synchronize native appearance without overwriting the
-preference; sign-in follows its existing saved theme. Unit tests simulate both
-system appearances and deferred explicit-to-System transitions. Independent
-visual acceptance is pending; Playwright appearance emulation must be disabled
-for real native System checks.
+Reading-only first-run workflow audit found no remaining static blocker. Official
+macOS15 inventory currently lists15.8.3/Xcode16.4; Electron45.8.2 requires13.0 and
+both Mac architecture ZIPs exist. Apple's notarytool needs Xcode14+. All action
+commit pins resolve. The pinned26.18 parser accepts the three documented API-key
+variables. CI decodes base64 APPLE_API_KEY_P8 into a temporary0600 path and removes
+it, signs both architectures and verifies team/app identity, stapling/Gatekeeper,
+ZIP contents and post-staple checksums before publication. latest=false works
+because update discovery lists releases and selects newer stable desktop-v tags,
+then reads that tag's latest-mac.yml. Sources are in desktop/RELEASE.md.
 
-Next: integrate only the design SHA supplied by the owner, repeat the pending
-gates, build/inspect the final clean unsigned package and run packaged plus full
-local offline acceptance once8811/5471 are free. The temporary QA server can
-adjust the coordinated sign-in code label in a disposable copy; this does not
-prove an older deployed server accepts the new label. The matching server/web
-rename is an independent release dependency, not an authorized merge here.
-Real provider credentials, installed notifications/links, signing/notarization,
-native wrong-signer rejection and a signed update remain owner-run release gates.
+Developer ID signing/notarization on GitHub, Intel signed artifacts, installed
+notification/link behavior, live provider credentials, two-version signed upgrade
+and native wrong-signer rejection remain explicit acceptance limits. Unit/mock
+and unsigned proof do not establish them. First updater-enabled0.0.1 install is
+manual. The installed0.1.2 wrapper's app/data identities remain stable.
 
 ## Exact review target
 
@@ -70,13 +70,13 @@ native wrong-signer rejection and a signed update remain owner-run release gates
 - Integrated rename base: `8b9ff624`; merge commit `89d33a66`.
 - Implementation checkpoint: `8cd53509`.
 - Working branch: `t3/recipe-room-real-electron-desktop-app`.
-- Latest interim code target: `e0ebf3d8`; interim package source:
-  `ea9023d5b478ef8ea08059639323f27c93375c4e`. Two static-review cleanups in the
-  code target still need their post-change checks. Final artifact waits for the
-  owner-requested independent traffic-light design.
+- Latest checked code target: `a7985bac037ac92b2db065aa25c91bc644926aae`; interim package source:
+  `ea9023d5b478ef8ea08059639323f27c93375c4e`. Post-change checks pass or have
+  explicit inherited failures; final artifact waits for phone-main/UI-review integration.
 - Corrected upstream interface: main `a5d6c72b7bf319b82f35c68d1fea9aba317bdfd5`,
   including e7dffb4e's task-description race fix; merge `c28e7c7a`.
-  Later phone-only changes are expressly excluded.
+  Later phone changes are not in this checkpoint. Merge the reviewed phone
+  release only after the owner confirms it reached main.
 - Compare with `git diff 9d5c96865490544b1672bc8ee4c281a6809fe219` in this branch.
   A reviewer must use its own checkout and isolated profiles, never the installed
   Recipe Room app's data. `desktop/README.md` documents reproducible launchers.
@@ -86,9 +86,13 @@ native wrong-signer rejection and a signed update remain owner-run release gates
 Build a real Electron desktop app carrying the existing web interface, offline
 reading, native desktop push/Dock integration, strict app links and existing auth
 handoff, version compatibility and consent-based signed updates. Add a protected
-macOS desktop-only GitHub Release workflow as files; do not run or publish it.
+macOS desktop-only GitHub Release workflow. The owner now plans its first
+approval-gated release after the paired server deployment; this child has not
+yet been authorized to push/tag or run it.
 Preserve screens, tabs, window chrome, shortcuts, navigation and permission policy.
-Do not change server, runner, agent-plugin or iOS. Do not push, merge or deploy.
+The owner later authorized only the paired server code-label contract described
+above. Do not change runner, agent-plugin or iOS. No push/tag/deploy by this child
+until explicitly authorized; only named upstream merges are authorized.
 
 ## Architecture and owners
 
