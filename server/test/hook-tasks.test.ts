@@ -757,7 +757,7 @@ test('the same delivery twice is taken once — Vercel’s id, Other’s id — 
   assert.equal(kept!.n, 1, 'the day-old rows go as the next is kept')
 })
 
-test('Other signs once it has a secret of sixteen characters or more, in X-Recipe Room-Signature, and refuses unsigned posts after', async () => {
+test('Other signs once it has a secret of sixteen characters or more, in X-Recipe-Room-Signature, and refuses unsigned posts after', async () => {
   const { boss, room, bugs } = await world()
   const hook = await taskHook(boss.token, room, bugs, 'generic')
   const body = JSON.stringify({ title: 'Queue stuck', fingerprint: 'queue' })

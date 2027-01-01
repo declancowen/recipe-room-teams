@@ -84,3 +84,11 @@ The baseline inventory is `.reviews/council/old-name-inventory.tsv`. The evidenc
 Invariants: existing credentials and sessions remain valid; the installed desktop bridge and sign-in label remain valid; old archives, hook signatures, skill URLs and browser keys remain readable; new public values use Recipe Room; old database functions and opaque cryptographic labels remain unchanged. No historical migration may change. Browser keys that do not contain the old name, IndexedDB identity, worker URL/scope and push credentials stay intact.
 
 Verification is pending. No clean review verdict is claimed.
+
+## Coordinator check
+
+- Fixed: the in-app instructions for signing an incoming webhook named `X-Recipe Room-Signature`, in all 16 languages and the API docs. A header name cannot hold a space, so a sender following them was refused. It came from an earlier rename and was already live. Now `X-Recipe-Room-Signature`, which the server reads in any case, with a test over every language.
+- Fixed: a backup failure in the log said `RECIPE_ROOM DIDN'T START`.
+- Read and accepted: browser key, page tag, desktop bridge, drag, archive, backup, webhook header, webhook shape and OAuth scope adapters; the retained cookie, key, seal and database names.
+- Left for the deploy pipeline branch: `ci.yml` and the public checks still name the old page tags and `TUFF_TRY_*`. They must change when that branch lands on this one.
+- Not run here: the server suite and browser tests on the tree combined with the chat previews. That belongs to the release.

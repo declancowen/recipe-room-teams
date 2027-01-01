@@ -316,7 +316,7 @@ export async function backupBeforeMigrating(
     const said = (e instanceof Error ? e.message : String(e)).trim()
     console.error(
       [
-        "[backup] COULDN'T BACK UP THE DATABASE BEFORE MIGRATING, SO NO MIGRATION WAS APPLIED AND RECIPE_ROOM DIDN'T START.",
+        "[backup] COULDN'T BACK UP THE DATABASE BEFORE MIGRATING, SO NO MIGRATION WAS APPLIED AND RECIPE ROOM DIDN'T START.",
         `[backup] Writing ${file}: ${said}`,
         `[backup] Fix that, then run docker compose up -d. A full disk needs space; a folder the app can't write to needs: docker compose run --rm --no-deps -u root app sh -c 'chown node:node ${s.dir} && chmod 700 ${s.dir}'`,
         '[backup] The database is as it was, so going back to the version you ran before (RECIPE_ROOM_VERSION in .env) is safe too.',

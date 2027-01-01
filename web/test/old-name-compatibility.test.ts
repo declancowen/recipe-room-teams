@@ -1,5 +1,6 @@
 import { afterEach, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { desktopBridge } from '../src/data/desktopBridge.js'
 import { desktopAuth } from '../src/data/desktopAuth.js'
 import { readStored, removeStored } from '../src/data/legacyStorage.js'
@@ -112,4 +113,11 @@ test('drag reads old rows and sends only the canonical MIME name', () => {
   pickUp({ dataTransfer: { setData: (type: string) => sent.push(type) } } as never, 'row-id')
   assert.deepEqual(sent, [DRAGGED_FILE])
   assert.equal(DRAGGED_FILE, 'application/x-recipe-room-file')
+})
+
+test('every language names a signature header that can be sent', () => {
+  const words = new URL('../src/words/', import.meta.url)
+  const files = readdirSync(words, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('channels.ts'))
+  assert.equal(files.length, 16)
+  for (const file of files) assert.match(readFileSync(new URL(file, words), 'utf8'), /X-Recipe-Room-Signature: sha256=/, file)
 })

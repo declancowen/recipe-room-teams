@@ -809,7 +809,7 @@ function sameHex(said: string | undefined, want: string): boolean {
  * arrived — Sentry's `Sentry-Hook-Signature` (HMAC-SHA256, hex), Vercel's
  * `x-vercel-signature` (HMAC-SHA1, hex), GitHub's `X-Hub-Signature-256`
  * (`sha256=` and HMAC-SHA256, hex); and Other's, once it has a secret,
- * `X-Recipe Room-Signature` in GitHub's shape. False for anything else.
+ * `X-Recipe-Room-Signature` in GitHub's shape. False for anything else.
  */
 export function signedRight(source: TaskSource, raw: Uint8Array, header: (name: string) => string | undefined, secret: string): boolean {
   const mac = (alg: 'sha256' | 'sha1') => createHmac(alg, secret).update(raw).digest('hex')
