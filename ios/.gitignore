@@ -1,0 +1,8 @@
+.build/
+DerivedData/
+.tooling/
+*.xcuserstate
+xcuserdata/
+
+.build-check.log
+.build-gallery.log
