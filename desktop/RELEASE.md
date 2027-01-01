@@ -14,9 +14,10 @@ and verified against the pinned 26.18.0 implementation. No Apple-ID password is
 used. The same API key may be managed by the owner for the later TestFlight lane;
 this change adds no iOS pipeline.
 
-Before running a release workflow, the owner explicitly builds a signed app
-locally using the ignored SHA-1 selection and key settings described in the
-README. The local command uses the existing keychain certificate; it neither
+For an optional owner-run local signed build, use the ignored SHA-1 selection
+and key settings described in the README. The protected GitHub workflow can
+perform the first release signing instead. The local command uses the existing
+keychain certificate; it neither
 exports nor creates credentials and never publishes. Its custom app-signing hook
 preserves the fingerprint when several valid certificates share a common name.
 Use `--check` for read-only preflight and `--arm64` for the first local build.
@@ -42,3 +43,35 @@ The first updater-enabled signed app must be installed by hand. Before publishin
 
 Until these owner-authorized signed checks are actually run, they remain
 unproven. This implementation's unsigned package and tests do not claim them.
+
+## First workflow readiness
+
+Reading check dated 2027-01-01: the [macOS15 runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md)
+lists macOS15.8.3 and Xcode16.4 as default. Apple requires
+[Xcode14 or later with notarytool](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution.md).
+The pinned Electron45.8.2 has [both Darwin architectures available](https://github.com/electron/electron/releases/expanded_assets/v45.8.2)
+and its installed Info.plist requires macOS13.0. We package the prebuilt runtime;
+this workflow does not compile Electron or require a newer Xcode SDK.
+All five action commit pins were checked against their upstream repositories.
+
+The owner confirms the five secrets, team API-key permission, desktop-v* tag
+policy and required environment approval are configured. This is owner-supplied
+confirmation, not inspection of secret values. CSC_LINK must contain the approved
+Developer ID Application certificate **and private key** as a base64-encoded,
+password-protected .p12; CSC_KEY_PASSWORD unlocks it. APPLE_API_KEY_P8 is base64 of the
+complete team key PEM; the workflow validates and writes it as a private path.
+The Key ID and Issuer ID must match that team key. No personal access token is
+needed inside the release workflow; only publish requests contents:write.
+
+Follow the first-release ordering in README: deploy phone main, merge/build,
+deploy and verify the matching server code label, then tag desktop-v0.0.1.
+The tag must identify the reviewed main commit and match package version0.0.1.
+Neither draft nor published desktop release is marked Latest. The updater reads
+the public releases list, selects newer stable desktop-v tags and reads that
+tag's latest-mac.yml, so [latest=false](https://cli.github.com/manual/gh_release_create)
+does not hide its feed. Drafts remain invisible to update selection.
+
+This reading check does not execute signing or validate Apple's live service.
+The first protected run still has to establish signed/notarized arm64 and x64
+artifacts. A real two-version signed upgrade and wrong-signer rejection remain
+explicit acceptance checks beyond the unsigned/state/parser tests.

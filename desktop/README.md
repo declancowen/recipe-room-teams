@@ -367,7 +367,8 @@ first signed install and upgrade acceptance sequence.
 
 These are the desktop-owned changes relative to the integrated web release at
 `a5d6c72b`. Earlier owner-authorized rename and interface merges are separate.
-No desktop-owned server, runner, plugin or iOS source was changed.
+The owner subsequently authorized the narrow paired server contract below.
+No runner, plugin or iOS source was changed for desktop.
 
 | Path under `web/` | Reason |
 | --- | --- |
@@ -388,6 +389,13 @@ No desktop-owned server, runner, plugin or iOS source was changed.
 The other new files outside `desktop/` are `.github/workflows/desktop-test.yml`
 and `desktop-release.yml`, plus the owner-requested review ledger and independent
 review pack under `.reviews/`. No web deployment workflow was added.
+
+The paired contract commit also changes `server/src/http/access.ts` (only the
+display-code label), `server/test/github-sign-in.test.ts` (matching vectors),
+`docs/api.md` and `docs/branding.md` (that same contract and release dependency).
+It takes no retirement migration or credential reseal, and preserves the web
+adapter for the app currently installed. `desktop/test/signin.test.js` checks the
+actual private native code function against the same public server vector.
 
 ## What remains unproven
 
