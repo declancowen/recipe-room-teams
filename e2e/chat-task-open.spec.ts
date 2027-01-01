@@ -421,14 +421,18 @@ test.describe('on a phone', () => {
     await line(page).blur()
     const room = page.url()
 
+    const make = page.locator('[data-phone-make]').getByTestId('create-new-channel')
+    await expect(make).toBeVisible()
     await card.tap()
     await expect(task(page)).toHaveAttribute('data-task-in', 'full')
+    await expect(make).toBeHidden()
     await expect(page.getByTestId('task-title')).toHaveValue(title)
     await expect(page.locator('[data-testid^="task-in-"]')).toHaveCount(0)
     expect((await task(page).boundingBox())!.width).toBe(390)
     await page.getByTestId('close-task').tap()
     await expect(task(page)).toHaveCount(0)
     expect(page.url()).toBe(room)
+    await expect(make).toBeVisible()
     await expect(card).toBeVisible()
     /* The card is the only visible part of this message. Holding it must
        still offer the words, including the title, for copying and selection. */

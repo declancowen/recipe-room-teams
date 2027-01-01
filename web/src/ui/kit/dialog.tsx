@@ -180,7 +180,7 @@ export function Dialog({
       <div
         data-leaving={leaving || undefined}
         className="fixed inset-0 z-50 flex items-start justify-center"
-        style={{ paddingTop: 'calc(var(--above) + 8px)' }}
+        style={{ paddingTop: 'calc(var(--vv-top, 0px) + var(--above) + 8px)' }}
       >
         <Scrim onPress={leave} />
         {/*
@@ -223,6 +223,15 @@ export function Dialog({
     )
   }
 
+  const asSheet = phone ? '' : undefined
+  const actions = (
+    <div data-sheet-bar={asSheet} className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
+      {footer}
+    </div>
+  )
+  /* Clear of the home indicator, and on the keys while they are up. */
+  const safeArea = phone && <div data-sheet-foot aria-hidden className="shrink-0" />
+
   if (stage !== undefined) {
     /* One column, in the middle of what can be seen: the stage a band
        across its top, with the window's title and its close in that band,
@@ -238,7 +247,7 @@ export function Dialog({
           <div
             data-dialog-panel
             data-staged
-            data-sheet={phone ? '' : undefined}
+            data-sheet={asSheet}
             className="pointer-events-auto relative flex w-[440px] max-sm:w-full overflow-hidden bg-[var(--staged-ground)]"
             style={{
               borderRadius: phone ? '12px 12px 0 0' : 'var(--r-panel)',
@@ -268,6 +277,7 @@ export function Dialog({
                   </div>
                   <button
                     data-control
+                    data-sheet-close
                     data-testid="dialog-close"
                     aria-label={BAR.close}
                     onClick={leave}
@@ -296,10 +306,8 @@ export function Dialog({
               >
                 {children}
               </div>
-              <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
-                {footer}
-              </div>
-              {phone && <div data-sheet-foot aria-hidden className="shrink-0" />}
+              {actions}
+              {safeArea}
             </div>
           </div>
         </div>
@@ -314,7 +322,7 @@ export function Dialog({
         alignSelf: 'flex-end',
         width: '100%',
         [large ? 'height' : 'maxHeight']: 'calc(var(--app-h) - var(--above) - 8px)',
-        marginBottom: 'calc(100dvh - var(--app-h))',
+        marginBottom: 'calc(100dvh - var(--app-h) - var(--vv-top, 0px))',
         background: 'var(--chrome)',
         borderRadius: '12px 12px 0 0',
       }
@@ -332,7 +340,7 @@ export function Dialog({
           is behind; the panel is opaque. */}
       <div
         data-dialog-panel
-        data-sheet={foot ? '' : undefined}
+        data-sheet={asSheet}
         className={`relative flex flex-col overflow-hidden ${large ? 'w-[min(800px,94vw)]' : 'w-[min(600px,94vw)]'} bg-surface`}
         style={{
           borderRadius: 'var(--r-panel)',
@@ -374,6 +382,7 @@ export function Dialog({
             )}
             <button
               data-control
+              data-sheet-close
               data-testid="dialog-close"
               aria-label={BAR.close}
               onClick={leave}
@@ -384,13 +393,8 @@ export function Dialog({
             </button>
           </div>
           {large ? children : <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>}
-          {footer !== undefined && (
-            <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
-              {footer}
-            </div>
-          )}
-          {/* Clear of the home indicator, and on the keys while they are up. */}
-          {foot && <div data-sheet-foot aria-hidden className="shrink-0" />}
+          {footer !== undefined && actions}
+          {safeArea}
         </div>
       </div>
     </div>,

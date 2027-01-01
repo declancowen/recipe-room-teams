@@ -72,7 +72,7 @@ export function projectsScreen({
                 tool: beneath.view === 'projects' ? (beneath.tool ?? 'tasks') : 'tasks',
               })
             }
-            className="mx-auto block pt-2 text-base font-medium text-accent"
+            className="max-sm:mx-auto block pt-2 text-base font-medium text-accent"
           >
             {MORE.backToTheProject}
           </button>
@@ -294,7 +294,7 @@ export function projectsScreen({
             <button
               data-testid="to-projects"
               onClick={() => navigate({ view: 'projects-all' })}
-              className="mx-auto block pt-2 text-base font-medium text-accent"
+              className="max-sm:mx-auto block pt-2 text-base font-medium text-accent"
             >
               {MORE.seeTheProjects}
             </button>

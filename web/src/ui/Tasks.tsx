@@ -686,8 +686,9 @@ export function Tasks({
              the side; a phone has the disc beside its tabs. The Calendar
              keeps it: an event is made nowhere else there, whose list by
              day has no days to press. */
-    canMake && (wide || phone || asCalendar) && (
+    canMake && (
       <NewButton
+        hideButton={!wide && !phone && !asCalendar}
         /* On the Calendar it opens on an event, and says so. */
         label={asCalendar ? EVENTS.newEvent : MAKE.newTask}
         {...(asCalendar ? { testId: 'create-new-event' } : {})}

@@ -3219,12 +3219,20 @@ img[draggable='false'] {
   transform: translateY(100%);
   transition-duration: 160ms;
 }
-/* Its top bar's buttons are the size every button is, and a thumb's to
+/* Its action buttons are the size every button is, and a thumb's to
    press: six more above and below, 44 in all. */
 [data-sheet-bar] [data-control]::before {
   content: '';
   position: absolute;
   inset: -6px 0;
+}
+[data-dialog-panel][data-sheet] [data-sheet-close]::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 /* What scrolls in it ends on the writing dock while the dock is up, and
    on the home indicator while the keys are down. */

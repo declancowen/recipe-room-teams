@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, Fragment, createContext, useContext, useSyncExternalStore } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, Fragment, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { KIT as W } from '../../words/kit.js'
 import { type IconName, Icon } from '../glyphs.jsx'
@@ -331,21 +331,29 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
  * thumb and not on a row of its own over the work. `PhoneTabs` says where it
  * is; where there are no tabs the button stays in the head.
  */
-let disc: HTMLElement | null = null
-const heard = new Set<() => void>()
-export function setMakeSpot(el: HTMLElement | null): void {
-  disc = el
-  for (const f of heard) f()
-}
-function Made({ children }: { children: React.ReactNode }) {
-  const spot = useSyncExternalStore(
-    (f) => {
-      heard.add(f)
-      return () => heard.delete(f)
-    },
-    () => disc,
+export const MakeSlot = createContext<HTMLElement | null>(null)
+
+export function Made({ children }: { children: React.ReactNode }) {
+  const spot = useContext(MakeSlot)
+  /* Moving a portal to a different target remounts its children, losing
+     an open window and its draft on rotation. Move the target instead. */
+  const home = useRef<HTMLSpanElement>(null)
+  const [target] = useState(() => {
+    const node = document.createElement('span')
+    node.className = 'contents'
+    return node
+  })
+  useLayoutEffect(() => {
+    const parent = spot ?? home.current
+    parent?.appendChild(target)
+    return () => target.remove()
+  }, [spot, target])
+  return (
+    <>
+      <span ref={home} className="contents" />
+      {createPortal(children, target)}
+    </>
   )
-  return spot ? createPortal(children, spot) : children
 }
 
 /**
@@ -469,9 +477,7 @@ export function ToolHead({ title, action, children }: { title: string; action?: 
         </>
       ) : (
         <>
-          <span className="mr-auto flex min-w-px items-center gap-3">
-            <Made>{action}</Made>
-          </span>
+          <span className="mr-auto flex min-w-px items-center gap-3">{action && <Made>{action}</Made>}</span>
           {children}
         </>
       )}

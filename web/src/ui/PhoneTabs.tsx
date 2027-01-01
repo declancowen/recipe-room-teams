@@ -3,7 +3,6 @@ import { PHONE_TABS as W } from '../words/phoneTabs.js'
 import { INSTANCE } from '../words/instance.js'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Panel, Hairline } from './kit.jsx'
-import { setMakeSpot } from './kit/lists.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
 import type { WorkspaceLook } from './WorkspaceMark.jsx'
 import { useWorkspaces, waitingElsewhere } from '../data/workspaces.js'
@@ -30,11 +29,13 @@ import { edition } from '../edition.jsx'
 const PLACES_AT = ['my', 'projects-all', 'chat', 'search', 'more'] as const
 
 export function PhoneTabs({
+  setMakeSpot,
   view,
   waiting,
   here,
   onGo,
 }: {
+  setMakeSpot: (node: HTMLDivElement | null) => void
   view: string
   /** Unread across the rooms, for the count on Chat. */
   waiting: number
@@ -91,7 +92,7 @@ export function PhoneTabs({
             />
           )}
         </span>
-        <span className="truncate text-badge leading-3 font-medium">{label}</span>
+        <span className="max-w-full truncate text-badge leading-3 font-medium">{label}</span>
       </button>
     )
   }
