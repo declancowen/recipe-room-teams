@@ -79,6 +79,7 @@ import {
   editedAt,
   wholeRead,
   readingTask,
+  readTask,
   waitedFor,
 } from './taskDetail/model.js'
 import { branchName, Triage } from './taskDetail/triage.jsx'
@@ -648,7 +649,7 @@ export function TaskDetail({
   // biome-ignore lint/correctness/useExhaustiveDependencies: show and setBody are new on every render and close over taskId, which is listed
   const load = useCallback(async () => {
     const askedAt = Date.now()
-    const r = await api<Read>(`/tasks/${taskId}`)
+    const r = await readTask(taskId)
     // Before the body is drawn, so its pictures find their links in hand.
     primeUrls(r.files, r.sizes, r.displays)
     /* The screen has gone on to another task, and this answer drawn there
@@ -718,20 +719,13 @@ export function TaskDetail({
   }, [taskId])
 
   /*
-   * Drawn whole, or not yet.
-   *
-   * A task opened from a row the pointer never rested on — a key, a link,
-   * a notification, the palette — had only the row to start from: its
-   * title and facts drew at once, and its words, its parts and its
-   * comments arrived with the read a round trip later and pushed everything
-   * under the title down. Invisible on a laptop, where the round trip is a
-   * few milliseconds, and a block popping in on the deployment, where it is
-   * two hundred. So a task that is only a seed waits for its read, up to
-   * four hundred milliseconds, and then draws whatever it has.
+   * Draw what is known at once. Waiting for the full read hid even the
+   * row's title and facts behind comments, files and integrations. A cold
+   * link has no row; it still gains its way out after four hundred ms.
    */
   const landed = useRef<{ id: string; done: () => void } | null>(null)
   /* Or the press that opened it has already waited — `taskReady`. */
-  const wholeNow = (id: string) => wholeRead(recall<Read>(`task:${id}`)) || waitedFor(id)
+  const wholeNow = (id: string) => Boolean(recall<Read>(`task:${id}`)) || waitedFor(id)
   const [whole, setWhole] = useState(() => wholeNow(taskId))
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different wait
   useLayoutEffect(() => {

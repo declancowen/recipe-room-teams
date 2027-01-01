@@ -310,7 +310,12 @@ export function useTaskData({
 
   const [justDone, setJustDone] = useState<Set<string>>(new Set())
   const open = openId
-  const setOpen = (id: string | null) => onNavigate({ objectId: id })
+  const setOpen = (id: string | null) => {
+    // Long lists can evict this row's seed from the bounded task memory.
+    const row = tasks?.find((t) => t.id === id)
+    if (row) seen(row)
+    onNavigate({ objectId: id })
+  }
   /*
    * In the address, not in state.
    *
