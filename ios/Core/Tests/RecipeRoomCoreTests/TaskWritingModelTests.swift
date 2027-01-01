@@ -3,6 +3,23 @@ import Testing
 @testable import RecipeRoomCore
 @testable import RecipeRoomUI
 
+@Test @MainActor func unchangedFieldCallbacksDoNotKeepAnAcknowledgedDraftOpen() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = try Drafts(root: root, actor: "actor", workspace: "workspace")
+  let input = try await DraftCenter(store: store).input(.init(kind: "task-body", target: "task"))
+  input.set("nullable", .null)
+  #expect(input.value.object.keys.contains("nullable"))
+  input.text = "Sent words"
+  let attempt = try await input.begin(id: "save")
+  // Ending editing may flush the same value while the request is in flight.
+  input.text = "Sent words"
+  input.set("nullable", .null)
+  try await input.succeeded(attempt)
+  #expect(input.value.object.isEmpty)
+  #expect(!input.sending)
+}
+
 private actor WritingFixtureHTTP: HTTPTransport {
   let files: [String: Data]
   let session: Data

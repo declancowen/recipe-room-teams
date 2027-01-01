@@ -2,8 +2,8 @@
 
 Scope: the user's mobile task-list/detail screenshots and content-aware phone
 sheets. Web target is the phone-sheets delta over d7cac3c6. Native reading
-review target is 4357f93e, with task-write integration still awaiting native
-acceptance. No local Electron launch is permitted by the user's instruction.
+review started at 4357f93e and the integrated task-write review follows below.
+No local Electron launch is permitted by the user's instruction.
 
 ## Web review
 
@@ -58,3 +58,25 @@ it above; a bound coordinate tap on that visible control opened its picker.
 The edit walk then hit the device runner's missing keyboard HID service during
 text replacement; device recovery and remaining native edit/comment proof are
 recorded below when complete.
+
+After restarting the same T3 device, text replacement worked and a native
+description edit reached the isolated server. The sheet stayed open because
+an unchanged SwiftUI field callback advanced the draft revision while saving.
+DraftInput now ignores equal field values, retaining the distinction between
+an absent field and an explicit null. A regression begins a send, flushes the
+same text/null values and verifies that acknowledgement clears the input.
+The existing real-new-typing retention tests still pass: all 64 package tests
+and the signed iOS simulator build pass after this fix.
+
+The runner's missing keyboard HID service recurred after installing that build.
+The advised restart had only recovered text entry temporarily; further device
+input checks stopped. The final description-sheet dismissal, native comment
+submission and native board drag are not claimed as passing. Their model/API
+coverage remains in the package tests and isolated-server probe. This is an
+internal TestFlight release with those native acceptance gaps recorded.
+
+Web release bff35ab passed its automatic check/server/image/deploy jobs and the
+public health endpoint reports that commit. The emitted live CSS includes the
+new sheet bounds/lift variables and two-line task title treatment. The next
+main push includes the integrated native code and triggers the automatic iOS
+workflow; upload/Apple processing must be checked separately from local builds.

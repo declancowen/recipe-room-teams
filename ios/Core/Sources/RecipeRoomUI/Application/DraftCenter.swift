@@ -59,7 +59,9 @@ import RecipeRoomCore
     record.attemptID != nil && ["sending", "uncertain"].contains(record.value["attempt"]["state"].string ?? "")
   }
   public func set(_ field: String, _ value: JSONValue) {
-    guard !closed else { return }
+    // SwiftUI can flush an unchanged field when focus ends during a send.
+    // Only new input should keep an acknowledged draft open.
+    guard !closed, self.value.object[field] != value else { return }
     record.value = record.value.replacing("input", with: self.value.replacing(field, with: value))
       .replacing("input_revision", with: .number(Decimal(inputRevision + 1)))
     persist()
