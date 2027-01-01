@@ -296,9 +296,11 @@ jobs:
       ((github.event_name == 'push' && needs.image.result == 'success' && needs.image.outputs.current == 'true') ||
        (github.event_name == 'workflow_dispatch' && inputs.operation == 'activate'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
+      packages: read
+      attestations: read
     environment: production
     concurrency:
       group: web-production
@@ -335,7 +337,10 @@ jobs:
           HOST: ${{ secrets.WEB_HOST }}
           KNOWN: ${{ secrets.WEB_KNOWN_HOSTS }}
           PAIR: ${{ steps.target.outputs.pair }}
+          TOKEN: ${{ github.token }}
         run: |
+          set +x
+          export -n TOKEN KEY KNOWN
           umask 077
           dir=$(mktemp -d)
           trap 'rm -f "$dir/key" "$dir/hosts"' EXIT
@@ -343,7 +348,7 @@ jobs:
           printf '%s\n' "$KEY" > "$dir/key"
           printf '%s\n' "$KNOWN" > "$dir/hosts"
           unset KEY KNOWN
-          ssh -F /dev/null -nT -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          printf '%s\n' "$TOKEN" | ssh -F /dev/null -T -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$dir/hosts" -o ConnectTimeout=15 -o ServerAliveInterval=15 \
             "rr-deploy@$HOST" "$PAIR" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: failure()
