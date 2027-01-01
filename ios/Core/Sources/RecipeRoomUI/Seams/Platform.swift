@@ -14,15 +14,17 @@ public struct ThemeColor: Sendable {
     self.dark = dark
   }
   public var color: Color {
+    // System materials resolve colors on background rendering queues too.
+    // Capture immutable palettes without inheriting the UI actor.
     #if os(iOS)
       Color(
-        uiColor: UIColor { traits in
+        uiColor: UIColor { @Sendable [light, dark] traits in
           let c = traits.userInterfaceStyle == .dark ? dark : light
           return UIColor(red: c[0], green: c[1], blue: c[2], alpha: c[3])
         })
     #else
       Color(
-        nsColor: NSColor(name: nil) { appearance in
+        nsColor: NSColor(name: nil) { @Sendable [light, dark] appearance in
           let c = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
           return NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: c[3])
         })

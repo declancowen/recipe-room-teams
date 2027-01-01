@@ -40,3 +40,21 @@ unsigned build cannot stand in for a Keychain-capable running app.
 The task-write integration, actual software-keyboard form walk and final
 TestFlight upload are subsequent gates, not established by these reading
 screens or by the earlier macOS gallery renders.
+
+## Integrated native follow-up
+
+Integrated bd61da23 with the phone changes and automatic TestFlight workflow.
+The actual iPhone walk caught a background-rendering crash when opening New
+task: UIColor's dynamic provider inherited the UI package's MainActor isolation.
+Both platform color providers now explicitly use Sendable callbacks capturing
+the immutable light/dark palettes. The simulator build and all 63 package tests
+pass after the fix. The form now opens repeatedly without that crash.
+
+Verified the software keyboard with title/description fields, a short priority
+sheet, returning to the form, cancel/reopen with preserved title/body/priority,
+and successful native task creation. The platform's accessibility frame briefly
+reported a field control under the keyboard although the live screenshot showed
+it above; a bound coordinate tap on that visible control opened its picker.
+The edit walk then hit the device runner's missing keyboard HID service during
+text replacement; device recovery and remaining native edit/comment proof are
+recorded below when complete.
