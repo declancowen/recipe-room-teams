@@ -229,7 +229,7 @@ public enum Words {
             public static let `longEnough` = "Long enough"
             public static let `atLeastForNew` = "At least 12 characters for a new account"
             public static let `atLeast` = "At least 12 characters"
-            public static func `moreCharacters`(_ value: String) -> String { "__VALUE__ more characters".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `moreCharacters`(_ value: String) -> String { Int(value) == 1 ? "1 more character" : "__VALUE__ more characters".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `linkWorks` = "The link works for 24 hours. Can’t find it? Check your spam folder, or send another."
             public static func `openInbox`(_ value: String) -> String { "Open __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `sending` = "Sending…"
@@ -343,7 +343,7 @@ public enum Words {
             public static let `couldntSendLink` = "Couldn’t send the link. Try again."
             public static let `setPassword` = "Set password"
             public static let `passwordChanged` = "Password changed."
-            public static func `passwordChangedOut`(_ value: String) -> String { "Password changed. __VALUE__ other devices were signed out.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `passwordChangedOut`(_ value: String) -> String { Int(value) == 1 ? "Password changed. Your other device was signed out." : "Password changed. __VALUE__ other devices were signed out.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `wrongPasswordOrCode` = "Incorrect password or code. Try again."
             public static let `wrongPassword` = "Incorrect password. Try again."
             public static let `tooManyTries` = "Too many tries. Wait a few minutes and try again."
@@ -367,7 +367,7 @@ public enum Words {
             public static let `notTranslated` = "Tasks, messages, names and anything else people write aren’t translated."
             public static let `tokensAbout` = "A token can do only what you can do, and its actions show under your name in Activity."
             public static let `howToConnect` = "How to connect"
-            public static func `projects`(_ value: String) -> String { "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `projects`(_ value: String) -> String { Int(value) == 1 ? "1 project" : "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `allYourProjects` = "All your projects"
             public static let `colLastUsed` = "Last used"
             public static let `colExpires` = "Expires"
@@ -529,7 +529,7 @@ public enum Words {
             public static let `webhook` = "Webhook URL"
             public static let `webhookHint` = "Where Recipe Room sends a task given to the agent, or a mention of it. Signed, like every webhook."
             public static func `connectedBy`(_ value: String) -> String { "Connected by __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `inProjects`(_ value: String) -> String { "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `inProjects`(_ value: String) -> String { Int(value) == 1 ? "1 project" : "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `activeAgo`(_ value: String) -> String { "active __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `neverActive` = "not active yet"
             public static let `disconnect` = "Disconnect"
@@ -740,7 +740,7 @@ public enum Words {
             public static let `inviteOrConnect` = "Invite people or connect an agent"
             public static let `groupPeople` = "People"
             public static let `groupAgents` = "AI Agents"
-            public static func `nAgents`(_ value: String) -> String { "__VALUE__ AI agents".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nAgents`(_ value: String) -> String { Int(value) == 1 ? "1 AI agent" : "__VALUE__ AI agents".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `colJoined` = "Joined"
             public static let `colConnectedBy` = "Connected by"
             public static let `colActive` = "Last active"
@@ -758,7 +758,7 @@ public enum Words {
             public static let `couldntSendAgain` = "Couldn’t send it again. Try again later."
             public static let `owner` = "Owner"
             public static let `member` = "Member"
-            public static func `nProjects`(_ value: String) -> String { "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nProjects`(_ value: String) -> String { Int(value) == 1 ? "1 project" : "__VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noProjectsYet` = "no projects yet"
             public static func `until`(_ value: String) -> String { "until __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `ownerOnlySettings` = "Only the owner can change this workspace’s settings."
@@ -770,7 +770,7 @@ public enum Words {
             public static func `removeName`(_ value: String) -> String { "Remove __VALUE__?".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `remove` = "Remove"
             public static let `removeSays` = "They’ll lose access to this workspace right away and come off their open tasks. Their messages, tasks and files stay. To bring them back, invite them again."
-            public static func `removeLinks`(_ value: String) -> String { "Also revoke __VALUE__ open invite links".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `removeLinks`(_ value: String) -> String { Int(value) == 1 ? "Also revoke the open invite link" : "Also revoke __VALUE__ open invite links".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `removeLinksSays` = "Anyone who has an open link can still use it to join."
             public static func `nOpen`(_ value: String) -> String { "__VALUE__ open".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `nothingOpen` = "Nothing open"
@@ -974,7 +974,7 @@ public enum Words {
             public static let `projectCanSee` = "Everyone on this project can see this chat."
             public static let `channelCanSee` = "Only people in this channel can see it."
             public static let `conversationCanSee` = "Only people in this conversation can see it."
-            public static func `newMessages`(_ value: String) -> String { "__VALUE__ new messages".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `newMessages`(_ value: String) -> String { Int(value) == 1 ? "1 new message" : "__VALUE__ new messages".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `noMatch`(_ value: String) -> String { "No messages match “__VALUE__”.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `showMore` = "Show more"
             public static let `shared` = "Media, files and links"
@@ -1026,7 +1026,7 @@ public enum Words {
             public static func `hoursAgo`(_ value: String) -> String { "__VALUE__h ago".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `daysAgo`(_ value: String) -> String { "__VALUE__d ago".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `onDay`(_ value: String) -> String { "__VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `replies`(_ value: String) -> String { "__VALUE__ replies".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `replies`(_ value: String) -> String { Int(value) == 1 ? "1 reply" : "__VALUE__ replies".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `lastReply`(_ value: String) -> String { "Last reply __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `deleteForEveryone` = "Delete this message for everyone?"
             public static let `editMessage` = "Edit message"
@@ -1035,7 +1035,7 @@ public enum Words {
             public static let `closeThread` = "Close thread"
             public static let `reply` = "Reply…"
             public static func `peopleInChat`(_ value: String) -> String { "People in this chat: __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `people`(_ value: String) -> String { "__VALUE__ people".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `people`(_ value: String) -> String { Int(value) == 1 ? "1 person" : "__VALUE__ people".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `youMark` = " · you"
             public static let `owner` = "Owner"
             public static func `messageTo`(_ value: String) -> String { "Message __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -1086,7 +1086,7 @@ public enum Words {
         public enum CHATS {
             public static let `head` = "Chat"
             public static let `start` = "New chat"
-            public static func `nChats`(_ value: String) -> String { "__VALUE__ chats".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nChats`(_ value: String) -> String { Int(value) == 1 ? "1 chat" : "__VALUE__ chats".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `nUnread`(_ value: String) -> String { "__VALUE__ unread".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `left` = "People who left"
             public static let `leftAbout` = "They were removed from the workspace or deleted their account. You can still read these chats."
@@ -1153,7 +1153,7 @@ public enum Words {
             public static let `download` = "Download"
             public static let `file` = "File"
             public static let `couldNotShow` = "This couldn’t be shown."
-            public static func `attachments`(_ value: String) -> String { "__VALUE__ attachments".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `attachments`(_ value: String) -> String { Int(value) == 1 ? "1 attachment" : "__VALUE__ attachments".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `downloadAll` = "Download all"
             public static let `open` = "Open"
         }
@@ -1190,14 +1190,14 @@ public enum Words {
             public static func `binHint`(_ value: String) -> String { "Deleted files stay here for __VALUE__ days, then go for good.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `deletedBy`(_ value: String) -> String { "Deleted by __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `deletedByYou` = "Deleted by you"
-            public static func `daysLeft`(_ value: String) -> String { "__VALUE__ days left".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `daysLeft`(_ value: String) -> String { Int(value) == 1 ? "1 day left" : "__VALUE__ days left".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `restore` = "Restore"
             public static func `restoreName`(_ value: String) -> String { "Restore __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `deleteForever` = "Delete forever"
             public static func `deleteForeverName`(_ value: String) -> String { "Delete __VALUE__ forever".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `deleteForeverAsk`(_ value: String) -> String { "Delete “__VALUE__” forever?".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `cannotBeUndone` = "It goes now, with its comments, and this can’t be undone."
-            public static func `andItsPictures`(_ value: String) -> String { "The __VALUE__ files in it go too.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `andItsPictures`(_ value: String) -> String { Int(value) == 1 ? "The file in it goes too." : "The __VALUE__ files in it go too.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `make` = "New"
             public static let `addedBy` = "Added by"
             public static let `lastUpdated` = "Updated"
@@ -1259,8 +1259,8 @@ public enum Words {
             public static let `folderGone` = "This folder isn’t available."
             public static let `folders` = "Folders"
             public static let `whereItIs` = "Where it is"
-            public static func `items`(_ value: String) -> String { "__VALUE__ items".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `andWhatIsInIt`(_ value: String) -> String { "The __VALUE__ items in it go too.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `items`(_ value: String) -> String { Int(value) == 1 ? "1 item" : "__VALUE__ items".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `andWhatIsInIt`(_ value: String) -> String { Int(value) == 1 ? "The item in it goes too." : "The __VALUE__ items in it go too.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `couldNotMove` = "Couldn’t move it there."
             public static let `colour` = "Colour"
             public static let `folderColour` = "Folder colour"
@@ -1451,7 +1451,7 @@ public enum Words {
             public static let `chosenPeople` = "Chosen people"
             public static func `agentOf`(_ value: String) -> String { "__VALUE__’s agent".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `onlyYou` = "Only you"
-            public static func `sharedWith`(_ value: String) -> String { "Shared with __VALUE__ people".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `sharedWith`(_ value: String) -> String { Int(value) == 1 ? "Shared with 1 person" : "Shared with __VALUE__ people".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `draft` = "Draft"
             public static let `privateDocument` = "Private document"
             public static let `published` = "Published"
@@ -1511,7 +1511,7 @@ public enum Words {
             public static let `taskTitle` = "Task title"
             public static let `noList` = "No list"
             public static let `noOne` = "No one"
-            public static func `labels`(_ value: String) -> String { "__VALUE__ labels".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `labels`(_ value: String) -> String { Int(value) == 1 ? "1 label" : "__VALUE__ labels".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `dueOfNewTask` = "Due date of the new task"
             public static let `startOfNewTask` = "Start date of the new task"
             public static let `postTitle` = "Announcement title"
@@ -1529,7 +1529,7 @@ public enum Words {
             public static let `templateName` = "Template name"
             public static let `rename` = "Rename"
             public static let `deleteTemplate` = "Delete template"
-            public static func `addsSubtasks`(_ value: String) -> String { "Adds __VALUE__ subtasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `addsSubtasks`(_ value: String) -> String { Int(value) == 1 ? "Adds 1 subtask" : "Adds __VALUE__ subtasks".replacingOccurrences(of: "__VALUE__", with: value) }
         }
     }
     public enum Nowhere {
@@ -1650,7 +1650,7 @@ public enum Words {
             public static let `postsHint` = "Use announcements for news and decisions."
             public static let `postsWait` = "When someone posts an announcement, it appears here."
             public static func `asked`(_ value: String) -> String { " · asked __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `replies`(_ value: String) -> String { "__VALUE__ replies".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `replies`(_ value: String) -> String { Int(value) == 1 ? "1 reply" : "__VALUE__ replies".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `findInDocs` = "Find in files"
             public static let `addToDocs` = "Add to files"
             public static let `uploadFile` = "Upload file"
@@ -1688,7 +1688,7 @@ public enum Words {
             public static func `nameOf`(_ value: String) -> String { "Name of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `startOf`(_ value: String) -> String { "Start of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `endOf`(_ value: String) -> String { "End of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `tasks`(_ value: String) -> String { "__VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `tasks`(_ value: String) -> String { Int(value) == 1 ? "1 task" : "__VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `removeKeepTasks` = "Remove, keep tasks"
             public static let `couldNotAddSprint` = "Couldn’t add the sprint. Try again."
             public static let `sprintName` = "Sprint name"
@@ -1742,10 +1742,10 @@ public enum Words {
             public static let `importHint` = "Export from Jira, Asana, Linear or any spreadsheet as CSV. You’ll choose which column is which before anything is added."
             public static let `chooseFile` = "Choose file"
             public static let `importEmpty` = "That file has no rows to import."
-            public static func `importRows`(_ value: String) -> String { "__VALUE__ rows found".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `importN`(_ value: String) -> String { "Import __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `importRows`(_ value: String) -> String { Int(value) == 1 ? "1 row found" : "__VALUE__ rows found".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `importN`(_ value: String) -> String { Int(value) == 1 ? "Import 1 task" : "Import __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `importing`(_ value: String) -> String { "Importing… __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `importDone`(_ value: String) -> String { "__VALUE__ tasks imported.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `importDone`(_ value: String) -> String { Int(value) == 1 ? "1 task imported." : "__VALUE__ tasks imported.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `importStopped`(_ value: String) -> String { "Stopped after __VALUE__.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `statusesHint` = "Where each status in the file goes"
             public static let `colTitle` = "Title"
@@ -1785,14 +1785,14 @@ public enum Words {
             public static let `noLongerAMember` = "no longer a member"
             public static let `changeColour` = "Change colour"
             public static func `changeColourFor`(_ value: String) -> String { "Change colour for __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `removeFrom`(_ value: String) -> String { "Remove from __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `removeFrom`(_ value: String) -> String { Int(value) == 1 ? "Remove from 1 task" : "Remove from __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `labelExists` = "A label with this name already exists."
             public static func `colourOf`(_ value: String) -> String { "Colour of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `move`(_ value: String) -> String { "Move __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `dragToReorder` = "Drag to reorder, or use the arrow keys"
             public static func `changeIconFor`(_ value: String) -> String { "Change icon for __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `removeNamed`(_ value: String) -> String { "Remove __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `whereTheyGo`(_ value: String) -> String { "This list has __VALUE__ tasks. Choose where they go.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `whereTheyGo`(_ value: String) -> String { Int(value) == 1 ? "This list has 1 task. Choose where it goes." : "This list has __VALUE__ tasks. Choose where they go.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `moveTasksTo` = "Move tasks to"
             public static let `noList` = "No list"
         }
@@ -1810,7 +1810,7 @@ public enum Words {
             public static let `pressAgain` = "Press again"
             public static func `archivedOn`(_ value: String) -> String { "archived __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `lessThanADay` = "less than a day left"
-            public static func `daysLeft`(_ value: String) -> String { "__VALUE__ days left".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `daysLeft`(_ value: String) -> String { Int(value) == 1 ? "1 day left" : "__VALUE__ days left".replacingOccurrences(of: "__VALUE__", with: value) }
         }
     }
     public enum Push {
@@ -1844,14 +1844,14 @@ public enum Words {
     public enum Reports {
         public enum REPORTS {
             public static let `open` = "Open"
-            public static func `inProjects`(_ value: String) -> String { "In __VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `inProjects`(_ value: String) -> String { Int(value) == 1 ? "In 1 project" : "In __VALUE__ projects".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `overdue` = "Overdue"
-            public static func `oldest`(_ value: String) -> String { "Oldest is __VALUE__ days late".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `oldest`(_ value: String) -> String { Int(value) == 1 ? "Oldest is 1 day late" : "Oldest is __VALUE__ days late".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noneLate` = "Nothing late"
             public static let `dueThisWeek` = "Due this week"
             public static func `unassignedOf`(_ value: String) -> String { "__VALUE__ unassigned".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `unassigned` = "Unassigned"
-            public static func `withDate`(_ value: String) -> String { "__VALUE__ have a due date".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `withDate`(_ value: String) -> String { Int(value) == 1 ? "1 has a due date" : "__VALUE__ have a due date".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `doneWeek` = "Done in 7 days"
             public static func `weekBefore`(_ value: String) -> String { "__VALUE__ the week before".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `workload` = "Workload"
@@ -1866,7 +1866,7 @@ public enum Words {
             public static let `laneNumbers` = "Overview"
             public static let `lanePeople` = "Team"
             public static let `laneCharts` = "Progress"
-            public static func `queueSay`(_ value: String) -> String { "__VALUE__ open tasks have nobody on them.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `queueSay`(_ value: String) -> String { Int(value) == 1 ? "1 open task has nobody on it." : "__VALUE__ open tasks have nobody on them.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `queueHint` = "Drag a task onto a person to assign it."
             public static let `queueFind` = "Find in the queue"
             public static let `queueAnyProject` = "All projects"
@@ -1881,7 +1881,7 @@ public enum Words {
             public static let `undone` = "Undone."
             public static let `notGiven` = "Couldn’t assign it. Everything is back as it was."
             public static let `weeks` = "Finished and new"
-            public static func `weeksNote`(_ value: String) -> String { "Tasks a week, last __VALUE__ weeks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `weeksNote`(_ value: String) -> String { Int(value) == 1 ? "Tasks this week" : "Tasks a week, last __VALUE__ weeks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `done` = "Done"
             public static let `added` = "New"
             public static let `finished` = "Finished"
@@ -2000,7 +2000,7 @@ public enum Words {
             public static let `resumeIdButton` = "Copy session ID"
             public static func `resumeId`(_ value: String) -> String { "Copies this run’s session ID, to continue it on __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `copied` = "Copied"
-            public static func `steps`(_ value: String) -> String { "__VALUE__ steps".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `steps`(_ value: String) -> String { Int(value) == 1 ? "1 step" : "__VALUE__ steps".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `showSteps` = "Show steps"
             public static let `hideSteps` = "Hide steps"
             public static let `noSteps` = "Nothing yet."
@@ -2347,8 +2347,8 @@ public enum Words {
             public static let `aTask` = "A task"
             public static let `notOnATask` = "Not on a task"
             public static let `activity` = "Activity"
-            public static func `activeDays`(_ value: String) -> String { "__VALUE__ active days".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `actions`(_ value: String) -> String { "__VALUE__ actions".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `activeDays`(_ value: String) -> String { Int(value) == 1 ? "1 active day" : "__VALUE__ active days".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `actions`(_ value: String) -> String { Int(value) == 1 ? "1 action" : "__VALUE__ actions".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `less` = "Less"
             public static let `more` = "More"
         }
@@ -2361,7 +2361,7 @@ public enum Words {
             public static func `updated`(_ value: String) -> String { "Updated __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `completed`(_ value: String) -> String { "Completed “__VALUE__”".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `completeAsk`(_ value: String) -> String { "Complete “__VALUE__”?".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `completeParts`(_ n: Int) -> String { n == 1 ? "Its open sub-task will be completed too." : "Its __VALUE__ open sub-tasks will be completed too.".replacingOccurrences(of: "__VALUE__", with: String(n)) }
+            public static func `completeParts`(_ value: String) -> String { Int(value) == 1 ? "Its open sub-task will be completed too." : "Its __VALUE__ open sub-tasks will be completed too.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `complete` = "Complete"
         }
     }
@@ -2390,16 +2390,16 @@ public enum Words {
             public static let `copyHere` = "A copy with its own number, beside the original."
             public static func `copyThere`(_ value: String) -> String { "A copy in __VALUE__, with its own number. The original stays where it is.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `copyList`(_ value: String) -> String { "Goes to __VALUE__.".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `copyParts`(_ value: String) -> String { "__VALUE__ subtasks are copied, done or not as they are.".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `copyFiles`(_ value: String) -> String { "__VALUE__ files in the description are copied.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `copyParts`(_ value: String) -> String { Int(value) == 1 ? "1 subtask is copied, done or not as it is." : "__VALUE__ subtasks are copied, done or not as they are.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `copyFiles`(_ value: String) -> String { Int(value) == 1 ? "1 file in the description is copied." : "__VALUE__ files in the description are copied.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `copyLabels`(_ value: String) -> String { "Labels left off: __VALUE__.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `copyNotCarried` = "Comments, history, time and the sprint stay with the original."
             public static let `copyNotCarriedButComments` = "History, time and the sprint stay with the original."
             public static let `copyComments` = "Copy the comments too"
-            public static func `copyCommentsGo`(_ value: String) -> String { "__VALUE__ comments are copied, under their authors’ names. No one is notified.".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `copyCommentFiles`(_ value: String) -> String { "__VALUE__ files in the comments are copied.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `copyCommentsGo`(_ value: String) -> String { Int(value) == 1 ? "1 comment is copied, under its author’s name. No one is notified." : "__VALUE__ comments are copied, under their authors’ names. No one is notified.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `copyCommentFiles`(_ value: String) -> String { Int(value) == 1 ? "1 file in the comments is copied." : "__VALUE__ files in the comments are copied.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `copyTooManyComments` = "Too many comments to copy. Copy the task without them."
-            public static func `copyCommentsEdited`(_ value: String) -> String { "__VALUE__ comments edited by someone else stay with the original.".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `copyCommentsEdited`(_ value: String) -> String { Int(value) == 1 ? "1 comment edited by someone else stays with the original." : "__VALUE__ comments edited by someone else stay with the original.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `copyRepeats` = "It repeats like the original. If the copy replaces it, set the original to “Doesn’t repeat”, or both will keep repeating."
             public static let `copyRepeatTime` = "The schedule stays with the original. Set it again on the copy."
             public static func `copyRepeatDropped`(_ value: String) -> String { "It arrives done in __VALUE__, so it won’t repeat.".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -2412,7 +2412,7 @@ public enum Words {
             public static func `dueOn`(_ value: String) -> String { "Due __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noList` = "No list"
             public static let `noOne` = "No one"
-            public static func `nLabels`(_ value: String) -> String { "__VALUE__ labels".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nLabels`(_ value: String) -> String { Int(value) == 1 ? "1 label" : "__VALUE__ labels".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noPriority` = "None"
             public static func `dueDateOf`(_ value: String) -> String { "Due date of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `startDateOf`(_ value: String) -> String { "Start date of __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -2468,9 +2468,9 @@ public enum Words {
             public static func `created`(_ value: String) -> String { "Created __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `updated`(_ value: String) -> String { "Updated __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `deletedOne`(_ value: String) -> String { "Deleted __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `deletedMany`(_ value: String) -> String { "Deleted __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `deletedMany`(_ value: String) -> String { Int(value) == 1 ? "Deleted 1 task" : "Deleted __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `selected`(_ value: String) -> String { "__VALUE__ selected".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `nTasks`(_ value: String) -> String { "__VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nTasks`(_ value: String) -> String { Int(value) == 1 ? "1 task" : "__VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noAssignee` = "No assignee"
             public static let `noLabels` = "No labels"
             public static let `noPriority` = "No priority"
@@ -2486,7 +2486,7 @@ public enum Words {
             public static func `statusIs`(_ value: String) -> String { "Status: __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `notOnProject` = "Not on this project"
             public static func `doneCount`(_ value: String) -> String { "__VALUE__ done".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `openCount`(_ value: String) -> String { "__VALUE__ open tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `openCount`(_ value: String) -> String { Int(value) == 1 ? "1 open task" : "__VALUE__ open tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `expand`(_ value: String) -> String { "Expand __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `collapse`(_ value: String) -> String { "Collapse __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `takesHere`(_ value: String) -> String { "__VALUE__ takes tasks here".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -2529,8 +2529,8 @@ public enum Words {
             public static let `noOneByThatName` = "No one by that name."
             public static func `waitingOn`(_ value: String) -> String { "Waiting on __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `dropAList` = "Drop a list to make tasks"
-            public static func `makeTasksAsk`(_ value: String) -> String { "Make __VALUE__ tasks?".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `makeTasks`(_ value: String) -> String { "Make __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `makeTasksAsk`(_ value: String) -> String { Int(value) == 1 ? "Make 1 task?" : "Make __VALUE__ tasks?".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `makeTasks`(_ value: String) -> String { Int(value) == 1 ? "Make 1 task" : "Make __VALUE__ tasks".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `tickedGo`(_ value: String) -> String { "Ticked items go in __VALUE__.".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `listTooLarge` = "This file is too large to read as a list."
             public static let `listEmpty` = "There are no items in this file."
@@ -2541,7 +2541,7 @@ public enum Words {
             public static let `votesWord` = "Votes"
             public static func `voteFor`(_ value: String) -> String { "Vote for __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `unvoteFor`(_ value: String) -> String { "Remove your vote for __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
-            public static func `nVotes`(_ value: String) -> String { "__VALUE__ votes".replacingOccurrences(of: "__VALUE__", with: value) }
+            public static func `nVotes`(_ value: String) -> String { Int(value) == 1 ? "1 vote" : "__VALUE__ votes".replacingOccurrences(of: "__VALUE__", with: value) }
             public static let `noVotes` = "No votes"
         }
     }

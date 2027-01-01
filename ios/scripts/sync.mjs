@@ -56,7 +56,11 @@ for(const [file,parts] of Object.entries(dictionary)) {
     try {
      if(value.length===1) {
       const marker='__VALUE__'; const marked=value(marker); const singular=value(1); const plural=value(2);
-      if(typeof marked==='string' && marked.includes(marker) && !/\bundefined\b/.test(marked)) {
+      const pluralTemplate=typeof plural==='string' ? plural.replaceAll('2',marker) : null;
+      const numeric=typeof singular==='string' && pluralTemplate && value(5)===pluralTemplate.replaceAll(marker,'5') && value(21)===pluralTemplate.replaceAll(marker,'21') && singular!==pluralTemplate.replaceAll(marker,'1');
+      if(numeric) {
+       words+=`            public static func \`${key}\`(_ value: String) -> String { Int(value) == 1 ? ${swift(singular)} : ${swift(pluralTemplate)}.replacingOccurrences(of: "__VALUE__", with: value) }\n`;
+      } else if(typeof marked==='string' && marked.includes(marker) && !/\bundefined\b/.test(marked)) {
        words+=`            public static func \`${key}\`(_ value: String) -> String { ${swift(marked)}.replacingOccurrences(of: "__VALUE__", with: value) }\n`;
       } else if(typeof singular==='string' && typeof plural==='string' && typeof value(5)==='string' && typeof value(21)==='string') {
        words+=`            public static func \`${key}\`(_ n: Int) -> String { n == 1 ? ${swift(singular)} : ${swift(plural.replaceAll('2','__VALUE__'))}.replacingOccurrences(of: "__VALUE__", with: String(n)) }\n`;
