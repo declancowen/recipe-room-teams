@@ -60,3 +60,27 @@ yet. The full task-writing part, local-server mutation probes and native walks
 remain in progress. Projection.swift and TaskReading.swift are temporarily
 reserved for Opus's read-only data mappings; implementation has not changed them.
 Signing, version/build settings and TestFlight tooling stay with the parent.
+
+## Task component adapters being built
+
+- `TaskCreationModel.open(runtime:project:parent:tab:)`: durable `draft`,
+  `canCreate`, `problem`, `createdID`, `submit()`. A parent selects step creation.
+- `TaskCommentModel.open(runtime:task:parent:tab:)`: durable `draft`,
+  `canComment`, `problem`, `sentID`, `submit()`. The parent is normalized to a
+  root comment when already loaded; the server remains authoritative.
+- `TaskFieldModel.open(runtime:task:field:tab:)`: durable `value`, capability
+  gate, typed list/person/label/cycle options, `problem`, `saved`, `submit()`.
+- `TaskBodyModel.open(runtime:task:tab:)`: durable JSON `body` and original
+  version, `locked`, `canEdit`, `stale`, `problem`, `saved`, `submit()`; explicit
+  `rebaseKeepingMine()` / `useServerVersion()` conflict choices. Reopening never
+  silently moves an old draft onto the current server version.
+
+These models are being compiled/probed before acceptance. Views may bind their
+input and invoke callbacks, without HTTP or rollback state. Dismiss presentations
+on account/workspace scope change. Enable native task writes separately: do not
+flip the global chat composer off web handoff until Part 2 is wired and tested.
+
+The parent also reserves Package.swift resource handling, Client.login and
+RoomRuntime.signIn for its TestFlight/sign-in fixes until its merge SHA arrives.
+Part 3 push is planned in `PUSH-PLAN.md`; server support already exists and needs
+an evidence-based gap audit before another migration or sender is added.

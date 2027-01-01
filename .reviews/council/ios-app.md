@@ -161,3 +161,19 @@ and its shared lock released. Native drag/interaction, the full simulator build
 and all new isolated-server write proofs remain outstanding.
 Read the newest ledger turn and `ios/DESIGN-HANDOFF.md` before reviewing this
 follow-on. No Council or independent review has been run.
+
+## Task-writing verification checkpoint
+
+After disk recovery, the Core/Probe product built and 51 package tests passed.
+The isolated-server write probe passed create/edit/comment/reply/step/completion,
+refusals, stale and locked-body variants, 20 mixed moves and injected loss of
+committed create/patch responses with one wire send each. It cleaned only its
+own created IDs and signed out. The coordinator asked that the shared local
+server remain up. The first attempted probe found no listeners; the coordinator
+was notified before a fresh throwaway instance was started. No live API was used.
+
+New native controls are not yet wired: this is not Part 1 acceptance. Component
+225746ab and sign-in fix 8b3526de are next to merge; preserve their UI, resource
+processing and sign-in screen. Device/drag, app build and final integrated review
+remain open. Push is planned after chat, using the existing APNs pipeline unless
+a specific gap requires a separately released server change.

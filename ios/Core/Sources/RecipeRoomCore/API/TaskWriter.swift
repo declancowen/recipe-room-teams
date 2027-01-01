@@ -11,7 +11,16 @@ import Foundation
     let token = try answers.beginTaskChange(id, fields: patch.optimistic)
     do {
       let response = try await client.send(.patch, Path("/api/tasks/\(id)"), patch, as: API.TaskChanged.self, tab: tab)
-      guard try await answers.acceptTaskChange(token, response: response) else { throw Failure.signedOut }
+      var canonical: Data?
+      var canonicalFailure: Failure?
+      if patch.fields["body"] != nil {
+        // TaskChanged is list-shaped. The server can normalize reference labels
+        // in a body, so the submitted JSON is not a canonical read response.
+        do { canonical = try await client.readRaw(Path("/api/tasks/\(id)"), tab: tab) }
+        catch { canonicalFailure = (error as? Failure) ?? .unreachable }
+      }
+      guard try await answers.acceptTaskChange(token, response: response, canonical: canonical,
+        canonicalFailure: canonicalFailure) else { throw Failure.signedOut }
       return response
     } catch {
       answers.refuseTaskChange(token)

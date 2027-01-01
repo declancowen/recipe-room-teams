@@ -102,6 +102,18 @@ import RecipeRoomCore
     persist()
     try await flush()
   }
+  /// Persist before sending; an acknowledged write remains acknowledged even
+  /// if clearing its local draft later encounters a disk error.
+  public func send<Result>(id: String, retrySameAttempt: Bool = false,
+    operation: (Attempt) async throws -> Result) async throws -> Result {
+    let attempt = try await begin(id: id, retrySameAttempt: retrySameAttempt)
+    let result: Result
+    do { result = try await operation(attempt) }
+    catch { await refused(error); throw error }
+    do { try await succeeded(attempt) }
+    catch { failure = (error as? Failure)?.message ?? NativeWords.error }
+    return result
+  }
   public func refused(_ error: any Error) async {
     guard !closed else { return }
     sending = false

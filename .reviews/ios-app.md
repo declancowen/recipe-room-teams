@@ -27,6 +27,49 @@ lifecycle, generated API/words/tokens, sample/live boundaries, local processes.
 | Outcome | Task-writing work in progress; resource stop and native verification remain open; no broad all-clear |
 | Independent review | Not run; Opus UI review follows the T3 restart. Council was not invoked. |
 
+## Turn 5 — 2027-01-01, task write/model proof before UI integration
+
+**Target:** follow-on from `2c2d6b23`. **Outcome:** Core/model and isolated-server
+checks green; Part 1 UI integration and native acceptance remain open. No new
+writing controls are exposed by this checkpoint. **Risk / confidence:** high /
+medium for tested API and model behavior; native interaction unverified.
+
+The local write probe created uniquely named tasks on the throwaway service,
+then exercised title/date/priority/assignment/labels/body/comments/replies/steps,
+step completion and 20 mixed moves. Corresponding 4xx variants, stale descriptions,
+locked table preservation and a second-level step refusal passed. The probe
+intentionally lost successful create/patch responses, observed one wire send each
+and reconciled the committed rows through REST. These are injected response-loss
+proofs, not physical-network or device gesture evidence. Only its own created
+IDs were cleaned. It signed out. The shared server remains running at the
+coordinator's explicit request; no production endpoint was contacted.
+
+The first probe run could not connect: neither 8821 nor 5481 had a listener. The
+coordinator was notified before starting the existing isolated helper. A fresh
+seeded instance then passed the probe. Its PIDs remain in the ignored local
+process record; never stop it until the coordinator releases it.
+
+**Validation:** Probe product built in 34.40 s; expanded `swift test` passed
+**51 tests**, 0 failed. No simulator/Electron launch or additional agents. Builds
+held the shared lock, began below the agreed load threshold and respected the
+12 GiB disk floor. The generic iOS app gate and post-merge UI checks are pending.
+
+**Source review findings:** IOS-016: a list-shaped TaskChanged cannot establish
+a canonical body; body writes now read TaskRead and invalidate a detail if that
+canonical answer is unavailable, preventing an old body/new-version pairing.
+A dedicated regression checks server normalization and missing canonical reads.
+IOS-017: a reopened body draft must retain its old base version; the model and
+stale fixture regression prove this. Existing draft regressions also cover newer
+typing after sends, immutable retries and unkeyed ambiguous-create blocking.
+Successful server writes are not turned into failed sends by a later local
+cleanup error. Final challenge/review follows UI wiring and the full app gate.
+
+The provided component and sign-in commits are next to integrate. Keep their
+visual design, resource processing and whole sign-in screen. Projection and
+TaskReading are released for behavior integration after the component merge.
+Part 3 push is planned in `ios/PUSH-PLAN.md`; existing APNs registration, sender
+and migrations were found, so add only a demonstrated gap after Part 2.
+
 ## Turn 4 — 2027-01-01, task-writing foundations in progress
 
 **Target:** follow-on from `46a2b99c`; tasks first, then chat, then remaining

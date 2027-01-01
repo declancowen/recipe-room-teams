@@ -274,21 +274,37 @@ public struct Answer<Value> {
     guard token.epoch == epoch else { return }
     taskOverlays[token.key] = nil
   }
-  @discardableResult public func acceptTaskChange(_ token: TaskChange, response: API.TaskChanged) async throws -> Bool {
+  @discardableResult public func acceptTaskChange(_ token: TaskChange, response: API.TaskChanged,
+    canonical: Data? = nil, canonicalFailure: Failure? = nil) async throws -> Bool {
     guard token.epoch == epoch, let overlay = taskOverlays.removeValue(forKey: token.key) else { return false }
-    guard response.ok, let task = response.task else {
+    guard response.ok, let task = response.task, task.id == token.id else {
       throw Failure.unreadable(path: "/api/tasks/\(token.id)", at: "task")
     }
     let row = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(task))
     var changed = [Path: Data]()
+    var invalidated = [Path]()
+    let changesBody = overlay.fields["body"] != nil
+    var detail = canonical
+    if let bytes = detail {
+      if (try? JSONDecoder().decode(API.TaskRead.self, from: bytes).task.id) != token.id { detail = nil }
+    }
     for (path, entry) in entries {
       guard let data = entry.data, let value = try? JSONDecoder().decode(JSONValue.self, from: data) else { continue }
+      if changesBody, value["task"]["id"].string == token.id {
+        if let bytes = detail, let newValue = try? JSONDecoder().decode(JSONValue.self, from: bytes),
+          let old = value["task"]["updated_at"].string.flatMap(Moments.parse),
+          let incoming = newValue["task"]["updated_at"].string.flatMap(Moments.parse), old > incoming { continue }
+        // Never combine a new version stamp with the old description. If the
+        // canonical read is unavailable, require a fresh read before editing.
+        entries[path] = Entry(data: detail, state: detail == nil ? .refused(canonicalFailure ?? .unreachable) : .fresh,
+          revision: entry.revision + 1)
+        if let detail { changed[path] = detail } else { invalidated.append(path) }
+        continue
+      }
       let next = TaskAnswerEditing.map(value, id: token.id) { current, step in
         if let old = current["updated_at"].string.flatMap(Moments.parse),
            let incoming = row["updated_at"].string.flatMap(Moments.parse), old > incoming { return current }
-        // The accepted request supplies a body that list-shaped responses omit.
-        // Every returned field then wins over that known successful input.
-        var accepted = overlay.fields.merging(row.object) { _, new in new }
+        var accepted = overlay.fields.filter { $0.key != "body" }.merging(row.object) { _, new in new }
         if step {
           accepted["done_at"] = accepted["completed_at"]
           accepted = accepted.filter { ["id", "title", "sort_key", "done_at", "assignee_ids", "assignee_id", "due_on"].contains($0.key) }
@@ -301,6 +317,7 @@ public struct Answer<Value> {
       changed[path] = bytes
     }
     let cache = kept
+    for path in invalidated { try? await cache?.remove(path) }
     for (path, data) in changed {
       guard token.epoch == epoch else { return false }
       try? await cache?.save(data, for: path)

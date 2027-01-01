@@ -31,6 +31,13 @@ actor Heard {
     try await client.login(
       email: env["PROBE_EMAIL"] ?? "dev@example.com",
       password: env["PROBE_PASSWORD"] ?? "correct-horse-battery-staple")
+    if CommandLine.arguments.contains("--task-writes") {
+      do { try await TaskWriteProbe.run(base: base, session: session, context: context) }
+      catch { await client.logout(); throw error }
+      await client.logout()
+      say("Task-write probe signed out.")
+      return
+    }
     let restored = Session(secrets: secrets)
     try await restored.restore()
     guard await restored.current()?.value.actorID == session.current()?.value.actorID else {

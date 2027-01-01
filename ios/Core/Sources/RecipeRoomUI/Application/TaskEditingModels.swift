@@ -1,0 +1,179 @@
+import Foundation
+import Observation
+import RecipeRoomCore
+
+public enum TaskEditField: String, Sendable {
+  case title, assignees, labels, due, priority, status, cycle
+  var key: String {
+    switch self {
+    case .title: "title"
+    case .assignees: "assignee_ids"
+    case .labels: "labels"
+    case .due: "due_on"
+    case .priority: "priority"
+    case .status: "list_id"
+    case .cycle: "cycle_id"
+    }
+  }
+}
+@MainActor @Observable public final class TaskFieldModel {
+  public let draft: DraftInput
+  public let field: TaskEditField
+  public let taskID: String
+  public private(set) var saved = false
+  public private(set) var problem: String?
+  public private(set) var lists = [API.ListInProject]()
+  public private(set) var people = [API.PersonInProject]()
+  public private(set) var labels = [API.LabelInProject]()
+  public private(set) var cycles = [API.CycleInProject]()
+  private let context: TaskWriteContext
+  public var canEdit: Bool { context.rights.edit && !draft.sending }
+  public var value: JSONValue {
+    get { draft.value["value"] }
+    set { draft.set("value", newValue) }
+  }
+  private init(context: TaskWriteContext, field: TaskEditField, task: String, draft: DraftInput) {
+    self.context = context; self.field = field; taskID = task; self.draft = draft
+  }
+  public static func open(runtime: RoomRuntime, task: String, field: TaskEditField, tab: String) async throws -> TaskFieldModel {
+    let full = try await TaskWriteContext.task(task, runtime: runtime, tab: tab)
+    let context = try TaskWriteContext(runtime: runtime, project: full.task.projectID, author: full.task.authorID, tab: tab)
+    let draft = try await TaskWriteContext.input(.init(kind: "task-field-" + field.rawValue, target: task), runtime: runtime)
+    let model = TaskFieldModel(context: context, field: field, task: task, draft: draft)
+    if draft.value.object["value"] == nil {
+      let row = try TaskWriteContext.json(full)["task"]
+      model.value = field == .labels ? .array(row["labels"].array.compactMap { $0["id"].string.map(JSONValue.string) }) : row[field.key]
+    }
+    switch field {
+    case .status:
+      let result = try await runtime.client.read(RecipeRoomCore.Path("/api/projects/\(context.project)/lists"), as: API.ListsInProject.self, tab: tab)
+      model.lists = result.lists
+    case .assignees:
+      let result = try await runtime.client.read(RecipeRoomCore.Path("/api/projects/\(context.project)/members"), as: API.ProjectMembers.self, tab: tab)
+      model.people = result.members
+    case .labels:
+      let result = try await runtime.client.read(RecipeRoomCore.Path("/api/projects/\(context.project)/labels"), as: API.LabelsInProject.self, tab: tab)
+      model.labels = result.labels
+    case .cycle:
+      let result = try await runtime.client.read(RecipeRoomCore.Path("/api/projects/\(context.project)/cycles"), as: API.CyclesInProject.self, tab: tab)
+      model.cycles = result.cycles
+    default: break
+    }
+    try context.requireCurrent()
+    return model
+  }
+  public func submit() async {
+    problem = nil
+    do {
+      try context.requireCurrent()
+      _ = try patch(value)
+      let _: Bool = try await draft.send(id: UUID().uuidString, retrySameAttempt: true) { attempt in
+        try context.requireCurrent()
+        try await context.writer.patch(taskID, patch(attempt.value["value"]), rights: context.rights, tab: context.tab)
+        return true
+      }
+      if context.current { saved = draft.value.object.isEmpty }
+    } catch { problem = (error as? Failure)?.message ?? NativeWords.error }
+  }
+  private func patch(_ value: JSONValue) throws -> TaskPatch {
+    switch field {
+    case .title: return try .title(value.string ?? "")
+    case .assignees:
+      let ids = value.array.compactMap(\.string)
+      return .assign(ids, firstName: people.first(where: { $0.actorID == ids.first })?.name)
+    case .labels:
+      let chosen: [API.LabelOnTask] = try value.array.compactMap(\.string).map { id in
+        guard let label = labels.first(where: { $0.id == id }) else {
+          throw Failure.refused(status: 422, code: "label_missing", message: "That label is no longer available. Choose again.")
+        }
+        return .init(color: label.color, id: label.id, name: label.name)
+      }
+      return .labels(chosen)
+    case .due:
+      if let day = value.string, PlainDay(day) == nil { throw Failure.refused(status: 422, code: "date", message: "Choose a valid date.") }
+      return .due(value.string)
+    case .priority: return .priority(value.string)
+    case .status: return .move(list: value.string, after: nil)
+    case .cycle: return .cycle(value.string)
+    }
+  }
+}
+
+@MainActor @Observable public final class TaskBodyModel {
+  public let draft: DraftInput
+  public let taskID: String
+  public private(set) var saved = false
+  public private(set) var stale = false
+  public private(set) var problem: String?
+  public private(set) var serverBody: JSONValue
+  public private(set) var serverUpdatedAt: String?
+  private let context: TaskWriteContext
+  public var locked: Bool {
+    (try? RichDoc(value: draft.value["base_body"]).mayEditNatively) != true
+      || (try? RichDoc(value: serverBody).mayEditNatively) != true
+  }
+  public var canEdit: Bool { context.rights.edit && !locked && !draft.sending }
+  public var body: JSONValue {
+    get { draft.value["body"] }
+    set { draft.set("body", newValue) }
+  }
+  private init(context: TaskWriteContext, task: String, draft: DraftInput, serverBody: JSONValue, stamp: String?) {
+    self.context = context; taskID = task; self.draft = draft
+    self.serverBody = serverBody; serverUpdatedAt = stamp
+  }
+  public static func open(runtime: RoomRuntime, task: String, tab: String) async throws -> TaskBodyModel {
+    let full = try await TaskWriteContext.task(task, runtime: runtime, tab: tab)
+    let context = try TaskWriteContext(runtime: runtime, project: full.task.projectID, author: full.task.authorID, tab: tab)
+    let draft = try await TaskWriteContext.input(.init(kind: "task-body", target: task), runtime: runtime)
+    let body = try TaskWriteContext.json(full)["task"]["body"]
+    if draft.value.object["base_body"] == nil {
+      draft.set("base_body", body)
+      draft.set("base_updated_at", full.task.updatedAt.map(JSONValue.string) ?? .null)
+      draft.set("body", body)
+    }
+    return .init(context: context, task: task, draft: draft, serverBody: body, stamp: full.task.updatedAt)
+  }
+  /// Explicit conflict resolution; never silently adopts a newer base version.
+  public func rebaseKeepingMine() throws {
+    guard try RichDoc(value: serverBody).mayEditNatively, let stamp = serverUpdatedAt else { throw RichDoc.RichFailure.locked }
+    draft.set("base_body", serverBody)
+    draft.set("base_updated_at", .string(stamp))
+    stale = false
+  }
+  public func useServerVersion() throws {
+    draft.set("previous_local_body", body)
+    try rebaseKeepingMine()
+    body = serverBody
+  }
+  public func submit() async {
+    problem = nil
+    do {
+      try context.requireCurrent()
+      guard !locked else { throw RichDoc.RichFailure.locked }
+      _ = try patch(draft.value)
+      let wasUncertain = draft.uncertain
+      let _: Bool = try await draft.send(id: UUID().uuidString, retrySameAttempt: true) { attempt in
+        try context.requireCurrent()
+        if wasUncertain {
+          let current = try await TaskWriteContext.task(taskID, runtime: context.runtime, tab: context.tab)
+          if try TaskWriteContext.json(current)["task"]["body"] == attempt.value["body"] { return true }
+        }
+        try await context.writer.patch(taskID, patch(attempt.value), rights: context.rights, tab: context.tab)
+        return true
+      }
+      if context.current { saved = draft.value.object.isEmpty }
+    } catch {
+      problem = error is RichDoc.RichFailure ? "This body needs the web editor. Your draft is still here." : (error as? Failure)?.message ?? NativeWords.error
+      if case Failure.refused(_, let code, _) = error, code == "stale" {
+        stale = true
+        if let current = try? await TaskWriteContext.task(taskID, runtime: context.runtime, tab: context.tab) {
+          serverBody = (try? TaskWriteContext.json(current)["task"]["body"]) ?? serverBody
+          serverUpdatedAt = current.task.updatedAt
+        }
+      }
+    }
+  }
+  private func patch(_ value: JSONValue) throws -> TaskPatch {
+    try .body(original: RichDoc(value: value["base_body"]), replacement: value["body"], updatedAt: value["base_updated_at"].string ?? "")
+  }
+}

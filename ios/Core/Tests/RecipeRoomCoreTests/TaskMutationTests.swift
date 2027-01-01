@@ -62,3 +62,24 @@ import Testing
   #expect(body["labels"] == .array([.string("label")]))
   #expect(patch.optimistic["labels"]?.array.first?["name"].string == "Whole name")
 }
+@Test @MainActor func bodyAcknowledgementsInstallCanonicalServerJSONOrRequireAFreshRead() async throws {
+  let store = try mutationStore()
+  let responseFile = try #require(Bundle.module.url(forResource: "task-changed", withExtension: "json", subdirectory: "Fixtures/Recorded"))
+  let response = try JSONDecoder().decode(API.TaskChanged.self, from: Data(contentsOf: responseFile))
+  let id = try #require(response.task?.id)
+  let detailFile = try #require(Bundle.module.url(forResource: "task", withExtension: "json", subdirectory: "Fixtures/Recorded"))
+  var detail = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: detailFile))
+  detail = detail.replacing("task", with: detail["task"].replacing("id", with: .string(id))
+    .replacing("body", with: TaskInput.plainBody("Server normalized reference labels"))
+    .replacing("updated_at", with: .string("2030-01-01T00:00:00Z")))
+  let path = Path("/api/tasks/\(id)")
+  try store.seed(path, value: detail.replacing("task", with: detail["task"].replacing("body", with: TaskInput.plainBody("Before"))))
+  let first = try store.beginTaskChange(id, fields: ["body": TaskInput.plainBody("Submitted text")])
+  #expect(try await store.acceptTaskChange(first, response: response, canonical: JSONEncoder().encode(detail)))
+  #expect(store.answer(path, as: JSONValue.self).value?["task"]["body"] == detail["task"]["body"])
+  let second = try store.beginTaskChange(id, fields: ["body": TaskInput.plainBody("Another submission")])
+  #expect(try await store.acceptTaskChange(second, response: response, canonicalFailure: .unreachable))
+  #expect(store.answer(path, as: API.TaskRead.self).value == nil)
+  if case .refused(let error) = store.answer(path, as: API.TaskRead.self).state { #expect(error == .unreachable) }
+  else { Issue.record("Missing canonical body did not require a fresh read") }
+}
