@@ -5451,7 +5451,10 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
 [data-mac-app] [data-tab-strip] {
   -webkit-app-region: drag;
 }
-[data-mac-app] [data-tab-strip] :is(button, [data-tab], [data-over], [data-menu]) {
+[data-mac-app] [data-tab-strip] :is(button, [data-tab]),
+/* What opens over the strip too: the system moves the window wherever the
+   strip is, whatever is drawn on it, and a press there never arrived. */
+[data-mac-app] :is([role='dialog'], [data-over], [data-menu]) {
   -webkit-app-region: no-drag;
 }
 /* A page with no strip — signing in — still has a bar to move it by. */
