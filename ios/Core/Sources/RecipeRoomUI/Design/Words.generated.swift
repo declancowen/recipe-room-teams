@@ -252,7 +252,7 @@ public enum Words {
             public static let `saidGoneMoving` = "It was already used or cancelled, or it’s more than a day old. Ask for a new one in Account."
             public static let `saidGone` = "It was already used, or it’s more than a day old. Sign up again with the same email to get a new one."
             public static let `saidFailed` = "Couldn’t reach Recipe Room. Check your connection and open the link again."
-            public static let `openTuff` = "Open Recipe Room"
+            public static let `openRecipeRoom` = "Open Recipe Room"
             public static let `signIn` = "Sign in"
             public static let `askConfirm` = "Confirm your new email."
             public static func `saidChangedChoose`(_ value: String) -> String { "We sent a link to __VALUE__. Open it to choose a password, then sign in with __VALUE__.".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -716,7 +716,7 @@ public enum Words {
             public static let `checkEmail` = "Check your email."
             public static let `backToSignIn` = "Back to sign in"
             public static let `oneMoreStep` = "One more step."
-            public static let `signInToTuff` = "Sign in to Recipe Room."
+            public static let `signInToRecipeRoom` = "Sign in to Recipe Room."
             public static let `email` = "Email"
             public static let `codeOrRecovery` = "Code from your app, or a recovery code"
             public static let `forgot` = "Forgot your password?"
@@ -953,7 +953,7 @@ public enum Words {
             public static let `stepsSentry` = "In Sentry, go to Settings → Developer Settings → Custom Integrations and create an internal integration. Paste the URL as the Webhook URL, turn on Alert Rule Action, check issue under Webhooks, and save. Then paste its client secret here."
             public static let `stepsVercel` = "In Vercel, go to your team’s Settings → Webhooks and create a webhook. Choose the Deployment Error event and your projects, paste the URL as the endpoint, and create it. Then paste the secret Vercel shows here."
             public static let `stepsGithub` = "In GitHub, go to the repository’s Settings → Webhooks → Add webhook. Paste the URL as the Payload URL, choose application/json, paste the secret above, select Workflow runs under individual events, and add it."
-            public static let `stepsOther` = "Send a POST with JSON: title, and if you like text, url, log, fingerprint and id. Posts with the same fingerprint add to one task instead of creating new ones, and a post with an id already sent is ignored. To sign posts, add a signing secret and send X-Recipe Room-Signature: sha256= followed by the HMAC-SHA256 of the body in hex. Once a secret is added, unsigned posts are refused."
+            public static let `stepsOther` = "Send a POST with JSON: title, and if you like text, url, log, fingerprint and id. Posts with the same fingerprint add to one task instead of creating new ones, and a post with an id already sent is ignored. To sign posts, add a signing secret and send X-Recipe-Room-Signature: sha256= followed by the HMAC-SHA256 of the body in hex. Once a secret is added, unsigned posts are refused."
         }
     }
     public enum Chat {
@@ -1123,7 +1123,7 @@ public enum Words {
             public static let `yourAnswer` = "Your answer"
             public static let `sendAnswer` = "Send answer"
             public static let `couldNotAnswer` = "Couldn’t send your answer. Try again."
-            public static let `answerAtUsetuff` = "This question cannot be answered from this page."
+            public static let `answerAtRecipeRoom` = "This question cannot be answered from this page."
             public static let `replaced` = "Replaced by a newer request"
             public static func `closedBy`(_ value: String) -> String { "Closed by __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
             public static func `mergedBy`(_ value: String) -> String { "Merged by __VALUE__".replacingOccurrences(of: "__VALUE__", with: value) }
@@ -1986,7 +1986,7 @@ public enum Words {
             public static let `nowRunner` = "It’s reached by a runner now"
             public static let `disconnected` = "It was disconnected"
             public static let `tooOld` = "Its CLI is too old to run"
-            public static let `yourTuffServer` = "Its CLI has another Recipe Room connection the run couldn’t keep out"
+            public static let `yourRecipeRoomServer` = "Its CLI has another Recipe Room connection the run couldn’t keep out"
             public static let `unaskedTool` = "Its CLI used a tool without asking, so the run was stopped"
             public static let `otherMcp` = "Its CLI connected another MCP server, so the run was stopped"
             public static let `needsTrusted` = "Grok Build runs only with “Run commands without asking” on. Turn it on for this agent on the computer it runs on."
