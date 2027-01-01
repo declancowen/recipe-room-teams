@@ -162,18 +162,22 @@ export function seen(row: {
 export const asked = new Set<string>()
 
 /*
- * When each task was last changed on this screen. A read asked for before
+ * A per-task revision, so even a read and edit in the same millisecond
+ * are ordered. A read asked for before
  * that moment answers with the task as it was, and remembering it would put
  * the past back over the change — which a slow read arriving after an edit
  * did, so the task opened again on its old title.
  */
-export const editedAt = new Map<string, number>()
-export const newerThanEdit = (taskId: string, askedAt: number) => (editedAt.get(taskId) ?? 0) <= askedAt
+const edits = new Map<string, number>()
+export const taskRevision = (taskId: string) => edits.get(taskId) ?? 0
+export function markEdited(taskId: string): void {
+  edits.set(taskId, taskRevision(taskId) + 1)
+}
 
 export function near(taskId: string): void {
   if (asked.has(taskId)) return
   const had = recall<Read>(`task:${taskId}`)
-  if (had && had.task.author_id) return
+  if (wholeRead(had?.task)) return
   asked.add(taskId)
   void readTask(taskId).catch(() => asked.delete(taskId))
 }
@@ -183,7 +187,7 @@ export function near(taskId: string): void {
  * row a list seeded it from — which has no body, no parts and no comments,
  * and is told apart by having no author.
  */
-export const wholeRead = (r: Read | null): r is Read => Boolean(r?.task.author_id)
+export const wholeRead = (task: Full | null | undefined): boolean => Boolean(task?.author_id)
 
 /*
  * One read of a task in the air at a time: the hover's and the screen's
@@ -192,15 +196,17 @@ export const wholeRead = (r: Read | null): r is Read => Boolean(r?.task.author_i
  */
 const reading = new Map<string, { at: number; read: Promise<Read> }>()
 /** The read of a task already on its way — the hover's — if there is one. */
-export const readingTask = (taskId: string): Promise<Read> | undefined => reading.get(taskId)?.read
-export function readTask(taskId: string): Promise<Read> {
+export const readingTask = (taskId: string): Promise<Read> | undefined => {
   const going = reading.get(taskId)
-  // A read started before a local edit cannot stand in for its refresh.
-  if (going && newerThanEdit(taskId, going.at)) return going.read
-  const askedAt = Date.now()
+  return going?.at === taskRevision(taskId) ? going.read : undefined
+}
+export function readTask(taskId: string): Promise<Read> {
+  const going = readingTask(taskId)
+  if (going) return going
+  const askedAt = taskRevision(taskId)
   const r = api<Read>(`/tasks/${taskId}`)
     .then((r) => {
-      if (!newerThanEdit(taskId, askedAt)) return r
+      if (askedAt !== taskRevision(taskId)) return r
       /* And the pictures in it, while the hand is still on the row: their
          links came with the task, so their bytes can be on their way before
          the screen that draws them exists. */
@@ -236,7 +242,7 @@ export function readHistory(taskId: string): Promise<Event[]> {
 }
 
 /** Whether what is kept about a task is enough to draw its screen whole. */
-export const drawable = (taskId: string): boolean => wholeRead(recall<Read>(`task:${taskId}`))
+export const drawable = (taskId: string): boolean => wholeRead(recall<Read>(`task:${taskId}`)?.task)
 
 /*
  * When a press last stopped waiting for a task — see `taskReady`. A screen
@@ -260,7 +266,7 @@ export const waitedFor = (taskId: string): boolean => Date.now() - (waitedAt.get
  */
 export function taskReady(taskId: string): Promise<void> {
   if (drawable(taskId)) return Promise.resolve()
-  const read = (readingTask(taskId) ?? readTask(taskId)).then(
+  const read = readTask(taskId).then(
     () => undefined,
     () => undefined,
   )

@@ -4,7 +4,7 @@ import { onABoard } from '../../data/boardApi.js'
 import { onASharedBoard } from '../../data/sharedBoard.js'
 import { type What } from '../New.jsx'
 import { useWide, usePhone, holdUntilMoved, type Priority, whoOf } from '../kit.jsx'
-import { seen } from '../TaskDetail.jsx'
+import { markEdited, seen } from '../taskDetail/model.js'
 import { recall, remember } from '../../data/memory.js'
 import { numbered } from '../../data/route.js'
 import { type Task, type List, inOrder, takenBy, viewOf, holdVotes, onVotesLetGo } from './model.jsx'
@@ -381,6 +381,8 @@ export function useTaskData({
    */
   const inAir = useRef(new Map<string, number>())
   const lift = useCallback((id: string, by: number) => {
+    // A panel may already be waiting on the row’s pre-edit read.
+    markEdited(id)
     const n = (inAir.current.get(id) ?? 0) + by
     if (n > 0) inAir.current.set(id, n)
     else inAir.current.delete(id)

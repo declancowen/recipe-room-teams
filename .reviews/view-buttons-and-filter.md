@@ -1,5 +1,43 @@
 # Review: smaller bar buttons, a Filter button, labels on a row, chat icon, the editor's plus
 
+## Independent release review, 2027-01-01
+
+Reviewed the combined diff from `033db528` through `de2c661f`, then
+reviewed the corrections. No unresolved release regression found.
+See `task-open-performance.md` for the task read and write checks.
+
+**Medium, fixed.** The View dot missed timeline display changes and both
+the dot and Reset missed calendar repeats. The controls, the dot and Reset
+now use the same visible choices and the view's own defaults. Hidden
+preferences survive a reset. Filter leaves drawing preferences alone.
+The timeline and repeat regression failed before the fix and passed after.
+
+**Low, fixed.** A menu helper left Filter over the next control. A context
+menu test depended on a prior test creating a task. The width check measured
+View against the sheet's outer edge. It now compares New task against the
+content edge of the first row. The original failures reproduced on the base.
+
+Typecheck, Biome (2,745 files), web tests (272) and the production build
+passed. Chromium ran with at most two workers, one per account. Of 121
+selected cases, 116 passed, four also failed on the base, and the optional
+dark screenshot was skipped. The calendar's last three cases passed in
+isolation after a 429. All 13 task opening cases and 12 chat opening cases
+passed. The browser selection included 13 relevant stage9 cases.
+
+| Remaining failure | Reproduced on the prior production build |
+|---|---|
+| subtasks-fold:40 | A subpixel difference during folding |
+| ui-alignment:190 | A reading surface starts outside the asserted gutter |
+| stage9, task screen width | The list and board now pass. Settings still measures 1,694 instead of 848 on both builds |
+| task-reactions:27, additional check | The reaction face occupies its own row. A separate check of adding, persisting and removing reactions and votes passed |
+
+Fallow 4.1.0 reported advisory findings in the full and production scans.
+The changed-file audit exited zero with complexity warnings. It found no
+new dead code or duplication. Those warnings remain in the existing UI
+components and the functions that describe the visible display options.
+No thresholds or suppressions changed. Safari and screen reader behavior
+remain unverified.
+
 ## Project context
 
 | Field | Value |
