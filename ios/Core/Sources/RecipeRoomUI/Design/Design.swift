@@ -57,11 +57,13 @@ public enum Type {
       : .custom("Geist-Regular", size: size * scale, relativeTo: .body)
   }
   public static func registerFonts() {
-    guard
-      let url = Bundle.module.url(
-        forResource: "Geist-Regular", withExtension: "ttf", subdirectory: "Resources/Fonts")
-    else { return }
-    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    // Each weight the web draws is its own face: one file alone has no true
+    // semibold, and headings came out as regular.
+    for name in ["Geist-Regular", "Geist-Medium", "Geist-SemiBold", "GeistMono-Regular"] {
+      if let url = Bundle.module.url(forResource: name, withExtension: "ttf") {
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      }
+    }
   }
 }
 private struct RoomType: ViewModifier {
@@ -183,7 +185,9 @@ public enum NativeWords {
   public static let channel = Words.Channels.CHANNELS.`channel`
   public static let direct = Words.Channels.CHANNELS.`directMessage`
   public static let channelName = Words.Channels.CHANNELS.`nameExample`
-  public static let forgotPassword = "Forgot password?"
+  public static let signInUnreachable =
+    "Couldn’t reach Recipe Room. Check your connection and try again."
+  public static let signInNotKept = "This device couldn’t save your sign-in. Try again."
   public static let interfaceLanguage = Words.Account.ACCOUNT.`interfaceLanguage`
   public static let english = "English"
   public static let sampleMonth = "January 2027"

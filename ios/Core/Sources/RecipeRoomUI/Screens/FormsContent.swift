@@ -59,45 +59,6 @@ struct CreateContent: View {
       maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
-struct SignInContent: View {
-  let actions: ScreenActions
-  var error: String?
-  var asksCode = false
-  var submit: ((String, String, String) -> Void)?
-  @LocalState private var email = ""
-  @LocalState private var password = ""
-  @LocalState private var code = ""
-  var body: some View {
-    VStack(alignment: .leading, spacing: Metrics.large) {
-      BrandMark().frame(width: Metrics.touch * 1.5, height: Metrics.touch * 1.5).padding(
-        .bottom, Metrics.large)
-      Text(NativeWords.product).roomType(.display).fontWeight(.semibold)
-      Text(Words.Common.HEADS.signIn).roomType(.title).fontWeight(.medium)
-      VStack(alignment: .leading, spacing: Metrics.small) {
-        Text(NativeWords.email).roomType(.small)
-        TextField(NativeWords.email, text: $email).textContentType(.username).roomEmailInput()
-          .textFieldStyle(.roundedBorder)
-      }
-      VStack(alignment: .leading, spacing: Metrics.small) {
-        Text(NativeWords.password).roomType(.small)
-        SecureField(NativeWords.password, text: $password).textContentType(.password)
-          .textFieldStyle(.roundedBorder)
-      }
-      if asksCode {
-        TextField(NativeWords.code, text: $code).textContentType(.oneTimeCode).textFieldStyle(
-          .roundedBorder)
-      }
-      if let error {
-        Text(error).foregroundStyle(Tokens.danger.color).fixedSize(
-          horizontal: false, vertical: true)
-      }
-      RoomButton(title: Words.Common.HEADS.signIn, primary: true) { submit?(email, password, code) }
-      Button(NativeWords.forgotPassword, action: actions.future).foregroundStyle(Tokens.ink3.color)
-        .frame(minHeight: Metrics.touch)
-    }.padding(Metrics.large).frame(maxWidth: Metrics.inspector).frame(
-      maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-  }
-}
 struct SettingsContent: View {
   let screen: ScreenID
   let actions: ScreenActions

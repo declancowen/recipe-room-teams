@@ -12,6 +12,8 @@ public struct RoomRoot: View {
   @Environment(\.scenePhase) private var scenePhase
   @LocalState private var refresh: Task<Void, Never>?
   public init(runtime: RoomRuntime) {
+    // Before the first page is drawn: registered later, it came up in Apple’s font.
+    Type.registerFonts()
     _window = LocalState(initialValue: WindowModel(runtime: runtime))
   }
   private var connected: some View {
@@ -29,7 +31,8 @@ public struct RoomRoot: View {
           SignInContent(
             actions: .init(future: {
               window.web = URL(string: "/forgot", relativeTo: window.runtime.server)?.absoluteURL
-            }), error: window.runtime.failure?.message, asksCode: window.runtime.needsCode
+            }), error: window.runtime.signInMessage ?? window.runtime.failure?.message,
+            asksCode: window.runtime.needsCode, busy: window.runtime.signingIn
           ) { email, password, code in
             Task {
               await window.runtime.signIn(
@@ -52,7 +55,6 @@ public struct RoomRoot: View {
     .tint(Tokens.accent.color)
     .task {
       let restoring = restoredPath
-      Type.registerFonts()
       await window.runtime.loadShell(tab: window.tabID)
       if window.runtime.signedIn,
         let url = URL(string: restoring, relativeTo: window.runtime.server), !restoring.isEmpty

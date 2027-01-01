@@ -37,6 +37,14 @@ extension View {
       self
     #endif
   }
+  /// A password or a code: kept as it is typed.
+  @ViewBuilder public func roomExactInput() -> some View {
+    #if os(iOS)
+      self.textInputAutocapitalization(.never).autocorrectionDisabled()
+    #else
+      self
+    #endif
+  }
   @ViewBuilder public func roomEmailInput() -> some View {
     #if os(iOS)
       self.keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -50,7 +58,7 @@ extension View {
   static var image: Image {
     guard
       let url = Bundle.module.url(
-        forResource: "brandmark", withExtension: "png", subdirectory: "Resources")
+        forResource: "brandmark", withExtension: "png")
     else { return Image(systemName: "bubble.left") }
     #if os(iOS)
       guard let image = UIImage(contentsOfFile: url.path) else {

@@ -44,6 +44,10 @@ public actor Client {
     async throws
   {
     let expected = await session.stamp()
+    // An iPhone's keyboard adds a space after an address it suggests, and the
+    // server refuses that one. The web's email field strips it by itself.
+    let email = email.trimmingCharacters(in: .whitespacesAndNewlines)
+    let code = code?.trimmingCharacters(in: .whitespacesAndNewlines)
     let body = LoginRequest(
       email: email, password: password, totp: code?.isEmpty == false ? code : nil, nowhere: true)
     let data = try await perform(
