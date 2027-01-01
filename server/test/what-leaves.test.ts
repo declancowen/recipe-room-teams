@@ -56,7 +56,6 @@ const NAMED: Record<string, string> = {
   'linear.app': "a link to where Linear's key is made, beside the import's field",
   'id.atlassian.com': "a link to where Atlassian's API token is made, beside Jira's import",
   'developers.plane.so': "a link to Plane's reference, which says where its key is made, beside the import",
-  'apps.apple.com': 'a link to the iPhone app',
   'mail.google.com': 'a button that opens your inbox',
   'mail.yahoo.com': 'a button that opens your inbox',
   'outlook.live.com': 'a button that opens your inbox',
@@ -64,8 +63,6 @@ const NAMED: Record<string, string> = {
   'x.ai': "Grok Build's install command, shown on an agent's page when its runner did not find it",
   'cursor.com': "Cursor's install command, shown on an agent's page when its runner did not find it",
   'antigravity.google': "Antigravity's install command, shown on an agent's page when its runner did not find it",
-  'teams.reciperoom.io':
-    "compared with the page's own address on an agent's connect window, which offers Codex's plugin only there since the plugin names no other server; nothing is asked of it",
   'cloudflareinsights.com': "allowed by the page's policy only on teams.reciperoom.io's own pages, which this edition does not have",
   'static.cloudflareinsights.com': "allowed by the page's policy only on teams.reciperoom.io's own pages, which this edition does not have",
 }

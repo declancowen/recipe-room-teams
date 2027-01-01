@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login, viewAnswers } from './helpers.js'
+import { login, filterAnswers, viewAnswers } from './helpers.js'
 
 /**
  * A project's tools, "Show"
@@ -51,9 +51,9 @@ const tabOrder = (page: Page) =>
       .map((e) => e.id),
   )
 
-/** How far the View panel goes on under its last control, and the top's inset over its first. */
+/** How far the Filter panel goes on under its last control, and the top's inset over its first. */
 const panelInsets = (page: Page) =>
-  page.getByTestId('view-panel').evaluate((panel) => {
+  page.getByTestId('filter-panel').evaluate((panel) => {
     const box = panel.getBoundingClientRect()
     const shown = [...panel.querySelectorAll<HTMLElement>('button, [role="radio"], select, input')].filter((e) => {
       const r = e.getBoundingClientRect()
@@ -127,7 +127,7 @@ test('a new project offers the five; made with the Calendar alone it opens on it
   await expect(page.locator('[data-calendar-grid]')).toBeVisible()
   /* Nothing of the tasks: no Show, no Status, no tray — and the panel still
      closes as far under its last control as it does under the switches. */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   await expect(page.getByTestId('view-show')).toHaveCount(0)
   await expect(page.getByTestId('view-status')).toHaveCount(0)
   expect(await panelInsets(page)).toBe(BOTTOM)
@@ -135,7 +135,7 @@ test('a new project offers the five; made with the Calendar alone it opens on it
     for (const t of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: t })
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), t)
-      await page.getByTestId('view-panel').screenshot({ path: `${SHOTS}/ev5-panel-no-tasks-${t}.png` })
+      await page.getByTestId('filter-panel').screenshot({ path: `${SHOTS}/ev5-panel-no-tasks-${t}.png` })
     }
     await page.emulateMedia({ colorScheme: 'light' })
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
@@ -216,18 +216,18 @@ test('the View panel closes as far under its last control in every Show state as
     ['tasks', 'calendar-show-events'],
   ] as const) {
     if (press) {
-      await viewAnswers(page, false)
+      await filterAnswers(page, false)
       await page.getByTestId(press).click()
     }
     await expect(page.getByTestId('calendar-show-tasks')).toHaveAttribute('aria-pressed', String(show !== 'events'))
     await expect(page.getByTestId('calendar-show-events')).toHaveAttribute('aria-pressed', String(show !== 'tasks'))
-    await viewAnswers(page, true)
+    await filterAnswers(page, true)
     expect(await panelInsets(page), show).toBe(BOTTOM)
     if (SHOTS) {
       for (const t of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: t })
         await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), t)
-        await page.getByTestId('view-panel').screenshot({ path: `${SHOTS}/ev5-panel-${show}-${t}.png` })
+        await page.getByTestId('filter-panel').screenshot({ path: `${SHOTS}/ev5-panel-${show}-${t}.png` })
       }
       await page.evaluate(() => document.documentElement.removeAttribute('data-theme'))
       await page.emulateMedia({ colorScheme: 'light' })

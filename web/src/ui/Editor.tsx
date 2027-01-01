@@ -922,7 +922,9 @@ export function Editor({
        scrolls in a box that clips at the words' left edge — the first
        version stood in the margin and was cut off by it. */
     const text = page.getBoundingClientRect().left
-    const edge = page.closest('[data-panel]')?.getBoundingClientRect().left ?? text - 24
+    /* The nearest frame, a task's peek or a dialog before the page they lie
+       over: the page's own edge is somewhere else entirely. */
+    const edge = page.closest('[role="dialog"], [data-task-in], [data-panel]')?.getBoundingClientRect().left ?? text - 24
     /* And not over whatever the line has scrolled under. */
     let box: HTMLElement | null = page.parentElement
     while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
@@ -959,9 +961,16 @@ export function Editor({
     const again = () => place(editor)
     window.addEventListener('scroll', again, true)
     window.addEventListener('resize', again)
+    /* A peek grown to the centre, or back, moves the line without either:
+       the body is another width, and stands still once it has come in. */
+    window.addEventListener('animationend', again, true)
+    const size = new ResizeObserver(again)
+    size.observe(editor.view.dom)
     return () => {
+      size.disconnect()
       window.removeEventListener('scroll', again, true)
       window.removeEventListener('resize', again)
+      window.removeEventListener('animationend', again, true)
     }
   }, [gutter !== null, editor])
 

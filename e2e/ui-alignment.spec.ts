@@ -92,7 +92,7 @@ test('a laptop calendar shows six complete weeks with its tray aligned', async (
     .toEqual({ weeks: 6, aligned: true, trayAligned: true, fits: true })
 })
 
-test('announcement creation shares the tabs row and Calendar View precedes its show switches', async ({ page }) => {
+test('announcement creation shares the tabs row and Calendar Filter precedes its show switches', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await login(page)
   await openProject(page, 'Website')
@@ -108,7 +108,7 @@ test('announcement creation shares the tabs row and Calendar View precedes its s
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.getByTestId('tab-calendar').click()
-  const view = page.getByTestId('view-menu')
+  const view = page.getByTestId('filter-menu')
   await expect(view).toBeVisible()
   const bounds = await Promise.all(
     [view, page.getByTestId('calendar-show-tasks'), page.getByTestId('calendar-show-events')].map((el) => el.boundingBox()),
@@ -117,7 +117,7 @@ test('announcement creation shares the tabs row and Calendar View precedes its s
   expect(Math.abs(bounds[0]!.y - bounds[1]!.y)).toBeLessThanOrEqual(1)
   expect(Math.abs(bounds[1]!.y - bounds[2]!.y)).toBeLessThanOrEqual(1)
   await view.click()
-  await expect(page.getByTestId('view-panel')).toBeVisible()
+  await expect(page.getByTestId('filter-panel')).toBeVisible()
 })
 
 test('My Tasks offers creation only with a workspace or project task grant', async ({ page }) => {

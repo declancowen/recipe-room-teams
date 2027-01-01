@@ -240,7 +240,7 @@ test('SMTP_URL is smtp: or smtps:, and nothing else starts', () => {
   assert.equal(readSmtp(undefined, undefined), null)
   assert.deepEqual(readSmtp('smtps://u:p@smtp.example.com', 'Recipe Room <recipe-room@example.com>'), {
     url: 'smtps://u:p@smtp.example.com',
-    from: { name: 'RecipeRoom', address: 'recipe-room@example.com' },
+    from: { name: 'Recipe Room', address: 'recipe-room@example.com' },
   })
 })
 
@@ -274,11 +274,11 @@ test('MAIL_FROM is said, and is one address', () => {
     assert.throws(() => readSmtp('smtp://smtp.example.com', bad), /MAIL_FROM is not an address/, bad)
   }
   assert.deepEqual(readMailFrom('recipe-room@example.com'), { name: '', address: 'recipe-room@example.com' })
-  assert.deepEqual(readMailFrom('"RecipeRoom, Inc" <recipe-room@example.com>'), {
-    name: 'RecipeRoom, Inc',
+  assert.deepEqual(readMailFrom('"Recipe Room, Inc" <recipe-room@example.com>'), {
+    name: 'Recipe Room, Inc',
     address: 'recipe-room@example.com',
   })
-  assert.deepEqual(readMailFrom('RecipeRoom <hello@teams.reciperoom.io>'), { name: 'RecipeRoom', address: 'hello@teams.reciperoom.io' })
+  assert.deepEqual(readMailFrom('Recipe Room <hello@teams.reciperoom.io>'), { name: 'Recipe Room', address: 'hello@teams.reciperoom.io' })
 })
 
 test('which way mail goes', () => {

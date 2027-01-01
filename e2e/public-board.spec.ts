@@ -124,11 +124,11 @@ test('a board is shared to the web with a password, read by somebody with no acc
   await expect(reads).not.toHaveURL(/view=/)
   await expect(card).toBeVisible()
 
-  /* The columns on the row, and the View menu: whose and which labels, by
+  /* The columns on the row, and the Filter menu: whose and which labels, by
      name — and nobody is "Mine". */
   await expect(reads.getByTestId('view-columns')).toBeVisible()
-  await reads.getByTestId('view-menu').click()
-  const panel = reads.getByTestId('view-panel')
+  await reads.getByTestId('filter-menu').click()
+  const panel = reads.getByTestId('filter-panel')
   await expect(panel).toBeVisible()
   await panel.getByTestId('view-who').click()
   await expect(reads.getByText('Mine', { exact: true })).toHaveCount(0)

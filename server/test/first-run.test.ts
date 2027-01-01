@@ -242,7 +242,7 @@ test('setup is refused without the token and with a wrong one, and guesses run o
     method: 'PUT',
     from,
     setup: 'nope'.repeat(10),
-    body: { via: 'resend', key: 're_abcdefgh12345', sender: 'RecipeRoom <t@example.com>' },
+    body: { via: 'resend', key: 're_abcdefgh12345', sender: 'Recipe Room <t@example.com>' },
   })
   assert.equal(wrongMail.status, 403)
   assert.deepEqual(await owners(), [])
@@ -490,7 +490,7 @@ test('mail saved by the setup screen and by the owner never comes back out: ever
   const resend = await call('/api/instance/mail', {
     method: 'PUT',
     token,
-    body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'RecipeRoom <recipe-room@example.com>' }, password: PASSWORD },
+    body: { mail: { via: 'resend', key: RESEND_KEY, sender: 'Recipe Room <recipe-room@example.com>' }, password: PASSWORD },
   })
   assert.equal(resend.status, 200, resend.raw)
   assert.deepEqual(
@@ -675,13 +675,13 @@ test('what the form takes: SMTP ports, no plain text with a password or far away
   assert.equal((await put({ ...base, host: 'metadata.google.internal' })).body.error.code, 'bad_host')
   assert.equal((await put({ ...base, security: 'none' })).body.error.code, 'plain_not_allowed')
   assert.equal((await put({ ...base, security: 'none', user: null, password: null })).body.error.code, 'plain_not_allowed', 'far away')
-  assert.equal((await put({ ...base, sender: 'RecipeRoom <a@example.com>, b@example.com' })).body.error.code, 'bad_sender')
+  assert.equal((await put({ ...base, sender: 'Recipe Room <a@example.com>, b@example.com' })).body.error.code, 'bad_sender')
   assert.equal((await put({ ...base, sender: 'x@example.com\r\nBcc: y@example.com' })).body.error.code, 'bad_sender')
   assert.equal((await put({ ...base, extra: 1 })).status, 400)
   assert.equal(mailHost('SMTP.Example.COM.'), 'smtp.example.com')
   assert.equal(mailHost('[fe80::1]'), null)
   /* And what is sent with: TLS from the first byte, STARTTLS demanded, plain only nearby with nobody to sign in. */
-  const from = { name: 'RecipeRoom', address: 'recipe-room@example.com' }
+  const from = { name: 'Recipe Room', address: 'recipe-room@example.com' }
   const o = (security: 'tls' | 'starttls' | 'none', host = 'smtp.example.com', user: string | null = 'u') =>
     savedSmtpOptions({ via: 'smtp', host, port: 587, security, user, password: user ? 'p' : null, from })
   assert.deepEqual([o('tls').secure, o('tls').requireTLS], [true, false])

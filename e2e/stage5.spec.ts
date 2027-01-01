@@ -321,3 +321,12 @@ test('the owner finds in the audit log who removed a person and who changed thei
     })
   }
 })
+
+test.describe('audit history from an older installed app', () => {
+  test.use({ userAgent: 'Tuff/1.0' })
+  test('the old app name still identifies a Recipe Room sign-in', async ({ page }) => {
+    await login(page)
+    await openSettings(page, 'audit')
+    await expect(page.locator('[data-audit-kind="login"]').first()).toContainText('Recipe Room')
+  })
+})
