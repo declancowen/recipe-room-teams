@@ -2,23 +2,113 @@
 
 ## Project context and scope
 
-Public fork `declancowen/tuff`, branch `t3/recipe-room-web-deploy-pipeline`.
-Base `9d5c96865490544b1672bc8ee4c281a6809fe219`. Local Codex review using
-diff-review, architecture-standards and Fallow on 1 January 2027.
+Public fork `declancowen/recipe-room-teams` on `t3/recipe-room-web-deploy-pipeline`.
+The current review base is `033db5284af029acf7a3bbd96115e119eed16700`.
+Turns 1–3 originally compared against `9d5c96865490544b1672bc8ee4c281a6809fe219`.
+The existing CI, release comment, obsolete webhook deletion, image, trial
+Compose and installer, deploy scripts, tests and operator notes are the
+15 implementation paths. The remaining two records preserve local review
+history and council evidence. No difference from the current base in server
+source or tests, migrations, production Compose, desktop or iOS.
 
-Turn 1 covers CI, inherited workflows, Dockerfile, trial/install regressions
-and the deploy command with its tests. Turn 2 adds server test corrections,
-operator documentation and the private runbook proposal. The final turn
-covers the entire branch. No app source, native lane or remote changes.
-The hotspots are trust across the publication boundary, approval and stale
-runs, migration safety, backup identity, real file access and partial rollback.
+Critical operational risk. Hotspots are trust in release provenance, branch
+selection, compatibility of rendered pages, package names, startup health,
+actual file access, backup identity and partial rollback.
 
 ## Review status
 
-Critical operational risk. Three local turns, eight resolved findings and no
-open code findings. Hosted and production acceptance is still outstanding.
-The implementation head is `9c8c7b3db25e7ed74ee8810424eeb2d2fe13eb3b`.
-The subsequent commit only records this review and the council brief.
+Six local diff-review turns with architecture-standards and Fallow on
+1 January 2027. Twelve findings resolved, no open code findings. Reviewed
+implementation `5dcc98aedb3704a7f47e79e1796b1d9ef0d0b279`. Hosted and
+production acceptance remains outstanding.
+
+## Turn 6 — 19:37–19:39 UTC
+
+**Clean local pass.** Critical risk. Deployment, renamed configuration,
+trust boundaries and recovery. Rechecked all 17 paths against `033db528`,
+including the deleted upstream action and the prior records. Staged delta
+`957272da6ee54c8f23752e7d2a82e6a370553586`. High confidence in local
+results, subject to the hosted and production limits below.
+
+* **Correctness and safety.** WEB-12 is resolved. Compose 2.40.3 succeeded
+  with new build and no-pull settings, both naming schemes present, an
+  older saved trial and two different projects with neither image key.
+  Projects without either key use their own shared tag. The actual installer
+  with a Docker shim and real Compose config selected one trial image for
+  both processes and switched from build to never-pull. No daemon was used.
+* **Structure and challenger.** Retain one Compose expression with the
+  canonical name first and a project-scoped fallback. Avoid writing two
+  trial names or changing stored legacy project and volume identities.
+  Rechecked both old and new approval paths, image identity, migration
+  refusal and rollback. The live process checks remain independent of
+  whether a log contains a particular phrase. No new service or dependency.
+* **Validation.** All nine Python test groups, 12 installer tests, six
+  trial-page cases, 11 fake GitHub cases, 25 shell blocks, trial Bash syntax,
+  all-workflow actionlint and Git whitespace checks passed. Both changed
+  Fallow audits against the merged base passed with zero findings. The
+  wider dead-code gates still fail. See the council packet for counts.
+* **Remaining proof.** Start with publication only. Check the hosted build,
+  registry, attestation, approval, SSH controls and recovery before relying
+  on automated deployment. No remote changes or native lane changes.
+
+## Turn 5 — 19:34–19:37 UTC
+
+**Changes required.** Critical risk. Cumulative review after the parser and
+owner-guide changes, staged delta `9f1cff026f4c206acd16379331d09675a278f60b`.
+Medium confidence until a Compose naming problem could be resolved.
+
+* **Safety pass.** A second disposable database and compiled app passed
+  all 14 public-body probes over loopback. The workflow parser accepted
+  the real unclaimed trial page and rejected five altered versions.
+  The scope and secret names match the linked owner instructions. The
+  final startup fault matrix exercised exit and restart of either service,
+  structured error and fatal levels, two uncaught exception forms and a
+  harmless handled error. Both changed Fallow audits passed.
+* **WEB-12, configuration drift.** Real Compose 2.40.3 failed the current
+  trial despite the new image key being present. The required fallback
+  for the legacy key was evaluated eagerly. The installer fake had only
+  checked command arguments and environment. A canonical-only and a
+  legacy-only config run exposed this difference. Production Compose has
+  no matching nested requirement.
+* **Structure pass.** Keep compatibility in the trial file, where both
+  saved trial files and programmatic runs are interpreted. Recheck the
+  installer through real Compose interpolation as well as the fake.
+
+## Turn 4 — 19:28–19:34 UTC
+
+**External findings confirmed and corrected.** Critical risk. Staged
+delta `881ff5c04fc204616a830e74b64be89027e6df42`. Reviewed both passes
+across the release branch after merging the requested main commit into
+it at `8c219556`. The only conflict was the host inventory test. Main
+already had the fork corrections and the current host descriptions,
+so its file won unchanged. No changes were made to main.
+
+* **WEB-09, page contract.** Compared the server emitters, trial settings
+  and public checker. Updated provider, optional OIDC, closed registration,
+  mail and setup metadata. The earlier fixtures agreed with each other
+  while the live rename had moved ahead. CI now tests the actual trial HTML
+  with the same parser as production before publication. A fresh local
+  instance and the OIDC fixture supplied both metadata variants.
+* **WEB-10, false rollback.** The worker logs handled delivery failures.
+  The old keyword rule also matched informational messages. Narrowed this
+  check to top-level structured log severity and Node uncaught exceptions.
+  Docker process state and restart count independently catch exits.
+* **WEB-11, repository identity.** Reconciled all CI guards, image name,
+  OCI source links, Git fetch URL, provenance verification, tag workflow
+  description, fixtures and owner instructions. A test uses independent
+  expected image and Git references. The owner guide separates three
+  production secrets from the server's package token and GitHub's own
+  credentials. No redirect is needed in this pipeline.
+* **Validation and design.** Typecheck and build, web, installer, plugin,
+  host inventory, runtime file simulation, actionlint and both changed
+  Fallow audits passed. Reused the public parser, current workflows and
+  command boundary. Confidence was limited by the lack of real Compose
+  interpolation at this stage. Carry the configuration check to Turn 5.
+
+## Earlier implementation
+
+Turns 1–3 cover the original web pipeline at `9c8c7b3db25e7ed74ee8810424eeb2d2fe13eb3b`
+and its records at `991f235a`. Results below predate the merged rename.
 
 ## Turn 3 — 18:20–18:25 UTC
 

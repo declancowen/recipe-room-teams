@@ -9,11 +9,11 @@ operations were authorized or performed.
 
 | Scope | Value |
 | --- | --- |
-| Repository | `declancowen/tuff` |
+| Repository | `declancowen/recipe-room-teams` |
 | Branch | `t3/recipe-room-web-deploy-pipeline` |
-| Base | `9d5c96865490544b1672bc8ee4c281a6809fe219` |
-| Reviewed implementation head | `9c8c7b3db25e7ed74ee8810424eeb2d2fe13eb3b` |
-| Source diff | `git diff 9d5c9686..9c8c7b3d`, 15 files, 1,232 insertions and 188 deletions |
+| Base | `033db5284af029acf7a3bbd96115e119eed16700` |
+| Reviewed implementation head | `5dcc98aedb3704a7f47e79e1796b1d9ef0d0b279` |
+| Source diff | `git diff 033db528..5dcc98ae -- . ':!.reviews/**'`, 15 files, 1,346 insertions and 194 deletions |
 | Review date | 1 January 2027 UTC |
 | Follow-up | A records-only commit contains this packet and `.reviews/web-pipeline.md` |
 
@@ -25,13 +25,37 @@ and recovery material and checks the uploaded ciphertext by round trip.
 The off-host decryption identity stays offline. The service uses the
 checkout's HEAD in its receipt.
 
-The two manual release receipts at the base explain the primary failure
+The two earlier manual release receipts at `9d5c9686` explain the primary failure
 mode. A restrictive umask left 24 root-only served files including the
 manifest and launch screens. HTTP 200 alone missed the bad responses.
 The operator rolled back. The corrected release verified 483 served files.
 The recorded HTTP interruptions were roughly 11–17 seconds per replacement.
 This review used read-only operational evidence. The private runbook and
 receipts are deliberately absent from this packet.
+
+## What changed after the product rename
+
+The original implementation is `9c8c7b3d`. Main `033db528` was merged
+into the local branch at `8c219556`. The repository name is now used
+consistently for job guards, both image workflows, Docker labels, Git
+fetch, registry access and provenance checks. Production Compose, the
+migration files, all server code and tests and both native lanes have no
+diff from the new base. The follow-up used local code and fixtures without contacting production.
+
+A trial install writes `RECIPE_ROOM_TRY_IMAGE` and `RECIPE_ROOM_TRY_PULL`.
+The installer passes the same image to the build and no-pull start.
+Compose 2.40.3 evaluated a required legacy fallback even when the current
+key was present. The trial file now reads the current key first, accepts
+old saved names and uses a project-specific tag if both names are absent.
+The legacy volume and project identities remain intact.
+
+The workflow now parses real setup HTML with the production checker.
+The unclaimed trial must have exactly one mail-off and setup-open block.
+CI removes only those two trial markers, then checks the provider and
+closed-signup tags and the index digest. The optional OIDC tag is covered
+by a fixture. Plain-text handled errors no longer cause unnecessary rollback.
+Top-level JSON error or fatal severity, Node uncaught exceptions and Docker
+process exits or restarts still stop activation.
 
 ## Boundaries and alternatives
 
@@ -41,7 +65,7 @@ receipts are deliberately absent from this packet.
   build provides independent expected bytes. Two Compose builds targeting
   the same tag can collide. QEMU and multi-platform packaging belong to the
   existing tag workflow.
-* Publish to `ghcr.io/declancowen/tuff`. Retain a unique discovery tag and
+* Publish to `ghcr.io/declancowen/recipe-room-teams`. Retain a unique discovery tag and
   deploy the attested digest only. A moving tag or Git-only server build
   cannot identify the tested artifact. Action commits are pinned. Source
   jobs only read contents. Only publication may write packages and issue
@@ -82,9 +106,9 @@ receipts are deliberately absent from this packet.
 | Identity and runtime readability | `scripts/try.sh` builds app once, then starts both without a build. `scripts/install.test.mjs` checks the commands and repeat start. Dockerfile saves the build inventory and full revision. CI checks running IDs, full label and GIT_SHA, runtime node user, no image volumes, independent inventory digest, registry digest and pulled ID. `scripts/web-deploy/inventory.test.cjs` checks the tree and rejects bad SHA, unreadable file, same-length corruption, zero length, omission, symlink and extra file. |
 | Restricted provenance and backups | `scripts/web-deploy/deploy.py` accepts exactly 40 lowercase hex, one space and `sha256:` with 64 lowercase hex. Check the encrypted service receipt before the pull and after activation, both artifacts, fresh completion, expected commit, nonzero sizes, digest shape and round trips. Require GitHub provenance from this repository, CI workflow, hosted runner, main ref, exact SHA and main ancestry. |
 | No database or proxy replacement | Compare tracked production files, both image migration maps and the live schema ledger. Temporary Compose settings select the digest, disable pull and startup migrations. Only `app` then `worker` get `up --no-build --no-deps`. Compare PostgreSQL container ID and start time. Real Compose config merges with dummy values verified both references, ports, volumes and the inactive proxy. |
-| Body checks and fresh process | `scripts/web-deploy/public.py` goes through the public TLS origin. Compare health fields, exact unauthorized JSON, page bytes, closed sign-up metadata, linked CSS and JS, launch screens, manifest, icons and worker script. Verify actual container IDs and start times, application health, logs, no restarts and a database heartbeat newer than worker startup and within three minutes. |
+| Body checks and fresh process | `scripts/web-deploy/public.py` goes through the public TLS origin. Compare health fields, exact unauthorized JSON, page bytes, closed sign-up metadata, linked CSS and JS, launch screens, manifest, icons and worker script. Verify actual container IDs and start times, application health, structured error or fatal levels and uncaught exceptions, no exits or restarts and a database heartbeat newer than worker startup and within three minutes. |
 | Failed activation and recovery | `scripts/web-deploy/test_deploy.py` runs the transaction with real temporary files and fake Git, backup, provenance, Docker, database and HTTPS calls. Checks strict parsing, both predecessor forms, stale receipt, signature, drift, missing SQL, unreadable image, partial app/worker changes, false 200 bodies, stale process, stale beat, database restart, final backup failure, separate rollback faults, competing writer and failed atomic replacement. Only the one GIT_SHA line changes. Recovery fails the run even when verified. |
-| Source and operating notes | Two server test files reconcile fork wording and outgoing destinations. `docs/production-recipe-room.md` links the switch-on guide and private runbook patch. Patch preflight matched a local fixture with the verified original heading. |
+| Source and operating notes | The current base includes the two corrected server tests. This branch leaves them identical to main. `docs/production-recipe-room.md` links the switch-on guide and private runbook patch. Patch preflight matched a local fixture with the verified original heading. |
 
 An already started transaction finishes. Pending jobs can be superseded.
 A newer docs-only push can supersede a waiting web release without starting
@@ -94,26 +118,33 @@ allows a previously attested main ancestor and still requires compatibility,
 backup and image checks. A compromised deploy key could request such an
 earlier pair. Revoke it at the server if compromised.
 
-## Observed results
+## Observed results on the merged branch
 
 | Check | Result |
 | --- | --- |
-| Frozen offline install, typecheck, generation and build | Passed with pnpm 9.15.4. Generated files unchanged. Vite emitted annotation and chunk-size warnings. |
-| Shared schema, browser unit, plugin, installer and runner suites | 113, 257, 3, 10 and 520 passed respectively. Rechecked the browser suite using Node 22.24.0. |
-| Server tests using direct Node against disposable PostgreSQL 16.14 | Migrated 461 files. 248 test files, 2,265 core passes, seven provider passes, zero failures and one unconfigured external S3 skip. CI requests PostgreSQL 17 with en_US UTF-8. |
-| Build and runtime inventory simulation | Node 25.9.0 and 22.24.0 produced identical maps for 483 web and 461 migration files. Inventory SHA-256 was `e4baf797b86fa4f600eddb42ed8e9a676870f6947bc8daf382b68c3f4900d4d1`. Local non-root process, no image built. |
-| Local release tests | Seven Python groups passed including 18 preflight cases, 27 activation failures and seven explicit failed recovery variants. The public checker also ran against responses constructed from the real local web tree. |
-| Configuration | Actionlint 1.7.12 passed all workflows. Bash parsed all 24 run blocks and the trial script. Compose 2.40.3 config verified production, VPS overlay, digest, legacy and trial paths. Git whitespace checks passed. |
-| Architecture and Fallow 4.1.0 | Dual-pass review plus challenger. Both changed audits against `9d5c9686` passed with zero findings after resolving one estimated inventory health warning. Fallow does not verify YAML or Python behavior. |
-| Full repository Fallow inventories | Full and production dead-code scans returned 1 with 867 and 1,012 total findings, of which 670 and 788 met error severity. Duplication reported 431 groups in each mode. Health counted 2,100 and 2,037 functions above threshold. No gate change, suppression or new analyzer dependency. |
+| Typecheck and build | Passed. Vite emitted existing annotation and chunk-size warnings. |
+| Web, plugin, installer and outbound-host tests | 270, 3, 12 and 3 passed respectively. |
+| Real local responses | A compiled app on disposable PostgreSQL 16.14 emitted the new setup and sign-in tags. All 14 public-body requests and the startup log check passed twice over loopback HTTP. A separate unclaimed trial with mail off produced the exact setup page CI expects. |
+| Runtime file simulation | Local non-root inventory and fault checks passed on 483 web files and 461 migration files. Inventory SHA-256 was `fab2122de5e131d4fb0de4d69d9a8c86e65d99c19547fcd60d08c324d8908a4a`. No local image build. |
+| Transaction tests | Nine Python groups passed. These include 18 preflight cases, 26 general activation failures, eight startup failure cases, the harmless handled error, OIDC and seven explicit failed recovery variants. |
+| Workflow | Actionlint 1.7.12 passed all workflows. Bash parsed all 25 CI run blocks and the trial script. The real trial page passed the workflow check. Corrupted provider, sign-up and setup markers, open sign-up and changed bytes were all rejected. Eleven fake GitHub cases passed. |
+| Compose | Compose 2.40.3 config passed new build and no-pull, new-over-old priority, legacy-only and two project defaults. A Docker shim ran the real setup command with actual Compose interpolation for build and no-pull startup. No Docker daemon or VPS changes. |
+| Architecture and Fallow 4.1.0 | Dual-pass review plus challenger across 17 paths including the two records. Both changed audits against `033db528` passed with zero findings. Fallow does not verify YAML or Python behavior. Git whitespace checks passed. |
+| Full repository Fallow inventories | Full and production dead-code gates returned 1 with 864 and 1,012 total findings, including 667 and 788 error-level findings. Duplication reported 431 groups in each mode. Health counted 2,106 and 2,042 functions above threshold. No gate change, suppression or new analyzer dependency. |
 
-The inherited migration command caused repeated closed-signup failures in
-the shared database. Running the core migrator then exposed stale branding,
-locale-sensitive project names and global provider fixture interference.
-The fixes retain community startup in the trial, use UTF-8 casing, run
-the provider suite separately and update assertions. Full local server
-results above are from the corrected run. The development database cleanup
-command was never run.
+## Prior evidence and limits
+
+The original pre-rename pipeline work at `9c8c7b3d` passed frozen
+installation, generation, 113 shared-schema tests, 520 runner tests and
+2,272 server tests in 248 files with one external S3 test skipped.
+An initial failure exposed shared signup state, locale, stale branding and
+global provider fixture interference. The corrected workflow keeps community
+startup in the trial, uses en_US UTF-8 and runs the provider test separately.
+An earlier Compose config check used the private override and dummy values
+for the legacy and registry references. Those full suites and private
+override checks were not repeated on the renamed branch. Only the public
+trial configuration changed. CI uses PostgreSQL 17. The development database
+cleanup command was never run.
 
 ## What still needs a real run
 
