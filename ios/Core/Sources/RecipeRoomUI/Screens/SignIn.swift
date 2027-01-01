@@ -1,66 +1,103 @@
 import SwiftUI
 
-/// One labelled line of a form that stands on a page and not in a list.
-struct FormField<Field: View>: View {
-  let title: String
-  @ViewBuilder let field: Field
-  var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Text(title).roomType(.small).fontWeight(.medium)
-      field.textFieldStyle(.plain).roomType(.body).padding(.horizontal, Metrics.medium)
-        .frame(minHeight: Metrics.field)
-        .background(Tokens.control.color, in: RoundedRectangle(cornerRadius: Tokens.rPanel))
-        .overlay {
-          RoundedRectangle(cornerRadius: Tokens.rPanel).strokeBorder(
-            Tokens.lineStrong.color, lineWidth: Metrics.line)
-        }
-    }
-  }
-}
+/// The web's sign-in page (`Access.tsx`, `signIn.tsx`), drawn for a phone.
 struct SignInContent: View {
   let actions: ScreenActions
   var error: String?
   var asksCode = false
   var busy = false
   var submit: ((String, String, String) -> Void)?
+  @Environment(\.form) private var form
   @LocalState private var email = ""
   @LocalState private var password = ""
   @LocalState private var code = ""
+  @LocalState private var shown = false
   private enum Place: Hashable { case email, password, code }
   @FocusState private var place: Place?
-  private var ready: Bool { !email.isEmpty && !password.isEmpty && (!asksCode || !code.isEmpty) }
+  private static let height: CGFloat = 48
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Metrics.gutter) {
-        BrandMark().frame(width: 44, height: 44).padding(.bottom, Metrics.small)
-        Text(Words.Common.HEADS.signIn).roomType(.title).fontWeight(.semibold)
-          .accessibilityAddTraits(.isHeader)
-        if let error { FailureLine(text: error) }
-        FormField(title: NativeWords.email) {
-          TextField("", text: $email).textContentType(.username).roomEmailInput()
+      VStack(spacing: Metrics.medium) {
+        BrandMark().frame(width: 56, height: 56).accessibilityHidden(true)
+        Text(Words.App.APP.signInToRecipeRoom).roomType(.display).fontWeight(.semibold)
+          .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+          .padding(.top, Metrics.large).padding(.bottom, Metrics.small)
+        field {
+          TextField(NativeWords.email, text: $email).textContentType(.username).roomEmailInput()
             .focused($place, equals: .email).submitLabel(.next).onSubmit { place = .password }
-            .accessibilityLabel(NativeWords.email)
         }
-        FormField(title: NativeWords.password) {
-          SecureField("", text: $password).textContentType(.password)
-            .focused($place, equals: .password).submitLabel(asksCode ? .next : .go)
-            .onSubmit { if asksCode { place = .code } else { send() } }
-            .accessibilityLabel(NativeWords.password)
+        field {
+          Group {
+            if shown {
+              TextField(NativeWords.password, text: $password)
+            } else {
+              SecureField(NativeWords.password, text: $password)
+            }
+          }.textContentType(.password).roomExactInput().focused($place, equals: .password)
+            .submitLabel(.go).onSubmit(send)
+          Button {
+            shown.toggle()
+            place = .password
+          } label: {
+            Image(systemName: shown ? "eye.slash" : "eye").foregroundStyle(Tokens.ink3.color)
+              .frame(width: Metrics.touch, height: Self.height).contentShape(Rectangle())
+          }.buttonStyle(.plain).padding(.trailing, -Metrics.medium)
+            .accessibilityLabel(
+              shown ? Words.Access.ACCESS.hidePassword : Words.Access.ACCESS.showPassword)
         }
         if asksCode {
-          FormField(title: NativeWords.code) {
-            TextField("", text: $code).textContentType(.oneTimeCode)
-              .focused($place, equals: .code).onSubmit(send)
-              .accessibilityLabel(NativeWords.code)
+          field {
+            TextField(Words.App.APP.codeOrRecovery, text: $code).textContentType(.oneTimeCode)
+              .roomExactInput().focused($place, equals: .code).submitLabel(.go).onSubmit(send)
           }.onAppear { place = .code }
         }
-        RoomButton(title: Words.Common.HEADS.signIn, primary: true, wide: true, action: send)
-          .disabled(!ready || busy).padding(.top, Metrics.small)
-        QuietButton(title: NativeWords.forgotPassword, action: actions.future)
-          .frame(maxWidth: .infinity)
-      }.padding(Metrics.large).padding(.top, Metrics.section).frame(maxWidth: 420)
+        if let error {
+          Text(error).roomType(.small).foregroundStyle(Tokens.danger.color)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        Button(action: send) {
+          ZStack {
+            Text(Words.Common.HEADS.signIn).fontWeight(.medium).opacity(busy ? 0 : 1)
+            if busy { ProgressView().tint(Tokens.onAccent.color) }
+          }.foregroundStyle(Tokens.onAccent.color)
+            .frame(maxWidth: .infinity, minHeight: Self.height)
+            .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: Tokens.rCard))
+        }.buttonStyle(.plain).disabled(busy).padding(.top, Metrics.small)
+        Button(action: actions.future) {
+          Text(Words.App.APP.forgot).roomType(.small).foregroundStyle(Tokens.accent.color)
+            .frame(maxWidth: .infinity, minHeight: Metrics.touch).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      }.padding(.horizontal, Metrics.gutter).frame(maxWidth: 400 + Metrics.gutter * 2)
+        .padding(.top, form == .compact ? 72 : 160).padding(.bottom, Metrics.large)
         .frame(maxWidth: .infinity)
     }.scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
+      .background(Tokens.canvas.color)
+      .onChange(of: error) { _, said in
+        if let said { AccessibilityNotification.Announcement(said).post() }
+      }
   }
-  private func send() { if ready && !busy { submit?(email, password, code) } }
+  private func field<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    HStack(spacing: 0) { content() }.textFieldStyle(.plain).roomType(.body)
+      .padding(.horizontal, Metrics.medium).frame(minHeight: Self.height)
+      .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: Tokens.rCard))
+      .overlay {
+        RoundedRectangle(cornerRadius: Tokens.rCard).strokeBorder(
+          Tokens.line.color, lineWidth: Metrics.line)
+      }
+  }
+  /// A press always does something: with a field empty, it goes there.
+  private func send() {
+    guard !busy else { return }
+    if email.isEmpty {
+      place = .email
+    } else if password.isEmpty {
+      place = .password
+    } else if asksCode && code.isEmpty {
+      place = .code
+    } else {
+      place = nil
+      submit?(email, password, code)
+    }
+  }
 }

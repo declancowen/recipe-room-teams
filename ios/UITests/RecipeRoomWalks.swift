@@ -1,7 +1,7 @@
 import XCTest
 
-@MainActor final class RecipeRoomWalks: XCTestCase {
-  func testSignInAndMainPlacesAccessibility() throws {
+nonisolated final class RecipeRoomWalks: XCTestCase {
+  @MainActor func testSignInAndMainPlacesAccessibility() throws {
     let app = XCUIApplication()
     app.launch()
     if app.textFields["Email"].waitForExistence(timeout: 5) {

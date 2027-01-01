@@ -77,6 +77,11 @@ try {
     copyFileSync('web/public/brand/HEROICONS-LICENSE', `${folder}/HEROICONS-LICENSE`)
   }
   await bake(svg({ square: true }), 180, 0, 'web/public/apple-touch-icon.png')
+  /* Photographed, not baked: Apple refuses an app icon with an alpha channel,
+     which a canvas always has. iOS cuts the corners itself. */
+  await page.setViewportSize({ width: 1024, height: 1024 })
+  await page.setContent(`<style>body{margin:0}svg{display:block}</style>${svg({ square: true })}`)
+  await page.screenshot({ path: 'ios/App/Assets.xcassets/AppIcon.appiconset/icon.png' })
   await bake(svg(), 64, 0, 'web/public/favicon.png')
   await bake(svg({ tile: false }), 240, 0, 'web/src/splash.png')
   await bake(svg({ tile: false, dark: true }), 240, 0, 'web/src/splash-dark.png')
