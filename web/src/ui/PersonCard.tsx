@@ -319,7 +319,7 @@ function PersonCardBody({
             }}
             className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-[var(--r-row)] px-4 text-sm font-medium max-sm:w-full bg-accent text-on-accent"
           >
-            <Icon name="bubble" size={16} />
+            <Icon name="chat" size={16} />
             {W.message}
           </button>
         )}

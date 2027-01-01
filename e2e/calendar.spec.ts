@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login, drawnWhole, viewAnswers } from './helpers.js'
+import { login, drawnWhole, filterAnswers, viewAnswers } from './helpers.js'
 
 /**
  * The calendar. A fourth drawing after the
@@ -358,7 +358,7 @@ test('Month and Week; a crowded day says +N more and opens its list; the arrows 
   await expect(page.locator('[data-cal-title]')).toHaveText(title!)
   /* Status: one list picked shows its tasks alone, kept in the address;
      unpicked, every list again. */
-  await viewAnswers(page, true)
+  await filterAnswers(page, true)
   const doing = page.locator('[data-view-status="In Progress"]')
   await doing.click()
   await expect(page).toHaveURL(/[?&]status=/)
@@ -367,7 +367,7 @@ test('Month and Week; a crowded day says +N more and opens its list; the arrows 
   await doing.click()
   await expect(page).not.toHaveURL(/[?&]status=/)
   await expect(page.locator(`[data-cal-task="${s.tasks.launch.id}"]`).first()).toBeVisible()
-  await viewAnswers(page, false)
+  await filterAnswers(page, false)
 
   /* The keys: the grid takes the focus, the arrows walk the days — down a
      week, on two days — and Enter opens the day's one task. */

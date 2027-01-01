@@ -30,7 +30,7 @@ const KINDS = ['task', 'post', 'file', 'message'] as const
 const ASKED_KINDS = [...KINDS, 'event'] as const
 /* Each kind by the name of the tool it lives in, and that tool's glyph. */
 const KIND_SAID: Record<string, string> = { task: TOOLS.tasks, post: TOOLS.posts, file: TOOLS.files, message: W.chat }
-const KIND_ICON: Record<string, IconName> = { task: 'tasks', post: 'megaphone', file: 'doc', message: 'bubble', event: 'cal' }
+const KIND_ICON: Record<string, IconName> = { task: 'tasks', post: 'megaphone', file: 'doc', message: 'chat', event: 'cal' }
 
 type Hit =
   | {
@@ -519,7 +519,7 @@ export function Palette({
               label: r.name,
               hint: '',
               group: 'Chat',
-              icon: r.direct ? 'bubble' : 'hash',
+              icon: r.direct ? 'chat' : 'hash',
               ...(r.face ? { face: r.face } : {}),
               go: { kind: 'room', id: r.id },
             }))
@@ -576,7 +576,7 @@ export function Palette({
             label: (h.snippet ?? '').trim(),
             hint: [h.author_name, room?.name].filter(Boolean).join(' · '),
             group: 'Results',
-            icon: 'bubble',
+            icon: 'chat',
             go: { kind: 'room', id: h.conversation_id, message: { id: h.id, thread: h.parent_id } },
           }
         }

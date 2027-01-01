@@ -280,7 +280,7 @@ export function NewChat({
               fill
               items={[
                 { key: 'channel' as const, label: W.channel, icon: 'hash', testId: 'new-chat-channel' },
-                { key: 'direct' as const, label: W.directMessage, icon: 'bubble', testId: 'new-chat-direct' },
+                { key: 'direct' as const, label: W.directMessage, icon: 'chat', testId: 'new-chat-direct' },
               ]}
               value={tab}
               onPick={setTab}

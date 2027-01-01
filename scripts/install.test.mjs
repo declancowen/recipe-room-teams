@@ -12,7 +12,7 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'recipe-room-install-'))
   for (const dir of ['scripts', 'server/src', 'bin']) mkdirSync(join(root, dir), { recursive: true })
   for (const name of ['setup.sh', 'try.sh', 'update.sh']) copyFileSync(new URL(name, import.meta.url), join(root, 'scripts', name))
-  writeFileSync(join(root, 'server/src/version.ts'), "export const VERSION = '1.12.0'\n")
+  writeFileSync(join(root, 'server/src/version.ts'), "export const VERSION = '0.0.1'\n")
   const log = join(root, 'calls.jsonl')
   const executable = (name, body) => {
     const path = join(root, 'bin', name)
@@ -35,7 +35,7 @@ else if(s==='compose ls -a' || s==='volume ls -q' || a[0]==='info') {}
 else if(a[0]==='volume' && a[1]==='ls') {}
 else if(s==='image inspect recipe-room:${revision}') { if(process.env.NO_IMAGE)process.exit(1); }
 else if(s.endsWith(' build app') || s==='compose build app worker') { if(process.env.FAIL_BUILD)process.exit(1); }
-else if(s.includes(' exec -T app node -e ')) console.log('1.12.0 '+(process.env.BAD_COMMIT?'fffffff':'${revision.slice(0,7)}'));
+else if(s.includes(' exec -T app node -e ')) console.log('0.0.1 '+(process.env.BAD_COMMIT?'fffffff':'${revision.slice(0,7)}'));
 else if(s==='compose ps -q app') console.log('app-id');
 else if(s==='compose ps --status running -q worker') console.log('worker-id');
 else if(a.includes('up') || a.includes('logs') || a.includes('stop')) {}
@@ -47,7 +47,7 @@ else { console.error('Unexpected mock Docker call: '+s);process.exit(99); }
     root,
     run(script, args = [], extra = {}) { return spawnSync('bash', [`scripts/${script}.sh`, ...args], { cwd: root, env: { ...env, ...extra }, encoding: 'utf8' }) },
     calls() { try { return readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) } catch { return [] } },
-    installed(files = 'docker-compose.prod.yml:docker-compose.build.yml') { writeFileSync(join(root, '.env'), `COMPOSE_FILE=${files}\nGIT_SHA=${'b'.repeat(40)}\nRECIPE_ROOM_VERSION=1.12.0\nJWT_SECRET=keep-this-secret\n`) },
+    installed(files = 'docker-compose.prod.yml:docker-compose.build.yml') { writeFileSync(join(root, '.env'), `COMPOSE_FILE=${files}\nGIT_SHA=${'b'.repeat(40)}\nRECIPE_ROOM_VERSION=0.0.1\nJWT_SECRET=keep-this-secret\n`) },
     read(name = '.env') { return readFileSync(join(root, name), 'utf8') },
     clean() { rmSync(root, { recursive: true, force: true }) },
   }
@@ -163,7 +163,7 @@ test('an update reads legacy metadata and timeout, then writes canonical metadat
   writeFileSync(join(f.root, '.env'), f.read().replace('RECIPE_ROOM_VERSION=', 'TUFF_VERSION='))
   const r = f.run('update', ['--yes'], { RECIPE_ROOM_UPDATE_WAIT: '', TUFF_UPDATE_WAIT: '1' })
   assert.equal(r.status, 0, r.stderr)
-  assert.match(f.read(), /RECIPE_ROOM_VERSION=1.12.0/)
+  assert.match(f.read(), /RECIPE_ROOM_VERSION=0.0.1/)
   assert.doesNotMatch(f.read(), /^TUFF_VERSION=/m)
   assert.match(f.read(), /JWT_SECRET=keep-this-secret/)
 }))

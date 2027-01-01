@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, Fragment, createContext, useContext } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, Fragment, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { KIT as W } from '../../words/kit.js'
 import { type IconName, Icon } from '../glyphs.jsx'
@@ -255,6 +255,7 @@ export function Segments<T extends string>({
               data-testid={it.testId}
               data-pick={it.key}
               data-on={on || undefined}
+              title={glyphsWhenNarrow ? it.label : undefined}
               {...it.attrs}
               onClick={() => onPick(it.key)}
               /* The words come up to full ink under the pointer, and nothing
@@ -281,7 +282,9 @@ export function Segments<T extends string>({
                */}
               {glyphsWhenNarrow && it.icon ? (
                 <>
-                  <span className={glyphsWhenNarrow === 'xl' ? 'hidden xl:inline' : 'hidden sm:inline'}>{it.label}</span>
+                  <span className={`in-data-[tight=all]:sr-only ${glyphsWhenNarrow === 'xl' ? 'hidden xl:inline' : 'hidden sm:inline'}`}>
+                    {it.label}
+                  </span>
                   {/*
                    * The open one keeps its word, whatever that costs the
                    * row: the row scrolls, and the word is how somebody knows
@@ -386,9 +389,41 @@ export function PageHead({
  *
  * Narrower than the side column the tabs are a menu on this same row, and
  * the button comes first. A tool with nothing to ask draws no row.
+ *
+ * Where the words do not fit, in a narrow window or a long language, what is
+ * asked is its glyphs alone (`ROW_WORD`), and then the switch between the
+ * drawings is too. Measured, not guessed.
  */
 export function ToolHead({ title, action, children }: { title: string; action?: React.ReactNode; children?: React.ReactNode }) {
   const wide = useWide()
+  const row = useRef<HTMLDivElement | null>(null)
+  const fit = useCallback(() => {
+    const el = row.current
+    const last = el?.lastElementChild
+    if (!el || !last) return
+    delete el.dataset.tight
+    const room = el.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(el).paddingRight)
+    for (const tight of ['asks', 'all']) {
+      if (last.getBoundingClientRect().right <= room + 1) return
+      el.dataset.tight = tight
+    }
+  }, [])
+  /* What the row holds changes with every answer, so after every draw. */
+  useLayoutEffect(fit)
+  /* And with the window. The bar's slot can come after this does, so the row
+     says itself when it is there. */
+  const held = useCallback(
+    (el: HTMLDivElement) => {
+      row.current = el
+      const watch = new ResizeObserver(fit)
+      watch.observe(el)
+      return () => {
+        watch.disconnect()
+        row.current = null
+      }
+    },
+    [fit],
+  )
   return (
     <Toolbar>
       {wide ? (
@@ -396,6 +431,7 @@ export function ToolHead({ title, action, children }: { title: string; action?: 
           <h2 className="sr-only">{title}</h2>
           {(children || action) && (
             <div
+              ref={held}
               data-tool-row
               className="flex min-h-12 w-full min-w-px items-center gap-1 pr-[var(--gutter)] pl-[calc(var(--gutter)-8px)]"
               style={{ borderBottom: '1px solid var(--line)' }}
@@ -418,6 +454,9 @@ export function ToolHead({ title, action, children }: { title: string; action?: 
 /** A control on the row under a tool's name: words, and a ground under the pointer. */
 export const ROW_CONTROL =
   'relative flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--r-row)] px-2 text-sm whitespace-nowrap text-ink-2 transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent'
+
+/** Its words, gone to a reader's ears alone where the row is short of room. */
+export const ROW_WORD = 'in-data-tight:sr-only'
 
 /**
  * Narrowing the screen it is on: a magnifier that opens into a field.

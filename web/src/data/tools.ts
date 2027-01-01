@@ -153,7 +153,7 @@ export const TOOL_ICON: Record<string, IconName> = {
   tasks: 'tasks',
   calendar: 'calendar',
   posts: 'megaphone',
-  messages: 'bubble',
+  messages: 'chat',
   files: 'doc',
   activity: 'history',
   settings: 'gear',
