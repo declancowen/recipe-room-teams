@@ -2080,7 +2080,10 @@ chat.delete('/messages/:id/reactions/:emoji', async (c) => {
 async function nameable(tx: Tx, projects: string[], raw: string, only?: string, shared = false) {
   if (projects.length === 0) return []
   const q = raw.trim().replace(/^#/, '').slice(0, 200)
-  const like = `%${q.replace(/[\\%_]/g, (x) => `\\${x}`)}%`
+  const likeTitle = (part: string) => `%${part.replace(/[\\%_]/g, (x) => `\\${x}`)}%`
+  /* And run together, as a name is after an @: "onepage" for "One page" or
+     "One-page". From four letters: fewer are found across any two words. */
+  const run = q.replace(/[\s–—-]+/g, '')
   /* The code as it is being typed — `TRA`, `tra-11`, `TRA 119`, `119` — is
      the start of a handle, so every task whose handle starts with it is
      offered, not only the one that matches whole. */
@@ -2100,9 +2103,9 @@ async function nameable(tx: Tx, projects: string[], raw: string, only?: string, 
       and t.project_id = any(${projects}::uuid[])
       ${
         q
-          ? tx`and (t.title ilike ${like}
-               or starts_with(upper(p.key) || t.number::text, ${code})
-               or starts_with(t.number::text, ${code}))`
+          ? tx`and (t.title ilike ${likeTitle(q)}
+               ${[...run].length >= 4 ? tx`or regexp_replace(t.title, '[[:space:]–—-]+', '', 'g') ilike ${likeTitle(run)}` : tx``}
+               ${code ? tx`or starts_with(upper(p.key) || t.number::text, ${code}) or starts_with(t.number::text, ${code})` : tx``})`
           : tx``
       }
     order by ${
@@ -2130,7 +2133,7 @@ async function nameable(tx: Tx, projects: string[], raw: string, only?: string, 
            takes the title out there. */
         shared ? tx`and f.audience = 'project'` : tx``
       }
-      ${q ? tx`and f.name ilike ${like}` : tx``}
+      ${q ? tx`and f.name ilike ${likeTitle(q)}` : tx``}
     order by f.updated_at desc
     limit ${only === 'doc' ? 50 : q ? 10 : 5}`
   return [...tasks, ...docs]

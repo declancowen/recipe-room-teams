@@ -10,7 +10,7 @@ import { fileLinks, knownLinks, sizeOf, type Links } from '../data/files.js'
 import { previewOf } from '../data/sending.js'
 import { DocName, TaskName } from './TaskCard.jsx'
 import { isKlipy } from '../data/gifs.js'
-import { LinkCard } from './LinkCard.jsx'
+import { type Card, LinkCard } from './LinkCard.jsx'
 import { DOC as W } from '../words/doc.js'
 import { addresses, formulas } from '@tracker/shared-schema'
 import { followHere } from '../data/route.js'
@@ -48,6 +48,24 @@ type Node = {
  * and a picture's glance only an inline image.
  */
 const LINKABLE = /^(https?:|mailto:)/i
+
+/** A body's `preview` node as the card it draws, or none for an address that is not one to open. */
+export function linkCardOf(attrs: Record<string, unknown> | undefined): Card | null {
+  const a = attrs ?? {}
+  const href = String(a.url ?? '')
+  if (!LINKABLE.test(href)) return null
+  /* The picture only through this server (`/api/preview/image`, signed):
+     a card naming any other address would make each reader's browser ask
+     it. Older cards lose their picture. */
+  const image = typeof a.image === 'string' && a.image.startsWith('/api/preview/image?') ? a.image : null
+  return {
+    url: href,
+    title: String(a.title ?? href),
+    description: a.description ? String(a.description) : null,
+    image,
+    site: a.site ? String(a.site) : null,
+  }
+}
 
 /*
  * A picture's glance is an inline image and nothing after it — the whole
@@ -990,25 +1008,8 @@ function render(node: Node, key: string): React.ReactNode {
     )
   }
   if (node.type === 'preview') {
-    const a = node.attrs ?? {}
-    const href = String(a.url ?? '')
-    if (!LINKABLE.test(href)) return null
-    /* The picture only through this server (`/api/preview/image`, signed):
-       a card naming any other address would make each reader's browser ask
-       it. Older cards lose their picture. */
-    const image = typeof a.image === 'string' && a.image.startsWith('/api/preview/image?') ? a.image : null
-    return (
-      <LinkCard
-        key={key}
-        card={{
-          url: href,
-          title: String(a.title ?? href),
-          description: a.description ? String(a.description) : null,
-          image,
-          site: a.site ? String(a.site) : null,
-        }}
-      />
-    )
+    const card = linkCardOf(node.attrs)
+    return card && <LinkCard key={key} card={card} />
   }
   if (node.type === 'horizontalRule')
     return <hr key={key} className="my-3 border-0 border-t" style={{ borderColor: 'var(--line-strong)' }} />

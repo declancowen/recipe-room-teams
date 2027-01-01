@@ -5,7 +5,7 @@ import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
 import { type Attached } from '../../data/upload.js'
 import { useLinkCard } from '../../data/linkCard.js'
-import { type Card, LinkCard } from '../LinkCard.jsx'
+import { type Card, LinkCard, PreviewToggle } from '../LinkCard.jsx'
 import { Avatar, NotTold } from './avatar.jsx'
 import { type Pasted, useAttach } from './attach.jsx'
 import { notALogin } from './fields.jsx'
@@ -237,9 +237,10 @@ export function Composer({
       {attach.strip && <div className="pb-2">{attach.strip}</div>}
       {link.card && (
         <div className="px-2 pb-2">
-          <LinkCard card={link.card} onRemove={link.remove} />
+          <LinkCard card={link.card} onHide={link.remove} />
         </div>
       )}
+      {link.hidden && <PreviewToggle shown={false} onPress={link.show} className="px-2 pb-2" />}
       {call.list}
       {listing && (
         <div
