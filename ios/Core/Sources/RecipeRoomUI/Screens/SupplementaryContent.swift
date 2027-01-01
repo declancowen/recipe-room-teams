@@ -1,186 +1,313 @@
-import SwiftUI
 import Charts
+import SwiftUI
 
 struct CalendarContent: View {
-    let data: ScreenData
-    let actions: ScreenActions
-    @Environment(\.form) private var form
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            HStack { Text(NativeWords.sampleMonth).roomType(.heading).fontWeight(.semibold); Spacer(); IconButton(icon:.back,label:NativeWords.previous,action:actions.future); IconButton(icon:.next,label:NativeWords.next,action:actions.future) }
-            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:Metrics.tiny),count:7),spacing:Metrics.tiny) {
-                ForEach(Array(NativeWords.weekdays.enumerated()),id:\.offset) { _,day in Text(day).roomType(.caption).foregroundStyle(Tokens.ink3.color).frame(maxWidth:.infinity) }
-                ForEach(1...31,id:\.self) { day in
-                    Text(String(day)).roomType(.small).frame(maxWidth:.infinity,minHeight:form == .compact ? Metrics.touch : Metrics.touch*1.5)
-                        .foregroundStyle(day == 1 ? Tokens.onAccent.color : Tokens.ink.color).background(day == 1 ? Tokens.accent.color : Tokens.sunken.color).clipShape(RoundedRectangle(cornerRadius:Tokens.rRow))
-                }
-            }
-            SectionLabel(text:NativeWords.today)
-            RecordRows(rows:data.rows,actions:actions)
-        }.padding(Metrics.gutter)
-    }
+  let data: ScreenData
+  let actions: ScreenActions
+  @Environment(\.form) private var form
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      HStack {
+        Text(NativeWords.sampleMonth).roomType(.heading).fontWeight(.semibold)
+        Spacer()
+        IconButton(icon: .back, label: NativeWords.previous, action: actions.future)
+        IconButton(icon: .next, label: NativeWords.next, action: actions.future)
+      }
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.tiny), count: 7),
+        spacing: Metrics.tiny
+      ) {
+        ForEach(Array(NativeWords.weekdays.enumerated()), id: \.offset) { _, day in
+          Text(day).roomType(.caption).foregroundStyle(Tokens.ink3.color).frame(maxWidth: .infinity)
+        }
+        ForEach(0..<4, id: \.self) { _ in Color.clear.frame(minHeight: Metrics.touch) }
+        ForEach(1...31, id: \.self) { day in
+          Text(String(day)).roomType(.small).frame(
+            maxWidth: .infinity, minHeight: form == .compact ? Metrics.touch : Metrics.touch * 1.5
+          )
+          .foregroundStyle(day == 1 ? Tokens.onAccent.color : Tokens.ink.color).background(
+            day == 1 ? Tokens.accent.color : Tokens.sunken.color
+          ).clipShape(RoundedRectangle(cornerRadius: Tokens.rRow))
+        }
+      }
+      SectionLabel(text: NativeWords.today)
+      RecordRows(rows: data.rows, actions: actions)
+    }.padding(Metrics.gutter)
+  }
 }
 struct ReportsContent: View {
-    let data: ScreenData
-    let actions: ScreenActions
-    @Environment(\.form) private var form
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            LazyVGrid(columns:[GridItem(.adaptive(minimum:Metrics.touch*2))],spacing:Metrics.small) {
-                ForEach(Array(NativeWords.reportLabels.enumerated()),id:\.offset) { index,label in
-                    Panel { VStack(alignment:.leading,spacing:Metrics.small) { Text(String([12,3,6,2,8][index])).roomType(.display).fontWeight(.semibold); Text(label).foregroundStyle(Tokens.ink3.color) }.padding(Metrics.medium) }
-                }
-            }
-            SectionLabel(text:NativeWords.workload)
-            Panel {
-                Chart(Array(SampleData.people.enumerated()),id:\.offset) { index,person in
-                    BarMark(x:.value(NativeWords.openTasks,index+2),y:.value(NativeWords.name,person.title)).foregroundStyle(Tokens.chartWeek.color)
-                }.chartXAxis(.hidden).frame(height:Metrics.touch*5).padding(Metrics.large)
-            }
-            SectionLabel(text:Words.Common.HEADS.projects)
-            RecordRows(rows:SampleData.projects,actions:actions)
-        }.padding(Metrics.gutter)
-    }
+  let data: ScreenData
+  let actions: ScreenActions
+  @Environment(\.form) private var form
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: Metrics.touch * 2))], spacing: Metrics.small)
+      {
+        ForEach(Array(NativeWords.reportLabels.enumerated()), id: \.offset) { index, label in
+          Panel {
+            VStack(alignment: .leading, spacing: Metrics.small) {
+              Text(String([12, 3, 6, 2, 8][index])).roomType(.display).fontWeight(.semibold)
+              Text(label).foregroundStyle(Tokens.ink3.color)
+            }.padding(Metrics.medium)
+          }
+        }
+      }
+      SectionLabel(text: NativeWords.workload)
+      Panel {
+        Chart(Array(SampleData.people.enumerated()), id: \.offset) { index, person in
+          BarMark(
+            x: .value(NativeWords.openTasks, index + 2), y: .value(NativeWords.name, person.title)
+          ).foregroundStyle(Tokens.chartWeek.color)
+        }.chartXAxis(.hidden).frame(height: Metrics.touch * 5).padding(Metrics.large)
+      }
+      SectionLabel(text: Words.Common.HEADS.projects)
+      RecordRows(rows: SampleData.projects, actions: actions)
+    }.padding(Metrics.gutter)
+  }
 }
 struct PersonContent: View {
-    let data: ScreenData
-    let actions: ScreenActions
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            HStack(alignment:.top) {
-                Avatar(initials:"RO",tint:5,large:true)
-                VStack(alignment:.leading,spacing:Metrics.small) { Text(data.title).roomType(.title).fontWeight(.semibold); Text(NativeWords.designer).foregroundStyle(Tokens.ink3.color); Text(NativeWords.localTime).roomType(.small).foregroundStyle(Tokens.ink3.color) }
-                Spacer(minLength:0)
-            }
-            RoomButton(title:Words.Common.MAKE.message,icon:.chat) { actions.open(.conversation,nil) }
-            SectionLabel(text:NativeWords.sharedProjects)
-            RecordRows(rows:SampleData.projects,actions:actions)
-            SectionLabel(text:Words.Common.HEADS.onThem)
-            RecordRows(rows:SampleData.data(for:.taskList).rows,actions:actions)
-        }.padding(Metrics.gutter)
-    }
+  let data: ScreenData
+  let actions: ScreenActions
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      HStack(alignment: .top) {
+        Avatar(initials: "RO", tint: 5, large: true)
+        VStack(alignment: .leading, spacing: Metrics.small) {
+          Text(data.title).roomType(.title).fontWeight(.semibold)
+          Text(NativeWords.designer).foregroundStyle(Tokens.ink3.color)
+          Text(NativeWords.localTime).roomType(.small).foregroundStyle(Tokens.ink3.color)
+        }
+        Spacer(minLength: 0)
+      }
+      RoomButton(title: Words.Common.MAKE.message, icon: .chat) { actions.open(.conversation, nil) }
+      SectionLabel(text: NativeWords.sharedProjects)
+      RecordRows(rows: SampleData.projects, actions: actions)
+      SectionLabel(text: Words.Common.HEADS.onThem)
+      RecordRows(rows: SampleData.data(for: .taskList).rows, actions: actions)
+    }.padding(Metrics.gutter)
+  }
 }
 struct SearchContent: View {
-    let data: ScreenData
-    let actions: ScreenActions
-    var queryChanged: ((String)->Void)?
-    @LocalState private var query = ""
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            HStack { Glyph(.search); TextField(Words.Common.BAR.search,text:$query).textFieldStyle(.plain).onChange(of:query) { _,new in queryChanged?(new) } }.padding(Metrics.medium).frame(minHeight:Metrics.touch).background(Tokens.control.color).clipShape(RoundedRectangle(cornerRadius:Tokens.rField)).overlay(RoundedRectangle(cornerRadius:Tokens.rField).stroke(Tokens.lineStrong.color,lineWidth:Metrics.line))
-            if query.isEmpty { SectionLabel(text:Words.Common.HEADS.projects) }
-            RecordRows(rows:data.rows,actions:actions)
-            if query.isEmpty {
-                SectionLabel(text:NativeWords.goTo)
-                RecordRows(rows:[ScreenID.myTasks,.reports,.projects,.inbox,.people,.settings].map { .init(id:$0.rawValue,title:$0.title,icon:$0.icon,destination:$0) },actions:actions)
-            }
-        }.padding(Metrics.gutter)
-    }
+  let data: ScreenData
+  let actions: ScreenActions
+  var queryChanged: ((String) -> Void)?
+  @LocalState private var query = ""
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      HStack {
+        Glyph(.search)
+        TextField(Words.Common.BAR.search, text: $query).textFieldStyle(.plain).onChange(of: query)
+        { _, new in queryChanged?(new) }
+      }.padding(Metrics.medium).frame(minHeight: Metrics.touch).background(Tokens.control.color)
+        .clipShape(RoundedRectangle(cornerRadius: Tokens.rField)).overlay(
+          RoundedRectangle(cornerRadius: Tokens.rField).stroke(
+            Tokens.lineStrong.color, lineWidth: Metrics.line))
+      if query.isEmpty { SectionLabel(text: Words.Common.HEADS.projects) }
+      RecordRows(rows: data.rows, actions: actions)
+      if query.isEmpty {
+        SectionLabel(text: NativeWords.goTo)
+        RecordRows(
+          rows: [ScreenID.myTasks, .reports, .projects, .inbox, .people, .settings].map {
+            .init(id: $0.rawValue, title: $0.title, icon: $0.icon, destination: $0)
+          }, actions: actions)
+      }
+    }.onAppear { query = data.query }.onChange(of: data.query) { _, value in
+      if query != value { query = value }
+    }.padding(Metrics.gutter)
+  }
 }
 struct MoreContent: View {
-    let data: ScreenData
-    let actions: ScreenActions
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            Panel { DisplayRowContent(row:.init(title:data.subtitle.isEmpty ? SampleData.workspaceName : data.subtitle,icon:.projects,destination:.workspace)) { actions.open(.workspace,nil) } }
-            RecordRows(rows:[ScreenID.newTask,.reports,.people,.settings,.about].map { .init(id:$0.rawValue,title:$0.title,icon:$0.icon,destination:$0) },actions:actions)
-        }.padding(Metrics.gutter)
-    }
+  let data: ScreenData
+  let actions: ScreenActions
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      Panel {
+        DisplayRowContent(
+          row: .init(
+            title: data.subtitle.isEmpty ? SampleData.workspaceName : data.subtitle,
+            icon: .projects, destination: .workspace)
+        ) { actions.open(.workspace, nil) }
+      }
+      RecordRows(
+        rows: [ScreenID.newTask, .reports, .people, .settings, .about].map {
+          .init(id: $0.rawValue, title: $0.title, icon: $0.icon, destination: $0)
+        }, actions: actions)
+    }.padding(Metrics.gutter)
+  }
 }
 struct OptionsContent: View {
-    let screen: ScreenID
-    let data: ScreenData
-    let actions: ScreenActions
-    @LocalState private var selection = 0
-    @LocalState private var date = Date(timeIntervalSince1970:1798790400)
-    var body: some View {
-        VStack(alignment:.leading,spacing:Metrics.large) {
-            switch screen {
-            case .filters:
-                ForEach([Words.Common.MORE.status,Words.Common.FACTS.assignee,Words.Common.FACTS.labels,Words.Common.FACTS.priority],id: \.self) { title in
-                    Picker(title,selection:$selection) { Text(NativeWords.all).tag(0); Text(NativeWords.backlog).tag(1) }.pickerStyle(.menu)
-                }
-                RoomButton(title:NativeWords.apply,primary:true,action:actions.future)
-            case .reactions, .emoji, .gifs:
-                TextField(NativeWords.searchEmoji,text:.constant("")).textFieldStyle(.roundedBorder)
-                LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:6)) {
-                    ForEach(NativeWords.sampleEmoji,id:\.self) { emoji in Button(emoji,action:actions.future).roomType(.title).frame(minWidth:Metrics.touch,minHeight:Metrics.touch).buttonStyle(.plain) }
-                }
-            case .reminder:
-                DatePicker(NativeWords.when,selection:$date).datePickerStyle(.graphical)
-                RoomButton(title:NativeWords.reminder,primary:true,action:actions.future)
-            case .approval:
-                Text(SampleData.taskTitle).roomType(.heading).fontWeight(.semibold)
-                Text(NativeWords.approvalBody).fixedSize(horizontal:false,vertical:true)
-                HStack { RoomButton(title:NativeWords.approve,primary:true,action:actions.future); RoomButton(title:NativeWords.decline,action:actions.future) }
-            case .event:
-                Text(SampleData.eventTitle).roomType(.title).fontWeight(.semibold)
-                Chip(text:NativeWords.eventWhen,icon:.calendar)
-                RecordRows(rows:SampleData.people,actions:actions)
-                RichContent(blocks:Array(data.blocks.prefix(2)),actions:actions)
-            case .docAccess:
-                Picker(NativeWords.readers,selection:$selection) { Text(NativeWords.everyone).tag(0); Text(NativeWords.onlyMe).tag(1); Text(NativeWords.chosen).tag(2) }
-                Picker(NativeWords.editors,selection:$selection) { Text(NativeWords.everyone).tag(0); Text(NativeWords.onlyMe).tag(1); Text(NativeWords.chosen).tag(2) }
-                RecordRows(rows:data.rows,actions:actions)
-            case .notify:
-                Picker(screen.title,selection:$selection) { Text(NativeWords.everyMessage).tag(0); Text(NativeWords.mentionsOnly).tag(1); Text(NativeWords.nothing).tag(2) }.pickerStyle(.menu)
-            case .leaveRoom:
-                Text(NativeWords.leaveBody).fixedSize(horizontal:false,vertical:true)
-                RoomButton(title:NativeWords.leaveRoom,action:actions.future)
-            case .filePreview:
-                EmptyContent(title:SampleData.fileName,bodyText:NativeWords.filePreviewHint,icon:.doc)
-                RoomButton(title:Words.Common.MORE.openTheFile,icon:.doc,action:actions.future)
-            default: RecordRows(rows:data.rows,actions:actions)
-            }
-        }.padding(Metrics.gutter)
-    }
+  let screen: ScreenID
+  let data: ScreenData
+  let actions: ScreenActions
+  @LocalState private var selection = 0
+  @LocalState private var date = Date(timeIntervalSince1970: 1_798_790_400)
+  var body: some View {
+    VStack(alignment: .leading, spacing: Metrics.large) {
+      switch screen {
+      case .filters:
+        ForEach(
+          [
+            Words.Common.MORE.status, Words.Common.FACTS.assignee, Words.Common.FACTS.labels,
+            Words.Common.FACTS.priority,
+          ], id: \.self
+        ) { title in
+          Picker(title, selection: $selection) {
+            Text(NativeWords.all).tag(0)
+            Text(NativeWords.backlog).tag(1)
+          }.pickerStyle(.menu)
+        }
+        RoomButton(title: NativeWords.apply, primary: true, action: actions.future)
+      case .reactions, .emoji, .gifs:
+        TextField(NativeWords.searchEmoji, text: .constant("")).textFieldStyle(.roundedBorder)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6)) {
+          ForEach(NativeWords.sampleEmoji, id: \.self) { emoji in
+            Button(emoji, action: actions.future).roomType(.title).frame(
+              minWidth: Metrics.touch, minHeight: Metrics.touch
+            ).buttonStyle(.plain)
+          }
+        }
+      case .reminder:
+        DatePicker(NativeWords.when, selection: $date).datePickerStyle(.graphical)
+        RoomButton(title: NativeWords.reminder, primary: true, action: actions.future)
+      case .approval:
+        Text(SampleData.taskTitle).roomType(.heading).fontWeight(.semibold)
+        Text(NativeWords.approvalBody).fixedSize(horizontal: false, vertical: true)
+        HStack {
+          RoomButton(title: NativeWords.approve, primary: true, action: actions.future)
+          RoomButton(title: NativeWords.decline, action: actions.future)
+        }
+      case .event:
+        Text(SampleData.eventTitle).roomType(.title).fontWeight(.semibold)
+        Chip(text: NativeWords.eventWhen, icon: .calendar)
+        RecordRows(rows: SampleData.people, actions: actions)
+        RichContent(blocks: Array(data.blocks.prefix(2)), actions: actions)
+      case .docAccess:
+        Picker(NativeWords.readers, selection: $selection) {
+          Text(NativeWords.everyone).tag(0)
+          Text(NativeWords.onlyMe).tag(1)
+          Text(NativeWords.chosen).tag(2)
+        }
+        Picker(NativeWords.editors, selection: $selection) {
+          Text(NativeWords.everyone).tag(0)
+          Text(NativeWords.onlyMe).tag(1)
+          Text(NativeWords.chosen).tag(2)
+        }
+        RecordRows(rows: data.rows, actions: actions)
+      case .notify:
+        Picker(screen.title, selection: $selection) {
+          Text(NativeWords.everyMessage).tag(0)
+          Text(NativeWords.mentionsOnly).tag(1)
+          Text(NativeWords.nothing).tag(2)
+        }.pickerStyle(.menu)
+      case .leaveRoom:
+        Text(NativeWords.leaveBody).fixedSize(horizontal: false, vertical: true)
+        RoomButton(title: NativeWords.leaveRoom, action: actions.future)
+      case .filePreview:
+        EmptyContent(title: SampleData.fileName, bodyText: NativeWords.filePreviewHint, icon: .doc)
+        RoomButton(title: Words.Common.MORE.openTheFile, icon: .doc, action: actions.future)
+      default: RecordRows(rows: data.rows, actions: actions)
+      }
+    }.padding(Metrics.gutter)
+  }
 }
 public struct ScreenContent: View {
-    public let screen: ScreenID
-    public let data: ScreenData
-    public let actions: ScreenActions
-    public init(screen: ScreenID, data: ScreenData, actions: ScreenActions = .init()) { self.screen=screen;self.data=data;self.actions=actions }
-    public var body: some View {
-        StateContent(state:data.state,emptyTitle:emptyTitle,emptyBody:emptyBody,retry:actions.future) {
-            if screen == .conversation || screen == .thread || screen == .findRoom {
-                ConversationContent(screen:screen,data:data,actions:actions)
-            } else {
-                ScrollView { content.frame(maxWidth:.infinity,alignment:.topLeading) }
+  public let screen: ScreenID
+  public let data: ScreenData
+  public let actions: ScreenActions
+  public let scrolls: Bool
+  public init(
+    screen: ScreenID, data: ScreenData, actions: ScreenActions = .init(), scrolls: Bool = true
+  ) {
+    self.screen = screen
+    self.data = data
+    self.actions = actions
+    self.scrolls = scrolls
+  }
+  public var body: some View {
+    StateContent(
+      state: data.state, errorMessage: data.errorMessage, available: data.available,
+      emptyTitle: emptyTitle, emptyBody: emptyBody, retry: actions.future
+    ) {
+      if screen == .conversation || screen == .thread || screen == .findRoom {
+        ConversationContent(screen: screen, data: data, actions: actions, scrolls: scrolls)
+      } else if screen.isStandalone || !scrolls {
+        content
+      } else {
+        ScrollView {
+          VStack {
+            content.frame(maxWidth: .infinity, alignment: .topLeading)
+            if data.hasMore {
+              RoomButton(title: NativeWords.loadMore, action: actions.more).padding(Metrics.gutter)
             }
-        }.foregroundStyle(Tokens.ink.color).background(Tokens.chrome.color).roomType()
-    }
-    @ViewBuilder private var content: some View {
-        switch screen {
-        case .arrival: BrandMark().frame(width:Metrics.touch*2,height:Metrics.touch*2).frame(maxWidth:.infinity,minHeight:Metrics.touch*10)
-        case .signIn: SignInContent(actions:actions)
-        case .notThere: EmptyContent(title:NativeWords.notHere,bodyText:Words.TaskDetail.TASK_DETAIL.notFound,icon:.search)
-        case .nowhere: EmptyContent(title:screen.title,bodyText:Words.Nowhere.NOWHERE.cantCreate); RoomButton(title:NativeWords.openWeb,action:actions.future).padding(Metrics.gutter)
-        case .update: EmptyContent(title:screen.title,bodyText:NativeWords.updateBody,icon:.warning)
-        case .projects: ProjectsContent(data:data,actions:actions)
-        case .myTasks, .taskList, .bulk: TaskListContent(screen:screen,data:data,actions:actions)
-        case .board: BoardContent(data:data,actions:actions)
-        case .task, .taskOver: TaskContent(data:data,actions:actions)
-        case .conversations: ConversationsContent(data:data,actions:actions)
-        case .document, .version, .announcement: ReadingContent(data:data,actions:actions)
-        case .newTask, .newProject, .newConversation: CreateContent(screen:screen,data:data,actions:actions)
-        case .settings, .profile, .preferences, .notifications, .quietHours, .device, .about, .diagnostics, .projectSettings: SettingsContent(screen:screen,actions:actions)
-        case .myCalendar, .calendar: CalendarContent(data:data,actions:actions)
-        case .reports: ReportsContent(data:data,actions:actions)
-        case .person, .personCard: PersonContent(data:data,actions:actions)
-        case .search: SearchContent(data:data,actions:actions)
-        case .more: MoreContent(data:data,actions:actions)
-        case .comments:
-            VStack(alignment:.leading,spacing:Metrics.medium) { ComposerContent(placeholder:NativeWords.commentPlaceholder,actions:actions); ForEach(data.messages) { MessageContent(message:$0,actions:actions) } }.padding(Metrics.gutter)
-        case .projectHome:
-            VStack(alignment:.leading,spacing:Metrics.large) { Text(SampleData.projectName).roomType(.title); RecordRows(rows:[ScreenID.taskList,.conversation,.calendar,.files,.announcements,.activity,.projectSettings].map { .init(id:$0.rawValue,title:$0.title,icon:$0.icon,destination:$0) },actions:actions) }.padding(Metrics.gutter)
-        case .timeline:
-            VStack(alignment:.leading,spacing:Metrics.large) { Text(NativeWords.timelineHint).foregroundStyle(Tokens.ink3.color); RecordRows(rows:data.rows,actions:actions) }.padding(Metrics.gutter)
-        case .files:
-            VStack(alignment:.leading,spacing:Metrics.medium) { HStack { Chip(text:Words.Docs.DOCS.type,icon:.filter); Chip(text:Words.Docs.DOCS.recent,icon:.clock); Spacer() }; RecordRows(rows:data.rows,actions:actions) }.padding(Metrics.gutter)
-        case .filters, .reactions, .emoji, .gifs, .reminder, .approval, .event, .docAccess, .notify, .leaveRoom, .filePreview: OptionsContent(screen:screen,data:data,actions:actions)
-        default: RecordRows(rows:data.rows,actions:actions).padding(Metrics.gutter)
+          }
         }
+      }
+    }.foregroundStyle(Tokens.ink.color).background(Tokens.chrome.color).roomType()
+  }
+  @ViewBuilder private var content: some View {
+    switch screen {
+    case .arrival:
+      BrandMark().frame(width: Metrics.touch * 2, height: Metrics.touch * 2).frame(maxWidth:.infinity,maxHeight:.infinity)
+    case .signIn: SignInContent(actions: actions)
+    case .notThere:
+      EmptyContent(
+        title: NativeWords.notHere, bodyText: Words.TaskDetail.TASK_DETAIL.notFound, icon: .search)
+    case .nowhere:
+      EmptyContent(title: screen.title, bodyText: Words.Nowhere.NOWHERE.cantCreate)
+      RoomButton(title: NativeWords.openWeb, action: actions.future).padding(Metrics.gutter)
+    case .update:
+      EmptyContent(title: screen.title, bodyText: NativeWords.updateBody, icon: .warning)
+    case .projects: ProjectsContent(data: data, actions: actions)
+    case .myTasks, .taskList, .bulk: TaskListContent(screen: screen, data: data, actions: actions)
+    case .board: BoardContent(data: data, actions: actions)
+    case .task, .taskOver: TaskContent(data: data, actions: actions)
+    case .conversations: ConversationsContent(data: data, actions: actions)
+    case .document, .version, .announcement: ReadingContent(data: data, actions: actions)
+    case .newTask, .newProject, .newConversation:
+      CreateContent(screen: screen, data: data, actions: actions)
+    case .settings, .profile, .preferences, .notifications, .quietHours, .device, .about,
+      .diagnostics, .projectSettings:
+      SettingsContent(screen: screen, actions: actions)
+    case .myCalendar, .calendar: CalendarContent(data: data, actions: actions)
+    case .reports: ReportsContent(data: data, actions: actions)
+    case .person, .personCard: PersonContent(data: data, actions: actions)
+    case .search: SearchContent(data: data, actions: actions)
+    case .more: MoreContent(data: data, actions: actions)
+    case .comments:
+      VStack(alignment: .leading, spacing: Metrics.medium) {
+        ComposerContent(placeholder: NativeWords.commentPlaceholder, actions: actions)
+        ForEach(data.messages) { MessageContent(message: $0, actions: actions) }
+      }.padding(Metrics.gutter)
+    case .projectHome:
+      VStack(alignment: .leading, spacing: Metrics.large) {
+        Text(SampleData.projectName).roomType(.title)
+        RecordRows(
+          rows: [
+            ScreenID.taskList, .conversation, .calendar, .files, .announcements, .activity,
+            .projectSettings,
+          ].map { .init(id: $0.rawValue, title: $0.title, icon: $0.icon, destination: $0) },
+          actions: actions)
+      }.padding(Metrics.gutter)
+    case .timeline: TimelineContent(data: data, actions: actions)
+    case .files:
+      VStack(alignment: .leading, spacing: Metrics.medium) {
+        HStack {
+          Chip(text: Words.Docs.DOCS.type, icon: .filter)
+          Chip(text: Words.Docs.DOCS.recent, icon: .clock)
+          Spacer()
+        }
+        RecordRows(rows: data.rows, actions: actions)
+      }.padding(Metrics.gutter)
+    case .filters, .reactions, .emoji, .gifs, .reminder, .approval, .event, .docAccess, .notify,
+      .leaveRoom, .filePreview:
+      OptionsContent(screen: screen, data: data, actions: actions)
+    default: RecordRows(rows: data.rows, actions: actions).padding(Metrics.gutter)
     }
-    private var emptyTitle: String { screen == .myTasks ? Words.MyTasks.MY_TASKS.noneAssigned : NativeWords.empty }
-    private var emptyBody: String { screen == .myTasks ? Words.MyTasks.MY_TASKS.noneAssignedBody : "" }
+  }
+  private var emptyTitle: String {
+    screen == .myTasks ? Words.MyTasks.MY_TASKS.noneAssigned : NativeWords.empty
+  }
+  private var emptyBody: String {
+    screen == .myTasks ? Words.MyTasks.MY_TASKS.noneAssignedBody : ""
+  }
 }

@@ -13,5 +13,5 @@ let package = Package(
                 swiftSettings: [.defaultIsolation(MainActor.self)]),
         .executableTarget(name: "Gallery", dependencies: ["RecipeRoomUI"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .executableTarget(name: "Probe", dependencies: ["RecipeRoomCore"]),
-        .testTarget(name: "RecipeRoomCoreTests", dependencies: ["RecipeRoomCore"], resources: [.copy("Fixtures")])
+        .testTarget(name: "RecipeRoomCoreTests", dependencies: ["RecipeRoomCore", "RecipeRoomUI"], resources: [.copy("Fixtures")])
     ], swiftLanguageModes: [.v6])
