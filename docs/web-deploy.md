@@ -54,7 +54,9 @@ The existing checkout operator must be trusted to administer Docker.
 ### 1. Prepare the private package and SSH identity
 
 The workflow publishes `ghcr.io/declancowen/recipe-room-teams`. New GHCR
-packages are private by default. If the package already exists, confirm
+packages are private by default. The image job checks package visibility
+before pushing, allows a missing package on the first push, then requires
+private visibility after pulling the digest back. If the package already exists, confirm
 **Private** under its package settings and give this repository **Write**
 under **Manage Actions access** before merging. The same repository can
 then download the image with the deployment job's read permission. Confirm
