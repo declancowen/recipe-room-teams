@@ -21,8 +21,8 @@ refusal applies to later updater-enabled desktop releases.
 
 The update repository is **declancowen/recipe-room-teams**, taken from
 `desktop/package.json` by the updater and packager. The release workflow checks
-that repository explicitly. The owner must rename the repository before the
-first release; the app does not use the previous repository's redirects.
+that repository explicitly. The owner has renamed the repository; the app uses
+the canonical address directly, without the previous repository's redirects.
 The current bridge exposes only `window.recipeRoomDesktop`, `recipe-room:*`
 IPC and `--recipe-room-*` arguments. The display-code label is
 `recipe-room-desktop-code`; release it together with the matching server and web
@@ -347,6 +347,32 @@ CI always requires both architectures; an explicit local `--arm64` or `--x64`
 verifies that architecture only. Ordinary unsigned `pack` remains development
 and review only, with updates disabled. See [RELEASE.md](RELEASE.md) for the
 first signed install and upgrade acceptance sequence.
+
+## Changes outside desktop
+
+These are the desktop-owned changes relative to the integrated web release at
+`a5d6c72b`. Earlier owner-authorized rename and interface merges are separate.
+No desktop-owned server, runner, plugin or iOS source was changed.
+
+| Path under `web/` | Reason |
+| --- | --- |
+| `src/data/desktop.ts` | Narrow native adapter, existing desktop push registration, badge count and link events. Reuses `/ws/me`. |
+| `src/data/push.ts` | Route existing notification controls to the native adapter inside Electron. |
+| `src/main.tsx` | Receive native app links and skip service-worker registration only in bundled mode. |
+| `src/ui/app/useAppPlace.ts` | Start/stop native push with the existing account/workspace lifecycle. |
+| `src/ui/account/sessions.tsx` | Native notification wording and Dock preference in the existing Notifications section. |
+| `src/words/desktop.ts` | Native English copy matching the existing native menus. |
+| `src/data/api.ts` | Remove new account-bound desktop recovery/registration keys on sign-out. |
+| `src/data/desktopBridge.ts` | Type the optional native theme choice. |
+| `src/data/theme.ts` | Send Light/Dark/System choice with the existing chrome colors. |
+| `src/ui/Access.tsx` | Give existing forced-dark recovery/confirmation pages matching native chrome. |
+| `src/ui/SignUp.tsx`, `Setup.tsx`, `Join.tsx`, `Connect.tsx` | Give their existing forced-dark appearance matching native chrome. |
+| `src/ui/app/signIn.tsx`, `hostSignIn.tsx` | Apply the saved theme and follow System while on sign-in. |
+| `test/desktop-theme.test.ts` | Verify both system appearances, deferred System round-trip and preference preservation. |
+
+The other new files outside `desktop/` are `.github/workflows/desktop-test.yml`
+and `desktop-release.yml`, plus the owner-requested review ledger and independent
+review pack under `.reviews/`. No web deployment workflow was added.
 
 ## What remains unproven
 

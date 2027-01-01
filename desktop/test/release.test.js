@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { releaseRepository } from '../src/updates.js'
-import { expectedTeam } from '../scripts/signing-policy.js'
 import { createRequire } from 'node:module'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -11,6 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const yaml = createRequire(require.resolve('electron-updater'))('js-yaml')
+const expectedTeam = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).releaseTeamId
 test('release workflow separates desktop tags, pins actions and refuses missing signing secrets', () => {
   const workflow = yaml.load(readFileSync(new URL('../../.github/workflows/desktop-release.yml', import.meta.url), 'utf8'))
   assert.deepEqual(workflow.on.push.tags, ['desktop-v*'])

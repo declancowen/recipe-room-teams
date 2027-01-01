@@ -3,8 +3,9 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { expectedTeam, localIdentity, assertMacSigning } from '../scripts/signing-policy.js'
+import { localIdentity, assertMacSigning } from '../scripts/signing-policy.js'
 const require = createRequire(import.meta.url)
+const expectedTeam = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).releaseTeamId
 // Deliberately fake fingerprints; no real keychain identity is in this file.
 const first = 'A'.repeat(40),
   second = 'B'.repeat(40)

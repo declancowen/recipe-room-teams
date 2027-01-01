@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-export const expectedTeam = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).releaseTeamId
+const expectedTeam = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).releaseTeamId
 if (!/^[A-Z0-9]{10}$/.test(expectedTeam)) throw Error('Set the public release team in desktop/package.json.')
 
 export function assertMacSigning(options, env = process.env) {

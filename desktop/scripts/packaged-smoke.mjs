@@ -94,17 +94,14 @@ try {
       const plus = document.querySelector('[data-testid="block-menu"]')?.getBoundingClientRect()
       return frame && body && plus && plus.left >= frame.left && plus.right <= body.left + 1
     })
-  await page.getByTestId('task-body').click()
-  await inMargin()
-  await page.getByTestId('block-menu').click()
-  await page.getByTestId('block-list').waitFor()
-  await page.keyboard.press('Escape')
-  await page.getByTestId('task-in-centre').click()
-  await page.getByTestId('task-body').click()
-  await inMargin()
-  await page.getByTestId('block-menu').click()
-  await page.getByTestId('block-list').waitFor()
-  await page.keyboard.press('Escape')
+  for (const placement of ['side', 'centre']) {
+    if (placement === 'centre') await page.getByTestId('task-in-centre').click()
+    await page.getByTestId('task-body').click()
+    await inMargin()
+    await page.getByTestId('block-menu').click()
+    await page.getByTestId('block-list').waitFor()
+    await page.keyboard.press('Escape')
+  }
   console.log('PASS: editor plus stays inside side/centre peeks, clear of words, and opens its block menu')
   if (chromeProof) {
     const shots = fileURLToPath(new URL('../.scratch/', import.meta.url))
