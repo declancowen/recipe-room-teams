@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, openSync, 
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../../', import.meta.url))
+const fullContract = process.argv.includes('--auth-contract-full')
 const dir = mkdtempSync('/tmp/rr-desktop-server-')
 const pg = process.env.POSTGRES_BIN || '/opt/homebrew/opt/postgresql@16/bin'
 const data = join(dir, 'postgres')
@@ -109,7 +110,7 @@ try {
   run(process.execPath, ['--import', 'tsx', 'src/db/run.ts'], serverRoot)
   // The provider contract suite models the service's open sign-up policy.
   // Change only this disposable database, then restore community policy.
-  if (process.argv.includes('--auth-contract') || process.argv.includes('--auth-contract-full')) {
+  if (process.argv.includes('--auth-contract') || fullContract) {
     run(join(pg, 'psql'), [
       '-h',
       '127.0.0.1',
@@ -124,11 +125,11 @@ try {
     ])
     run(
       process.execPath,
-      ['--import', 'tsx', '--test', ...(process.argv.includes('--auth-contract-full') ? [] : ['--test-name-pattern=desktop|native|Mac|device']), 'test/github-sign-in.test.ts'],
+      ['--import', 'tsx', '--test', ...(fullContract ? [] : ['--test-name-pattern=desktop|native|Mac|device']), 'test/github-sign-in.test.ts'],
       serverRoot,
       { APP_URL: '' },
     )
-    console.log(`${process.argv.includes('--auth-contract-full') ? 'Full' : 'Focused'} local provider handoff contract checks passed (private output removed at shutdown).`)
+    console.log(`${fullContract ? 'Full' : 'Focused'} local provider handoff contract checks passed (private output removed at shutdown).`)
     run(join(pg, 'psql'), [
       '-h',
       '127.0.0.1',
