@@ -1,3 +1,4 @@
+import { desktop, openDesktopLinks } from './data/desktop.js'
 import { pageMeta } from './data/pageMeta.js'
 import { desktopBridge } from './data/desktopBridge.js'
 import { lazy, StrictMode, Suspense } from 'react'
@@ -10,6 +11,7 @@ import { guardDrops } from './ui/DropFiles.jsx'
 import { HTML_LANG, bareOf } from './data/words.js'
 import { front } from './edition.front.jsx'
 import { wearKept } from './data/brand.js'
+openDesktopLinks()
 watchKeyboard()
 guardDrops()
 /* The page says which language it is in, for a screen reader's voice and
@@ -180,7 +182,7 @@ createRoot(rootEl).render(
  * the download the landing stopped making, made anyway, and competing with
  * the page's own files on a phone's connection.
  */
-if (import.meta.env.PROD && app && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && app && !desktop()?.bundled && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
 } else if (import.meta.env.PROD && !app && !stored() && 'serviceWorker' in navigator) {
   /* A worker registered from the landing before this, for somebody with no

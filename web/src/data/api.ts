@@ -707,7 +707,8 @@ export async function acceptInvite(
 export async function wipe(): Promise<void> {
   await forget()
   try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('tracker:')) localStorage.removeItem(k)
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith('tracker:') || k.startsWith('recipe-room:desktop-')) localStorage.removeItem(k)
   } catch {
     // Storage refused: nothing was kept there either.
   }

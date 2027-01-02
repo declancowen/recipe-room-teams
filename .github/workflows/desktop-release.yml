@@ -1,0 +1,139 @@
+name: Desktop release
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing desktop-vX.Y.Z tag to release'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: desktop-release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'declancowen/recipe-room-teams'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: desktop-release
+    permissions:
+      contents: read
+    env:
+      DESKTOP_RELEASE: '1'
+      EXPECTED_TEAM_ID: Y4RT2Q3K9R
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - name: Check tag and package version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^desktop-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Use desktop-vX.Y.Z.'; exit 1; }
+          test "${TAG#desktop-v}" = "$(node -p "require('./desktop/package.json').version")" || { echo '::error::Tag must match desktop/package.json.'; exit 1; }
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+      - name: Require signing and notarization secrets
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            test -n "${!name:-}" || { echo "::error::Missing $name in the protected desktop-release environment. No unsigned app will be published."; exit 1; }
+          done
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: |
+          pnpm install --frozen-lockfile
+          npm ci --prefix desktop
+      - name: Test desktop and check interface types
+        run: |
+          npm test --prefix desktop
+          pnpm --filter @tracker/web typecheck
+          node desktop/scripts/transport-smoke.mjs
+          ELECTRON_PATH="$(node -p "require('./desktop/node_modules/electron')")" node desktop/scripts/auth-smoke.mjs
+      - name: Build, sign, notarize and verify both architectures
+        working-directory: desktop
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          test "$EXPECTED_TEAM_ID" = "$(node -p "require('./package.json').releaseTeamId")"
+          umask 077
+          desktop_key_dir=$(mktemp -d "$RUNNER_TEMP/recipe-room-notary.XXXXXX")
+          trap 'rm -rf "$desktop_key_dir"' EXIT
+          trap 'exit 1' INT TERM
+          export APPLE_API_KEY="$desktop_key_dir/private-key.p8"
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs'
+          import {createPrivateKey} from 'node:crypto'
+          try {
+            const encoded = process.env.APPLE_API_KEY_P8 || ''
+            if (!/^[A-Za-z0-9+/=\r\n]+$/.test(encoded)) throw Error()
+            const key = Buffer.from(encoded, 'base64')
+            if (createPrivateKey(key).asymmetricKeyType !== 'ec') throw Error()
+            writeFileSync(process.env.APPLE_API_KEY, key, {mode: 0o600, flag: 'wx'})
+          } catch {
+            console.error('::error::Invalid App Store Connect API key. No private key was printed.')
+            process.exit(1)
+          }
+          NODE
+          unset APPLE_API_KEY_P8 APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID APPLE_KEYCHAIN APPLE_KEYCHAIN_PROFILE
+          npm run dist:mac -- --arm64 --x64 -c.forceCodeSigning=true -c.mac.notarize=true
+          bash scripts/verify-mac.sh dist arm64 x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-release
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/latest-mac.yml
+            desktop/dist/*.zip.blockmap
+            desktop/dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: desktop-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: desktop-release
+          path: release
+      - name: Verify, upload to draft, then publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        working-directory: release
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          if gh release view "$TAG" --json isDraft > existing.json 2>/dev/null; then
+            test "$(jq -r .isDraft existing.json)" = true || { echo '::error::Refusing to replace a published release.'; exit 1; }
+          else
+            gh release create "$TAG" --verify-tag --draft --latest=false --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app. Install this first updater-enabled release by hand. Later updates are offered inside Recipe Room; restarting is your choice.'
+          fi
+          shopt -s nullglob
+          assets=(*.dmg *.zip latest-mac.yml *.zip.blockmap SHA256SUMS)
+          gh release upload "$TAG" "${assets[@]}" --clobber
+          gh release edit "$TAG" --draft=false --latest=false

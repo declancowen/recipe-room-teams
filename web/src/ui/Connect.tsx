@@ -1,3 +1,4 @@
+import { applyTheme } from '../data/theme.js'
 import { useEffect, useState } from 'react'
 import { AFTER_SIGN_IN, api, setSession, stored, type Session } from '../data/api.js'
 import { AuthShell, primaryLook } from './Access.jsx'
@@ -56,7 +57,7 @@ export function Connect() {
   })()
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.docTitle
   }, [])
 

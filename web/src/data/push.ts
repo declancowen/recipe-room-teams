@@ -1,3 +1,4 @@
+import { desktop, desktopPush } from './desktop.js'
 /**
  * Turning notifications on for this browser.
  *
@@ -37,7 +38,7 @@ function keyBytes(key: string): ArrayBuffer {
 /* Never on a workspace's own domain: a subscription would outlive the
    session that made it. */
 export const canPush = (): boolean =>
-  typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && !onHost()
+  Boolean(desktop()) || (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && !onHost())
 
 async function worker(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -52,6 +53,11 @@ async function worker(): Promise<ServiceWorkerRegistration> {
  * time somebody clears their site data.
  */
 export async function pushState(key: string | null): Promise<PushState> {
+  const native = desktop()
+  if (native) {
+    const p = await native.preferences()
+    return p.notifications ? desktopPush(true).catch(() => 'off' as const) : 'off'
+  }
   if (!canPush()) return 'unsupported'
   if (!key) return 'unavailable'
   if (Notification.permission === 'denied') return 'denied'
@@ -111,6 +117,7 @@ function said(): string {
 }
 
 export async function pushOn(key: string): Promise<PushState> {
+  if (desktop()) return desktopPush(true)
   if (!canPush()) return 'unsupported'
   // From the click, not before it: Safari refuses a request that did not come
   // out of a gesture, and every browser treats one that did more kindly.
@@ -138,7 +145,8 @@ export async function pushOn(key: string): Promise<PushState> {
  * does nothing in one and says nothing, and "no dot" then means "no dot yet"
  * for two entirely different reasons. So the screen says which.
  */
-export const installed = (): boolean => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
+export const installed = (): boolean =>
+  Boolean(desktop()) || (typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
 
 export type Drew = 'drawn' | 'nothing-to-draw-with' | 'refused'
 
@@ -163,6 +171,14 @@ export type Drew = 'drawn' | 'nothing-to-draw-with' | 'refused'
  * do something and wondering.
  */
 export async function pushProbe(): Promise<Drew> {
+  if (desktop()) {
+    try {
+      const result = await api<{ devices: { kind: string; status: number }[] }>('/push/test', { method: 'POST', body: '{}' })
+      return result.devices.some((device) => device.kind === 'desktop' && device.status === 200) ? 'drawn' : 'refused'
+    } catch {
+      return 'refused'
+    }
+  }
   if (!canPush() || Notification.permission !== 'granted') return 'nothing-to-draw-with'
   const reg = await navigator.serviceWorker.getRegistration('/')
   if (!reg) return 'nothing-to-draw-with'
@@ -191,6 +207,7 @@ export async function pushProbe(): Promise<Drew> {
 }
 
 export async function pushOff(): Promise<PushState> {
+  if (desktop()) return desktopPush(false)
   const reg = await navigator.serviceWorker.getRegistration('/')
   const sub = await reg?.pushManager.getSubscription()
   if (sub) {
@@ -219,6 +236,7 @@ export async function pushOff(): Promise<PushState> {
  */
 export function badge(count: number): void {
   edition.desktop?.badge(count)
+  desktop()?.badge(count)
   const nav = navigator as Navigator & {
     setAppBadge?: (n?: number) => Promise<void>
     clearAppBadge?: () => Promise<void>

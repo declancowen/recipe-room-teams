@@ -405,8 +405,8 @@ test('the Mac app’s start sends the browser to the way back, and its ticket is
 /* The same vector as `desktop/test/signin.test.js`: the server and the app
    work the code out the same way, or the person is shown two different ones. */
 test('the Mac app’s code is its challenge’s, worked out as the app does', () => {
-  assert.equal(desktopCode('Pa1NQwpeSjYoIJqLyfinxhCcEJk_v3T641mLcJH12u0'), '881-Q24')
-  assert.notEqual(desktopCode(pairOf('another').challenge), '881-Q24')
+  assert.equal(desktopCode('Pa1NQwpeSjYoIJqLyfinxhCcEJk_v3T641mLcJH12u0'), 'V2Y-8WE')
+  assert.notEqual(desktopCode(pairOf('another').challenge), 'V2Y-8WE')
 })
 
 /* The page asks for the code
@@ -511,7 +511,7 @@ test('made-up tickets cost an address nothing, and a right code gives its try ba
   await session(await signIn(who))
   const from = anAddress()
   // Somebody else at the same office sending made-up handoffs: refused, and not counted.
-  for (let i = 0; i < 12; i++) assert.equal((await typeCode(`hof_made_up_${stamp}_${i}_xxxx`, '881-Q24', from)).status, 401)
+  for (let i = 0; i < 12; i++) assert.equal((await typeCode(`hof_made_up_${stamp}_${i}_xxxx`, 'V2Y-8WE', from)).status, 401)
   const live = async (n: string) => {
     const mac = pairOf(`fair-${stamp}-${n}`)
     return { mac, ticket: ticketIn(await signIn(who, { challenge: mac.challenge, sheet: true, client: 'desktop' })) }
@@ -538,20 +538,20 @@ test('only a live Mac app’s ticket has a code: a browser’s, a phone’s, a m
   const from = anAddress()
   // A browser's own sign-in.
   const web = ticketIn(await signIn(who))
-  assert.equal((await typeCode(web, '881-Q24', from)).status, 401)
+  assert.equal((await typeCode(web, 'V2Y-8WE', from)).status, 401)
   // A phone's sheet: its challenge's code is no way back.
   const phone = pairOf(`phone-code-${stamp}`)
   const sheet = ticketIn(await signIn(who, { challenge: phone.challenge, sheet: true }))
   assert.equal((await typeCode(sheet, desktopCode(phone.challenge), from)).status, 401)
   // One nobody made.
-  assert.equal((await typeCode('hof_made_up_ticket_123456', '881-Q24', from)).status, 401)
+  assert.equal((await typeCode('hof_made_up_ticket_123456', 'V2Y-8WE', from)).status, 401)
   // The Mac's own, once traded.
   const mac = pairOf(`spent-${stamp}`)
   const ticket = ticketIn(await signIn(who, { challenge: mac.challenge, sheet: true, client: 'desktop' }))
   assert.equal((await exchange(ticket, { native: true, verifier: mac.verifier })).status, 200)
   assert.equal((await typeCode(ticket, desktopCode(mac.challenge), from)).status, 401)
   // A body that is not one.
-  assert.equal((await typeCode('short', '881-Q24', from)).status, 400)
+  assert.equal((await typeCode('short', 'V2Y-8WE', from)).status, 400)
 })
 
 test('ten wrong codes from one address in a quarter of an hour, then no more checked from there', async () => {

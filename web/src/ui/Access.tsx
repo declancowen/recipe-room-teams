@@ -1,3 +1,4 @@
+import { applyTheme } from '../data/theme.js'
 import { pageMeta } from '../data/pageMeta.js'
 import { useEffect, useRef, useState } from 'react'
 import { edition } from '../edition.jsx'
@@ -320,7 +321,7 @@ function ChangeOfAddress({ token }: { token: string }) {
   )
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.confirmingTitle
     void (async () => {
       const r = await fetch('/auth/verify/peek', {
@@ -468,7 +469,7 @@ function Confirmation({ token }: { token: string }) {
      password is chosen here, with the ticket the answer carried. */
   const [choosing, setChoosing] = useState<string | null>(null)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.confirmingTitle
     void (async () => {
       const r = await fetch('/auth/verify', {
@@ -769,7 +770,7 @@ export function Forgot() {
   const [busy, setBusy] = useState(false)
   const noMail = useNoMail()
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.forgotTitle
   }, [])
   async function go(e: React.FormEvent) {
@@ -845,7 +846,7 @@ export function Reset({ token, choosing: told = false }: { token: string; choosi
   const [state, setState] = useState<'asking' | 'done' | 'gone' | 'closed' | 'failed'>('asking')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = choosing ? W.chooseTitle : W.resetTitle
   }, [choosing])
   async function go(e: React.FormEvent) {

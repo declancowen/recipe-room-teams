@@ -1,3 +1,4 @@
+import { applyTheme } from '../data/theme.js'
 import { readStored, removeStored } from '../data/legacyStorage.js'
 import { useEffect, useState } from 'react'
 import { AuthShell, field, fieldLook, PasswordField, PASSWORD_MIN, primaryLook } from './Access.jsx'
@@ -72,7 +73,7 @@ export function Setup() {
   const [password, setPassword] = useState('')
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    applyTheme('dark')
     document.title = W.docTitle
     if (!TOKEN) return
     void (async () => {

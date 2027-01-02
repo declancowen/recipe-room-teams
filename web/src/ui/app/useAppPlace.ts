@@ -1,3 +1,4 @@
+import { startDesktop } from '../../data/desktop.js'
 import { useRef, useEffect, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { untilAnswered, api, readsInFlight } from '../../data/api.js'
 import { type Route, type Numbered, carrying, movesMade, numbered, parse } from '../../data/route.js'
@@ -329,6 +330,7 @@ export function useAppPlace({
    * link goes to its address as a step in the history, as a link pressed
    * does. While somebody is signed in, and nothing in a browser.
    */
+  useEffect(() => (signedIn ? startDesktop() : undefined), [signedIn])
   const goRef = useRef(navigate)
   goRef.current = navigate
   const sideRef = useRef(toggleSidebar)

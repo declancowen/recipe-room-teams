@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { DesktopSignIn, returnFrom } from '../src/signin.js'
 
 const origin = 'https://app.example.invalid'
@@ -8,6 +9,13 @@ const ticket = `hof_${'a'.repeat(43)}`
 const back = `reciperoom-desktop://signin?handoff=${ticket}`
 const session = { access_token: 'access', refresh_token: 'refresh', actor_id: 'actor', workspace_id: 'workspace' }
 const response = (status, body) => new Response(JSON.stringify(body), { status })
+
+test('the private display-code function matches the published server vector', async () => {
+  // Expose only in a disposable module, keeping the production API private.
+  const source = readFileSync(new URL('../src/signin.js', import.meta.url), 'utf8')
+  const fixture = await import(`data:text/javascript;base64,${Buffer.from(source + '\nexport { codeOf }\n').toString('base64')}`)
+  assert.equal(fixture.codeOf('Pa1NQwpeSjYoIJqLyfinxhCcEJk_v3T641mLcJH12u0'), 'V2Y-8WE')
+})
 function fixture(request = async () => response(200, session), extra = {}) {
   const opened = [],
     requests = []

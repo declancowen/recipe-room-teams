@@ -17,8 +17,13 @@ import {
 import { ACCESS } from '../../words/access.jsx'
 import { BackToDesktop, DesktopWaiting, LinkedBackToDesktop } from './desktopSignIn.jsx'
 import { desktopAuth, type DesktopProvider } from '../../data/desktopAuth.js'
+import { applyTheme, readTheme, watchSystem } from '../../data/theme.js'
 
 export function SignIn({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    applyTheme(readTheme())
+    return watchSystem()
+  }, [])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   /* What a provider's callback said, if it sent somebody back here without
