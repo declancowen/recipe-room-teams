@@ -14,7 +14,7 @@ for arch in "$@"; do
     x64) app="$directory/mac/Recipe Room.app"; native_arch=x86_64 ;;
     *) echo 'Expected arm64 or x64.' >&2; exit 1 ;;
   esac
-  lipo -verify_arch "$native_arch" "$app/Contents/MacOS/Recipe Room"
+  lipo "$app/Contents/MacOS/Recipe Room" -verify_arch "$native_arch"
   codesign --verify --deep --strict "$app"
   details=$(codesign --display --verbose=4 "$app" 2>&1)
   test "$(printf '%s\n' "$details" | sed -n 's/^Identifier=//p')" = co.cowen.reciperoom
@@ -44,7 +44,7 @@ for arch in "$@"; do
   temporary=$(mktemp -d)
   trap 'rm -rf "$temporary"' EXIT
   ditto -x -k "$directory/Recipe-Room-$version-$arch.zip" "$temporary"
-  lipo -verify_arch "$native_arch" "$temporary/Recipe Room.app/Contents/MacOS/Recipe Room"
+  lipo "$temporary/Recipe Room.app/Contents/MacOS/Recipe Room" -verify_arch "$native_arch"
   codesign --verify --deep --strict "$temporary/Recipe Room.app"
   details=$(codesign --display --verbose=4 "$temporary/Recipe Room.app" 2>&1)
   test "$(printf '%s\n' "$details" | sed -n 's/^Identifier=//p')" = co.cowen.reciperoom

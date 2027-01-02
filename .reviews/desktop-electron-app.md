@@ -2,6 +2,14 @@
 
 ## 2027-01-02 integration and installer follow-up
 
+Intel run 53273783117 passed the real native auth/transport smoke and signed and
+notarized both app architectures. The post-build verifier then failed because
+`lipo -verify_arch` consumed the trailing executable path as another architecture.
+Both app and extracted-ZIP checks now put the input path before `-verify_arch`,
+matching the tool's interface. The corrected invocation is checked against a
+real Mach-O executable at a path with spaces before rerunning publication. No
+release or artifact was published by the failed run.
+
 The corrected candidate's run 53270311089 could not acquire a runner and never
 reached its first step. GitHub explicitly reported macOS arm64 capacity
 constraints. The desktop lane now names the documented macos-15-intel standard
