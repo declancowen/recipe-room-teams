@@ -28,6 +28,19 @@ for arch in "$@"; do
   xcrun stapler staple "$image"
   xcrun stapler validate "$image"
   spctl --assess --type open --context context:primary-signature --verbose "$image"
+  # Check the actual installer without opening its app or a Finder window.
+  mounted=$(mktemp -d)
+  trap 'hdiutil detach "$mounted" >/dev/null 2>&1 || true; rmdir "$mounted" 2>/dev/null || true' EXIT
+  hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mounted" "$image"
+  test -d "$mounted/Recipe Room.app"
+  test -L "$mounted/Applications"
+  test "$(readlink "$mounted/Applications")" = /Applications
+  test -f "$mounted/.DS_Store"
+  test -d "$mounted/.background"
+  ls "$mounted"/.background/* >/dev/null
+  hdiutil detach "$mounted"
+  rmdir "$mounted"
+  trap - EXIT
   temporary=$(mktemp -d)
   trap 'rm -rf "$temporary"' EXIT
   ditto -x -k "$directory/Recipe-Room-$version-$arch.zip" "$temporary"
