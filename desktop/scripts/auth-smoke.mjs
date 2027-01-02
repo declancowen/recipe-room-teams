@@ -34,10 +34,11 @@ await writeFile(join(fixture, 'config.json'), JSON.stringify({ url: '' }))
 await writeFile(
   join(fixture, 'entry.mjs'),
   `
-import {app,shell} from 'electron'
+import {app,shell,dialog} from 'electron'
 app.setPath('appData',${JSON.stringify(join(fixture, 'profile'))})
-globalThis.qaOpened=[];globalThis.qaProtocol=[]
+globalThis.qaOpened=[];globalThis.qaProtocol=[];globalThis.qaDialogs=[]
 shell.openExternal=async value=>{globalThis.qaOpened.push(value)}
+dialog.showMessageBox=async(...args)=>{globalThis.qaDialogs.push(args.at(-1).message);return {response:0}}
 app.setAsDefaultProtocolClient=(...args)=>{globalThis.qaProtocol.push(args);return true}
 await import('./src/main.js')
 `,
@@ -79,6 +80,31 @@ try {
   assert.equal(await page.frames()[1].evaluate(() => typeof window.recipeRoomDesktop), 'undefined', 'subframes have no native bridge')
   const protocols = await electron.evaluate(() => globalThis.qaProtocol)
   assert.equal(protocols[0][0], 'reciperoom-desktop')
+  // The unsigned fixture cannot download or install. It still exercises the
+  // real main/preload update IPC and native menu-to-page message, in CI only.
+  const update = await page.evaluate(async () => {
+    window.qaUpdateShows = 0
+    window.recipeRoomDesktop.updates.onShow(() => window.qaUpdateShows++)
+    const status = await window.recipeRoomDesktop.updates.state()
+    const checked = await window.recipeRoomDesktop.updates.check()
+    const installed = await window.recipeRoomDesktop.updates.install()
+    return { status, checked, installed }
+  })
+  assert.deepEqual(update, {
+    status: { state: 'unsigned', version: null, percent: null, failedAt: null },
+    checked: true,
+    installed: false,
+  })
+  await electron.evaluate(({ Menu }) => {
+    const check = Menu.getApplicationMenu().items
+      .flatMap((item) => item.submenu?.items ?? [])
+      .find((item) => item.label === 'Check for Updates…')
+    if (!check) throw Error('Missing Check for Updates menu item')
+    check.click()
+  })
+  await page.waitForFunction(() => window.qaUpdateShows === 1)
+  assert.deepEqual(await electron.evaluate(() => globalThis.qaDialogs), [], 'the app page owns the custom update window')
+  console.log('PASS: native update IPC and Check for Updates menu deliver to the app page without a system dialog')
   async function start(invite) {
     const begun = await page.evaluate((value) => window.recipeRoomDesktop.auth.start('google', { 'x-device': 'qa-native' }, value), invite)
     assert.equal(begun.ok, true)

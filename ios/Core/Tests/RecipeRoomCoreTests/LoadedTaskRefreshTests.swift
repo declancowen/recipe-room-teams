@@ -33,7 +33,11 @@ func refreshingLoadedTasksIsAtomicAndKeepsTheLoadedRange(mine: Bool, status: Int
   let client = Client(base: URL(string: "https://fixture.invalid")!,
     context: .init(device: .init(id: "d", key: "k")), session: session, transport: transport)
   let store = Answers(client: client)
-  let path: Path = mine ? "/api/my/tasks?tab=created" : "/api/projects/project/tasks"
+  // My Tasks has cursors only for a calendar date range; its ordinary list
+  // intentionally returns at most 200 rows without a cursor.
+  let path: Path = mine
+    ? "/api/my/tasks?tab=created&from=2027-01-01&to=2027-01-31"
+    : "/api/projects/project/tasks"
   let original = try JSONDecoder().decode(JSONValue.self,
     from: loadedPage(["a", "b", "c", "d"], cursor: "old-page-3", mine: mine, title: "Kept"))
   try store.seed(path, value: original)
@@ -73,7 +77,11 @@ func refreshingLoadedTasksIsAtomicAndKeepsTheLoadedRange(mine: Bool, status: Int
   let request = try #require(await transport.requests.last?.url)
   let query = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems ?? []
   #expect(query.contains(URLQueryItem(name: "cursor", value: "page-2")))
-  if mine { #expect(query.contains(URLQueryItem(name: "tab", value: "created"))) }
+  if mine {
+    #expect(query.contains(URLQueryItem(name: "tab", value: "created")))
+    #expect(query.contains(URLQueryItem(name: "from", value: "2027-01-01")))
+    #expect(query.contains(URLQueryItem(name: "to", value: "2027-01-31")))
+  }
 }
 
 @Test @MainActor func aShorterFreshTaskListDoesNotKeepDeletedRows() async throws {
