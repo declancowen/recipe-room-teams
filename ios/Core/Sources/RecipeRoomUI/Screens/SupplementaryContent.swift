@@ -272,6 +272,9 @@ public struct ScreenContent: View {
           if data.hasMore {
             QuietButton(title: NativeWords.loadMore, action: actions.more)
               .padding(Metrics.gutter)
+              .onScrollVisibilityChange(threshold: 0.1) { visible in
+                if visible && (screen == .myTasks || screen == .taskList) { actions.more() }
+              }
           }
         }
         .swipeActionsContainer().scrollDismissesKeyboard(.interactively)

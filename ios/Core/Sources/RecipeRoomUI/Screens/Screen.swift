@@ -267,13 +267,14 @@ public enum ReadBlock: Sendable, Identifiable {
   case bullet(String, String)
   case quote(String, String)
   case code(String, String)
+  case table(String, [[AttributedString]])
   case reference(String, String, ScreenID)
   case attachment(String, String)
   case unknown(String, String)
   public var id: String {
     switch self {
     case .styled(let id, _), .paragraph(let id, _), .heading(let id, _), .bullet(let id, _),
-      .quote(let id, _), .code(let id, _), .reference(let id, _, _), .attachment(let id, _),
+      .quote(let id, _), .code(let id, _), .table(let id, _), .reference(let id, _, _), .attachment(let id, _),
       .unknown(let id, _):
       id
     }

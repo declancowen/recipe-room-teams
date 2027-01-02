@@ -44,6 +44,36 @@ extension WindowModel {
   func openTask(_ id: String) async {
     let original = address
     let path = RecipeRoomCore.Path("/api/tasks/\(id)")
+    // The row already tells us where it lives. Navigate now; the destination
+    // reads its body once, instead of waiting here and reading it again there.
+    if case .chat(var chat) = address, chat.room != nil {
+      chat.task = id
+      go(.chat(chat))
+      return
+    }
+    var knownProject = runtime.answers.answer(path, as: API.TaskRead.self).value?.task.projectID
+    if knownProject == nil, case .project(let place) = address {
+      if let project = runtime.allProjects.first(where: { $0.slug == place.slug }),
+        runtime.answers.answer(
+          RecipeRoomCore.Path("/api/projects/\(project.id)/tasks"), as: API.TaskPage.self
+        ).value?.tasks.contains(where: { $0.id == id }) == true {
+        knownProject = project.id
+      }
+    }
+    if knownProject == nil {
+      for tab in ["assigned", "created", "subscribed"] {
+        if let row = runtime.answers.answer(
+          RecipeRoomCore.Path("/api/my/tasks?tab=\(tab)"), as: API.MyTaskList.self
+        ).value?.tasks.first(where: { $0.id == id }) {
+          knownProject = row.projectID
+          break
+        }
+      }
+    }
+    if let project = runtime.allProjects.first(where: { $0.id == knownProject }) {
+      go(.project(.init(workspace: workspace, slug: project.slug, tool: "tasks", object: id)))
+      return
+    }
     await runtime.answers.read(path, as: API.TaskRead.self, tab: tabID)
     guard original == address else { return }
     if let task = runtime.answers.answer(path, as: API.TaskRead.self).value?.task,

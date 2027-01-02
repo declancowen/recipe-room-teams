@@ -11,10 +11,16 @@ public struct Answer<Value> {
   public let state: AnswerState
 }
 @MainActor @Observable public final class Answers {
+  // Decoding belongs to an answer's bytes, not to every SwiftUI evaluation.
+  // This interior cache is not observable: filling it must not redraw the view.
+  private final class Decoded {
+    var values = [ObjectIdentifier: Any]()
+  }
   private struct Entry {
-    var data: Data?
+    var data: Data? { didSet { decoded.values.removeAll() } }
     var state: AnswerState
     var revision: Int
+    var decoded = Decoded()
   }
   private var entries = [Path: Entry]()
   private var touched = [Path: Int]()
@@ -41,6 +47,10 @@ public struct Answer<Value> {
   }
   public func answer<T: Decodable>(_ path: Path, as: T.Type) -> Answer<T> {
     let entry = entries[path]
+    let type = ObjectIdentifier(T.self)
+    if taskOverlays.isEmpty, let value = entry?.decoded.values[type] as? T {
+      return Answer(value: value, state: entry?.state ?? .reading)
+    }
     var data = entry?.data
     if !taskOverlays.isEmpty, let bytes = data,
        var value = try? JSONDecoder().decode(JSONValue.self, from: bytes) {
@@ -49,9 +59,9 @@ public struct Answer<Value> {
       }
       data = try? JSONEncoder().encode(value)
     }
-    return Answer(
-      value: data.flatMap { try? JSONDecoder().decode(T.self, from: $0) },
-      state: entry?.state ?? .reading)
+    let value = data.flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    if taskOverlays.isEmpty, let value { entry?.decoded.values[type] = value }
+    return Answer(value: value, state: entry?.state ?? .reading)
   }
   public func seed<T: Encodable>(_ path: Path, value: T) throws {
     entries[path] = Entry(data: try JSONEncoder().encode(value), state: .kept, revision: 0)

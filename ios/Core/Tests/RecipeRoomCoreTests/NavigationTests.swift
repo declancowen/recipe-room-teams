@@ -9,6 +9,36 @@ private func recorded(_ name: String) throws -> Data {
     Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures/Recorded"))
   return try Data(contentsOf: url)
 }
+
+@Test @MainActor func aKnownListRowNavigatesBeforeItsDetailRequest() async throws {
+  let detail = try JSONDecoder().decode(API.TaskRead.self, from: recorded("task"))
+  let detailBytes = try recorded("task")
+  let transport = TestTransport { request, _ in
+    let bytes: Data
+    if request.url?.path == "/api/tasks/\(detail.task.id)" { bytes = detailBytes }
+    else if request.url?.path.hasSuffix("/cycles") == true { bytes = Data(#"{"cycles":[]}"#.utf8) }
+    else if request.url?.path.hasSuffix("/lists") == true { bytes = try recorded("lists") }
+    else { bytes = try recorded("tasks") }
+    return HTTPResponse(data: bytes, status: 200)
+  }
+  let runtime = RoomRuntime(
+    server: URL(string: "https://fixture.invalid")!,
+    context: .init(device: .init(id: "device", key: "key")), secrets: MemorySecrets(),
+    cacheRoot: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+    transport: transport)
+  try await runtime.session.replace(.init(accessToken: "a", actorID: "actor", expiresIn: 900, refreshToken: "r", workspaceID: "w", nowhere: nil))
+  let projects = try JSONDecoder().decode(API.ProjectPage.self, from: recorded("projects"))
+  let project = try #require(projects.projects.first { $0.id == detail.task.projectID })
+  try runtime.answers.seed("/api/projects", value: projects)
+  try runtime.answers.seed(RecipeRoomCore.Path("/api/projects/\(project.id)/tasks"), value: ["tasks": [detail.task]])
+  let window = WindowModel(runtime: runtime, address: .project(.init(workspace: "studio", slug: project.slug, tool: "tasks")))
+  await window.openTask(detail.task.id)
+  #expect(window.screen == .task)
+  #expect(await transport.requests.isEmpty)
+  await window.load()
+  #expect(await transport.requests.filter { $0.url?.path == "/api/tasks/\(detail.task.id)" }.count == 1)
+  #expect(window.snapshot.subtitle == detail.task.title)
+}
 @Test @MainActor func numberedTaskOpensItsRealProjectAndBody() async throws {
   let files = try ["at-number", "task", "tasks", "lists"].reduce(into: [String: Data]()) {
     $0[$1] = try recorded($1)

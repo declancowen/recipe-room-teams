@@ -369,9 +369,18 @@ extension WindowModel {
         return node["content"].array.enumerated().map {
           .bullet("\(id)-\($0.offset)", RichDoc.plain($0.element))
         }
-      case "blockquote": return [.quote(id, text)]
+      case "blockquote", "callout": return [.quote(id, text)]
       case "codeBlock": return [.code(id, text)]
       case "horizontalRule": return [.paragraph(id, "—")]
+      case "table":
+        return [.table(id, node["content"].array.map { row in
+          row["content"].array.map { cell in
+            cell["content"].array.reduce(into: AttributedString()) { text, paragraph in
+              if !text.characters.isEmpty { text.append(AttributedString("\n")) }
+              text.append(inline(paragraph))
+            }
+          }
+        })]
       case "attachment":
         return [
           .attachment(

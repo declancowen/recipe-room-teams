@@ -472,6 +472,24 @@ struct RichContent: View {
               .padding(Metrics.medium)
           }.scrollIndicators(.hidden).frame(maxWidth: .infinity, alignment: .leading)
             .background(Tokens.sunken.color, in: RoundedRectangle(cornerRadius: Tokens.rField))
+        case .table(_, let rows):
+          ScrollView(.horizontal) {
+            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+              ForEach(rows.indices, id: \.self) { index in
+                GridRow(alignment: .top) {
+                  ForEach(rows[index].indices, id: \.self) { column in
+                    Text(rows[index][column]).roomType(.body)
+                      .fontWeight(index == 0 ? .semibold : .regular)
+                      .fixedSize(horizontal: false, vertical: true)
+                      .frame(minWidth: 100, maxWidth: 260, alignment: .topLeading)
+                      .padding(Metrics.small)
+                      .background(index == 0 ? Tokens.sunken.color : Tokens.surface.color)
+                      .overlay { Rectangle().strokeBorder(Tokens.line.color, lineWidth: Metrics.line) }
+                  }
+                }
+              }
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
         case .reference(let id, let text, let target):
           RoomButton(title: text, icon: target == .task ? .task : .doc) { actions.open(target, id) }
         case .attachment(let id, let name):
