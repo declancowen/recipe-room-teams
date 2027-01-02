@@ -32,12 +32,12 @@ for arch in "$@"; do
   mounted=$(mktemp -d)
   trap 'hdiutil detach "$mounted" >/dev/null 2>&1 || true; rmdir "$mounted" 2>/dev/null || true' EXIT
   hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mounted" "$image"
-  test -d "$mounted/Recipe Room.app"
-  test -L "$mounted/Applications"
-  test "$(readlink "$mounted/Applications")" = /Applications
-  test -f "$mounted/.DS_Store"
-  test -d "$mounted/.background"
-  ls "$mounted"/.background/* >/dev/null
+  test -d "$mounted/Recipe Room.app" || { echo 'Installer is missing Recipe Room.app.' >&2; exit 1; }
+  test -L "$mounted/Applications" || { echo 'Installer is missing its Applications link.' >&2; exit 1; }
+  test "$(readlink "$mounted/Applications")" = /Applications || { echo 'Installer Applications link has the wrong destination.' >&2; exit 1; }
+  test -s "$mounted/.DS_Store" || { echo 'Installer is missing its Finder layout.' >&2; exit 1; }
+  # The pinned dmgbuild copies the combined standard/retina image to this file.
+  test -s "$mounted/.background.tiff" || { echo 'Installer is missing its branded background image.' >&2; exit 1; }
   hdiutil detach "$mounted"
   rmdir "$mounted"
   trap - EXIT

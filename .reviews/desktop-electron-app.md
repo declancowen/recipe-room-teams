@@ -2,6 +2,18 @@
 
 ## 2027-01-02 integration and installer follow-up
 
+Run 53276245352 signed and notarized both current app builds and passed
+Gatekeeper/stapling for the arm64 app and DMG. Its mounted-image check assumed
+a `.background/` directory; pinned dmgbuild 1.2.5 actually installs the combined
+standard/retina artwork as `.background.tiff` at the volume root. The verifier
+now requires that nonempty file and gives a specific failure for each layout
+requirement. App, Applications link and Finder layout checks remain required,
+as do all signing/notarization/ZIP/update checks. Failed workflows now retain
+unpublished installers for one day so a later verifier fault can be inspected
+without losing the signed output. These files never enter the publish job.
+Bash syntax, workflow YAML parsing and all 36 desktop tests pass. The failed
+run published no GitHub release. No local Electron launch occurred.
+
 Intel run 53273783117 passed the real native auth/transport smoke and signed and
 notarized both app architectures. The post-build verifier then failed because
 `lipo -verify_arch` consumed the trailing executable path as another architecture.
