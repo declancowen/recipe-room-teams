@@ -29,6 +29,8 @@ const ENTITIES: Record<string, z.ZodType> = {
   Membership: S.Membership,
   Project: S.Project,
   ProjectMember: S.ProjectMember,
+  ProjectProperty: S.ProjectProperty,
+  ProjectView: S.ProjectView,
   Post: S.Post,
   Task: S.Task,
   // How a task repeats. Named once, so every
@@ -63,6 +65,8 @@ const ENTITIES: Record<string, z.ZodType> = {
  * before these existed. `shared-schema/src/responses.ts`.
  */
 const RESPONSES: Record<string, z.ZodType> = {
+  ProjectProperties: S.ProjectProperties,
+  ProjectViews: S.ProjectViews,
   PersonInWorkspace: S.PersonInWorkspace,
   PersonInProject: S.PersonInProject,
   ProjectInList: S.ProjectInList,

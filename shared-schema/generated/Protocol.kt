@@ -609,8 +609,20 @@ data class Contract (
     @SerialName("ProjectPage")
     val projectPage: ProjectPage? = null,
 
+    @SerialName("ProjectProperties")
+    val projectProperties: ProjectProperties? = null,
+
+    @SerialName("ProjectProperty")
+    val projectProperty: ProjectProperty? = null,
+
     @SerialName("ProjectSlack")
     val projectSlack: ProjectSlack? = null,
+
+    @SerialName("ProjectView")
+    val projectView: ProjectView? = null,
+
+    @SerialName("ProjectViews")
+    val projectViews: ProjectViews? = null,
 
     @SerialName("Providers")
     val providers: Providers? = null,
@@ -5531,6 +5543,69 @@ data class ProjectPage (
 )
 
 @Serializable
+data class ProjectProperties (
+    @SerialName("can_manage")
+    val canManage: Boolean,
+
+    val properties: List<ProjectProperty>
+)
+
+@Serializable
+data class ProjectProperty (
+    @SerialName("created_at")
+    val createdAt: String,
+
+    @SerialName("has_values")
+    val hasValues: Boolean,
+
+    val icon: String,
+    val id: String,
+    val name: String,
+    val options: List<Option>,
+
+    @SerialName("project_id")
+    val projectID: String,
+
+    val type: TypeEnum,
+
+    @SerialName("updated_at")
+    val updatedAt: String
+)
+
+@Serializable
+data class Option (
+    val color: OptionColor? = null,
+    val id: String,
+    val name: String
+)
+
+@Serializable
+enum class OptionColor(val value: String) {
+    @SerialName("blue") Blue("blue"),
+    @SerialName("brown") Brown("brown"),
+    @SerialName("default") Default("default"),
+    @SerialName("gray") Gray("gray"),
+    @SerialName("green") Green("green"),
+    @SerialName("orange") Orange("orange"),
+    @SerialName("pink") Pink("pink"),
+    @SerialName("purple") Purple("purple"),
+    @SerialName("red") Red("red"),
+    @SerialName("yellow") Yellow("yellow");
+}
+
+@Serializable
+enum class TypeEnum(val value: String) {
+    @SerialName("checkbox") Checkbox("checkbox"),
+    @SerialName("date") Date("date"),
+    @SerialName("multi_select") MultiSelect("multi_select"),
+    @SerialName("number") Number("number"),
+    @SerialName("person") Person("person"),
+    @SerialName("select") Select("select"),
+    @SerialName("text") Text("text"),
+    @SerialName("url") URL("url");
+}
+
+@Serializable
 data class ProjectSlack (
     val link: SlackLink? = null
 )
@@ -5551,6 +5626,136 @@ data class SlackLink (
 
     @SerialName("stopped_at")
     val stoppedAt: String? = null
+)
+
+@Serializable
+data class ProjectView (
+    @SerialName("can_edit")
+    val canEdit: Boolean,
+
+    val config: Config,
+
+    @SerialName("created_at")
+    val createdAt: String,
+
+    @SerialName("created_by")
+    val createdBy: String,
+
+    val icon: String,
+    val id: String,
+    val name: String,
+
+    @SerialName("project_id")
+    val projectID: String,
+
+    @SerialName("updated_at")
+    val updatedAt: String,
+
+    val visibility: Visibility
+)
+
+@Serializable
+data class Config (
+    @SerialName("filter_mode")
+    val filterMode: FilterMode,
+
+    val filters: List<Filter>,
+
+    @SerialName("group_by")
+    val groupBy: String,
+
+    @SerialName("group_order")
+    val groupOrder: List<String>? = null,
+
+    @SerialName("hidden_groups")
+    val hiddenGroups: List<String>? = null,
+
+    @SerialName("hide_empty_groups")
+    val hideEmptyGroups: Boolean? = null,
+
+    val layout: Layout,
+    val sorts: List<Sort>,
+    val version: Double,
+
+    @SerialName("visible_fields")
+    val visibleFields: List<String>
+)
+
+@Serializable
+enum class FilterMode(val value: String) {
+    @SerialName("all") All("all"),
+    @SerialName("any") FilterModeAny("any");
+}
+
+@Serializable
+data class Filter (
+    val field: String,
+    val operator: Operator,
+    val value: Value? = null
+)
+
+@Serializable
+enum class Operator(val value: String) {
+    @SerialName("after") After("after"),
+    @SerialName("any_of") AnyOf("any_of"),
+    @SerialName("before") Before("before"),
+    @SerialName("contains") Contains("contains"),
+    @SerialName("gt") Gt("gt"),
+    @SerialName("gte") Gte("gte"),
+    @SerialName("is") Is("is"),
+    @SerialName("is_empty") IsEmpty("is_empty"),
+    @SerialName("is_not") IsNot("is_not"),
+    @SerialName("is_not_empty") IsNotEmpty("is_not_empty"),
+    @SerialName("lte") LTE("lte"),
+    @SerialName("lt") Lt("lt"),
+    @SerialName("none_of") NoneOf("none_of"),
+    @SerialName("not_contains") NotContains("not_contains");
+}
+
+@Serializable
+sealed class Value {
+    class BoolValue(val value: Boolean)             : Value()
+    class DoubleValue(val value: Double)            : Value()
+    class StringArrayValue(val value: List<String>) : Value()
+    class StringValue(val value: String)            : Value()
+    class NullValue()                               : Value()
+}
+
+@Serializable
+enum class Layout(val value: String) {
+    @SerialName("board") Board("board"),
+    @SerialName("calendar") Calendar("calendar"),
+    @SerialName("list") LayoutList("list"),
+    @SerialName("timeline") Timeline("timeline");
+}
+
+@Serializable
+data class Sort (
+    val direction: Direction,
+    val field: String
+)
+
+@Serializable
+enum class Direction(val value: String) {
+    @SerialName("asc") Asc("asc"),
+    @SerialName("desc") Desc("desc");
+}
+
+@Serializable
+enum class Visibility(val value: String) {
+    @SerialName("personal") Personal("personal"),
+    @SerialName("project") Project("project");
+}
+
+@Serializable
+data class ProjectViews (
+    @SerialName("can_create")
+    val canCreate: Boolean,
+
+    @SerialName("can_share")
+    val canShare: Boolean,
+
+    val views: List<ProjectView>
 )
 
 @Serializable
@@ -7325,6 +7530,7 @@ data class TaskInProject (
 
     val picture: TaskPicture? = null,
     val priority: String? = null,
+    val properties: Map<String, TaskInProjectProperty>? = null,
     val pull: PullMark? = null,
     val repeat: Repeat? = null,
 
@@ -7380,6 +7586,21 @@ data class TaskPicture (
     val thumbURL: String,
 
     val width: Long? = null
+)
+
+@Serializable
+sealed class TaskInProjectProperty {
+    class BoolValue(val value: Boolean)                  : TaskInProjectProperty()
+    class DoubleValue(val value: Double)                 : TaskInProjectProperty()
+    class PurplePropertyValue(val value: PurpleProperty) : TaskInProjectProperty()
+    class StringArrayValue(val value: List<String>)      : TaskInProjectProperty()
+    class StringValue(val value: String)                 : TaskInProjectProperty()
+}
+
+@Serializable
+data class PurpleProperty (
+    val end: String? = null,
+    val start: String
 )
 
 @Serializable
@@ -7460,6 +7681,7 @@ data class Task (
     @SerialName("project_id")
     val projectID: String,
 
+    val properties: Map<String, TaskProperty>? = null,
     val repeat: Repeat? = null,
 
     @SerialName("repeat_at")
@@ -7499,6 +7721,21 @@ data class Task (
 
     @SerialName("workspace_id")
     val workspaceID: String
+)
+
+@Serializable
+sealed class TaskProperty {
+    class BoolValue(val value: Boolean)                  : TaskProperty()
+    class DoubleValue(val value: Double)                 : TaskProperty()
+    class FluffyPropertyValue(val value: FluffyProperty) : TaskProperty()
+    class StringArrayValue(val value: List<String>)      : TaskProperty()
+    class StringValue(val value: String)                 : TaskProperty()
+}
+
+@Serializable
+data class FluffyProperty (
+    val end: String? = null,
+    val start: String
 )
 
 @Serializable
@@ -7767,6 +8004,7 @@ data class TaskInDetail (
     @SerialName("project_id")
     val projectID: String,
 
+    val properties: Map<String, TaskInDetailProperty>? = null,
     val reactions: List<TaskInDetailReaction>? = null,
     val repeat: Repeat? = null,
 
@@ -7823,6 +8061,21 @@ data class Ancestor (
     val id: String,
     val number: Long? = null,
     val title: String
+)
+
+@Serializable
+sealed class TaskInDetailProperty {
+    class BoolValue(val value: Boolean)                        : TaskInDetailProperty()
+    class DoubleValue(val value: Double)                       : TaskInDetailProperty()
+    class StringArrayValue(val value: List<String>)            : TaskInDetailProperty()
+    class StringValue(val value: String)                       : TaskInDetailProperty()
+    class TentacledPropertyValue(val value: TentacledProperty) : TaskInDetailProperty()
+}
+
+@Serializable
+data class TentacledProperty (
+    val end: String? = null,
+    val start: String
 )
 
 @Serializable
@@ -7884,6 +8137,7 @@ data class TaskInList (
     @SerialName("project_id")
     val projectID: String,
 
+    val properties: Map<String, TaskInListProperty>? = null,
     val repeat: Repeat? = null,
 
     @SerialName("repeat_at")
@@ -7934,6 +8188,21 @@ data class TaskInList (
 )
 
 @Serializable
+sealed class TaskInListProperty {
+    class BoolValue(val value: Boolean)                  : TaskInListProperty()
+    class DoubleValue(val value: Double)                 : TaskInListProperty()
+    class StickyPropertyValue(val value: StickyProperty) : TaskInListProperty()
+    class StringArrayValue(val value: List<String>)      : TaskInListProperty()
+    class StringValue(val value: String)                 : TaskInListProperty()
+}
+
+@Serializable
+data class StickyProperty (
+    val end: String? = null,
+    val start: String
+)
+
+@Serializable
 data class TaskList (
     @SerialName("agent_id")
     val agentID: String? = null,
@@ -7941,7 +8210,7 @@ data class TaskList (
     @SerialName("author_id")
     val authorID: String,
 
-    val color: Color? = null,
+    val color: TaskListColor? = null,
 
     @SerialName("created_at")
     val createdAt: String,
@@ -7971,7 +8240,7 @@ data class TaskList (
 )
 
 @Serializable
-enum class Color(val value: String) {
+enum class TaskListColor(val value: String) {
     @SerialName("blue") Blue("blue"),
     @SerialName("green") Green("green"),
     @SerialName("grey") Grey("grey"),

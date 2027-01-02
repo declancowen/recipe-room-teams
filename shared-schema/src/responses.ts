@@ -35,6 +35,7 @@ import { Presence, Role } from './enums.js'
 import { Project, Task, Message, Comment, Post, Priority } from './entities.js'
 import { Repeat } from './repeat.js'
 import { RepeatAt } from './schedule.js'
+import { TaskPropertyValues } from './projectCustomization.js'
 
 /**
  * A link this product made, never one pointing out of it.
@@ -1075,6 +1076,7 @@ export type PullMark = z.infer<typeof PullMark>
 /** A task as a project's list answers it — `GET /api/projects/:id/tasks`. */
 export const TaskInProject = z.object({
   id: Uuid,
+  properties: TaskPropertyValues.optional(),
   number: z.number().int(),
   title: z.string(),
   list_id: Uuid.nullable(),

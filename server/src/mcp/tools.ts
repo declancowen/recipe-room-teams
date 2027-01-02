@@ -10,6 +10,11 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { FROM_HOOK_SAID, sourceSaid } from '../hookSource.js'
 import { McpServer, type RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js'
 import {
+  CreateProjectProperty,
+  PatchProjectProperty,
+  CreateProjectView,
+  PatchProjectView,
+  TaskPropertyChanges,
   AGENT_MEMORY_NOTE_MOST,
   INSTRUCTIONS_ORDER,
   lineForTask,
@@ -843,6 +848,7 @@ export function recipeRoomServer(
     labels?: { name: string }[] | null
     /** Its 👍, counted. */
     votes?: number | null
+    properties?: Record<string, unknown>
   }
   /* The people of a project by name, read once per call: whom a task can be given to. */
   const namesIn = (projectId: string) =>
@@ -860,6 +866,7 @@ export function recipeRoomServer(
       id: t.id,
       ...(key ? { handle: `${key}-${t.number}` } : { number: t.number }),
       title: t.title,
+      ...(t.properties && Object.keys(t.properties).length ? { properties: t.properties } : {}),
       ...(lists && t.list_id ? { list: lists.get(t.list_id) ?? null } : {}),
       ...(t.assignee_ids?.length ? { assignees: t.assignee_ids.map((a) => names.get(a) ?? a) } : {}),
       due_on: t.due_on ?? null,
@@ -999,12 +1006,14 @@ export function recipeRoomServer(
     "A project's tasks as short rows (id, handle, title, list, people, due date, votes when people voted for it, url), a page at a time: pass next_cursor back as cursor for the next page. list_id reads one list in its order, done ones included; without it, the project's open tasks unless include_done. assignee_id keeps one person's tasks. A subtask says subtask_of; read_task reads a task whole.",
     {
       project_id: z.uuid(),
+      saved_view_id: z.uuid().optional(),
+      timezone: z.string().max(100).optional(),
       list_id: z.uuid().optional(),
       assignee_id: z.uuid().optional(),
       include_done: z.boolean().optional(),
-      cursor: z.string().max(400).optional(),
+      cursor: z.string().max(100000).optional(),
     },
-    async ({ project_id, list_id, assignee_id, include_done, cursor }) => {
+    async ({ project_id, saved_view_id, timezone, list_id, assignee_id, include_done, cursor }) => {
       const listed = (await call(`/api/projects/${project_id}/lists`)) as { lists: { id: string; name: string }[] }
       const lists = new Map(listed.lists.map((l) => [l.id, l.name]))
       const rows: TaskRow[] = []
@@ -1015,6 +1024,8 @@ export function recipeRoomServer(
       for (let read = 0; read < (assignee_id ? 5 : 1); read++) {
         const q = new URLSearchParams({ limit: '100' })
         if (list_id) q.set('list', list_id)
+        if (saved_view_id) q.set('saved_view', saved_view_id)
+        if (timezone) q.set('tz', timezone)
         if (next) q.set('cursor', next)
         const page = (await call(`/api/projects/${project_id}/tasks?${q}`)) as {
           tasks: TaskRow[]
@@ -1025,7 +1036,7 @@ export function recipeRoomServer(
         /* A list's read carries its tasks' subtasks beside them; they are the list's too. */
         let got = page.tasks
         next = page.next_cursor
-        if (!list_id && !include_done && got.some((t) => t.completed_at)) {
+        if (!list_id && !saved_view_id && !include_done && got.some((t) => t.completed_at)) {
           /* Open work comes first: the first done row is where it ends. */
           got = got.filter((t) => !t.completed_at)
           next = null
@@ -1323,6 +1334,9 @@ export function recipeRoomServer(
         .optional()
         .describe('The day it starts, YYYY-MM-DD. Never after the due date: a later start moves the due date to it.'),
       /** urgent, high, medium or low — absent means no priority. */
+      properties: TaskPropertyChanges.optional().describe(
+        'Project property UUIDs mapped to typed values; read list_project_properties first. Send only changed keys; null clears a key.',
+      ),
       priority: Priority.nullish(),
       /** Who it is given to — person ids from list_people. One, unless
           the project says several (`several_assignees` in read_project). */
@@ -1413,6 +1427,9 @@ export function recipeRoomServer(
       assignee_ids_add: z.array(z.uuid()).max(10).optional().describe('People to give it to, beside whoever has it now.'),
       assignee_ids_remove: z.array(z.uuid()).max(50).optional().describe('People to take off it, leaving the others.'),
       /** urgent, high, medium or low, or null to take it off. */
+      properties: TaskPropertyChanges.optional().describe(
+        'Project property UUIDs mapped to typed values; read list_project_properties first. Send only changed keys; null clears a key.',
+      ),
       priority: Priority.nullish(),
       completed: z.boolean().optional(),
       /** Every label it should carry, the whole set — from list_labels. */
@@ -2577,6 +2594,85 @@ export function recipeRoomServer(
     },
   )
 
+  /* Definitions are read and written through the same permission and version boundary as the apps. */
+  made.list_project_properties = server.tool(
+    'list_project_properties',
+    'The project-specific property definitions, stable option ids, icons and permission to manage them.',
+    { project_id: z.uuid() },
+    async ({ project_id }) => ({
+      content: [{ type: 'text' as const, text: asData('project_properties', await call(`/api/projects/${project_id}/properties`)) }],
+    }),
+  )
+  made.create_project_property = server.tool(
+    'create_project_property',
+    'Create a project-specific typed property with a Lucide outline icon. Selection options need stable UUIDs. Requires project settings permission.',
+    { project_id: z.uuid(), ...CreateProjectProperty.shape },
+    async ({ project_id, ...body }) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: asData(
+            'project_property',
+            await call(`/api/projects/${project_id}/properties`, { method: 'POST', body: JSON.stringify(body) }),
+          ),
+        },
+      ],
+    }),
+  )
+  made.update_project_property = server.tool(
+    'update_project_property',
+    'Edit a property definition using its last updated_at as base_updated_at. A stale write or removal of an option still in use is refused; task values are preserved.',
+    { project_id: z.uuid(), property_id: z.uuid(), ...PatchProjectProperty.shape },
+    async ({ project_id, property_id, ...body }) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: asData(
+            'project_property',
+            await call(`/api/projects/${project_id}/properties/${property_id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+          ),
+        },
+      ],
+    }),
+  )
+  made.list_project_views = server.tool(
+    'list_project_views',
+    'Saved views visible to this reader: project-shared views and their own personal views. Pass a view id to list_tasks as saved_view_id.',
+    { project_id: z.uuid() },
+    async ({ project_id }) => ({
+      content: [{ type: 'text' as const, text: asData('project_views', await call(`/api/projects/${project_id}/views`)) }],
+    }),
+  )
+  made.create_project_view = server.tool(
+    'create_project_view',
+    'Create a named List, Board, Timeline or Calendar view with its Lucide icon, fields, filters, grouping and sorting. personal is private to the creator; project saves the complete configuration for everyone and requires project settings permission.',
+    { project_id: z.uuid(), ...CreateProjectView.shape },
+    async ({ project_id, ...body }) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: asData('project_view', await call(`/api/projects/${project_id}/views`, { method: 'POST', body: JSON.stringify(body) })),
+        },
+      ],
+    }),
+  )
+  made.update_project_view = server.tool(
+    'update_project_view',
+    'Edit a saved view with its last updated_at as base_updated_at. A shared view cannot be made private in place: create a personal copy instead. Replacing config saves all fields together.',
+    { project_id: z.uuid(), view_id: z.uuid(), ...PatchProjectView.shape },
+    async ({ project_id, view_id, ...body }) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: asData(
+            'project_view',
+            await call(`/api/projects/${project_id}/views/${view_id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+          ),
+        },
+      ],
+    }),
+  )
+
   /* ------------------------------------------------------ labels and sprints */
 
   made.list_labels = server.tool(
@@ -2985,6 +3081,12 @@ export const ABOUT: Record<string, { title: string; readOnlyHint: boolean; destr
   update_message: { title: 'Change a message', ...changes },
   read_activity: { title: 'Read activity', ...reads },
   create_subtask: { title: 'Add a subtask', ...adds },
+  list_project_properties: { title: 'List project properties', ...reads },
+  create_project_property: { title: 'Create a project property', ...adds },
+  update_project_property: { title: 'Edit a project property', ...changes },
+  list_project_views: { title: 'List project views', ...reads },
+  create_project_view: { title: 'Create a project view', ...adds },
+  update_project_view: { title: 'Edit a project view', ...changes },
   list_labels: { title: 'List labels', ...reads },
   create_label: { title: 'Make a label', ...adds },
   list_cycles: { title: 'List sprints', ...reads },
