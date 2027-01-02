@@ -179,10 +179,7 @@ struct ConversationContent: View {
           .defaultScrollAnchor(.bottom, for: .alignment)
           .scrollDismissesKeyboard(.interactively).swipeActionsContainer()
           .scrollPosition(id: $visibleMessage, anchor: .top)
-          .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize
-              .height - Metrics.touch
-          } action: { _, value in
+          .onScrollGeometryChange(for: Bool.self, of: Self.showsLatest) { _, value in
             atBottom = value
             if value { actions.readLatest() }
           }
@@ -209,6 +206,12 @@ struct ConversationContent: View {
         composer
       }
     }
+  }
+  /// Whether the newest message can be seen: by what is not behind the bars, and
+  /// always in a room too short to scroll.
+  nonisolated static func showsLatest(_ room: ScrollGeometry) -> Bool {
+    room.contentSize.height <= room.visibleRect.height
+      || room.visibleRect.maxY >= room.contentSize.height - 44
   }
   private var composer: some View {
     ComposerContent(

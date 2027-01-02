@@ -2,7 +2,7 @@
 
 The app has Recipe Room's own looks (the web's generated colours, radii, icons
 and art, Geist in its real weights, the English word registry) in a phone's own
-structure: Apple's bars, sheets, menus, swipes and large titles. App-only copy
+structure: Apple's bars, sheets, menus and swipes. App-only copy
 is in `NativeWords`. The differences below are deliberate or not yet checked.
 
 - Gallery uses macOS controls and labelled design stand-ins for navigation,
@@ -32,8 +32,19 @@ is in `NativeWords`. The differences below are deliberate or not yet checked.
   restyles one of the existing tabs, an iPhone bar holds five and all five are
   places, so the plus is where iOS puts one.
 - Every window on a phone is a sheet from the foot of the screen, as tall as what
-  it holds. A wide window centres the same form. The web keeps cards
-  in the middle on a desktop.
+  it holds and as wide as the screen. iOS 27 keeps any sheet that is not full
+  height 8 points in from the edges and offers nothing to change it, so ours is a
+  full-height one that draws only at its foot (`EdgeSheet`, `roomClearSheet`). A
+  picker opened from a form is a cover, since the system shrinks a sheet under
+  another. A wide window centres the same form. The web keeps cards in the middle
+  on a desktop.
+- A page's name stands in the row of its actions, with one short line under it,
+  and never takes a row of its own. A phone's tabs use the system's name; every
+  other page draws it (`PageTitle`): the system would show a long one whole and
+  fold the actions behind three dots, and on an iPad it puts the name in the
+  middle, or in a second row under the tabs. Ours ends in an ellipsis and the
+  actions stay. An iPad's projects and rooms are in its sidebar and not also
+  among the tabs, which have only the middle of that row.
 - Reading columns use the web measure. The task inspector is 460 points; compact
   mode starts below 640 points and a side task appears at 1000 points. These are
   width decisions. Native tablet centre/full preferences are deferred; portrait

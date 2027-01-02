@@ -56,49 +56,28 @@ struct GalleryChrome: View {
     Capsule().fill(Tokens.ink.color).frame(width: 139, height: 5)
   }
   private var header: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: Metrics.medium) {
-        if !screen.isRoot {
-          glass { BarItem(.back) }
-        }
-        Spacer(minLength: 0)
-        if !(screen.isRoot && form == .compact) {
-          Group {
-            if screen == .conversation {
-              RoomTitle(data: data) {}
-            } else {
-              VStack(spacing: 0) {
-                HStack(spacing: 4) {
-                  Text(data.title).roomType(.bar).fontWeight(.semibold).lineLimit(1)
-                  if ScreenBar.isTool(screen) { Glyph(.down, size: 12) }
-                }
-                if ScreenBar.isTool(screen) || !data.summary.isEmpty {
-                  Text(data.summary.isEmpty ? screen.title : data.summary).roomType(.caption)
-                    .foregroundStyle(Tokens.ink3.color)
-                }
-              }
-            }
-          }.layoutPriority(1)
-          Spacer(minLength: 0)
-        }
-        if hasItems {
-          glass {
-            ScreenBarItems(screen: screen, data: data, actions: actions)
-              .menuStyle(.button).buttonStyle(.plain).frame(minWidth: 44, minHeight: 44)
+    HStack(spacing: Metrics.medium) {
+      if !screen.isRoot { glass { BarItem(.back) } }
+      if screen == .conversation {
+        RoomTitle(data: data) {}
+      } else if screen.isRoot {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(data.title).roomType(.title).fontWeight(.semibold).lineLimit(1)
+          if !data.summary.isEmpty {
+            Text(data.summary).roomType(.meta).foregroundStyle(Tokens.ink3.color)
           }
-        } else if !screen.isRoot {
-          Color.clear.frame(width: 44, height: 44)
         }
-      }.padding(.horizontal, Metrics.gutter).frame(height: 54)
-      if screen.isRoot && form == .compact {
-        Text(data.title).roomType(.display).fontWeight(.semibold)
-          .padding(.horizontal, Metrics.gutter)
-        if !data.summary.isEmpty {
-          Text(data.summary).roomType(.small).foregroundStyle(Tokens.ink3.color)
-            .padding(.horizontal, Metrics.gutter)
+      } else {
+        PageTitle(screen: screen, data: data, actions: actions)
+      }
+      Spacer(minLength: 0)
+      if hasItems {
+        glass {
+          ScreenBarItems(screen: screen, data: data, actions: actions)
+            .menuStyle(.button).buttonStyle(.plain).frame(minWidth: 44, minHeight: 44)
         }
       }
-    }.padding(.bottom, 6).frame(maxWidth: .infinity, alignment: .leading)
+    }.padding(.horizontal, Metrics.gutter).frame(height: 54).padding(.bottom, 6)
   }
   private var hasItems: Bool {
     screen.isRoot || ScreenBar.isTool(screen)

@@ -76,6 +76,56 @@ extension View {
 }
 
 #if os(iOS)
+  /// A sheet's own ground, which the system paints solid at full height whatever
+  /// SwiftUI is told.
+  private struct ClearGround: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+      override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        clear()
+      }
+      override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        clear()
+      }
+      func clear() {
+        var top: UIViewController = self
+        while let parent = top.parent { top = parent }
+        for detent in top.sheetPresentationController?.detents ?? []
+        where detent.backgroundEffect == nil {
+          detent.backgroundEffect = UIVisualEffect()
+        }
+      }
+    }
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) { controller.clear() }
+  }
+#endif
+extension View {
+  /// A full-height sheet with nothing drawn in it but what this view draws.
+  @ViewBuilder func roomClearSheet() -> some View {
+    #if os(iOS)
+      self.presentationDetents([.large]).presentationDragIndicator(.hidden)
+        .presentationBackground(.clear).background(ClearGround())
+    #else
+      self
+    #endif
+  }
+  /// One window over another. A phone's system shrinks the one underneath, and
+  /// with it the dimmed room over it, so there the second is a cover.
+  @ViewBuilder func roomPicker<Item: Identifiable, Content: View>(
+    item: Binding<Item?>, onPhone: Bool, @ViewBuilder content: @escaping (Item) -> Content
+  ) -> some View {
+    #if os(iOS)
+      self.sheet(item: onPhone ? .constant(nil) : item, content: content)
+        .fullScreenCover(item: onPhone ? item : .constant(nil), content: content)
+    #else
+      self.sheet(item: item, content: content)
+    #endif
+  }
+}
+
+#if os(iOS)
   import SafariServices
   private struct SafariPage: UIViewControllerRepresentable {
     let url: URL

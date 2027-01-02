@@ -236,6 +236,7 @@ public enum SampleData {
         .init(id: "design", title: "Design studio", icon: .projects),
       ]
     case .task, .taskOver:
+      d.summary = projectName
       d.blocks = [.paragraph("description", taskBody)]
       d.fields = fields
       d.messages = comments

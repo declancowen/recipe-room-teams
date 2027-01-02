@@ -10,6 +10,7 @@ public enum Form: String, Sendable {
 private struct OfflineBandKey: EnvironmentKey { static let defaultValue = true }
 private struct FormKey: EnvironmentKey { static let defaultValue = Form.compact }
 private struct ScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+private struct PhoneKey: EnvironmentKey { static let defaultValue = true }
 extension EnvironmentValues {
   public var roomShowsOfflineBand: Bool {
     get { self[OfflineBandKey.self] }
@@ -18,6 +19,12 @@ extension EnvironmentValues {
   public var form: Form {
     get { self[FormKey.self] }
     set { self[FormKey.self] = newValue }
+  }
+  /// A phone, either way up, or a window as narrow as one. Set by the window:
+  /// inside a sheet everything looks narrow.
+  public var onPhone: Bool {
+    get { self[PhoneKey.self] }
+    set { self[PhoneKey.self] = newValue }
   }
   public var roomTextScale: CGFloat {
     get { self[ScaleKey.self] }

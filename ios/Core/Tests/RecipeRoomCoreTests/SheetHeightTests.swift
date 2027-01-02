@@ -36,4 +36,31 @@
     #expect(short < 420)
     #expect(height(newTask(many)) > short + 60)
   }
+
+  /// Left to itself the bar draws a long name whole and folds the actions away.
+  @Test @MainActor func aLongNameLeavesThePageItsActions() {
+    var data = ScreenData()
+    data.title = String(repeating: "A project with a long name ", count: 4)
+    data.canCreate = true
+    for width in [320, 375, 402, 440] as [CGFloat] {
+      let room = ScreenBar.room(in: width, .taskList, data)
+      let host = NSHostingView(
+        rootView: PageTitle(screen: .taskList, data: data, actions: .init(), width: room))
+      #expect(host.fittingSize.width <= room)
+      #expect(host.fittingSize.height <= 54)
+      // The way back, two looks and a plus, at least a finger wide each.
+      #expect(room + 4 * Metrics.touch <= width)
+      #expect(room < ScreenBar.room(in: width, .files, data))
+    }
+    // Between an iPad's edge and its own tabs, past the way back.
+    for width in [744, 820, 1032, 1376] as [CGFloat] {
+      let room = ScreenBar.room(in: width, .taskList, data, wide: true, tabs: true)
+      #expect(room == 80 || room + 56 <= (width - 500) / 2)
+      #expect(room <= ScreenBar.room(in: width, .myTasks, data, wide: true, tabs: true))
+      let long = NSHostingView(
+        rootView: UpTo(most: room) { PageTitle(screen: .taskList, data: data, actions: .init()) })
+      #expect(long.fittingSize.width == room)
+      #expect(long.fittingSize.height <= 54)
+    }
+  }
 #endif
