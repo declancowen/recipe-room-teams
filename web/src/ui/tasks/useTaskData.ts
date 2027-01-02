@@ -183,7 +183,10 @@ export function useTaskData({
    * has this is the one fact worth a glance on a phone, and the rest are
    * on the task's own screen, one press away.
    */
-  const drawn: Shows = phone ? { ...shows, id: false, labels: false, cycle: false, dates: false, due: false, priority: false } : shows
+  const drawn: Shows = useMemo(
+    () => (phone ? { ...shows, id: false, labels: false, cycle: false, dates: false, due: false, priority: false } : shows),
+    [phone, shows],
+  )
   /*
    * Which bands are shut.
    *
