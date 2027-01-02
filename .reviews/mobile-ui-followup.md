@@ -124,3 +124,18 @@ Not checked:
 Left as they are: a task due today is not coloured as due natively, which a test
 asks for and the web does otherwise; and sign-in's show-password mark is Apple's
 own, since the web has no such drawing and sign-in was to be left alone.
+
+### Integration check
+
+Merged ca6eb8ef into main. With CHROMIUM_PATH pointing at the already installed
+Chromium 1248, the generated-file check and all five drift/compatibility tests
+pass. All 71 Swift tests and Xcode's signed arm64 simulator build pass on the
+integrated source. These close the missing generator/build checks above; the
+recorded device acceptance gaps remain open.
+
+Both attempts of automatic TestFlight run 53211023350 ended before any step:
+GitHub reported that no hosted runner acquired the job. The workflow uses the
+documented xcode-27 label; macos-26 has no iOS 27 SDK and is not a compatible
+substitute. Existing valid local Apple Distribution signing material remains
+available for the release script. Archive compilation now uses one Xcode job,
+matching the local machine's serialized build limit. No Electron was launched.

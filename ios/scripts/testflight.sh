@@ -35,7 +35,7 @@ xcodebuild -project RecipeRoom.xcodeproj -scheme RecipeRoom -configuration Relea
   -archivePath "$out/RecipeRoom.xcarchive" \
   CURRENT_PROJECT_VERSION="$build" DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGNING_ALLOWED=NO \
   RECIPE_ROOM_SERVER_URL="$RECIPE_ROOM_SERVER_URL" \
-  -quiet archive
+  -jobs 1 -quiet archive
 
 cat > "$out/options.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
