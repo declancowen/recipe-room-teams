@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const yaml = createRequire(require.resolve('electron-updater'))('js-yaml')
-const expectedTeam = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).releaseTeamId
+const { releaseTeamId: expectedTeam, version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 test('release workflow separates desktop tags, pins actions and refuses missing signing secrets', () => {
   const workflow = yaml.load(readFileSync(new URL('../../.github/workflows/desktop-release.yml', import.meta.url), 'utf8'))
   assert.deepEqual(workflow.on.push.tags, ['desktop-v*'])
@@ -64,12 +64,12 @@ test('release metadata verifies both architectures and refuses changed bytes or 
     const files = []
     for (const arch of ['arm64', 'x64'])
       for (const ext of ['zip', 'dmg']) {
-        const url = `Recipe-Room-0.0.1-${arch}.${ext}`,
+        const url = `Recipe-Room-${version}-${arch}.${ext}`,
           bytes = Buffer.from(url)
         writeFileSync(join(temp, url), bytes)
         files.push({ url, size: bytes.length, sha512: createHash('sha512').update(bytes).digest('base64') })
       }
-    const manifest = { version: '0.0.1', files, path: files[0].url, sha512: files[0].sha512 }
+    const manifest = { version, files, path: files[0].url, sha512: files[0].sha512 }
     const save = () => writeFileSync(join(temp, 'latest-mac.yml'), yaml.dump(manifest))
     const run = (extra = []) =>
       spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/verify-release.mjs', import.meta.url)), temp, ...extra], {
