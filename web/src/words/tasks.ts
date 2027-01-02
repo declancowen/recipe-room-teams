@@ -33,6 +33,7 @@ export const TASKS = say('tasks', 'TASKS', {
   noLabels: 'No labels',
   noPriority: 'No priority',
   noDueDate: 'No due date',
+  clearFilters: 'Clear filters',
   dueByToday: 'Due today or earlier',
   dueLater: 'Due later',
   noList: 'No list',

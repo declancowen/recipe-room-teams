@@ -22,6 +22,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: 'Առանց պիտակների',
   noPriority: 'Առանց առաջնահերթության',
   noDueDate: 'Առանց ժամկետի',
+  clearFilters: 'Մաքրել զտիչները',
   dueByToday: 'Ժամկետը՝ այսօր կամ ավելի վաղ',
   dueLater: 'Ժամկետը՝ ավելի ուշ',
   noList: 'Առանց ցուցակի',

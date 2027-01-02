@@ -22,6 +22,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: 'ラベルなし',
   noPriority: '優先度なし',
   noDueDate: '期日なし',
+  clearFilters: '絞り込みを解除',
   dueByToday: '今日までが期限',
   dueLater: 'それ以降が期限',
   noList: 'リストなし',

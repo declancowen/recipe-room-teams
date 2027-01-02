@@ -313,12 +313,12 @@ export function Popover({
         createPortal(
           <div
             ref={surface}
-            /* Scrolls as a sheet, because it is as tall as its answers and
-             the screen decides how much of that fits: at 390 the panel ran
-             past the foot and `Reset` was under the edge with no way to
-             reach it. On a laptop it is sized to fit and has nothing to
-             scroll. */
-            className={`fixed z-40 ${phone ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
+            /* It scrolls, because it is as tall as its answers and the
+             screen decides how much of that fits: at 390 the panel ran past
+             the foot and `Reset` was under the edge with no way to reach it,
+             and a project of twenty labels did the same to a laptop. The
+             work under it stays where it is. */
+            className="fixed z-40 overflow-x-hidden overflow-y-auto overscroll-contain"
             data-over
             data-popover
             data-sheet={phone ? '' : undefined}
@@ -357,7 +357,9 @@ export function Popover({
                 : {
                     left: at.left,
                     ...(at.from === 'bottom' ? { bottom: window.innerHeight - at.top } : { top: at.top }),
-                    maxHeight: at.tall,
+                    /* And above the keys, where a screen this wide has them
+                     on it — `--app-h` is what they leave. */
+                    maxHeight: at.from === 'bottom' ? at.tall : `max(120px, min(${at.tall}px, calc(var(--app-h) - ${at.top}px - 12px)))`,
                     width,
                   }),
               /* Glass as a sheet, the way the calendar and the pickers are

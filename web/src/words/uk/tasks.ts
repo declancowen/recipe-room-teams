@@ -28,6 +28,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: 'Без міток',
   noPriority: 'Без пріоритету',
   noDueDate: 'Без терміну',
+  clearFilters: 'Очистити фільтри',
   dueByToday: 'Термін сьогодні або раніше',
   dueLater: 'Термін пізніше',
   noList: 'Без списку',

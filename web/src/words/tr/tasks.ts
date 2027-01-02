@@ -23,6 +23,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: 'Etiket yok',
   noPriority: 'Öncelik yok',
   noDueDate: 'Son tarih yok',
+  clearFilters: 'Filtreleri temizle',
   dueByToday: 'Son tarihi bugün veya önce',
   dueLater: 'Son tarihi daha sonra',
   noList: 'Liste yok',

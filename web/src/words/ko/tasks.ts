@@ -23,6 +23,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: '라벨 없음',
   noPriority: '우선순위 없음',
   noDueDate: '마감일 없음',
+  clearFilters: '필터 지우기',
   dueByToday: '오늘까지 마감',
   dueLater: '나중에 마감',
   noList: '목록 없음',

@@ -238,7 +238,7 @@ export function Editor({
    * the next block will go: beside the empty line the caret is on, and
    * nowhere while somebody is writing a sentence.
    */
-  const [gutter, setGutter] = useState<{ x: number; y: number } | null>(null)
+  const [gutter, setGutter] = useState<{ x: number; y: number; tight: boolean } | null>(null)
   /* The table the caret is in: where its bar stands, and whether its first
      row is a header. */
   const [table, setTable] = useState<{ right: number; y: number; header: boolean } | null>(null)
@@ -924,7 +924,10 @@ export function Editor({
     const text = page.getBoundingClientRect().left
     /* The nearest frame, a task's peek or a dialog before the page they lie
        over: the page's own edge is somewhere else entirely. */
-    const edge = page.closest('[role="dialog"], [data-task-in], [data-panel]')?.getBoundingClientRect().left ?? text - 24
+    const frame = page.closest('[role="dialog"], [data-task-in], [data-panel]')?.getBoundingClientRect().left ?? text
+    /* A whole page's own frame starts at the words, with the screen's gutter
+       outside it. */
+    const room = frame < text ? text - frame : Number.parseFloat(getComputedStyle(page).getPropertyValue('--gutter')) || 24
     /* And not over whatever the line has scrolled under. */
     let box: HTMLElement | null = page.parentElement
     while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
@@ -937,7 +940,7 @@ export function Editor({
        panel's own edge. Halfway between the two was right while the words
        sat at the panel's margin and far out in the grey once a task stood
        in the middle of a wide one. */
-    setGutter({ x: Math.max(text - 20, edge + 12), y })
+    setGutter({ x: text - Math.min(20, room / 2), y, tight: room < 24 })
   }
 
   /* A scroll or a resize moves the line and not the selection, so nothing
@@ -1376,9 +1379,9 @@ export function Editor({
         from the page: a click takes the caret out of the body first, and the
         line it was going to put something on is the line it just left.
 
-        Colour and not a ground under the pointer. The body has no ground of
-        its own any more, and a lit square in its margin would be the only
-        one on the screen.
+        24px to press, and the ground under the pointer smaller than that, so
+        a side peek's line and the caret are both clear of it: as wide as the
+        margin, it ran into the line.
       */}
       {editable &&
         !phone &&
@@ -1404,10 +1407,10 @@ export function Editor({
               setChose(0)
               setMenu({ at: { x: box.left, y: box.bottom, top: box.top }, from: -1 })
             }}
-            className="fixed z-[60] flex size-6 -translate-1/2 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
-            style={{ left: gutter.x, top: gutter.y, color: 'var(--ink-3)' }}
+            className="fixed z-[60] flex size-6 -translate-1/2 items-center justify-center rounded-[9px] border-transparent bg-clip-padding transition-colors focus-visible:-outline-offset-3 mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
+            style={{ left: gutter.x, top: gutter.y, color: 'var(--ink-3)', borderWidth: gutter.tight ? 6 : 3 }}
           >
-            <Icon name="plusThin" size={16} />
+            <Icon name="plusThin" size={14} />
           </button>,
           document.body,
         )}

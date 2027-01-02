@@ -108,17 +108,18 @@ export function BlockLink({ body, address }: { body: RefObject<HTMLElement | nul
             e.preventDefault()
             void copy(linkTo(address(), shown.id)).then((ok) => setCopied(ok ? 'yes' : 'no'))
           }}
-          /* 32 wide from the words' edge, so the hand crossing from the words
-             to it never leaves the body and never loses it. */
-          className="absolute -left-8 flex h-6 w-8 items-center justify-start text-ink-3 transition-opacity duration-150 mouse:hover:text-ink-2"
+          /* The whole gutter, from the words' edge, so the hand crossing from
+             the words to it never leaves the body and never loses it — and no
+             wider, because the page clips at the gutter's other side. */
+          className="absolute -left-[var(--gutter)] flex h-6 w-[var(--gutter)] items-center justify-center text-ink-3 transition-opacity duration-150 mouse:hover:text-ink-2"
           style={{
             top: shown.top,
             opacity: hovered ? 1 : 0,
             pointerEvents: hovered ? 'auto' : 'none',
           }}
         >
-          <span className="flex size-6 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)]">
-            <Icon name={copied === 'yes' ? 'check' : 'link'} size={16} />
+          <span className="flex size-[calc(var(--gutter)*0.75)] items-center justify-center rounded-[var(--r-row)] mouse:hover:bg-[var(--hover)]">
+            <Icon name={copied === 'yes' ? 'check' : 'link'} size={14} />
           </span>
         </a>
       )}

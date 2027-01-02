@@ -22,6 +22,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: '无标签',
   noPriority: '无优先级',
   noDueDate: '无截止日期',
+  clearFilters: '清除筛选条件',
   dueByToday: '今天或之前截止',
   dueLater: '之后截止',
   noList: '无列表',

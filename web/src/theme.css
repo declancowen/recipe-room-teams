@@ -3268,6 +3268,27 @@ img[draggable='false'] {
 :root[data-keyboard] [data-sheet-foot] {
   height: var(--dock-h);
 }
+/* What a long menu ends on, in reach while the rest of it scrolls: on the
+   panel's foot, and in a sheet clear of the home indicator, the ground under
+   it drawn as its shadow. */
+[data-panel-act] {
+  --under: 0px;
+  position: sticky;
+  bottom: var(--under);
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 0 var(--under) 0 0 var(--surface);
+}
+[data-popover][data-sheet] [data-panel-act] {
+  --under: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px));
+}
+:root[data-keyboard] [data-popover][data-sheet] [data-panel-act] {
+  --under: var(--dock-h);
+}
+/* And what the keyboard comes to next is never behind it. */
+[data-popover]:has([data-panel-act]) {
+  scroll-padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 56px);
+}
 
 /*
  * A menu moves its own surface, not the box it hangs in: most are glass,

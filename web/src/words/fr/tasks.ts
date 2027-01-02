@@ -23,6 +23,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   noLabels: 'Sans étiquette',
   noPriority: 'Sans priorité',
   noDueDate: 'Sans échéance',
+  clearFilters: 'Effacer les filtres',
   dueByToday: 'Échéance aujourd’hui ou avant',
   dueLater: 'Échéance plus tard',
   noList: 'Sans liste',

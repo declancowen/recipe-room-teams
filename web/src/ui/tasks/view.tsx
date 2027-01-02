@@ -4,7 +4,6 @@ import { ACTS, FACTS, MORE, PLACES } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { CALENDAR } from '../../words/calendar.js'
 import { DOCS } from '../../words/docs.js'
-import { KIT } from '../../words/kit.js'
 import {
   type Label,
   type Placed,
@@ -643,14 +642,14 @@ function ViewAnswers({
                     else next.add(l.id)
                     onPick({ status: [...next].join(',') })
                   }}
-                  className="flex h-7 items-center gap-2 rounded-[var(--r-row)] pr-3 pl-2 text-sm font-medium"
+                  className="flex min-h-7 items-center gap-2 rounded-[var(--r-row)] pr-3 pl-2 py-1 text-left text-sm font-medium"
                   style={{
                     background: on ? 'var(--track-on)' : 'transparent',
                     boxShadow: on ? 'var(--control-shadow)' : 'inset 0 0 0 1px var(--line)',
                     color: on ? 'var(--ink)' : 'var(--ink-2)',
                   }}
                 >
-                  <span className="flex size-4 items-center justify-center [&_svg]:size-4">
+                  <span className="flex size-4 shrink-0 items-center justify-center [&_svg]:size-4">
                     <Dot icon={l.icon} color={l.color} />
                   </span>
                   {l.name}
@@ -679,14 +678,14 @@ function ViewAnswers({
                     else next.add(l.id)
                     onPick({ labels: [...next].join(',') })
                   }}
-                  className="flex h-7 items-center gap-2 rounded-[var(--r-row)] px-3 text-sm font-medium"
+                  className="flex min-h-7 items-center gap-2 rounded-[var(--r-row)] px-3 py-1 text-left text-sm font-medium"
                   style={{
                     background: on ? 'var(--track-on)' : 'transparent',
                     boxShadow: on ? 'var(--control-shadow)' : 'inset 0 0 0 1px var(--line)',
                     color: on ? 'var(--ink)' : 'var(--ink-2)',
                   }}
                 >
-                  <span className="size-2 rounded-full" style={{ background: `var(--tint-${tintNumber(l)})` }} />
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--tint-${tintNumber(l)})` }} />
                   {l.name}
                 </button>
               )
@@ -737,25 +736,46 @@ function ViewAnswers({
         another thing to answer, and the gap between asking and acting is
         the one boundary in the panel worth drawing.
       */}
-      {/* And the line goes with it: a rule drawn between the questions and
-          nothing is a boundary around an absence. */}
-      {!untouched && <Hairline inset={14} />}
+      {/* At the panel's foot however long it is: in a project of twenty
+          labels what undoes a filter was past the end of them. Clearing
+          takes off what narrows the tasks and nothing else, and how they
+          are drawn is put back on its own. */}
       {!untouched && (
-        <button
-          data-testid={draws ? 'view-reset' : 'filter-clear'}
-          onClick={() => {
-            const clear = eventsOnly
-              ? { who: 'all' }
-              : { who: 'all', labels: '', ...(arranging ? { list: null } : calendar ? { status: '' } : {}) }
-            onPick({ ...(filters ? clear : {}), ...(draws ? defaults.picks : {}) })
-            if (!draws || plain) return
-            onShows(defaults.reset)
-            if (defaults.folded) subtasks?.onPick('shown')
-          }}
-          className="w-full px-4 py-3 text-left text-base text-ink-2"
-        >
-          {draws ? MORE.reset : KIT.clear}
-        </button>
+        <div data-panel-act>
+          <Hairline inset={0} />
+          <div className="flex items-center gap-4 px-4">
+            {filters && !unfiltered && (
+              <button
+                type="button"
+                data-testid="filter-clear"
+                onClick={() =>
+                  onPick(
+                    eventsOnly
+                      ? { who: 'all' }
+                      : { who: 'all', labels: '', ...(arranging ? { list: null } : calendar ? { status: '' } : {}) },
+                  )
+                }
+                className="py-3 text-left text-base text-ink-2"
+              >
+                {W.clearFilters}
+              </button>
+            )}
+            {draws && !plain && (
+              <button
+                type="button"
+                data-testid="view-reset"
+                onClick={() => {
+                  onPick(defaults.picks)
+                  onShows(defaults.reset)
+                  if (defaults.folded) subtasks?.onPick('shown')
+                }}
+                className="flex-1 py-3 text-left text-base text-ink-2"
+              >
+                {MORE.reset}
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </>
   )
