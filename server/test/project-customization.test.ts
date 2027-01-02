@@ -323,6 +323,27 @@ test('typed multi-choice, false, dates and literal text filters agree with edits
   assert.equal((await call(f.token, 'PATCH', `/api/tasks/${wanted}`, { properties: { [tags.id]: [a, a.toUpperCase()] } })).status, 400)
 })
 
+test('date property sorting preserves time within one day across keyset pages', async () => {
+  const f = await fixture(),
+    date = await f.property('Source time', 'date')
+  const early = await f.task({ title: 'Earlier', properties: { [date.id]: { start: '2027-01-02T09:00:00.000Z' } } })
+  const late = await f.task({ title: 'Later', properties: { [date.id]: { start: '2027-01-02T10:00:00.000Z' } } })
+  const view = await f.view({ sorts: [{ field: `property:${date.id}`, direction: 'asc' }] })
+  const first = await call(f.token, 'GET', `${f.path}/tasks?saved_view=${view.id}&limit=1`)
+  assert.equal(first.status, 200, JSON.stringify(first.body))
+  assert.deepEqual(
+    first.body.tasks.map((t: Json) => t.id),
+    [early],
+  )
+  const next = await call(f.token, 'GET', `${f.path}/tasks?saved_view=${view.id}&limit=1&cursor=${first.body.next_cursor}`)
+  assert.equal(next.status, 200, JSON.stringify(next.body))
+  assert.deepEqual(
+    next.body.tasks.map((t: Json) => t.id),
+    [late],
+  )
+  assert.equal(next.body.next_cursor, null)
+})
+
 test('MCP exposes the same property/view contract and read-only credentials cannot write it', async () => {
   const f = await fixture(),
     token = await issueApiToken(f.ctx.actorId, f.workspaceId, 'Customization', [f.project])

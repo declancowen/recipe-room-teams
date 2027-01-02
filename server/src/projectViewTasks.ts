@@ -161,7 +161,14 @@ function orderOf(tx: Tx, config: z.infer<typeof ProjectViewConfig>, properties: 
     }
     const f = fieldOf(tx, sort.field, properties, tz)
     if (!f) continue
-    if (f.property?.type === 'select') {
+    if (f.property?.type === 'date') {
+      const start = tx`(select v.value->>'start' from task_property_value v where v.task_id = t.id and v.property_id = ${f.property.id})`
+      orders.push({
+        value: tx`case when length(${start}) = 10 then ((${start})::date::timestamp at time zone 'UTC') else (${start})::timestamptz end`,
+        kind: 'instant',
+        desc,
+      })
+    } else if (f.property?.type === 'select') {
       orders.push({
         value: tx`(select o.n::int from jsonb_array_elements(${tx.json(f.property.options as never)}) with ordinality o(item, n) where o.item->>'id' = ${f.value})`,
         kind: 'number',
