@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import SwiftUI
 
 // What a screen is drawn from. Every addition here is optional and has a
@@ -112,13 +113,28 @@ public struct DisplayDate: Hashable, Sendable {
   }
 }
 enum NativeDates {
-  static func day(_ date: Date, near today: Date) -> String {
-    let calendar = Calendar(identifier: .gregorian)
+  private struct Formats {
+    let day: DateFormatter
+    let year: DateFormatter
+    init() {
+      day = DateFormatter()
+      day.locale = Locale(identifier: "en_GB")
+      day.dateFormat = "d MMM"
+      year = DateFormatter()
+      year.locale = Locale(identifier: "en_GB")
+      year.dateFormat = "d MMM yyyy"
+    }
+  }
+  private static let formats = Mutex(Formats())
+  static func day(_ date: Date, near today: Date, zone: TimeZone = .current) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
     let same = calendar.component(.year, from: date) == calendar.component(.year, from: today)
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_GB")
-    formatter.dateFormat = same ? "d MMM" : "d MMM yyyy"
-    return formatter.string(from: date)
+    return formats.withLock {
+      let formatter = same ? $0.day : $0.year
+      if formatter.timeZone != zone { formatter.timeZone = zone }
+      return formatter.string(from: date)
+    }
   }
   /// The line between two days of a conversation.
   static func separator(_ date: Date, today: Date = .now) -> String {

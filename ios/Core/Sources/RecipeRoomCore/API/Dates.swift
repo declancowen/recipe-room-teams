@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 public struct PlainDay: Hashable, Sendable, Comparable, Codable, CustomStringConvertible {
   public let year: Int
@@ -20,11 +21,18 @@ public struct PlainDay: Hashable, Sendable, Comparable, Codable, CustomStringCon
   public static func < (lhs: Self, rhs: Self) -> Bool { lhs.description < rhs.description }
 }
 public enum Moments {
+  private struct Parsers {
+    let fractional: ISO8601DateFormatter
+    let whole: ISO8601DateFormatter
+    init() {
+      fractional = ISO8601DateFormatter()
+      fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+      whole = ISO8601DateFormatter()
+      whole.formatOptions = [.withInternetDateTime]
+    }
+  }
+  private static let parsers = Mutex(Parsers())
   public static func parse(_ value: String) -> Date? {
-    let parser = ISO8601DateFormatter()
-    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let date = parser.date(from: value) { return date }
-    parser.formatOptions = [.withInternetDateTime]
-    return parser.date(from: value)
+    parsers.withLock { $0.fractional.date(from: value) ?? $0.whole.date(from: value) }
   }
 }
