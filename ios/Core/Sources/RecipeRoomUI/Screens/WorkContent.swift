@@ -481,14 +481,14 @@ struct RichContent: View {
                     Text(rows[index][column]).roomType(.body)
                       .fontWeight(index == 0 ? .semibold : .regular)
                       .fixedSize(horizontal: false, vertical: true)
-                      .frame(minWidth: 100, maxWidth: 260, alignment: .topLeading)
+                      .frame(width: 180, alignment: .topLeading)
                       .padding(Metrics.small)
                       .background(index == 0 ? Tokens.sunken.color : Tokens.surface.color)
                       .overlay { Rectangle().strokeBorder(Tokens.line.color, lineWidth: Metrics.line) }
                   }
                 }
               }
-            }.fixedSize(horizontal: true, vertical: true)
+            }
           }.fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         case .reference(let id, let text, let target):

@@ -59,9 +59,9 @@ test('scrolling a thousand task rows settles the cursor once without requesting 
   await page.mouse.wheel(0, 800)
   await page.keyboard.press('Meta+Backspace')
   await expect(page.locator('[role="dialog"]')).toHaveCount(0)
-  expect(deletes).toBe(0)
   await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(500)
   await page.waitForTimeout(200)
+  expect(deletes).toBe(0)
   expect(reads - before).toBeLessThanOrEqual(1)
   await expect
     .poll(() =>
@@ -100,6 +100,11 @@ test('task cards can be previewed, hidden and restored before sending, and hidin
   await preview.getByTestId('show-preview').click()
   await expect(preview.locator('[data-task-card]')).toBeVisible()
   await preview.getByTestId('hide-preview').click()
+  // A native QA sign-in in the same disposable studio can leave an account
+  // security notice over Send. Acknowledge it through its real control.
+  const notice = page.locator('[data-sign-in-notice]')
+  if (await notice.count()) await notice.getByTestId('sign-in-was-me').click()
+  await expect(notice).toHaveCount(0)
   const sent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes(`/conversations/${data.room}/messages`))
   await composer.getByTestId('send-message').click()
   const response = await sent
