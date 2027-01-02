@@ -308,7 +308,7 @@ public struct ScreenData: Sendable {
   public var room: DisplayRoom?
   public var author: DisplayFace?
   public var writtenAt = ""
-  /// What stands under a large title: "4 projects", "2 due today".
+  /// What stands under a page's name: "4 projects", "2 due today", its project.
   public var summary = ""
   public var unreadInbox = 0
   public var state: ContentState = .ready

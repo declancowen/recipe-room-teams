@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import RecipeRoomCore
@@ -70,4 +71,19 @@ private func day(_ text: String) -> Date {
 @Test @MainActor func everyIconAndDrawingIsThere() {
   for icon in Icon.allCases { #expect(!Drawn.glyph(icon.web).parts.isEmpty, "\(icon)") }
   for art in ArtName.allCases { #expect(!Drawn.art(art.rawValue).parts.isEmpty, "\(art)") }
+}
+
+@Test @MainActor func aRoomOffersTheWayToItsNewestOnlyWhenThatIsOutOfSight() {
+  // A phone: the bar over the top and the composer over the foot.
+  func seen(_ tall: CGFloat, from top: CGFloat) -> Bool {
+    ConversationContent.showsLatest(
+      .init(
+        contentOffset: .init(x: 0, y: top), contentSize: .init(width: 402, height: tall),
+        contentInsets: .init(top: 116, leading: 0, bottom: 92, trailing: 0),
+        containerSize: .init(width: 402, height: 666)))
+  }
+  #expect(seen(450, from: -116))
+  #expect(seen(450, from: -332))
+  #expect(seen(4000, from: 4000 - 666))
+  #expect(!seen(4000, from: 2000))
 }

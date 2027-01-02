@@ -34,6 +34,9 @@ struct NativeSheet: View {
           RecordRows(rows: window.snapshot.rows, actions: .init())
           RecordRows(rows: about, actions: .init(open: { _, id in press(id) }))
         case .diagnostics:
+          if window.runtime.answers.diagnostics.isEmpty {
+            Text(NativeWords.empty).foregroundStyle(Tokens.ink3.color)
+          }
           ForEach(window.runtime.answers.diagnostics.keys.sorted(), id: \.self) { path in
             VStack(alignment: .leading, spacing: 2) {
               Text(path).roomType(.mono).foregroundStyle(Tokens.ink3.color)

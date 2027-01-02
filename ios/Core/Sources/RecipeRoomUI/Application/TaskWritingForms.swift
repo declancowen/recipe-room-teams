@@ -83,12 +83,13 @@ struct TaskCreationSheet: View {
   }
   @LocalState private var picker: CreationPicker?
   @LocalState private var createMore = false
+  @Environment(\.onPhone) private var onPhone
   private var project: API.ProjectInList? { model.projects.first { $0.id == model.projectID } }
   private var title: String { model.parentID == nil ? ScreenID.newTask.title : NativeWords.addStep }
   var body: some View {
     RoomSheet(title: title, confirm: NativeWords.create,
       canConfirm: model.canCreate && (try? TaskInput.title(model.draft.title)) != nil,
-      busy: model.draft.sending, close: { window.writing = nil }, act: { submit() }) {
+      busy: model.draft.sending, covered: picker != nil, close: { window.writing = nil }, act: { submit() }) {
         NewTaskForm(title: Binding(get: { model.draft.title }, set: { model.draft.title = $0 }),
           createMore: $createMore,
           project: project.map(display.projectRow) ?? .init(id: model.projectID, title: "", icon: .projects),
@@ -99,8 +100,8 @@ struct TaskCreationSheet: View {
             WordsEditor(text: Binding(get: { model.draft.text }, set: { model.draft.text = $0 }), prompt: NativeWords.description, inline: true)
           }.disabled(model.draft.sending)
       }
-      .sheet(item: $picker) { selection in
-        RoomSheet(title: selection == .project ? Words.Common.HEADS.projects : selection.field?.title ?? "", confirm: NativeWords.done, close: { picker = nil }, act: { picker = nil }) {
+      .roomPicker(item: $picker, onPhone: onPhone) { selection in
+        RoomSheet(title: selection == .project ? Words.Common.HEADS.projects : selection.field?.title ?? "", confirm: NativeWords.done, stacked: true, close: { picker = nil }, act: { picker = nil }) {
           if selection == .project {
             let rows = model.projects.map(display.projectRow)
             ChoiceList(choices: rows.map { .init(id: $0.id, title: $0.title, mark: .tile($0.mark ?? .projects, $0.tint)) }, selected: [model.projectID]) { ids in

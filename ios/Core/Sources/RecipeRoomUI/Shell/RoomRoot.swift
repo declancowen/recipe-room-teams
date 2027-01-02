@@ -11,6 +11,8 @@ public struct RoomRoot: View {
   @LocalState private var window: WindowModel
   @Environment(\.scenePhase) private var scenePhase
   @LocalState private var refresh: Task<Void, Never>?
+  @LocalState private var width: CGFloat = 0
+  @Environment(\.verticalSizeClass) private var vertical
   public init(runtime: RoomRuntime) {
     // Before the first page is drawn: registered later, it came up in Apple’s font.
     Type.registerFonts()
@@ -152,6 +154,8 @@ public struct RoomRoot: View {
       } message: {
         Text(window.notice ?? "")
       }
+      .environment(\.onPhone, Form.at(width: width) == .compact || vertical == .compact)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
   }
   private var socketPaths: Set<RecipeRoomCore.Path> {
     var paths: Set<RecipeRoomCore.Path> = ["/ws/me"]
@@ -194,6 +198,8 @@ public struct RoomRoot: View {
         }.badge(tab == .chat ? window.runtime.unreadMessages : 0)
       }
       if form != .compact {
+        // In the sidebar only: across the top they pushed the page's own name
+        // and actions out of the row.
         TabSection(Words.Common.HEADS.projects) {
           ForEach(window.runtime.projects, id: \.id) { project in
             Tab(value: SidebarPlace.project(project.id)) {
@@ -202,7 +208,7 @@ public struct RoomRoot: View {
               Label { Text(project.name) } icon: { Icon.projects.image() }
             }
           }
-        }
+        }.tabPlacement(.sidebarOnly)
         TabSection(Words.Chats.CHATS.head) {
           ForEach(window.runtime.rooms.filter { $0.othersGone != true }, id: \.id) { room in
             Tab(value: SidebarPlace.room(room.id)) {
@@ -211,7 +217,7 @@ public struct RoomRoot: View {
               Label { Text(room.name ?? room.others ?? "") } icon: { Icon.chat.image() }
             }.badge(room.unread?.integer ?? 0)
           }
-        }
+        }.tabPlacement(.sidebarOnly)
       }
     }.tabViewStyle(.sidebarAdaptable).environment(
       \.horizontalSizeClass, form == .compact ? .compact : .regular)
@@ -235,7 +241,7 @@ public struct RoomRoot: View {
           ScreenContent(
             screen: under, data: under == .taskList ? window.taskListSnapshot : ScreenData(),
             actions: actions(form: form, pane: under)
-          ).navigationTitle(window.tab.title)
+          ).navigationTitle(window.tab.title).roomTitleMode()
         } else {
           current(form: form)
         }
@@ -260,6 +266,7 @@ public struct RoomRoot: View {
               .environment(\.form, .compact)
           }
           Rectangle().fill(Tokens.line.color).frame(width: Metrics.line)
+            .ignoresSafeArea(edges: .bottom)
           ScreenContent(screen: window.screen, data: data, actions: actions)
             .frame(width: Metrics.inspector)
         }
@@ -287,23 +294,7 @@ public struct RoomRoot: View {
       }
     }
     .safeAreaInset(edge: .top) { if window.runtime.answers.offline { OfflineBand() } }
-    .roomBar(window.screen, data: data, form: form, actions: actions)
-    .toolbar {
-      ToolbarItem(placement: .navigation) {
-        if !pushed(form) && !window.screen.isRoot {
-          Button(action: window.back) { BarGlyph(icon: .back) }
-            .accessibilityLabel(Words.Common.BAR.close)
-        }
-      }
-      if window.screen == .conversation {
-        ToolbarItem(placement: .principal) {
-          RoomTitle(data: data) { window.open(.roomPeople, nil) }
-        }
-      }
-      ToolbarItemGroup(placement: .primaryAction) {
-        ScreenBarItems(screen: window.screen, data: data, actions: actions)
-      }
-    }
+    .modifier(PageBar(window: window, data: data, form: form, windowWidth: width, actions: actions))
     .background {
       // Search from a keyboard, wherever the window is.
       Button(ScreenID.search.title) { window.choose(.search) }
@@ -343,6 +334,57 @@ public struct RoomRoot: View {
       window.web = address.url(server: window.runtime.server)
     } else {
       window.open(screen, id)
+    }
+  }
+}
+/// The row at the top of a page: the way back, its name, then its actions.
+private struct PageBar: ViewModifier {
+  let window: WindowModel
+  let data: ScreenData
+  let form: Form
+  let windowWidth: CGFloat
+  let actions: ScreenActions
+  @LocalState private var width: CGFloat = 0
+  #if os(iOS)
+    @Environment(\.tabBarPlacement) private var placement
+    /// A wide window without its sidebar has the tabs in this row too.
+    private var tabs: Bool { form != .compact && placement == .topBar }
+  #else
+    private let tabs = false
+  #endif
+  private var screen: ScreenID { window.screen }
+  private var pushed: Bool { form == .compact && ScreenBar.isObject(screen) }
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+      .roomBar(screen, data: data, form: form)
+      .toolbar {
+        ToolbarItem(placement: .navigation) {
+          if !pushed && !screen.isRoot {
+            Button(action: window.back) { BarGlyph(icon: .back) }
+              .accessibilityLabel(Words.Common.BAR.close)
+          }
+        }
+        if form != .compact {
+          ToolbarItem(placement: .navigation) {
+            UpTo(most: ScreenBar.room(in: width, screen, data, wide: true, tabs: tabs)) { title(nil) }
+          }.sharedBackgroundVisibility(.hidden)
+        } else if !screen.isRoot {
+          ToolbarItem(placement: .principal) {
+            title(ScreenBar.room(in: windowWidth, screen, data))
+          }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+          ScreenBarItems(screen: screen, data: data, actions: actions)
+            .environment(\.form, tabs ? .regular : form)
+        }
+      }
+  }
+  @ViewBuilder private func title(_ room: CGFloat?) -> some View {
+    if screen == .conversation {
+      RoomTitle(data: data, width: room) { window.open(.roomPeople, nil) }
+    } else {
+      PageTitle(screen: screen, data: data, actions: actions, width: room)
     }
   }
 }

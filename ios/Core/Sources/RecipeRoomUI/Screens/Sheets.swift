@@ -26,25 +26,49 @@ extension View {
 }
 
 /// Apple's sheet and bar round one of our forms. It is as tall as what it
-/// holds, as the web's is, and grows with it: the system lifts that off the
-/// keys and stops it at the top of the screen, and past there the form scrolls.
-/// The form is its own view, so Gallery can draw it without a window to present
-/// from.
+/// holds, as the web's is, and grows with it, up to the top of the screen; past
+/// there the form scrolls. The form is its own view, so Gallery can draw it
+/// without a window to present from.
 struct RoomSheet<Content: View>: View {
   let title: String
   var confirm: String?
   var canConfirm = true
   var busy = false
+  /// Opened over another window with `roomPicker`.
+  var stacked = false
+  /// Another window is open over this one.
+  var covered = false
   let close: () -> Void
   var act: () -> Void = {}
   @ViewBuilder let content: Content
+  @Environment(\.onPhone) private var onPhone
   @LocalState private var held: CGFloat = 0
   @LocalState private var bar: CGFloat = 0
+  private var height: CGFloat { held > 0 ? held + bar : 320 }
   var body: some View {
+    Group {
+      if onPhone {
+        window.modifier(EdgeSheet(height: height, stacked: stacked, covered: covered, close: close))
+      } else {
+        // Without this an iPad on its side fits a picker 64 points too tall. Upright
+        // it still adds 20, half over the form and half under it.
+        window.frame(height: height).ignoresSafeArea(.container)
+          .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+          .presentationBackground(Tokens.surface.color)
+      }
+    }.tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).roomType()
+  }
+  private var window: some View {
     NavigationStack {
       content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onSheetHeight { held = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
+        .onSheetHeight { next in
+          // Its first height is how it opens; only a later one is a change to see.
+          if held == 0 { held = next } else { withAnimation(.smooth(duration: 0.25)) { held = next } }
+        }
+        // Nothing is reported while a form has no height of its own yet.
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
+          if $0 > 0 { bar = $0 }
+        }
         .scrollBounceBehavior(.basedOnSize)
         .background(Tokens.surface.color)
         .navigationTitle(title).roomTitleMode()
@@ -65,11 +89,66 @@ struct RoomSheet<Content: View>: View {
           }
         }
     }
-    // The phone lifts it from its foot; a wide window centres the same form.
-    .presentationDetents(held > 0 ? [.height(held + bar)] : [.medium])
-    .presentationDragIndicator(.visible).presentationSizing(.form)
-    .presentationBackground(Tokens.surface.color)
-    .tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).roomType()
+  }
+}
+/// A phone's sheet, from one edge of the screen to the other. The system keeps
+/// every sheet that is not full height in from the edges and has nothing to ask
+/// it otherwise, so this is a full-height one with no ground of its own
+/// (`roomClearSheet`) and the window at its foot. The dimming, the pull down and
+/// the lift over the keys stay the system's.
+struct EdgeSheet: ViewModifier {
+  let height: CGFloat
+  let stacked: Bool
+  let covered: Bool
+  let close: () -> Void
+  /// What the screen keeps for its own foot, whether or not the keys are up.
+  @LocalState private var foot: CGFloat = 0
+  @LocalState private var pulled: CGFloat = 0
+  func body(content: Content) -> some View {
+    GeometryReader { screen in
+      // Over the keys there is no foot to leave room for.
+      let inset = screen.safeAreaInsets.bottom > foot ? 0 : screen.safeAreaInsets.bottom
+      VStack(spacing: 0) {
+        Color.clear.contentShape(Rectangle()).onTapGesture(perform: close)
+          .accessibilityHidden(true)
+        content
+          .frame(height: min(height, screen.size.height) + inset)
+          .background(Tokens.surface.color)
+          .overlay(alignment: .top) {
+            Capsule().fill(Tokens.lineStrong.color).frame(width: 36, height: 5).padding(.top, 5)
+              .allowsHitTesting(false).accessibilityHidden(true)
+          }
+          .overlay {
+            Color.black.opacity(covered ? 0.2 : 0).allowsHitTesting(false)
+              .animation(.easeInOut(duration: 0.25), value: covered)
+          }
+          .clipShape(
+            UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous))
+          // And on behind the keys, whose corners are round.
+          .background { Tokens.surface.color.padding(.top, 60).ignoresSafeArea() }
+          .offset(y: pulled)
+          .simultaneousGesture(pull, isEnabled: stacked)
+      }.ignoresSafeArea(.container, edges: .bottom)
+    }
+    .background {
+      Color.clear.onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
+        foot = $0
+      }.ignoresSafeArea(.keyboard)
+    }
+    .roomClearSheet()
+  }
+  /// One window over another has no pull of the system's. This is the same one,
+  /// taken by the bar.
+  private var pull: some Gesture {
+    DragGesture(minimumDistance: 12)
+      .onChanged { if $0.startLocation.y < 64 { pulled = max(0, $0.translation.height) } }
+      .onEnded { drag in
+        if pulled > 0, drag.predictedEndTranslation.height > height / 2 {
+          close()
+        } else {
+          withAnimation(.smooth(duration: 0.25)) { pulled = 0 }
+        }
+      }
   }
 }
 
@@ -216,6 +295,8 @@ struct DayPicker: View {
           NativeWords.pickDate, selection: Binding(get: { shown }, set: { shown = $0; pick($0) }),
           displayedComponents: .date
         ).datePickerStyle(.graphical).labelsHidden().tint(Tokens.accent.color)
+          // Wider, it draws the same month in the middle of a taller box.
+          .frame(maxWidth: 370)
       }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small).sheetPart()
     }
   }
@@ -295,7 +376,8 @@ struct FailureLine: View {
     }
   }
 }
-/// "Are you sure", when it has something to say. It is only as tall as that.
+/// "Are you sure", when it has something to say. Nothing opens it yet; what does
+/// gives it `EdgeSheet` on a phone, as `RoomSheet` has.
 struct ConfirmForm: View {
   let title: String
   let words: String
@@ -305,7 +387,6 @@ struct ConfirmForm: View {
   var failure: String?
   let close: () -> Void
   let act: () -> Void
-  @LocalState private var height: CGFloat = 220
   var body: some View {
     VStack(alignment: .leading, spacing: Metrics.small) {
       Text(title).roomType(.heading).fontWeight(.semibold)
@@ -326,9 +407,6 @@ struct ConfirmForm: View {
       }.padding(.top, Metrics.medium)
     }
     .padding(Metrics.large).frame(maxWidth: .infinity, alignment: .leading).sheetPart()
-    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     .foregroundStyle(Tokens.ink.color).roomType()
-    .presentationDetents([.height(height)]).presentationDragIndicator(.visible)
-    .presentationBackground(Tokens.surface.color)
   }
 }

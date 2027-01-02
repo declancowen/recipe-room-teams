@@ -139,3 +139,46 @@ documented xcode-27 label; macos-26 has no iOS 27 SDK and is not a compatible
 substitute. Existing valid local Apple Distribution signing material remains
 available for the release script. Archive compilation now uses one Xcode job,
 matching the local machine's serialized build limit. No Electron was launched.
+
+## Third review — Claude Opus 5.6, sheets and titles, on ec13f8d2
+
+Two corrections, on the web and natively: a phone's sheets run from edge to edge
+of the screen, and a page's name stands in the row of its actions. Seen on an
+iPhone 17 and a 13-inch iPad simulator (iOS 27.3), signed in to the isolated
+server, and in a browser at 390, 820 and 1280 wide.
+
+| # | Found | Done |
+| --- | --- | --- |
+| 1 | iOS keeps every sheet that is not full height 8 points in from the edges. | A phone's sheet is a full-height one that draws only at its foot, as wide as the screen and as tall as its form. A picker over a form is a cover. |
+| 2 | Large titles took a row below the buttons; a long name folded the actions away. | Name and line beside the actions, ending in an ellipsis. |
+| 3 | An iPad had no name on a tab's page, and in portrait a project's stood in a second row under the tabs, with the plus folded behind three dots. "Projects" was there twice. | The app draws the name at the start of the row. Projects and rooms are in the sidebar only. |
+| 4 | An iPad's pickers ended with 64 empty points on its side, and the month with more. | They end where their form does on its side; upright 20 points are still added by the system. The month keeps its own width. |
+| 5 | Chat offered "latest" while the newest message was in sight; Diagnostics was blank when it had nothing. | Shown only when it is out of sight; it says so. |
+| 6 | On the web an open document or announcement had two heads on a phone, and a person's page two ways back. | One of each. |
+| 7 | On the web a comment's name and time broke into columns on a phone, and "Seen by" ran off the edge. | Whole words wrap; it ends in an ellipsis. |
+
+Seen on the iPhone: My Tasks, Projects, Chat, More, a project, a task and a room;
+New task, a sub-task, a description and the status, people and day pickers, with
+the keys up and down, and each way of closing them. On the iPad, both ways up: My
+Tasks, a project, a task beside its list, New task and the status and day
+pickers; a room on its side and Search upright.
+
+Checked: all 73 Swift tests, the generated-file check and its five script tests,
+and the signed arm64 simulator build. On the web, 272 tests, TypeScript and Biome;
+every sheet tried measured 0 to 390 on a 390-wide phone; 20 phone pages with
+nothing wider than the screen; ten pages at 1280 by 900 with every element where
+it was before. The phone and tablet end-to-end specs were run, and what still
+failed failed the same way on ec13f8d2: agents, runs and webhooks that the
+isolated server does not have, and a few checks written for an older layout.
+
+Not checked, or left:
+
+- Upright, an iPad's project page still folds sort, filter and the plus behind
+  three dots, since the tabs share that row. All are there with the sidebar open
+  or the iPad on its side.
+- The iPhone was not looked at again after the last change, which was made for the
+  iPad and moved the code that fills the bar on both.
+- On the iPhone: Search, notifications, files, announcements, a document, a long
+  project name, dark mode, large type and landscape. Long names have a test.
+- Only a 13-inch iPad was used: no mini, no 11-inch and no split view.
+- On the web: dark mode, six specs that need the database, and a production build.

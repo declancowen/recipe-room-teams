@@ -275,7 +275,7 @@ extension WindowModel {
       .allows(
         "task.create")
   }
-  /// What stands under a large title.
+  /// What stands under a page's name.
   private func summary(_ d: ScreenData) -> String {
     switch screen {
     case .myTasks: d.subtitle
@@ -284,6 +284,9 @@ extension WindowModel {
       runtime.unreadMessages > 0
         ? Words.Chats.CHATS.nUnread(String(runtime.unreadMessages))
         : Words.Chats.CHATS.nChats(String(d.rows.count))
+    // Which project it is in: the page says it nowhere else.
+    case .task, .document, .announcement:
+      runtime.allProjects.first { $0.id == projectID }?.name ?? ""
     default: ""
     }
   }
