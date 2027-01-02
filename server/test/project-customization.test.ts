@@ -344,6 +344,38 @@ test('date property sorting preserves time within one day across keyset pages', 
   assert.equal(next.body.next_cursor, null)
 })
 
+test('account cleanup retains departed editors who authored project properties or shared views', async () => {
+  const f = await fixture(),
+    propertyAuthor = uuidv7(),
+    viewAuthor = uuidv7()
+  const rollback = new Error('Discard the cleanup rehearsal transaction')
+  await asTableOwner()
+    .begin(async (tx) => {
+      await tx`insert into actor(id, name) values (${propertyAuthor}, 'Previous property editor'), (${viewAuthor}, 'Previous view editor')`
+      await tx`insert into project_property(id, workspace_id, project_id, created_by, name, type, icon)
+      values (${uuidv7()}, ${f.workspaceId}, ${f.project}, ${propertyAuthor}, 'Retained property', 'text', 'text')`
+      const config = {
+        version: 1,
+        layout: 'list',
+        visible_fields: ['number'],
+        group_by: 'status',
+        sorts: [],
+        filter_mode: 'all',
+        filters: [],
+      }
+      await tx`insert into project_view(id, workspace_id, project_id, created_by, name, icon, visibility, config)
+      values (${uuidv7()}, ${f.workspaceId}, ${f.project}, ${viewAuthor}, 'Retained view', 'list', 'project', ${tx.json(config)})`
+      await tx`select purge_orphan_actors()`
+      const kept = await tx<{ id: string }[]>`select id from actor where id = any(${[propertyAuthor, viewAuthor]}::uuid[])`
+      assert.deepEqual(new Set(kept.map((a) => a.id)), new Set([propertyAuthor, viewAuthor]))
+      // The global cleanup's other effects stay inside this rolled-back fixture.
+      throw rollback
+    })
+    .catch((error: unknown) => {
+      if (error !== rollback) throw error
+    })
+})
+
 test('MCP exposes the same property/view contract and read-only credentials cannot write it', async () => {
   const f = await fixture(),
     token = await issueApiToken(f.ctx.actorId, f.workspaceId, 'Customization', [f.project])
