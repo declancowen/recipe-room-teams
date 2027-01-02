@@ -145,7 +145,7 @@ jobs:
           if gh release view "$TAG" --json isDraft > existing.json 2>/dev/null; then
             test "$(jq -r .isDraft existing.json)" = true || { echo '::error::Refusing to replace a published release.'; exit 1; }
           else
-            gh release create "$TAG" --verify-tag --draft --latest=false --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app. Install this first updater-enabled release by hand. Later updates are offered inside Recipe Room; restarting is your choice.'
+            gh release create "$TAG" --verify-tag --draft --latest=false --title "Recipe Room desktop ${TAG#desktop-v}" --notes 'Signed and notarized desktop app for Apple Silicon and Intel. Download the matching installer below, or get the update inside Recipe Room. Restarting is your choice.'
           fi
           shopt -s nullglob
           assets=(*.dmg *.zip latest-mac.yml *.zip.blockmap SHA256SUMS)
