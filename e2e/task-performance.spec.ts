@@ -14,7 +14,7 @@ async function fixture(page: Page) {
   })
 }
 
-test('scrolling a thousand task rows does not request the details passing under the pointer', async ({ page }) => {
+test('scrolling a thousand task rows settles the cursor once without requesting passing rows', async ({ page }) => {
   const { workspace, project } = await fixture(page)
   let reads = 0
   page.on('request', (r) => {
@@ -57,7 +57,15 @@ test('scrolling a thousand task rows does not request the details passing under 
   await page.mouse.wheel(0, 800)
   await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(500)
   await page.waitForTimeout(200)
-  expect(reads).toBe(before)
+  expect(reads - before).toBeLessThanOrEqual(1)
+  await expect
+    .poll(() =>
+      pane.evaluate((el) => {
+        const hovered = el.querySelector<HTMLElement>('[data-task-row]:hover')
+        return Boolean(hovered && hovered.hasAttribute('data-lit'))
+      }),
+    )
+    .toBe(true)
 })
 
 test('task cards can be previewed, hidden and restored before sending, and hiding survives the send', async ({ page }) => {

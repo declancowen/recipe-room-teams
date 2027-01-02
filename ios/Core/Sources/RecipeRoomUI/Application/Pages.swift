@@ -23,14 +23,16 @@ extension WindowModel {
           ? (runtime.answers.answer("/api/projects", as: API.ProjectPage.self).value?.nextCursor
             != nil
             ? RecipeRoomCore.Path("/api/projects")
-            : RecipeRoomCore.Path("/api/projects?archived=true")) : nil),
-      let data = runtime.answers.answer(path, as: JSONValue.self).value
+            : RecipeRoomCore.Path("/api/projects?archived=true")) : nil)
     else { return }
     paging = true
     defer { paging = false }
+    let original = address
+    await runtime.answers.finishReading(path)
+    guard original == address,
+      let data = runtime.answers.answer(path, as: JSONValue.self).value else { return }
     let comments = [ScreenID.task, .taskOver, .document, .announcement].contains(screen)
     guard let cursor = data[comments ? "comments_earlier" : "next_cursor"].string else { return }
-    let original = address
     guard var url = URLComponents(string: comments ? path.value + "/comments" : path.value) else {
       return
     }
@@ -45,15 +47,15 @@ extension WindowModel {
           RecipeRoomCore.Path(next), as: API.CommentsPage.self, tab: tabID)
         guard original == address else { return }
         try await runtime.answers.mergePage(
-          page, into: path, field: "comments", cursorKey: "comments_earlier", older: true)
+          page, into: path, field: "comments", cursorKey: "comments_earlier", older: true, cursor: cursor)
       } else {
         switch screen {
-        case .projects: try await nextPage(next, path, API.ProjectPage.self, "projects", original)
-        case .myTasks: try await nextPage(next, path, API.MyTaskList.self, "tasks", original)
-        case .taskList, .board: try await nextPage(next, path, API.TaskPage.self, "tasks", original)
-        case .files: try await nextPage(next, path, API.FilesInProject.self, "files", original)
-        case .announcements: try await nextPage(next, path, API.PostPage.self, "posts", original)
-        case .inbox: try await nextPage(next, path, API.Inbox.self, "notifications", original)
+        case .projects: try await nextPage(next, path, API.ProjectPage.self, "projects", original, cursor)
+        case .myTasks: try await nextPage(next, path, API.MyTaskList.self, "tasks", original, cursor)
+        case .taskList, .board: try await nextPage(next, path, API.TaskPage.self, "tasks", original, cursor)
+        case .files: try await nextPage(next, path, API.FilesInProject.self, "files", original, cursor)
+        case .announcements: try await nextPage(next, path, API.PostPage.self, "posts", original, cursor)
+        case .inbox: try await nextPage(next, path, API.Inbox.self, "notifications", original, cursor)
         default: break
         }
       }
@@ -64,11 +66,11 @@ extension WindowModel {
   }
   private func nextPage<T: Codable & Sendable>(
     _ next: String, _ path: RecipeRoomCore.Path, _ type: T.Type, _ field: String,
-    _ original: Address
+    _ original: Address, _ cursor: String
   ) async throws {
     let page = try await runtime.client.read(RecipeRoomCore.Path(next), as: type, tab: tabID)
     guard original == address else { return }
-    try await runtime.answers.mergePage(page, into: path, field: field)
+    try await runtime.answers.mergePage(page, into: path, field: field, cursor: cursor)
   }
 }
 

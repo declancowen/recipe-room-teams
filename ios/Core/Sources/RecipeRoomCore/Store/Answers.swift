@@ -36,7 +36,9 @@ public struct Answer<Value> {
     let token: TaskChange
     let fields: [String: JSONValue]
   }
-  private var taskOverlays = [UUID: TaskOverlay]()
+  private var taskOverlays = [UUID: TaskOverlay]() {
+    didSet { for entry in entries.values { entry.decoded.values.removeAll() } }
+  }
   private let client: Client
   private var kept: KeptAnswers?
   public private(set) var offline = false
@@ -48,7 +50,7 @@ public struct Answer<Value> {
   public func answer<T: Decodable>(_ path: Path, as: T.Type) -> Answer<T> {
     let entry = entries[path]
     let type = ObjectIdentifier(T.self)
-    if taskOverlays.isEmpty, let value = entry?.decoded.values[type] as? T {
+    if let value = entry?.decoded.values[type] as? T {
       return Answer(value: value, state: entry?.state ?? .reading)
     }
     var data = entry?.data
@@ -60,7 +62,7 @@ public struct Answer<Value> {
       data = try? JSONEncoder().encode(value)
     }
     let value = data.flatMap { try? JSONDecoder().decode(T.self, from: $0) }
-    if taskOverlays.isEmpty, let value { entry?.decoded.values[type] = value }
+    if let value { entry?.decoded.values[type] = value }
     return Answer(value: value, state: entry?.state ?? .reading)
   }
   public func seed<T: Encodable>(_ path: Path, value: T) throws {
@@ -190,12 +192,16 @@ public struct Answer<Value> {
     readers[path] = nil
     try? await kept?.remove(path)
   }
+  public func finishReading(_ path: Path) async {
+    if let reader = readers[path] { await reader.value }
+  }
   public func mergePage<T: Codable>(
     _ page: T, into path: Path, field: String, cursorKey: String = "next_cursor",
-    older: Bool = false
+    older: Bool = false, cursor: String
   ) async throws {
-    guard let entry = entries[path], let oldData = entry.data else { return }
+    guard readers[path] == nil, let entry = entries[path], let oldData = entry.data else { return }
     var old = try JSONDecoder().decode(JSONValue.self, from: oldData)
+    guard old[cursorKey].string == cursor else { return }
     let incoming = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(page))
     var rows =
       older ? incoming[field].array + old[field].array : old[field].array + incoming[field].array

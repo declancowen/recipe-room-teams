@@ -14,3 +14,27 @@ import Testing
   }
   #expect(rows.map { $0.map { String($0.characters) } } == [["Field", "Value"], ["Status", "Complete"]])
 }
+
+@Test @MainActor func complexTableCellsKeepTheirExplicitFallbackAndQuotesKeepParagraphs() throws {
+  let paragraph: JSONValue = .object(["type": .string("paragraph"), "content": .array([
+    .object(["type": .string("text"), "text": .string("A paragraph")])
+  ])])
+  for child in ["attachment", "bulletList"] {
+    let table: JSONValue = .object(["type": .string("doc"), "content": .array([
+      .object(["type": .string("table"), "content": .array([
+        .object(["type": .string("tableRow"), "content": .array([
+          .object(["type": .string("tableCell"), "content": .array([
+            .object(["type": .string(child), "content": .array([paragraph])])
+          ])])
+        ])])
+      ])])
+    ])])
+    let body = try JSONDecoder().decode([String: API.JSONAny].self, from: JSONEncoder().encode(table))
+    guard case .unknown(_, "table") = RichProjection.blocks(body).first else {
+      Issue.record("Complex table content must never disappear silently")
+      continue
+    }
+  }
+  let quote: JSONValue = .object(["type": .string("callout"), "content": .array([paragraph, paragraph])])
+  #expect(RichDoc.plain(quote) == "A paragraph\nA paragraph")
+}

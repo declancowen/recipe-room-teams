@@ -37,6 +37,8 @@ export function listView({
   bands,
   setAt,
   row,
+  wheel,
+  scroll,
   fold,
   paneNode,
   paneReady,
@@ -44,7 +46,7 @@ export function listView({
 }: Pick<TasksProps, 'canWrite' | 'canMake' | 'group'> &
   Pick<TaskData, 'tasks' | 'view' | 'people' | 'lists' | 'load' | 'more' | 'unread' | 'taskWhat'> &
   Pick<ListShape, 'partsDrawn' | 'bandParts' | 'foldBandParts' | 'shut' | 'bands' | 'setAt'> &
-  Pick<RowRenderer, 'row'> &
+  Pick<RowRenderer, 'row' | 'wheel' | 'scroll'> &
   Pick<TaskKeys, 'fold'> &
   Pick<ColumnPanes, 'paneNode' | 'paneReady' | 'pane'>): React.ReactNode {
   return (
@@ -135,12 +137,8 @@ export function listView({
               >
                 <div
                   ref={pane}
-                  onWheelCapture={(e) => {
-                    e.currentTarget.dataset.scrolledAt = String(performance.now())
-                  }}
-                  onScrollCapture={(e) => {
-                    e.currentTarget.dataset.scrolledAt = String(performance.now())
-                  }}
+                  onWheelCapture={(e) => wheel(e.currentTarget)}
+                  onScrollCapture={(e) => scroll(e.currentTarget)}
                   data-fluid
                   data-reads-down
                   data-own-bar

@@ -331,7 +331,7 @@ export function Tasks({
      screen goes — a touch's hold included. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: the order and the project are the triggers
   useEffect(() => () => letVotesGo(), [sort, projectId])
-  const { row } = useRowRenderer({
+  const { row, wheel, scroll } = useRowRenderer({
     projectId,
     projectKey,
     canWrite,
@@ -866,6 +866,8 @@ export function Tasks({
             bands,
             setAt,
             row,
+            wheel,
+            scroll,
             fold,
             paneNode,
             paneReady,

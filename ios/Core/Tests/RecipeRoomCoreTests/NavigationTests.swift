@@ -38,6 +38,10 @@ private func recorded(_ name: String) throws -> Data {
   await window.load()
   #expect(await transport.requests.filter { $0.url?.path == "/api/tasks/\(detail.task.id)" }.count == 1)
   #expect(window.snapshot.subtitle == detail.task.title)
+  let loaded = window.requestedPath
+  window.go(window.address)
+  #expect(window.requestedPath == loaded)
+  #expect(window.snapshot.subtitle == detail.task.title)
 }
 @Test @MainActor func numberedTaskOpensItsRealProjectAndBody() async throws {
   let files = try ["at-number", "task", "tasks", "lists"].reduce(into: [String: Data]()) {

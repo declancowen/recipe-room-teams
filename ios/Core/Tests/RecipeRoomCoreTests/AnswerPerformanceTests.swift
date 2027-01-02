@@ -25,6 +25,13 @@ private final class DecodedRows: Decodable {
   // A second representation has its own decoder and must not corrupt the first.
   #expect(answers.answer(path, as: [String: [String]].self).value?["rows"]?.count == 1000)
   #expect(answers.answer(path, as: DecodedRows.self).value === first)
+  let pending = try answers.beginTaskChange("task", fields: ["title": .string("Saving")])
+  let during = try #require(answers.answer(path, as: DecodedRows.self).value)
+  for _ in 0..<1000 {
+    #expect(answers.answer(path, as: DecodedRows.self).value === during)
+  }
+  answers.refuseTaskChange(pending)
+  #expect(answers.answer(path, as: DecodedRows.self).value !== during)
   try answers.seed(path, value: ["rows": ["Updated task"]])
   let replacement = try #require(answers.answer(path, as: DecodedRows.self).value)
   #expect(replacement !== first)

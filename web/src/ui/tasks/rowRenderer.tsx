@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, type ReactNode, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { Status, LabelChip, PriorityPick, DuePick, WhoPick, whoOf, AgentDoing } from '../kit.jsx'
 import { near } from '../TaskDetail.jsx'
@@ -77,6 +77,29 @@ export function useRowRenderer({
   Pick<ListShape, 'parts' | 'partsShown' | 'partsFolded' | 'foldParts' | 'quiet' | 'indexOf' | 'at' | 'setAt' | 'take'>) {
   const calls = useRef({ setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch })
   calls.current = { setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch }
+  const indices = useRef(indexOf)
+  indices.current = indexOf
+  const scrollEnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(scrollEnd.current), [])
+  const settlePointer = (pane: HTMLElement) => {
+    clearTimeout(scrollEnd.current)
+    scrollEnd.current = setTimeout(() => {
+      scrollEnd.current = undefined
+      if (!pane.isConnected || document.querySelector('[data-over]')) return
+      const id = pane.querySelector<HTMLElement>('[data-task-row]:hover')?.dataset.taskRow
+      calls.current.setAt(id ? (indices.current.get(id) ?? -1) : -1)
+    }, 160)
+  }
+  const wheel = (pane: HTMLElement) => {
+    pane.dataset.scrolledAt = String(performance.now())
+    settlePointer(pane)
+  }
+  const scroll = (pane: HTMLElement) => {
+    pane.dataset.scrolledAt = String(performance.now())
+    // Keyboard scrolling retains its keyboard cursor. Only wheel scrolling
+    // hands it back to the stationary pointer once the rows stop moving.
+    if (scrollEnd.current !== undefined) settlePointer(pane)
+  }
   const look = useMemo(
     () => ({
       projectId,
@@ -653,7 +676,7 @@ export function useRowRenderer({
   const row = (task: Task, depth: number) => (
     <MemoRow key={task.id} task={task} depth={depth} look={look} selected={(indexOf.get(task.id) ?? -1) === at} draw={draw} />
   )
-  return { row } as const
+  return { row, wheel, scroll } as const
 }
 export type RowRenderer = ReturnType<typeof useRowRenderer>
 

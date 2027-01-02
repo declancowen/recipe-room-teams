@@ -57,6 +57,7 @@ import RecipeRoomCore
   public var tab: MainTab { screen.tab }
   public var workspace: String { runtime.me?.workspace.slug ?? address.workspace }
   public func go(_ next: Address) {
+    guard address != next || notHere else { return }
     if address != next { writing = nil; writingGeneration += 1 }
     if address != next { history.append(address) }
     address = next

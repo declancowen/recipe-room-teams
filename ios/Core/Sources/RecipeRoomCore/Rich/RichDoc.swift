@@ -99,7 +99,7 @@ public struct RichDoc: Sendable {
       return node["attrs"]["label"].string ?? node["attrs"]["title"].string ?? ""
     }
     let separator =
-      ["doc", "bulletList", "orderedList"].contains(node["type"].string ?? "") ? "\n" : ""
+      ["doc", "bulletList", "orderedList", "blockquote", "callout"].contains(node["type"].string ?? "") ? "\n" : ""
     return node["content"].array.map(plain).joined(separator: separator)
   }
 }

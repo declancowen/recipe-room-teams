@@ -20,12 +20,14 @@
 ## Verification before publication
 
 - 275 web unit tests, 36 desktop unit tests, web typecheck and Biome passed.
-- Two new real-server browser tests passed: 1,000-row scrolling without incidental detail fetches, and draft task-card hide/show/send with the hidden attribute verified in the successful POST and rendered message.
+- Two new real-server browser tests passed: 1,000-row scrolling with the keyboard cursor settled once on the row under the pointer (at most one settled-row detail read), and draft task-card hide/show/send with the hidden attribute verified in the successful POST and rendered message.
 - Two existing slow-response list/detail editing browser tests passed after row memoization.
 - In the development Chromium probe, the initial hover long task fell from approximately 353 ms to 108–115 ms; the corrected wheel-scroll probe had no task over 50 ms and moved the scroll container by 800 px. These are development browser measurements, not signed Electron binary timings.
-- All 76 native Swift tests passed, including repeated 1,000-row cached reads, immediate navigation with exactly one destination detail request, native rich-table mapping, existing cache invalidation and write-conflict cases.
+- All 78 native Swift tests passed, including repeated 1,000-row cached reads during a pending edit, immediate navigation with exactly one destination detail request, native rich-table mapping, both paging/refresh race orders, existing cache invalidation and write-conflict cases.
 - Generated native assets match their source.
 
 Native chat sending remains a separate existing implementation gap; the composer change above applies to desktop and PWA. No Electron window was opened on the user's Mac during this investigation.
+
+Claude Opus 5.6 reviewed the implementation. Its four findings were addressed: settle the keyboard cursor after wheel scrolling, reject stale pages and wait for active reads before paging, retain the explicit fallback for complex/merged tables and separate callout paragraphs, and cache optimistic answer projections with invalidation when edits change. Reopening the current native address now preserves the loaded screen. Source assets and all five generator/compatibility script checks pass; the initial simulator build passed.
 
 Publication and final review receipts will be added after the release checks complete.

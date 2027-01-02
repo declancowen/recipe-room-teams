@@ -373,6 +373,14 @@ extension WindowModel {
       case "codeBlock": return [.code(id, text)]
       case "horizontalRule": return [.paragraph(id, "—")]
       case "table":
+        let simple = node["content"].array.allSatisfy { row in
+          row["content"].array.allSatisfy { cell in
+            (cell["attrs"]["colspan"].int ?? 1) <= 1 &&
+            (cell["attrs"]["rowspan"].int ?? 1) <= 1 &&
+            cell["content"].array.allSatisfy { ["paragraph", "heading"].contains($0["type"].string ?? "") }
+          }
+        }
+        guard simple else { return [.unknown(id, "table")] }
         return [.table(id, node["content"].array.map { row in
           row["content"].array.map { cell in
             cell["content"].array.reduce(into: AttributedString()) { text, paragraph in
