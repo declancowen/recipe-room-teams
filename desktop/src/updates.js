@@ -69,11 +69,13 @@ export async function signedMac(appPath, run = promisify(execFile)) {
 // the final text save and quit. Preparing Squirrel earlier could arm an update
 // for an ordinary quit even if the person chose Later.
 export class Updates {
-  constructor({ updater, nativeUpdater, version, enabled, request = fetch, changed = () => {}, restart, offer = async () => false }) {
-    Object.assign(this, { updater, nativeUpdater, version, enabled, request, changed, restart, offer })
+  constructor({ updater, nativeUpdater, version, enabled, request = fetch, changed = () => {}, restart }) {
+    Object.assign(this, { updater, nativeUpdater, version, enabled, request, changed, restart })
     this.state = enabled ? 'idle' : 'unsigned'
     this.selected = null
     this.nativeReady = null
+    this.percent = 0
+    this.failedAt = null
     updater.autoDownload = false
     updater.autoInstallOnAppQuit = false
     updater.allowDowngrade = false
@@ -86,25 +88,46 @@ export class Updates {
     updater.on('update-not-available', () => this.set('current'))
     updater.on('update-available', (info) => {
       if (!this.selected || !validUpdate(info, this.selected, this.version)) return this.set('failed')
-      this.set('downloading')
+      this.percent = 0
+      this.set('available')
       void updater.downloadUpdate().catch(() => this.set('failed'))
     })
-    updater.on('update-downloaded', async (info) => {
-      if (this.state !== 'downloading' || !validUpdate(info, this.selected, this.version)) return this.set('failed')
+    updater.on('download-progress', (progress) => {
+      if (!['available', 'downloading'].includes(this.state) || !Number.isFinite(progress?.percent)) return
+      const percent = Math.min(100, Math.max(0, Math.floor(progress.percent)))
+      // Whole steps, and only forward: at most a hundred and one messages for a
+      // download, also when a partial one starts again from nothing.
+      if (this.state === 'downloading' && percent <= this.percent) return
+      this.percent = percent
+      this.set('downloading')
+    })
+    updater.on('update-downloaded', (info) => {
+      if (!['available', 'downloading'].includes(this.state) || !validUpdate(info, this.selected, this.version)) return this.set('failed')
       this.set('ready')
-      try {
-        if (await this.offer()) await this.install()
-      } catch {
-        this.set('failed')
-      }
     })
   }
   set(state) {
+    // Where it went wrong, for the words: looking, fetching or installing.
+    if (state === 'failed' && this.state !== 'failed')
+      this.failedAt = ['ready', 'verifying', 'restarting'].includes(this.state)
+        ? 'install'
+        : ['available', 'downloading'].includes(this.state)
+          ? 'download'
+          : 'check'
     this.state = state
     this.changed(state)
   }
+  // All a page is told: never an address, a file's path or an error's text.
+  get status() {
+    return {
+      state: this.state,
+      version: ['available', 'downloading', 'ready', 'verifying', 'restarting'].includes(this.state) ? this.selected : null,
+      percent: this.state === 'downloading' ? this.percent : null,
+      failedAt: this.state === 'failed' ? this.failedAt : null,
+    }
+  }
   async check() {
-    if (!this.enabled || ['checking', 'downloading', 'verifying', 'ready'].includes(this.state)) return this.state
+    if (!this.enabled || !['idle', 'current', 'failed'].includes(this.state)) return this.state
     this.set('checking')
     try {
       // Server releases use vX.Y.Z in this same repo. The stock GitHub
@@ -145,11 +168,14 @@ export class Updates {
       // while the native signature check was in progress.
       await this.prepareNative()
       if (this.state !== 'verifying') return false
-      this.set('ready')
-      return await this.restart(() => {
-        if (this.state !== 'ready') throw Error('Update validation was lost while saving text.')
+      this.set('restarting')
+      const left = await this.restart(() => {
+        if (this.state !== 'restarting') throw Error('Update validation was lost while saving text.')
         this.updater.quitAndInstall()
       })
+      // The text could not be kept, so the app stayed: still ready to try.
+      if (!left && this.state === 'restarting') this.set('ready')
+      return left
     } catch {
       this.set('failed')
       return false
@@ -181,5 +207,23 @@ export class Updates {
         failed()
       }
     })
+  }
+}
+
+// What a page may ask of the updater: three questions that take nothing, each
+// answered to the app's own page alone. `seen` hears that a page shows updates.
+export function updateRequests(updates, trusted, seen = () => {}) {
+  return {
+    'recipe-room:update-state': (event) => {
+      if (!trusted(event)) return null
+      seen()
+      return updates.status
+    },
+    'recipe-room:update-check': (event) => {
+      if (!trusted(event)) return false
+      void updates.check()
+      return true
+    },
+    'recipe-room:update-install': (event) => (trusted(event) ? updates.install() : false),
   }
 }

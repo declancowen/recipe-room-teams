@@ -31,7 +31,7 @@ import { randomUUID } from 'node:crypto'
 import updaterPackage from 'electron-updater'
 import { installBundle, bundledDocument } from './bundle.js'
 import { compatibility } from './compatibility.js'
-import { Updates, signedMac } from './updates.js'
+import { Updates, signedMac, updateRequests } from './updates.js'
 import { DesktopSignIn, returnFrom, SIGN_IN_PROTOCOL } from './signin.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -50,6 +50,8 @@ let origin
 let signIn
 const bundled = app.isPackaged || process.env.RECIPE_ROOM_BUNDLED === '1'
 let updates
+// Whether the page in the window has asked for updates, and so shows them.
+let updatePage = false
 let initialized = false
 let quitting = false
 let preparing = false
@@ -79,7 +81,9 @@ function sendCommand(name) {
   if (onApp()) win.webContents.send('recipe-room:command', name)
 }
 
+let menuState
 function menu() {
+  menuState = updates?.state
   const item = (label, name, accelerator) => ({ label, accelerator, click: () => sendCommand(name) })
   const mac = process.platform === 'darwin'
   Menu.setApplicationMenu(
@@ -91,7 +95,7 @@ function menu() {
               submenu: [
                 { role: 'about' },
                 { label: 'Check for Updates…', click: () => void checkUpdates() },
-                { label: 'Restart to Update…', enabled: updates?.state === 'ready', click: () => void updates.install() },
+                { label: 'Restart to Update…', enabled: updates?.state === 'ready', click: () => void restartToUpdate() },
                 { type: 'separator' },
                 { role: 'services' },
                 { role: 'hide' },
@@ -249,7 +253,9 @@ function makeWindow() {
     }
   })
   contents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
-    if (mainFrame && !inPlace) signIn?.cancel()
+    if (!mainFrame || inPlace) return
+    signIn?.cancel()
+    updatePage = false
   })
   contents.on('will-attach-webview', (event) => event.preventDefault())
   const navigation = (event, target) => {
@@ -425,9 +431,11 @@ if (!app.requestSingleInstanceLock()) {
         nativeUpdater: autoUpdater,
         version: app.getVersion(),
         enabled: false,
-        changed: (status) => {
-          if (status === 'failed') quitting = false
-          menu()
+        changed: (state) => {
+          if (state === 'failed') quitting = false
+          // A download says how far it is many times over in one state.
+          if (state !== menuState) menu()
+          if (onApp()) win.webContents.send('recipe-room:update', updates.status)
         },
         restart: (install) =>
           safeAction(() => {
@@ -440,19 +448,12 @@ if (!app.requestSingleInstanceLock()) {
               quitting = false
               throw error
             }
-          }),
-        offer: async () =>
-          (
-            await dialog.showMessageBox(win, {
-              type: 'info',
-              message: 'A Recipe Room update is ready',
-              detail: 'Restart when you are ready. Your unsaved text will be kept on this device under File → Copy Recovered Text.',
-              buttons: ['Later', 'Restart to Update'],
-              defaultId: 0,
-              cancelId: 0,
-            })
-          ).response === 1,
+          }, updatePage),
       })
+      const requests = updateRequests(updates, validSender, () => {
+        updatePage = true
+      })
+      for (const [channel, answer] of Object.entries(requests)) ipcMain.handle(channel, answer)
       menu()
       initialized = true
       makeWindow()
@@ -486,13 +487,34 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
+// The page shows it in the app's own window. The system's message is left for
+// a page that cannot: the offline one, or one that failed to draw, where an
+// update may be the way out.
+function showUpdates() {
+  if (!updatePage || !onApp()) return false
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  win.webContents.send('recipe-room:update-show')
+  return true
+}
+async function restartToUpdate() {
+  // Its window asks Later or Restart. Without it, the menu's own words are the
+  // consent.
+  if (showUpdates() || (await updates.install()) || updates.state !== 'failed') return
+  await dialog.showMessageBox(win, { type: 'info', message: 'The update could not be installed. Nothing was changed. Try again later.' })
+}
 async function checkUpdates() {
-  const status = await updates?.check()
+  const checking = updates?.check()
+  if (showUpdates()) return
+  const status = await checking
   const messages = {
     unsigned: 'Automatic updates need a signed, installed macOS app. Install the first signed release by hand.',
     checking: 'Checking for an update…',
+    available: 'An update is downloading in the background.',
     downloading: 'An update is downloading in the background.',
     verifying: 'The downloaded update is being verified.',
+    restarting: 'Recipe Room is restarting to update.',
     ready: 'An update is ready. Choose Restart to Update when you are ready.',
     current: 'Recipe Room is up to date.',
     failed: 'The update could not be checked or verified. Try again later.',
@@ -500,7 +522,8 @@ async function checkUpdates() {
   await dialog.showMessageBox(win, { type: 'info', message: messages[status] || messages.failed })
 }
 
-async function safeAction(action) {
+// `pageSays`: the page explains a refusal itself, unless it never answered.
+async function safeAction(action, pageSays = false) {
   if (preparing) return false
   preparing = true
   try {
@@ -509,7 +532,7 @@ async function safeAction(action) {
       const ready = await new Promise((resolve) => {
         const timer = setTimeout(() => {
           restartReply = undefined
-          resolve(false)
+          resolve(null)
         }, 10_000)
         restartReply = {
           id,
@@ -522,11 +545,12 @@ async function safeAction(action) {
         win.webContents.send('recipe-room:prepare-restart', id)
       })
       if (!ready) {
-        await dialog.showMessageBox(win, {
-          type: 'warning',
-          message: 'Recipe Room could not keep your unsaved text.',
-          detail: 'The app will stay open. Save your work before trying again.',
-        })
+        if (!pageSays || ready === null)
+          await dialog.showMessageBox(win, {
+            type: 'warning',
+            message: 'Recipe Room could not keep your unsaved text.',
+            detail: 'The app will stay open. Save your work before trying again.',
+          })
         return false
       }
     }

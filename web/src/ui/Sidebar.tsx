@@ -20,6 +20,7 @@ import { Icon, ProjectMark, markOf } from './icons.jsx'
 import { OpenInTab, tabTo } from './WindowTabs.jsx'
 import type { Route } from '../data/route.js'
 import { StarCard } from './StarCard.jsx'
+import { UpdateDock } from './DesktopUpdate.jsx'
 
 export type View =
   | 'my'
@@ -887,6 +888,7 @@ export function Sidebar({
           workspace, so it went up to the bar with the rest of what is
           about the window. */}
       </div>
+      {wide && <UpdateDock shut={closed} />}
       {/* Under the list, not in it: on a server of one's own, once, the ask
           for a star. */}
       <div className="side-foot shrink-0" inert={(wide && shut) || undefined}>

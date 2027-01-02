@@ -59,6 +59,25 @@ if (process.isMainFrame && ['http:', 'https:'].includes(location.protocol) && lo
       ipcRenderer.on('recipe-room:command', listener)
       return () => ipcRenderer.removeListener('recipe-room:command', listener)
     },
+    // Where an update is, and two things to ask of it. Nothing is taken from
+    // the page: no version, address or file.
+    updates: {
+      state: () => ipcRenderer.invoke('recipe-room:update-state'),
+      check: () => ipcRenderer.invoke('recipe-room:update-check'),
+      install: () => ipcRenderer.invoke('recipe-room:update-install'),
+      onChange(callback) {
+        if (typeof callback !== 'function') return () => {}
+        const listener = (_event, status) => callback(status)
+        ipcRenderer.on('recipe-room:update', listener)
+        return () => ipcRenderer.removeListener('recipe-room:update', listener)
+      },
+      onShow(callback) {
+        if (typeof callback !== 'function') return () => {}
+        const listener = () => callback()
+        ipcRenderer.on('recipe-room:update-show', listener)
+        return () => ipcRenderer.removeListener('recipe-room:update-show', listener)
+      },
+    },
     closeWindow: () => ipcRenderer.send('recipe-room:close'),
     setChrome: (colors) => ipcRenderer.send('recipe-room:chrome', colors),
   })

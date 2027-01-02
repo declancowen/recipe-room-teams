@@ -5,6 +5,9 @@ type DesktopBridge = {
   auth?: DesktopAuth
   onCommand?: (cb: (name: string) => void) => () => void
   closeWindow?: () => void
+  version?: unknown
+  /** What an update of the app is doing — `data/updates.ts`. */
+  updates?: unknown
   setChrome?: (colors: { color: string; ink: string; themeSource?: 'system' | 'light' | 'dark' }) => void
 }
 
