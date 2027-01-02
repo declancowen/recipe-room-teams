@@ -119,7 +119,7 @@ export function Person({
       <button
         data-testid="person-back"
         onClick={onBack}
-        className="mb-4 -ml-1 flex h-7 items-center gap-1 rounded-[var(--r-row)] pr-2 text-sm font-medium text-ink-2 transition-colors mouse:hover:text-ink"
+        className="max-sm:hidden mb-4 -ml-1 flex h-7 items-center gap-1 rounded-[var(--r-row)] pr-2 text-sm font-medium text-ink-2 transition-colors mouse:hover:text-ink"
       >
         <Icon name="chevL" size={16} />
         {PLACES.members}

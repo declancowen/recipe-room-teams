@@ -14414,7 +14414,7 @@ test('the connect window is a stage over two steps, centred, drawn whole and one
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   /* A phone opens on one person; back to the list, where the plus is. */
-  await page.getByTestId('person-back').or(page.getByTestId('agent-back')).click()
+  await page.getByTestId('bar-back').click()
   await openConnect(page)
   const strip = (await page.locator('[data-stage-pane]').boundingBox())!
   const box = (await page.locator(panel).boundingBox())!

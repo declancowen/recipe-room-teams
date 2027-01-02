@@ -30,6 +30,8 @@ import { Dot } from './Instance.jsx'
 export function TopBar({
   me,
   title,
+  onUnder,
+  onMakeSlot,
   waiting,
   tabs,
   view,
@@ -60,6 +62,9 @@ export function TopBar({
   }
   /** What a phone's bar is named by: the project, or the screen. */
   title?: React.ReactNode
+  /** Where a page puts the line under that name, and the one thing it makes — `BarSlots`. */
+  onUnder?: (el: HTMLElement | null) => void
+  onMakeSlot?: (el: HTMLElement | null) => void
   /** How much is addressed to this person and unread. */
   waiting: number
   /** The window's tabs, which a wide window's bar begins with — `WindowTabs`. */
@@ -150,14 +155,17 @@ export function TopBar({
       {strip ? (
         tabs
       ) : (
-        <div
-          data-bar-title
-          className="flex min-w-px flex-1 items-center gap-2 text-lg font-semibold text-ink"
-          style={{ letterSpacing: 'var(--track-title)' }}
-        >
-          {title}
+        <div data-bar-title className="min-w-px flex-1">
+          <div
+            className="flex min-w-px items-center gap-2 text-lg leading-6 font-semibold text-ink"
+            style={{ letterSpacing: 'var(--track-title)' }}
+          >
+            {title}
+          </div>
+          <div ref={onUnder} data-bar-under className="truncate text-sm leading-4 text-ink-2 empty:hidden" />
         </div>
       )}
+      {!strip && !phone && <div ref={onMakeSlot} className="mr-1 flex shrink-0 items-center gap-2 empty:hidden" />}
 
       {/*
         Search, a glyph like the ones after it: pressing it opens the

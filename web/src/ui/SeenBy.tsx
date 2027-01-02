@@ -179,7 +179,7 @@ export function SeenLine({ kind, seen, meId }: { kind: SeenThing; seen: Seen | n
     </span>
   )
   return (
-    <Popover shape="bare" width={320} testId="seen-by" said={W.seenBy(kind)} label={face}>
+    <Popover inline shape="bare" width={320} testId="seen-by" said={W.seenBy(kind)} label={face}>
       {() => <Panel kind={kind} seen={seen} meId={meId} />}
     </Popover>
   )

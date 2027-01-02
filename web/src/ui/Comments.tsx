@@ -631,32 +631,35 @@ function Said({
       />
       <div className="flex min-w-px flex-1 flex-col gap-1">
         <div className="flex items-baseline gap-2 text-sm">
-          <span className="text-ink">{comment.author_name}</span>
-          {/* A person must be able to tell their own words from the ones
-              their tool wrote for them. */}
-          <Origin origin={comment.origin} authorId={comment.author_id} />
-          {/* Brought from Linear, under the name Linear gave: said, so a
-              colleague's face is not taken for their saying it here. */}
-          {comment.origin === 'import' && <span className="text-ink-3">{SAID.imported}</span>}
-          <span className="text-ink-3">{dayAndClock(comment.created_at)}</span>
-          {comment.edited_at && (
-            <span data-edited className="text-ink-3">
-              {W.edited}
-            </span>
-          )}
-          {/* Copied with its task: still its author's words, said on the
-              original — named to whoever can read it. */}
-          {comment.copied && (
-            <span data-comment-copied className="truncate text-ink-3">
-              {comment.copied_from ? W.copiedFrom(comment.copied_from) : W.copied}
-            </span>
-          )}
-          {/* A note: said quietly, for whoever wonders why the agent did not answer. */}
-          {comment.note && (
-            <span data-comment-note className="truncate text-ink-3">
-              {W.note}
-            </span>
-          )}
+          {/* Whole words on a narrow card: what does not fit beside the name goes under it. */}
+          <div className="flex min-w-px flex-1 flex-wrap items-baseline gap-x-2">
+            <span className="text-ink">{comment.author_name}</span>
+            {/* A person must be able to tell their own words from the ones
+                their tool wrote for them. */}
+            <Origin origin={comment.origin} authorId={comment.author_id} />
+            {/* Brought from Linear, under the name Linear gave: said, so a
+                colleague's face is not taken for their saying it here. */}
+            {comment.origin === 'import' && <span className="text-ink-3">{SAID.imported}</span>}
+            <span className="text-ink-3">{dayAndClock(comment.created_at)}</span>
+            {comment.edited_at && (
+              <span data-edited className="text-ink-3">
+                {W.edited}
+              </span>
+            )}
+            {/* Copied with its task: still its author's words, said on the
+                original — named to whoever can read it. */}
+            {comment.copied && (
+              <span data-comment-copied className="truncate text-ink-3">
+                {comment.copied_from ? W.copiedFrom(comment.copied_from) : W.copied}
+              </span>
+            )}
+            {/* A note: said quietly, for whoever wonders why the agent did not answer. */}
+            {comment.note && (
+              <span data-comment-note className="truncate text-ink-3">
+                {W.note}
+              </span>
+            )}
+          </div>
           {/*
             Edit and delete behind a menu, not two words on the line: they
             were the loudest thing on every comment, in red, for the two

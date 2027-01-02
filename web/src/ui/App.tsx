@@ -5,7 +5,7 @@ import { onHost } from '../data/host.js'
 import { HostSignIn } from './app/hostSignIn.jsx'
 import { UndoToast } from './UndoToast.jsx'
 import { FinishAsk } from './TaskTick.jsx'
-import { MakeSlot } from './kit/lists.jsx'
+import { BarSlots, MakeSlot } from './kit/lists.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
 import { membersDoor, reportsDoor } from '../data/doors.js'
@@ -247,6 +247,8 @@ export function App() {
   }, [loadsFor])
 
   const [makeSpot, setMakeSpot] = useState<HTMLElement | null>(null)
+  const [barUnder, setBarUnder] = useState<HTMLElement | null>(null)
+  const [barMake, setBarMake] = useState<HTMLElement | null>(null)
   const [unanswered, setUnanswered] = useState<Unanswered[]>([])
   useEffect(() => {
     if (!signedIn || stored()?.workspace_id == null) return
@@ -354,8 +356,8 @@ export function App() {
 
   const over = reading ? openTask.open : null
   const taskView = reading ? openTask.how : null
-  /* Or one open in its own project, by its id or by the number its address says. */
-  const onTask = onProject?.tool === 'tasks' && (onProject.objectId ?? onProject.at) !== undefined
+  /* Or one open in its own project — a task, a document, an announcement — by its id or by the number its address says. */
+  const onObject = ['tasks', 'files', 'posts'].includes(onProject?.tool ?? '') && (onProject?.objectId ?? onProject?.at) !== undefined
 
   const tabStrip = (
     <WindowTabs
@@ -397,13 +399,15 @@ export function App() {
         the search over all of it, the thing this product makes most of,
         what is addressed to you, and you.
       */}
-            {/* Not over a room or an open task on a phone: its own head says
+            {/* Not over a room or anything open in a project on a phone: its own head says
           where you are and has the way back, and a second band above it was
           two strips of chrome and two ways back over the one thing. */}
-            {!(phone && ((view === 'chat' && room) || over || onTask)) && (
+            {!(phone && ((view === 'chat' && room) || over || onObject)) && (
               <TopBar
                 me={me}
                 title={barTitle}
+                onUnder={setBarUnder}
+                onMakeSlot={setBarMake}
                 tabs={(wide || Boolean(desktopBridge())) && tabStrip}
                 waiting={inboxCount(unread)}
                 view={view}
@@ -436,9 +440,12 @@ export function App() {
                              the screen a phone's More opened. */
                           beneath.view === 'settings' && beneath.section
                           ? () => navigate({ view: 'settings' })
-                          : (view === 'members' && !(beneath.view === 'members' && beneath.actorId)) || view === 'settings'
-                            ? () => navigate({ view: 'more' })
-                            : undefined
+                          : /* One person or agent back to the list they are on. */
+                            beneath.view === 'members' && beneath.actorId
+                            ? () => navigate({ view: 'members', ...(onAgents ? { agents: true as const } : {}) })
+                            : view === 'members' || view === 'settings'
+                              ? () => navigate({ view: 'more' })
+                              : undefined
                 }
                 onChanged={load}
                 onSignOut={() =>
@@ -1119,5 +1126,10 @@ export function App() {
     </PersonDoorsContext.Provider>
   )
   /* A covered room's button must stay inside its inert parent. */
-  return <MakeSlot value={covers(taskView) ? null : makeSpot}>{content}</MakeSlot>
+  const covered = covers(taskView)
+  return (
+    <BarSlots value={{ under: barUnder, make: covered ? null : barMake }}>
+      <MakeSlot value={covered ? null : makeSpot}>{content}</MakeSlot>
+    </BarSlots>
+  )
 }

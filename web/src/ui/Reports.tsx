@@ -473,7 +473,7 @@ export function Reports({
               ) : (
                 /* A slice, and it says so: a colleague at 0 here may be busy on
                    a project this reader is not on. */
-                <span data-reports-slice className="whitespace-normal">
+                <span data-reports-slice className="whitespace-normal in-data-bar-under:truncate">
                   {W.onlyYours}
                 </span>
               )

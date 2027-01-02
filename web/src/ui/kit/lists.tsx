@@ -333,6 +333,15 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
  */
 export const MakeSlot = createContext<HTMLElement | null>(null)
 
+/*
+ * Where the window's bar keeps the rest of a page's head, on a window under
+ * 1024: the bar already says the page's name beside its buttons, so the line
+ * under the name stands under it there, and the one thing made here is the
+ * first of the buttons. Null where the bar holds tabs, and the head keeps
+ * both itself.
+ */
+export const BarSlots = createContext<{ under: HTMLElement | null; make: HTMLElement | null }>({ under: null, make: null })
+
 export function Made({ children }: { children: React.ReactNode }) {
   const spot = useContext(MakeSlot)
   /* Moving a portal to a different target remounts its children, losing
@@ -380,13 +389,17 @@ export function PageHead({
   /** The row under the name. Left out, there is no row. */
   children?: React.ReactNode
 }) {
+  const bar = useContext(BarSlots)
+  const disc = useContext(MakeSlot)
   return (
     <div
       data-page-head
       data-steady={flush || undefined}
       className={`flex w-full min-w-px shrink-0 flex-col ${flush ? 'overflow-hidden' : ''}`}
     >
-      <div className={`flex items-start gap-3 pt-5 pb-3 max-sm:pt-2 max-sm:pb-0 ${flush ? 'px-[var(--gutter)]' : ''}`}>
+      <div
+        className={`flex items-start gap-3 ${bar.under ? 'pt-2' : 'pt-5 pb-3 max-sm:pt-2 max-sm:pb-0'} ${flush ? 'px-[var(--gutter)]' : ''}`}
+      >
         <div className="min-w-px flex-1">
           <h1
             className="truncate max-lg:hidden text-title font-semibold text-ink"
@@ -394,11 +407,18 @@ export function PageHead({
           >
             {title}
           </h1>
-          {under && <div className="mt-1 flex min-w-px items-center gap-1.5 truncate text-sm text-ink-2">{under}</div>}
+          {under &&
+            (bar.under ? (
+              createPortal(under, bar.under)
+            ) : (
+              <div className="mt-1 flex min-w-px items-center gap-1.5 truncate text-sm text-ink-2">{under}</div>
+            ))}
         </div>
         {action && (
           <div className="flex shrink-0 items-center gap-2">
-            <Made>{action}</Made>
+            <MakeSlot value={disc ?? bar.make}>
+              <Made>{action}</Made>
+            </MakeSlot>
           </div>
         )}
       </div>
