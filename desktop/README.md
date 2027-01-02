@@ -149,11 +149,22 @@ its path in the existing renderer. Native presentation still depends on macOS
 notification permission and Focus settings. **Open at Login is off by default**
 and is available in the Desktop menu of an installed app.
 
-The updater checks in the background after launch and every six hours, downloads
-quietly, and offers **Later** or **Restart to Update**. The app menu also has
-**Check for Updates** and **Restart to Update**. It never forces a restart and
-`autoInstallOnAppQuit` is disabled. Only a signed, installed macOS app checks.
-Unsigned development builds say why checking is unavailable.
+The updater checks in the background after launch and every six hours and
+downloads quietly. While it downloads, a progress bar stands at the sidebar's
+foot; once it is ready, a **Restart to update** button stays there until the app
+is restarted. **Check for Updates** and **Restart to Update** in the app menu open
+one window in the page, which follows the check, the download and a failure;
+**Later** only shuts it. A background check opens no window. If a restart was
+asked for and the app could not confirm the unsent text was kept, it stays open
+and the window says so. It never forces a restart and `autoInstallOnAppQuit` is
+disabled. Only a signed, installed macOS app checks. Unsigned development builds
+say why checking is unavailable.
+
+The page hears a state, a version, a whole percentage and which step failed, and
+may ask for the state, a check or an install; none of them takes an argument and
+each is answered only to the app's own page (`updateRequests` in
+`src/updates.js`). A page that shows no updates, such as the offline one, leaves
+the two menu items to native messages.
 
 Desktop tags are `desktop-vX.Y.Z`, separate from the server's `vX.Y.Z` releases.
 The stock GitHub updater's `/latest` can select a server release, so a small

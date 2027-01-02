@@ -5555,6 +5555,11 @@ button:not(:disabled):is(.bg-accent, [style*='background: var(--accent);']):focu
 [data-mac-app] [data-lightbox-counter] {
   left: max(16px, calc(env(titlebar-area-x, 0px) + 4px));
 }
+/* An update's bar stands at the sidebar's foot, in its own room. It floats in
+   that corner only where there is no sidebar to hold it. */
+body:has([data-update-dock]) [data-update-float] {
+  display: none;
+}
 /* A page with no strip — signing in — still has a bar to move it by. */
 [data-mac-app] body:not(:has([data-tab-strip]))::before {
   content: '';

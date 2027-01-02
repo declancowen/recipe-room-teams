@@ -1,6 +1,7 @@
 import { desktop, openDesktopLinks } from './data/desktop.js'
 import { pageMeta } from './data/pageMeta.js'
 import { desktopBridge } from './data/desktopBridge.js'
+import { hasUpdates } from './data/updates.js'
 import { lazy, StrictMode, Suspense } from 'react'
 import { onHost } from './data/host.js'
 import { OfflineBand } from './ui/OfflineBand.jsx'
@@ -23,6 +24,8 @@ document.documentElement.lang = HTML_LANG
    neither, on phones, and were downloading the whole app — 700 KB
    compressed — before their page could answer a tap. */
 const App = lazy(() => import('./ui/App.jsx').then((m) => ({ default: m.App })))
+/* Updates of the desktop app, fetched only inside one that can have them. */
+const DesktopUpdate = lazy(() => import('./ui/DesktopUpdate.jsx').then((m) => ({ default: m.DesktopUpdate })))
 const Join = lazy(() => import('./ui/Join.jsx').then((m) => ({ default: m.Join })))
 /* Sign-up, and the ways back into an account, fetched only by somebody who
    sees them. */
@@ -167,6 +170,11 @@ createRoot(rootEl).render(
   <StrictMode>
     {/* Above every page: the window saying it cannot reach the server. */}
     <OfflineBand />
+    {hasUpdates() && (
+      <Suspense fallback={null}>
+        <DesktopUpdate />
+      </Suspense>
+    )}
     <Suspense fallback={kept ? <div data-prerendered dangerouslySetInnerHTML={{ __html: kept }} /> : null}>{away ?? page}</Suspense>
   </StrictMode>,
 )

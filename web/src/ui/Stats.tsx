@@ -238,7 +238,6 @@ export function Stats({ open, weeks, days = [] }: { open: Theirs[]; weeks: Week[
 function Bars({ title, weeks, pick, said }: { title: string; weeks: Week[]; pick: (w: Week) => number; said: string }) {
   const [on, setOn] = useState<number | null>(null)
   const top = Math.max(1, ...weeks.map(pick))
-  const H = 96
   return (
     <figure className="flex min-w-0 flex-col gap-2 rounded-[var(--r-card)] bg-panel px-4 py-3.5" data-bars={said}>
       {/* One line, whatever is hovered: the readout grew the heading onto
@@ -249,9 +248,10 @@ function Bars({ title, weeks, pick, said }: { title: string; weeks: Week[]; pick
           {on !== null ? `${pick(weeks[on]!)} · ${writtenDay(weeks[on]!.week)}` : W.inTwelveWeeks(weeks.reduce((n, w) => n + pick(w), 0))}
         </span>
       </figcaption>
+      {/* As tall as its card leaves it: beside Activity the baseline is the
+          foot of the squares and the two last lines are one line. */}
       <div
-        className="flex items-end gap-1"
-        style={{ height: H }}
+        className="flex min-h-24 flex-1 gap-1"
         onPointerLeave={() => setOn(null)}
         role="img"
         aria-label={W.chart(title, weeks.map((w) => `${writtenDay(w.week)} ${pick(w)}`).join(', '))}
@@ -259,11 +259,11 @@ function Bars({ title, weeks, pick, said }: { title: string; weeks: Week[]; pick
         {weeks.map((w, i) => {
           const n = pick(w)
           return (
-            <div key={w.week} data-week={w.week} onPointerEnter={() => setOn(i)} className="flex h-full flex-1 items-end">
+            <div key={w.week} data-week={w.week} onPointerEnter={() => setOn(i)} className="relative flex-1">
               <div
-                className="w-full transition-opacity"
+                className="absolute inset-x-0 bottom-0 transition-opacity"
                 style={{
-                  height: n === 0 ? 2 : Math.max(4, Math.round((n / top) * H)),
+                  height: n === 0 ? 2 : `max(4px, ${(n / top) * 100}%)`,
                   background: n === 0 ? 'var(--line)' : 'var(--accent)',
                   borderRadius: '4px 4px 0 0',
                   opacity: on === null || on === i ? 1 : 0.5,
