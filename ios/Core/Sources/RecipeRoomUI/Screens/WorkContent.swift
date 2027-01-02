@@ -25,7 +25,9 @@ struct TaskListContent: View {
         ).frame(maxWidth: Metrics.inspector).padding(.horizontal, Metrics.gutter)
           .padding(.vertical, Metrics.small).frame(maxWidth: .infinity, alignment: .leading)
       }
-      LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+      // A group's name scrolls with its tasks, as on the web. Held under the
+      // clear bar it stood across them, with more tasks showing above it.
+      LazyVStack(alignment: .leading, spacing: 0) {
         ForEach(groups) { group in
           Section {
             let rows = rows(group)

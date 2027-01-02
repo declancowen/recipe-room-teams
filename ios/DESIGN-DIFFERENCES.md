@@ -54,6 +54,8 @@ is in `NativeWords`. The differences below are deliberate or not yet checked.
   press is at least 44. View, Group and Sort share one menu on a phone, Filter
   stands to its right, and a wider window separates them. Saved view
   preferences, drag ordering and column visibility are deferred.
+- A group's name scrolls away with its tasks, as on the web. It is not held
+  under the bar, where it cut across them; each task keeps its own status mark.
 - A task's row shows only the facts it has: handle, due day, priority, sub-tasks
   and labels, with faces at its end. A label is never cut: one that does not fit
   takes a line of its own. On a phone its name takes two lines at most, as on the
