@@ -50,7 +50,13 @@ makes something, a question, a setting. On a wider screen they all stand in
 the middle. Their buttons are the size of any other and 44 to press.
 
 One head at a time. The app's bar steps aside for a room and for an open
-task, whose own head says where you are and has the way back.
+task, document or announcement, whose own head says where you are and has the
+way back. One person or one agent goes back with the bar's own button.
+
+And one row in it. Below 1024 the bar says the page's name with the line under
+it, beside its buttons — `BarSlots` in `kit/lists.tsx` — and nothing of the
+head is left in a row below. On a tablet the one thing the page makes is the
+first of those buttons; on a phone it is the disc.
 
 What is on the screen before the stylesheet arrives — the launch image, the
 status bar, the splash, the icon — is in the theme's own colours, phone and

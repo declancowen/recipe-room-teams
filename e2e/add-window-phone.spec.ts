@@ -44,8 +44,8 @@ test.describe('the add window on a phone', () => {
       await page.goto(`/${new URL(page.url()).pathname.split('/')[1]}/members`)
       /* A phone may open on one person: back to the list, where the plus is. */
       const add = page.getByTestId('members-add')
-      await expect(add.or(page.getByTestId('person-back')).first()).toBeVisible()
-      if (!(await add.isVisible())) await page.getByTestId('person-back').click()
+      await expect(add.or(page.locator('[data-person-open]')).first()).toBeVisible()
+      if (!(await add.isVisible())) await page.getByTestId('bar-back').click()
       await add.click()
 
       // Inviting.

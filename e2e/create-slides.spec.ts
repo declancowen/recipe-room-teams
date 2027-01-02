@@ -56,9 +56,10 @@ test.describe('on a phone', () => {
     const name = `Pantry ${Date.now()}`
     await page.getByTestId('new-title').fill(name)
     /* Safari may pan the visual viewport down as well as shorten it. */
-    await page.locator(panel).evaluate((el) => {
-      el.style.setProperty('--app-h', '480px')
-      el.style.setProperty('--vv-top', '64px')
+    await page.evaluate(() => {
+      const root = document.documentElement
+      root.style.setProperty('--app-h', '480px')
+      root.style.setProperty('--vv-top', '64px')
     })
     await expect
       .poll(async () => {
