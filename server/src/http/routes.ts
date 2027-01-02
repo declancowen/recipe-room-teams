@@ -53,6 +53,7 @@ import { setup } from './setup.js'
 import { addCookies } from './afterward.js'
 import { asksOf, codeFromInbox, itIsThem, tellFactorOn } from '../auth/address.js'
 import { projects } from './projects.js'
+import { projectCustomization } from './projectCustomization.js'
 import { home } from './home.js'
 import { places } from './places.js'
 import { labels } from './labels.js'
@@ -1468,6 +1469,7 @@ app.route('/api', invites)
 app.route('/api', confirming)
 app.route('/api', workspaces)
 app.route('/api', projects)
+app.route('/api', projectCustomization)
 /* A project's home, in one read. */
 app.route('/api', home)
 app.route('/api', boardSharing)

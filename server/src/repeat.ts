@@ -7,6 +7,7 @@ import { todayFor } from './day.js'
 import { record } from './http/activity.js'
 import { LINES, doer, linkMentionedObjects, notify } from './notify.js'
 import { keptOf, severalAllowed } from './oneAssignee.js'
+import { copyTaskProperties } from './projectCustomization.js'
 
 /**
  * A task that repeats: the next one made when it is done, and taken back
@@ -215,6 +216,7 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
       opens_by: onDate ? t.repeat_opens_by : null,
     },
   )
+  await copyTaskProperties(tx, t.id, id)
   let at: string | null = null
   const made = new Map<string, string>([[t.id, id]])
   for (const p of parts) {
@@ -227,6 +229,7 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
         ? new Date(Date.parse(`${p.due_on}T00:00:00Z`) + daysBetween(t.due_on, due) * 86_400_000).toISOString().slice(0, 10)
         : p.due_on
     await write(partId, id, at, { ...p, due_on: partDue }, {})
+    await copyTaskProperties(tx, p.id, partId)
   }
   await tx`select set_config('app.series_of', '', true)`
   /* Written as the finisher, as the policies ask, and then the series'

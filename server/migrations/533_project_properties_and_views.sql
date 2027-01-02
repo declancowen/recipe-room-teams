@@ -27,6 +27,26 @@ create table task_property_value (
 create index task_property_by_definition on task_property_value(property_id, task_id);
 create index task_property_by_scope on task_property_value(workspace_id, project_id);
 
+-- Definition edits must account for retained values on tasks that moved.
+-- Only a boolean escapes the owner read, and only for a visible definition.
+create function project_property_used(asked uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select 1 from project_property p
+    where p.id = asked and p.workspace_id = current_workspace() and in_project(p.project_id)
+      and exists (select 1 from task_property_value v where v.property_id = p.id)
+  )
+$$;
+create function project_property_option_used(asked uuid, option_id text) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select 1 from project_property p
+    where p.id = asked and p.workspace_id = current_workspace() and in_project(p.project_id)
+      and exists (select 1 from task_property_value v where v.property_id = p.id
+        and (v.value = to_jsonb(option_id) or (jsonb_typeof(v.value) = 'array' and v.value ? option_id)))
+  )
+$$;
+
 -- Shared views are deliberate project settings. A personal view is only its
 -- creator's, including when that creator opens another device.
 create table project_view (
@@ -74,11 +94,13 @@ create trigger project_view_scope before insert or update of project_id, workspa
 
 create function check_task_property_scope() returns trigger language plpgsql as $$
 begin
-  if not exists (
-    select 1 from task t join project_property p on p.id = new.property_id
-    where t.id = new.task_id and t.project_id = new.project_id and p.project_id = new.project_id
-      and t.workspace_id = new.workspace_id and p.workspace_id = new.workspace_id
-      and t.deleted_at is null and p.deleted_at is null
+  -- Serialize a value write with changes to its definition's type/options.
+  perform 1 from project_property p
+    where p.id = new.property_id and p.project_id = new.project_id
+      and p.workspace_id = new.workspace_id and p.deleted_at is null for share;
+  if not found or not exists (
+    select 1 from task t where t.id = new.task_id and t.project_id = new.project_id
+      and t.workspace_id = new.workspace_id and t.deleted_at is null
   ) then
     raise check_violation using message = 'Property does not belong to this task project';
   end if;
@@ -86,6 +108,25 @@ begin
 end $$;
 create trigger task_property_scope before insert or update on task_property_value
   for each row execute function check_task_property_scope();
+
+create function retain_project_property_values() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare old_option jsonb;
+begin
+  if new.type <> old.type and exists (select 1 from task_property_value where property_id = old.id) then
+    raise check_violation using message = 'property_has_values';
+  end if;
+  for old_option in select * from jsonb_array_elements(old.options) loop
+    if not exists (select 1 from jsonb_array_elements(new.options) o where o->>'id' = old_option->>'id')
+       and exists (select 1 from task_property_value v where v.property_id = old.id
+         and (v.value = to_jsonb(old_option->>'id') or (jsonb_typeof(v.value) = 'array' and v.value ? (old_option->>'id')))) then
+      raise check_violation using message = 'option_in_use';
+    end if;
+  end loop;
+  return new;
+end $$;
+create trigger project_property_keep_values before update of type, options on project_property
+  for each row execute function retain_project_property_values();
 
 alter table project_property enable row level security;
 alter table project_view enable row level security;
@@ -108,3 +149,4 @@ create policy task_property_scope on task_property_value for all to tracker_app
               and exists (select 1 from task t where t.id = task_id and t.project_id = task_property_value.project_id
                           and t.workspace_id = task_property_value.workspace_id and t.deleted_at is null));
 grant select, insert, update, delete on project_property, project_view, task_property_value to tracker_app;
+grant execute on function project_property_used(uuid), project_property_option_used(uuid, text) to tracker_app;

@@ -80,7 +80,10 @@ from property UUID to typed value. Missing keys are unset. Values are:
 
 Task create and patch accept `properties` with these same keys/values; a null
 value clears that key. A patch merges the supplied keys, preserving all others.
-The existing task `base_updated_at` concurrency check applies to property edits.
+The existing task `base_updated_at` concurrency check applies when supplied;
+it remains optional for fast per-key property picks, as for other task fields.
+Clients send only dirty keys. Concurrent changes to different keys merge under
+the task lock; an explicit base refuses a stale edit.
 Property values and ordinary task fields are committed together.
 
 ## Saved views
@@ -119,19 +122,23 @@ excluded by the user's instruction. Every view has its own Lucide icon.
 persists the entire configuration above together.
 
 Built-in display fields: `number`, `priority`, `assignee`, `description`,
-`agent`, `sprint`, `due`, `starts`, `labels`, `created`, `completed`.
+`agent`, `sprint`, `due`, `starts`, `labels`, `created`, `completed`,
+`updated`, `votes`, `age`, `images`.
 `title` and `status` are also field references for filtering/sorting/grouping;
 task title remains visible. Custom references are `property:<uuid>`.
 
-Groups: `none`, `status`, `assignee`, `priority`, `sprint`, `labels`, or a
+Groups: `none`, `status`, `assignee`, `priority`, `sprint`, `labels`, `due`, or a
 select/multi-select/person/checkbox custom property. Group keys are stable
 option/actor UUIDs, `none` for unset, and status/list UUIDs for status groups.
 An assignee group includes the existing avatar/initials beside its name/count.
 The visual row-property chooser uses compact, clearly checked property rows.
 
 Sort fields: `manual`, `title`, `number`, `priority`, `status`, `due`, `starts`,
-`created`, `completed`, or text/number/date/select/checkbox custom properties.
-Directions: `asc`, `desc`. At most three sort fields; task UUID breaks ties.
+`created`, `completed`, `updated`, `votes`, or text/number/date/select/checkbox
+custom properties. Directions: `asc`, `desc`. At most three sort fields; list
+position, task sort key and UUID break ties. Unset values sort last in both
+directions. Priority ascending means urgent through low; selections use option
+order. Day filters use `tz=<IANA zone>` for timestamp fields (UTC by default).
 
 Filters: at most 30, with `filter_mode` `all` or `any`. Operators are `is`,
 `is_not`, `any_of`, `none_of`, `contains`, `not_contains`, `is_empty`,
@@ -169,7 +176,8 @@ without duplicating them or replacing their descriptions/attachments.
 
 Custom definitions preserve Review, Type, Feature, Device, Platform, Build and
 Release as distinct properties with source option order/colors. Existing title,
-status, priority, created/completed facts and real member assignments use their
-built-in fields. Preserve original non-member assignee names as existing source
+status, priority, real member assignments use their built-in fields. Original Notion dates use
+Created (Notion) and Completed on date properties: the application creation and
+completion stamps record the import and must not be rewritten. Preserve original non-member assignee names as existing source
 metadata; do not create accounts or invent assignments. Seed Fixes, Bugs,
 Review, Features, and Assigned as project-shared views. No Notion changes.

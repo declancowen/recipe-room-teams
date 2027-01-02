@@ -13,7 +13,10 @@ import {
   datesInOrder,
   type RepeatAt,
   zoneOrNull,
+  TaskPropertyChanges,
 } from '@tracker/shared-schema'
+import { copyTaskProperties, setTaskProperties, withTaskProperties } from '../projectCustomization.js'
+import { savedViewTasks } from '../projectViewTasks.js'
 import { workZoneOf } from '../day.js'
 import { v7 as uuidv7 } from 'uuid'
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
@@ -253,6 +256,7 @@ async function putLabelsOn(tx: Tx, ctx: AuthContext, taskId: string, labels: rea
  */
 const Body = z.object({
   title: z.string().min(1).max(300),
+  properties: TaskPropertyChanges.optional(),
   body: RichBody.nullish(),
   list_id: z.uuid().nullish(),
 
@@ -507,15 +511,21 @@ function withPicture<T extends Pictured>(row: T, readable: Map<string, Readable>
  * rather than reading the project again. By id, in
  * the order asked, or a task's parts in theirs.
  */
-export async function listRows(tx: Tx, actorId: string, which: { ids: string[] } | { parent: string }): Promise<Record<string, unknown>[]> {
+export async function listRows(
+  tx: Tx,
+  actorId: string,
+  which: { ids: string[] } | { parent: string },
+  pictures = true,
+): Promise<Record<string, unknown>[]> {
   if ('ids' in which && which.ids.length === 0) return []
   const rows = await tx<(Pictured & { id: string } & Record<string, unknown>)[]>`
-    select ${listColumns(tx)} ${pictureColumns(tx)}
+    select ${listColumns(tx)} ${pictures ? pictureColumns(tx) : tx``}
     from task t
     where t.deleted_at is null
       and ${'ids' in which ? tx`t.id = any(${which.ids}::uuid[])` : tx`t.parent_id = ${which.parent}`}
     order by t.sort_key, t.id`
-  const readable = await readableFiles(tx, rows)
+  const readable = pictures ? await readableFiles(tx, rows) : new Map<string, Readable>()
+  await withTaskProperties(tx, rows)
   const out = rows.map((r) => withPicture(r, readable, actorId))
   if (!('ids' in which)) return out
   const at = new Map(which.ids.map((id, i) => [id, i]))
@@ -611,6 +621,7 @@ async function byList(c: Context<{ Variables: Vars }>, listId: string | null) {
       pictures,
     )
     const readable = pictures ? await readableFiles(tx, [...kept, ...parts]) : new Map<string, Readable>()
+    await withTaskProperties(tx, [...kept, ...parts])
     return { lists, pages, kept, parts, readable }
   })
   if (!answer) return c.json(missing, 404)
@@ -645,7 +656,7 @@ async function byDates(c: Context<{ Variables: Vars }>) {
   const projectId = c.req.param('projectId')!
   const rows = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const first = () => tx`coalesce(t.starts_on, t.due_on)`
-    return await tx<Row[]>`
+    const page = await tx<Row[]>`
       select ${listColumns(tx)}, ${first()}::text as first_day
       from (
         select t.* from task t
@@ -657,6 +668,8 @@ async function byDates(c: Context<{ Variables: Vars }>) {
         limit ${limit + 1}
       ) t
       order by ${first()}, t.id`
+    await withTaskProperties(tx, page)
+    return page
   })
   const page = rows.slice(0, limit)
   const last = page[page.length - 1]
@@ -667,6 +680,7 @@ async function byDates(c: Context<{ Variables: Vars }>) {
 }
 
 tasks.get('/projects/:projectId/tasks', async (c) => {
+  if (c.req.query('saved_view') !== undefined) return savedViewTasks(c, listRows)
   /* By days. */
   if (c.req.query('from') !== undefined || c.req.query('to') !== undefined) return byDates(c)
   /* By list. Not with `order=created`,
@@ -814,6 +828,7 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
             where t.project_id = ${c.req.param('projectId')} and t.deleted_at is null and t.parent_id is null
               and t.starts_on is null and t.due_on is null`
         : []
+    await withTaskProperties(tx, page)
     if (!pictures) return [page, new Map<string, Readable>(), none?.n] as const
     return [page, await readableFiles(tx, page), none?.n] as const
   })
@@ -1063,6 +1078,7 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
        * 201 with nothing missing from it looks exactly like success.
        */
       await putLabelsOn(tx, ctx, id, body.data.labels)
+      if (body.data.properties) await setTaskProperties(tx, ctx, id, projectId, body.data.properties)
       /* The template's subtasks, in its order, under the new task: open,
          nobody on them — the plan, as a duplicate's parts are. */
       let partKey: string | null = null
@@ -1323,6 +1339,7 @@ tasks.get('/tasks/:id', async (c) => {
       hook,
       pauses,
       changes,
+      propertyValues,
     ] = await Promise.all([
       tx`
       select t.*, a.name as author_name,
@@ -1494,6 +1511,7 @@ tasks.get('/tasks/:id', async (c) => {
       where ct.task_id = ${id}
       order by c.updated_at desc
       limit 20`,
+      withTaskProperties(tx, [{ id }]),
     ])
     const [whole] = found
     if (!whole) return null
@@ -1530,6 +1548,7 @@ tasks.get('/tasks/:id', async (c) => {
     return {
       task: {
         ...t,
+        properties: propertyValues[0]?.properties ?? {},
         subscribed: Boolean(watched[0]),
         my_reminder,
         ...related,
@@ -1838,7 +1857,7 @@ tasks.patch('/tasks/:id', async (c) => {
          a write with its transaction's start, so one that waited on this
          lock can land with a clock older than the agent's read. */
       if (
-        body.data.body !== undefined &&
+        (body.data.body !== undefined || body.data.properties !== undefined) &&
         body.data.base_updated_at !== undefined &&
         row.updated_at.getTime() !== Date.parse(body.data.base_updated_at)
       )
@@ -2265,6 +2284,10 @@ tasks.patch('/tasks/:id', async (c) => {
         return a?.name ?? null
       }
       const meta: Record<string, unknown> = {}
+      if (d.properties !== undefined) {
+        const changed = await setTaskProperties(tx, ctx, id, row.project_id, d.properties)
+        if (changed.length) meta.properties = changed
+      }
       if (d.list_id !== undefined && d.list_id !== row.list_id) {
         meta.moved_to = await named(d.list_id)
         meta.moved_from = await named(row.list_id)
@@ -3240,6 +3263,9 @@ async function copyTask(
               ${t.priority}::task_priority,
               ${plan ? null : t.starts_at}, ${plan ? null : t.ends_at}, ${key}, ${plan ? tx`now()` : null},
               ${newId === madeId && rule ? tx.json(rule as never) : null})`
+    // Only definitions shared by the source and target project can travel.
+    // A cross-project copy keeps its ordinary fields and gains no foreign vocabulary.
+    if (!plan) await copyTaskProperties(tx, t.id, newId)
     /* A template names nobody: whoever it mentions hears when a task made
        from it is written, not now. */
     if (words && !plan) await linkMentionedObjects(tx, ctx, { type: 'task', id: newId }, words)
@@ -3942,6 +3968,7 @@ tasks.post('/tasks/:id/steps', async (c) => {
       due_on: z.iso.date().nullish(),
       priority: Priority.nullish(),
       labels: z.array(z.uuid()).nullish(),
+      properties: TaskPropertyChanges.optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
@@ -3980,6 +4007,7 @@ tasks.post('/tasks/:id/steps', async (c) => {
               ${body.data.priority ?? null}::task_priority,
               ${generateKeyBetween(last?.sort_key ?? null, null)})`
     await putLabelsOn(tx, ctx, id, body.data.labels)
+    if (body.data.properties) await setTaskProperties(tx, ctx, id, t.project_id, body.data.properties)
     await subscribe(tx, ctx, 'task', id)
     if (body.data.body) await linkMentionedObjects(tx, ctx, { type: 'task', id }, body.data.body)
     /* A part given to somebody is theirs as much as a task is. */
