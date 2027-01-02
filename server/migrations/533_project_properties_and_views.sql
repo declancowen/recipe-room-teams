@@ -3,7 +3,7 @@
 create table project_property (
   id uuid primary key,
   workspace_id uuid not null references workspace(id),
-  project_id uuid not null references project(id),
+  project_id uuid not null references project(id) on delete cascade,
   created_by uuid not null references actor(id),
   name text not null check (length(btrim(name)) between 1 and 100),
   type text not null check (type in ('text','number','checkbox','date','url','person','select','multi_select')),
@@ -20,7 +20,7 @@ create table task_property_value (
   task_id uuid not null references task(id) on delete cascade,
   property_id uuid not null references project_property(id) on delete cascade,
   workspace_id uuid not null references workspace(id),
-  project_id uuid not null references project(id),
+  project_id uuid not null references project(id) on delete cascade,
   value jsonb not null check (value <> 'null'::jsonb and octet_length(value::text) <= 100000),
   primary key(task_id, property_id)
 );
@@ -52,7 +52,7 @@ $$;
 create table project_view (
   id uuid primary key,
   workspace_id uuid not null references workspace(id),
-  project_id uuid not null references project(id),
+  project_id uuid not null references project(id) on delete cascade,
   created_by uuid not null references actor(id),
   name text not null check (length(btrim(name)) between 1 and 100),
   icon text not null check (length(icon) between 1 and 80 and icon ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),

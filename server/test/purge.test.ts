@@ -40,6 +40,25 @@ async function aFullProject(token: string, actorId: string, workspaceId: string)
   const t = await asked(token, `/projects/${project}/tasks`, 'POST', { title: 'Something to do' })
   assert.equal(t.status, 201)
   const task = ((await t.json()) as { id: string }).id
+  const property = await asked(token, `/projects/${project}/properties`, 'POST', { name: 'Estimate', type: 'number', icon: 'hash' })
+  assert.equal(property.status, 201)
+  const propertyId = ((await property.json()) as { id: string }).id
+  assert.equal((await asked(token, `/tasks/${task}`, 'PATCH', { properties: { [propertyId]: 3 } })).status, 200)
+  const view = await asked(token, `/projects/${project}/views`, 'POST', {
+    name: 'Estimated',
+    icon: 'list',
+    visibility: 'project',
+    config: {
+      version: 1,
+      layout: 'list',
+      visible_fields: [`property:${propertyId}`],
+      group_by: 'status',
+      sorts: [],
+      filter_mode: 'all',
+      filters: [],
+    },
+  })
+  assert.equal(view.status, 201)
   const c = await asked(token, `/tasks/${task}/comments`, 'POST', {
     body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Said' }] }] },
   })
@@ -82,7 +101,10 @@ async function whatIsLeft(project: string) {
          + (select count(*) from github_pull_task where project_id = ${project})
          + (select count(*) from github_issue where project_id = ${project})
          + (select count(*) from github_comment where project_id = ${project})
-         + (select count(*) from github_out where project_id = ${project}) as n`
+         + (select count(*) from github_out where project_id = ${project})
+         + (select count(*) from task_property_value where project_id = ${project})
+         + (select count(*) from project_property where project_id = ${project})
+         + (select count(*) from project_view where project_id = ${project}) as n`
   return Number(r!.n)
 }
 
