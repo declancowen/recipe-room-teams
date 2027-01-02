@@ -409,6 +409,8 @@ struct PlainComposer: View {
   let state: ComposerState
   let calls: ComposerCalls
   var lines = 6
+  /// Where it was opened to be written in, as a reply is.
+  var startsFocused = false
   @FocusState private var focused: Bool
   var body: some View {
     Composer(state: state, calls: calls, writing: focused) {
@@ -418,6 +420,6 @@ struct PlainComposer: View {
       )
       .textFieldStyle(.plain).lineLimit(1...lines).focused($focused)
       .accessibilityLabel(state.placeholder)
-    }
+    }.onAppear { if startsFocused { focused = true } }
   }
 }

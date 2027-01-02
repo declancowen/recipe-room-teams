@@ -46,7 +46,7 @@ struct NativeSheet: View {
         default: EmptyView()
         }
       }.padding(Metrics.gutter).frame(maxWidth: Tokens.measure, alignment: .leading)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity).sheetPart()
     }.background(Tokens.surface.color)
       .roomWebSheet(
         url: Binding(get: { window.sheet != nil ? window.web : nil }, set: { window.web = $0 }))

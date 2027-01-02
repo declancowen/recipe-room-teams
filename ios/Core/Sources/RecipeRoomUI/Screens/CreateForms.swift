@@ -68,6 +68,7 @@ struct NewTaskForm<Description: View>: View {
   let fields: [TaskField]
   var attachments: [ComposerAttachment] = []
   var failure: String?
+  var retry: (() -> Void)?
   let pickProject: () -> Void
   var canPickProject = true
   let pickField: (TaskField.Kind) -> Void
@@ -87,7 +88,7 @@ struct NewTaskForm<Description: View>: View {
             Glyph(.choose, size: 13)
           }.frame(minHeight: Metrics.control).pressable()
         }.buttonStyle(SoftPress()).disabled(!canPickProject)
-        if let failure { FailureLine(text: failure) }
+        if let failure { FailureLine(text: failure, retry: retry) }
         TextField(
           "", text: $title,
           prompt: Text(NativeWords.taskTitle).foregroundStyle(Tokens.ink3.color), axis: .vertical
@@ -104,9 +105,9 @@ struct NewTaskForm<Description: View>: View {
             }
           }
         }
-      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
+      }.padding(.horizontal, Metrics.gutter).padding(.bottom, Metrics.medium).sheetPart()
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+    .safeAreaInset(edge: .bottom, spacing: 0) { foot.sheetPart() }
     .onAppear { naming = true }
   }
   private var foot: some View {
@@ -169,7 +170,7 @@ struct NewProjectForm: View {
             if tool != Self.allTools.last { Rule(inset: Metrics.medium * 2 + 20) }
           }
         }
-      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
+      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small).sheetPart()
     }.onAppear { naming = true }
   }
 }
@@ -182,8 +183,8 @@ struct NewConversationForm: View {
   let people: [FieldChoice]
   var failure: String?
   var body: some View {
-    VStack(alignment: .leading, spacing: Metrics.medium) {
-      Group {
+    VStack(spacing: 0) {
+      VStack(alignment: .leading, spacing: Metrics.medium) {
         Segments(
           options: [
             (false, NativeWords.channel, .channel), (true, NativeWords.direct, .person),
@@ -202,9 +203,8 @@ struct NewConversationForm: View {
               ? Words.Channels.CHANNELS.selectAll : Words.Channels.CHANNELS.clear
           ) { chosen = chosen.isEmpty ? Set(people.map(\.id)) : [] }
         }
-      }.padding(.horizontal, Metrics.gutter)
+      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small).sheetPart()
       ChoiceList(choices: people, selected: chosen, many: true) { chosen = $0 }
-        .padding(.top, -Metrics.medium)
-    }.padding(.top, Metrics.small)
+    }
   }
 }

@@ -476,6 +476,8 @@ export function Popover({
               </div>
             )}
             {children(() => setOpen(false))}
+            {/* Clear of the home indicator, as every sheet is. */}
+            {phone && <div data-sheet-foot aria-hidden />}
           </div>,
           document.body,
         )}

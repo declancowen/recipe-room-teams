@@ -80,3 +80,47 @@ public health endpoint reports that commit. The emitted live CSS includes the
 new sheet bounds/lift variables and two-line task title treatment. The next
 main push includes the integrated native code and triggers the automatic iOS
 workflow; upload/Apple processing must be checked separately from local builds.
+
+## Second review — Claude Opus 5.6, on 656f830f
+
+Source, model tests and macOS drawings only. No device, simulator input, browser
+or Electron was used; device input had been stopped before this turn.
+
+| # | Found | Done |
+| --- | --- | --- |
+| 1 | Sheets guessed their height: a one-line title opened nearly full screen, pickers used `rows × 48 + 116`. | `RoomSheet` is as tall as its form reports (`sheetPart`) and grows with it. The guesses and the `detents` parameter are gone. |
+| 2 | One lost connection while creating or commenting held Create or Send back for that project or task for good, even after a restart, and did not always say why. | The form says it may have gone and offers Try again. Nothing is sent again without that press. |
+| 3 | A field's answer was kept as a draft once it was only looked at. Reopened later it showed, and could save, a value others had since changed. | Choices are read again on every opening. A title or description is kept only if it was changed, and a changed description keeps its original version. |
+| 4 | After a lost connection, Save on a field sent the earlier pick, not the one on screen. | It sends what is chosen now. |
+| 5 | After a save the closing sheet went blank, and a late field callback could write the words back as a draft. | The saved words stay until it has closed, and repeating them is not a draft. |
+| 6 | Creation used its own colours and no pictures for people, a folder for every project, red for a project without a colour, and `2027-01-04` for a day. | It uses the same mapping as every other screen. |
+| 7 | Adding a step left the task for the new step. The web stays. | It stays. A new task still opens. |
+| 8 | Groups by priority read `high` in lower case, in order of appearance, and every group but status had the backlog mark. | Named, most pressing first, each with its own mark. |
+| 9 | Task rows were taller than the web's, and their marks stood off their group's. | Less padding, marks in line, names two lines at most on a phone (all of it at accessibility sizes). Every press is still 44 points. |
+| 10 | Phone popovers on the web had no room for the home indicator; only the message sheet had its own. | `Popover` ends with the same `data-sheet-foot` as every dialog, and the message sheet's own is gone. |
+
+`refusedCompletionPreservesALiveTitle` lost a race with its own 80 ms sleep once
+the suite grew. It now waits for the request and answers when told to.
+
+Checked: all 71 Swift tests, and the whole suite 12 more times after that race
+was fixed; the four new editing tests fail on the old editing model; the
+unsigned iOS simulator build (Apple silicon only); macOS Gallery drawings of My
+Tasks, a task and a task list in both themes at phone and iPad widths, My Tasks
+at large type, and every sheet; 272 web tests, TypeScript, the production web
+build, and Biome on both changed web files.
+
+Not checked:
+
+- Nothing here ran on a device or simulator. Still to be seen there: a sheet
+  changing height while typing, its lift over the keyboard, its first height as
+  it opens, and a reply opening with the keyboard up. The earlier gaps stand:
+  description-sheet dismissal, native comment submission and board drag.
+- The web popover's foot was not seen on a phone with a home indicator, and the
+  end-to-end suite was not run.
+- `sync.mjs --check`, and the one script test of five that needs it to finish,
+  stop here for want of Playwright's Chromium. The protocol and word files pass
+  before that point, and nothing that feeds the rest was changed.
+
+Left as they are: a task due today is not coloured as due natively, which a test
+asks for and the web does otherwise; and sign-in's show-password mark is Apple's
+own, since the web has no such drawing and sign-in was to be left alone.

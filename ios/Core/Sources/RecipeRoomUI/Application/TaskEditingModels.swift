@@ -27,11 +27,14 @@ public enum TaskEditField: String, Sendable {
   public private(set) var labels = [API.LabelInProject]()
   public private(set) var cycles = [API.CycleInProject]()
   private let context: TaskWriteContext
+  /// What was saved, while its sheet closes over it.
+  private var sent = JSONValue.null
   public var canEdit: Bool { context.rights.edit && !draft.sending }
   public var severalAssignees: Bool { context.runtime.allProjects.first { $0.id == context.project }?.severalAssignees == true }
   public var value: JSONValue {
-    get { draft.value["value"] }
-    set { draft.set("value", newValue) }
+    get { draft.value.object["value"] ?? sent }
+    // A field says its words again as it closes. Those are not a new draft.
+    set { if newValue != value { draft.set("value", newValue) } }
   }
   private init(context: TaskWriteContext, field: TaskEditField, task: String, draft: DraftInput) {
     self.context = context; self.field = field; taskID = task; self.draft = draft
@@ -41,9 +44,15 @@ public enum TaskEditField: String, Sendable {
     let context = try TaskWriteContext(runtime: runtime, project: full.task.projectID, author: full.task.authorID, tab: tab)
     let draft = try await TaskWriteContext.input(.init(kind: "task-field-" + field.rawValue, target: task), runtime: runtime)
     let model = TaskFieldModel(context: context, field: field, task: task, draft: draft)
-    if draft.value.object["value"] == nil {
+    // A title somebody began is kept. An answer that was only looked at, or a
+    // choice that was closed without saving, is read again: kept, it stood for
+    // what the task says, and Save put back what others had since changed.
+    let begun = field == .title && draft.value.object["base"] != nil && draft.value["value"] != draft.value["base"]
+    if !begun, !draft.uncertain, !draft.sending {
       let row = try TaskWriteContext.json(full)["task"]
-      model.value = field == .labels ? .array(row["labels"].array.compactMap { $0["id"].string.map(JSONValue.string) }) : row[field.key]
+      let now: JSONValue = field == .labels ? .array(row["labels"].array.compactMap { $0["id"].string.map(JSONValue.string) }) : row[field.key]
+      draft.set("base", now)
+      draft.set("value", now)
     }
     switch field {
     case .status:
@@ -65,10 +74,14 @@ public enum TaskEditField: String, Sendable {
   }
   public func submit() async {
     problem = nil
+    // Saying an answer twice is saying it once, so after a lost connection it
+    // is what is chosen now that goes, and not what was chosen then.
+    draft.forgetAttempt()
+    sent = value
     do {
       try context.requireCurrent()
       _ = try patch(value)
-      let _: Bool = try await draft.send(id: UUID().uuidString, retrySameAttempt: true) { attempt in
+      let _: Bool = try await draft.send(id: UUID().uuidString) { attempt in
         try context.requireCurrent()
         try await context.writer.patch(taskID, patch(attempt.value["value"]), rights: context.rights, tab: context.tab)
         return true
@@ -109,6 +122,7 @@ public enum TaskEditField: String, Sendable {
   public private(set) var serverBody: JSONValue
   public private(set) var serverUpdatedAt: String?
   private let context: TaskWriteContext
+  private var sent = JSONValue.null
   public var locked: Bool {
     (try? RichDoc(value: draft.value["base_body"]).mayEditNatively) != true
       || (try? RichDoc(value: serverBody).mayEditNatively) != true
@@ -118,12 +132,13 @@ public enum TaskEditField: String, Sendable {
   public var plainText: String {
     get { draft.value["plain_text"].string ?? RichDoc.plain(body) }
     set {
+      guard newValue != plainText else { return }
       draft.set("plain_text", .string(newValue))
       if let changed = try? PlainBodyEditor.replacing(draft.value["base_body"], with: newValue) { body = changed }
     }
   }
   public var body: JSONValue {
-    get { draft.value["body"] }
+    get { draft.value.object["body"] ?? sent }
     set { draft.set("body", newValue) }
   }
   private init(context: TaskWriteContext, task: String, draft: DraftInput, serverBody: JSONValue, stamp: String?) {
@@ -135,10 +150,16 @@ public enum TaskEditField: String, Sendable {
     let context = try TaskWriteContext(runtime: runtime, project: full.task.projectID, author: full.task.authorID, tab: tab)
     let draft = try await TaskWriteContext.input(.init(kind: "task-body", target: task), runtime: runtime)
     let body = try TaskWriteContext.json(full)["task"]["body"]
-    if draft.value.object["base_body"] == nil {
+    // Opened and closed without a word written: there is nothing to keep, and
+    // an old version under new words is a conflict nobody had.
+    let base = draft.value["base_body"]
+    let begun = draft.value.object["base_body"] != nil
+      && (draft.value["body"] != base || draft.value["plain_text"].string.map { $0 != RichDoc.plain(base) } == true)
+    if !begun, !draft.uncertain, !draft.sending {
       draft.set("base_body", body)
       draft.set("base_updated_at", full.task.updatedAt.map(JSONValue.string) ?? .null)
       draft.set("body", body)
+      if draft.value.object["plain_text"] != nil { draft.set("plain_text", .null) }
     }
     return .init(context: context, task: task, draft: draft, serverBody: body, stamp: full.task.updatedAt)
   }
@@ -165,6 +186,7 @@ public enum TaskEditField: String, Sendable {
       try context.requireCurrent()
       guard !locked else { throw RichDoc.RichFailure.locked }
       _ = try patch(draft.value)
+      sent = body
       let wasUncertain = draft.uncertain
       let _: Bool = try await draft.send(id: UUID().uuidString, retrySameAttempt: true) { attempt in
         try context.requireCurrent()

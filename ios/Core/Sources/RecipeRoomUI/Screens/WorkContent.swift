@@ -31,7 +31,7 @@ struct TaskListContent: View {
             let rows = rows(group)
             ForEach(rows) { row in
               TaskRow(row: row, actions: actions)
-              if row.id != rows.last?.id { Rule(inset: Metrics.touch + Metrics.small) }
+              if row.id != rows.last?.id { Rule(inset: TaskRow.inset) }
             }
           } header: {
             if !group.title.isEmpty { head(group) }
@@ -52,7 +52,7 @@ struct TaskListContent: View {
         .foregroundStyle(Tokens.ink3.color)
       Spacer(minLength: 0)
     }
-    .padding(.horizontal, Metrics.gutter).frame(minHeight: 38)
+    .padding(.horizontal, Metrics.gutter).frame(minHeight: Metrics.control)
     .background(Tokens.sunken.color).accessibilityAddTraits(.isHeader)
   }
   private var groups: [DisplayRow] {
@@ -67,21 +67,34 @@ struct TaskListContent: View {
 struct TaskRow: View {
   let row: DisplayRow
   let actions: ScreenActions
+  /// The mark stands under its group's own, and the rules start at the names.
+  static let edge: CGFloat = Metrics.gutter - (Metrics.touch - 20) / 2
+  static let inset: CGFloat = edge + Metrics.touch
   @Environment(\.form) private var form
+  @Environment(\.roomTextScale) private var scale
+  @Environment(\.dynamicTypeSize) private var size
+  @ScaledMetric(relativeTo: .body) private var line = Tokens.textMd * 1.3
+  /// With facts under the name the mark stands by its first line. Otherwise all
+  /// of the row is one line, and everything is in the middle of it.
+  private var stacked: Bool { form == .compact && row.hasFacts }
   var body: some View {
-    HStack(alignment: .top, spacing: 0) {
-      TaskMark(row: row, actions: actions)
-        .padding(.leading, row.isStep ? Metrics.large + 6 : 6)
+    HStack(alignment: stacked ? .top : .center, spacing: 0) {
+      TaskMark(
+        row: row, actions: actions,
+        middle: stacked ? Metrics.small + line * scale / 2 : Metrics.touch / 2)
+        .padding(.leading, Self.edge + (row.isStep ? Metrics.large : 0))
       Button {
         actions.open(.task, row.id)
       } label: {
         HStack(alignment: .center, spacing: Metrics.medium) {
           let layout =
             form == .compact
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
             : AnyLayout(HStackLayout(spacing: Metrics.medium))
           layout {
+            // Two lines on a phone, as the web's. The task itself has it all.
             Text(row.title).roomType(.row)
+              .lineLimit(form == .compact && !size.isAccessibilitySize ? 2 : nil)
               .foregroundStyle(row.completed ? Tokens.ink3.color : Tokens.ink.color)
               .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
               .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +102,7 @@ struct TaskRow: View {
           }
           Faces(faces: row.faces)
         }
-        .padding(.vertical, 11).padding(.trailing, Metrics.gutter)
+        .padding(.vertical, Metrics.small).padding(.trailing, Metrics.gutter)
         .frame(maxWidth: .infinity, minHeight: Metrics.touch, alignment: .leading)
         .contentShape(Rectangle())
       }.buttonStyle(RowPress())
@@ -105,6 +118,8 @@ struct TaskRow: View {
 struct TaskMark: View {
   let row: DisplayRow
   let actions: ScreenActions
+  /// How far down it has its own middle.
+  let middle: CGFloat
   var body: some View {
     let mark = Group {
       if row.completed {
@@ -114,7 +129,8 @@ struct TaskMark: View {
       } else {
         Glyph(row.icon, size: 20)
       }
-    }.frame(width: Metrics.touch, height: Metrics.touch).contentShape(Rectangle())
+    }.frame(width: Metrics.touch, height: middle * 2).frame(minHeight: Metrics.touch, alignment: .top)
+      .contentShape(Rectangle())
     if actions.offers.contains(.complete), actions.canOffer(.complete, row.id) {
       Button {
         actions.row(.complete, row.id)
@@ -128,11 +144,17 @@ struct TaskMark: View {
     }
   }
 }
+extension DisplayRow {
+  fileprivate var said: String { handle.isEmpty && due == nil ? detail : handle }
+  fileprivate var hasFacts: Bool {
+    !said.isEmpty || due != nil || priority != nil || progress != nil || !labels.isEmpty
+  }
+}
 struct TaskFacts: View {
   let row: DisplayRow
   var body: some View {
-    let said = row.handle.isEmpty && row.due == nil ? row.detail : row.handle
-    if !said.isEmpty || row.due != nil || row.priority != nil || !row.labels.isEmpty {
+    let said = row.said
+    if row.hasFacts {
       // A fact that does not fit goes to a line of its own; none is ever cut.
       Flow(spacing: Metrics.small, line: 4) {
         if !said.isEmpty {
@@ -228,7 +250,7 @@ struct TaskContent: View {
   let actions: ScreenActions
   @Environment(\.form) private var form
   var body: some View {
-    VStack(alignment: .leading, spacing: Metrics.large) {
+    VStack(alignment: .leading, spacing: form == .compact ? Metrics.gutter : Metrics.large) {
       VStack(alignment: .leading, spacing: 10) {
         Text(data.subtitle).roomType(.heading).fontWeight(.semibold)
           .strikethrough(data.completed, color: Tokens.ink3.color)
@@ -236,11 +258,11 @@ struct TaskContent: View {
         // What is known first. What is not is offered after it, in no box, and
         // only where pressing it does something.
         let fields = data.shownFields
-        Flow { ForEach(fields.filter(\.isSet)) { fact($0) } }
-        if actions.field != nil {
-          Flow(spacing: Metrics.medium, line: 0) {
-            ForEach(fields.filter { !$0.isSet && actions.canField($0.kind) }) { fact($0) }
-          }
+        let known = fields.filter(\.isSet)
+        if !known.isEmpty { Flow { ForEach(known) { fact($0) } } }
+        let unknown = actions.field == nil ? [] : fields.filter { !$0.isSet && actions.canField($0.kind) }
+        if !unknown.isEmpty {
+          Flow(spacing: Metrics.medium, line: 0) { ForEach(unknown) { fact($0) } }
         }
       }
       if data.blocks.isEmpty {
@@ -297,7 +319,7 @@ struct TaskContent: View {
       Panel {
         ForEach(data.steps) { row in
           TaskRow(row: row, actions: actions)
-          if row.id != data.steps.last?.id { Rule(inset: Metrics.touch + Metrics.small) }
+          if row.id != data.steps.last?.id { Rule(inset: TaskRow.inset) }
         }
       }
     }

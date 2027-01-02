@@ -72,7 +72,13 @@ import RecipeRoomCore
       case "label":
         return t.labels?.isEmpty == false
           ? (t.labels ?? []).map { ($0.id, $0.name) } : [("none", Words.Tasks.TASKS.noLabels)]
-      case "priority": return [(t.priority ?? "none", t.priority ?? Words.Tasks.TASKS.noPriority)]
+      case "priority":
+        return [
+          (
+            t.priority ?? "none",
+            t.priority.map { DisplayPriority(rawValue: $0)?.title ?? $0 } ?? Words.Tasks.TASKS.noPriority
+          )
+        ]
       case "cycle":
         return [
           (t.cycleID ?? "none", t.cycleID.flatMap { cycleNames[$0] } ?? Words.Common.HEADS.noCycle)
@@ -114,13 +120,22 @@ import RecipeRoomCore
       return descending ? a > b : a < b
     }
     if query["dir"] == "desc" { ordered.reverse() }
+    let mark: Icon =
+      switch group {
+      case "who": .person
+      case "label": .label
+      case "priority": .priority
+      case "cycle": .cycle
+      case "due": .calendar
+      default: .statusBacklog
+      }
     var rows = [DisplayRow]()
     var groups = [DisplayRow]()
     var seen = Set<String>()
     for task in ordered {
       for (id, title) in bands(task) {
         if seen.insert(id).inserted {
-          var head = DisplayRow(id: id, title: title, icon: .statusBacklog)
+          var head = DisplayRow(id: id, title: title, icon: mark)
           if group == "list" { head.status = status(id) }
           groups.append(head)
         }
@@ -140,9 +155,16 @@ import RecipeRoomCore
         }
       }
     }
+    // Most pressing first, as the web has them, and whoever has none last.
     let orderIDs =
-      group == "cycle" ? cycles.map(\.id) : group == "who" ? people.map(\.actorID) : lists.map(\.id)
-    if ["list", "who", "cycle"].contains(group) {
+      switch group {
+      case "cycle": cycles.map(\.id)
+      case "who": people.map(\.actorID)
+      case "priority": DisplayPriority.allCases.map(\.rawValue)
+      case "due": ["0", "1"]
+      default: lists.map(\.id)
+      }
+    if ["list", "who", "cycle", "priority", "due"].contains(group) {
       groups.sort {
         (orderIDs.firstIndex(of: $0.id) ?? Int.max) < (orderIDs.firstIndex(of: $1.id) ?? Int.max)
       }

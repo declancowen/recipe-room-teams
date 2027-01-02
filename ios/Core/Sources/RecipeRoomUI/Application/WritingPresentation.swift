@@ -189,8 +189,8 @@ struct WritingSheet: View {
     case .body(let model): TaskBodySheet(model: model, window: window)
     case .comment(let model):
       RoomSheet(title: NativeWords.leaveReply, close: { window.writing = nil }) {
-        TaskCommentInput(model: model, close: { window.writing = nil }, openWeb: { window.writing = nil; window.showWeb() })
-          .padding(Metrics.gutter)
+        TaskCommentInput(model: model, close: { window.writing = nil }, openWeb: { window.writing = nil; window.showWeb() }, startsFocused: true)
+          .padding(Metrics.gutter).fixedSize(horizontal: false, vertical: true).sheetPart()
       }
     }
   }
@@ -199,22 +199,18 @@ struct WritingSheet: View {
 struct TaskFieldSheet: View {
   let model: TaskFieldModel
   let window: WindowModel
-  private var detents: Set<PresentationDetent> {
-    if model.field == .title { return [.large] }
-    let count = max(model.lists.count, model.people.count, model.labels.count, model.cycles.count,
-      model.field == .priority ? DisplayPriority.allCases.count : 0)
-    return [.height(model.field == .due ? 490 : min(600, max(210, CGFloat(count + 1) * 48 + 116))), .large]
-  }
   var body: some View {
-    RoomSheet(title: model.field.title, confirm: NativeWords.save, canConfirm: model.canEdit, busy: model.draft.sending, detents: detents, close: { window.writing = nil }, act: {
+    RoomSheet(title: model.field.title, confirm: NativeWords.save, canConfirm: model.canEdit, busy: model.draft.sending, close: { window.writing = nil }, act: {
       Task { await model.submit(); if model.saved, window.writing?.owner === model { window.writing = nil; await window.load() } }
     }) {
-      VStack(alignment: .leading, spacing: Metrics.small) {
-        if let problem = model.problem ?? model.draft.failure { FailureLine(text: problem).padding(.horizontal, Metrics.gutter) }
+      VStack(alignment: .leading, spacing: 0) {
+        if let problem = model.problem ?? model.draft.failure {
+          FailureLine(text: problem).padding(.horizontal, Metrics.gutter).padding(.bottom, Metrics.small).sheetPart()
+        }
         if model.field == .title {
           WordsEditor(text: Binding(get: { model.value.string ?? "" }, set: { model.value = .string($0) }), prompt: NativeWords.taskTitle, isTitle: true)
         } else {
-          TaskValuePicker(field: model.field, value: Binding(get: { model.value }, set: { model.value = $0 }), lists: model.lists, people: model.people, labels: model.labels, cycles: model.cycles, severalAssignees: model.severalAssignees)
+          TaskValuePicker(field: model.field, value: Binding(get: { model.value }, set: { model.value = $0 }), lists: model.lists, people: model.people, labels: model.labels, cycles: model.cycles, faces: DisplayMapping(window).faces, severalAssignees: model.severalAssignees)
         }
       }.disabled(model.draft.sending)
     }
@@ -228,14 +224,14 @@ struct TaskBodySheet: View {
     RoomSheet(title: NativeWords.description, confirm: NativeWords.save, canConfirm: model.canEdit && model.canUsePlainEditor && !model.stale, busy: model.draft.sending, close: { window.writing = nil }, act: {
       Task { await model.submit(); if model.saved, window.writing?.owner === model { window.writing = nil; await window.load() } }
     }) {
-      VStack(alignment: .leading, spacing: Metrics.small) {
+      VStack(alignment: .leading, spacing: 0) {
       WordsEditor(text: Binding(get: { model.plainText }, set: { model.plainText = $0 }), prompt: NativeWords.description,
         failure: model.problem ?? model.draft.failure, theirs: model.stale ? RichDoc.plain(model.serverBody) : nil,
         takeTheirs: { try? model.useServerVersion() }, keepMine: { try? model.rebaseKeepingMine() })
         .disabled(model.draft.sending || !model.canUsePlainEditor)
       if !model.canUsePlainEditor {
         QuietButton(title: NativeWords.openWeb, icon: .globe) { window.writing = nil; window.showWeb() }
-          .padding(.horizontal, Metrics.gutter)
+          .padding(.horizontal, Metrics.gutter).sheetPart()
       }
       }
     }
@@ -263,6 +259,7 @@ struct TaskCommentInput: View {
   let model: TaskCommentModel
   var close: (() -> Void)?
   let openWeb: () -> Void
+  var startsFocused = false
   private var state: ComposerState {
     var state = ComposerState(placeholder: model.parentID == nil ? NativeWords.addComment : NativeWords.leaveReply)
     state.tools = []
@@ -273,9 +270,14 @@ struct TaskCommentInput: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Metrics.small) {
       PlainComposer(text: Binding(get: { model.draft.text }, set: { model.draft.text = $0 }), state: state,
-        calls: .init(send: { Task { await model.submit(); if model.sentID != nil { close?() } } }, openWeb: openWeb))
-      if let problem = model.problem ?? model.draft.failure { FailureLine(text: problem) }
+        calls: .init(send: { send() }, openWeb: openWeb), startsFocused: startsFocused)
+      if let trouble = model.trouble {
+        FailureLine(text: trouble, retry: model.draft.uncertain ? { send(again: true) } : nil)
+      }
       if model.draft.uncertain { QuietButton(title: NativeWords.openWeb, icon: .globe, action: openWeb) }
     }
+  }
+  private func send(again: Bool = false) {
+    Task { await model.submit(again: again); if model.sentID != nil { close?() } }
   }
 }

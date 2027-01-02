@@ -893,7 +893,7 @@ function swallowUntilLifted() {
 function MessageSheet({ quick, ...menu }: { quick: (emoji: string) => void } & React.ComponentProps<typeof MessageMenu>) {
   const [more, setMore] = useState(false)
   return (
-    <div data-message-sheet className="flex flex-col" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
+    <div data-message-sheet className="flex flex-col pb-2">
       {more ? (
         <EmojiPicker autoFocus={false} onPick={(e) => quick(e)} />
       ) : (

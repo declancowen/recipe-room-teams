@@ -4,20 +4,48 @@ import SwiftUI
 // a phone a window is a sheet from the foot of the screen, never a card in the
 // middle of it; a wide window centres the same form.
 
-/// Apple's sheet, bar and detents round one of our forms. The form is its own
-/// view, so Gallery can draw it without a window to present from.
+/// How tall a form is with nothing in its way: what it scrolls, and what it
+/// keeps still over and under that, added up.
+struct SheetHeight: PreferenceKey {
+  nonisolated static let defaultValue: CGFloat = 0
+  nonisolated static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+    value += nextValue()
+  }
+}
+extension View {
+  /// One part of a form in a sheet. Mark what is inside a scroller, not the
+  /// scroller: that is as tall as it is given.
+  func sheetPart() -> some View {
+    background {
+      GeometryReader { Color.clear.preference(key: SheetHeight.self, value: $0.size.height) }
+    }
+  }
+  public func onSheetHeight(_ act: @escaping (CGFloat) -> Void) -> some View {
+    onPreferenceChange(SheetHeight.self) { act($0) }
+  }
+}
+
+/// Apple's sheet and bar round one of our forms. It is as tall as what it
+/// holds, as the web's is, and grows with it: the system lifts that off the
+/// keys and stops it at the top of the screen, and past there the form scrolls.
+/// The form is its own view, so Gallery can draw it without a window to present
+/// from.
 struct RoomSheet<Content: View>: View {
   let title: String
   var confirm: String?
   var canConfirm = true
   var busy = false
-  var detents: Set<PresentationDetent> = [.medium, .large]
   let close: () -> Void
   var act: () -> Void = {}
   @ViewBuilder let content: Content
+  @LocalState private var held: CGFloat = 0
+  @LocalState private var bar: CGFloat = 0
   var body: some View {
     NavigationStack {
       content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onSheetHeight { held = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
+        .scrollBounceBehavior(.basedOnSize)
         .background(Tokens.surface.color)
         .navigationTitle(title).roomTitleMode()
         .toolbar {
@@ -38,7 +66,8 @@ struct RoomSheet<Content: View>: View {
         }
     }
     // The phone lifts it from its foot; a wide window centres the same form.
-    .presentationDetents(detents).presentationDragIndicator(.visible).presentationSizing(.form)
+    .presentationDetents(held > 0 ? [.height(held + bar)] : [.medium])
+    .presentationDragIndicator(.visible).presentationSizing(.form)
     .presentationBackground(Tokens.surface.color)
     .tint(Tokens.accent.color).foregroundStyle(Tokens.ink.color).roomType()
   }
@@ -71,6 +100,7 @@ struct FieldChoice: Identifiable, Hashable, Sendable {
     case priority(DisplayPriority?)
     case face(DisplayFace)
     case label(DisplayLabel)
+    case tile(Icon, Int)
     case icon(Icon)
   }
   let id: String
@@ -99,7 +129,7 @@ struct ChoiceList: View {
       // Only once there are more than one look can take in.
       if choices.count > 7 {
         LineField(prompt: NativeWords.find, text: $typed, icon: .search)
-          .padding(.horizontal, Metrics.gutter).padding(.bottom, Metrics.small)
+          .padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small).sheetPart()
       }
       ScrollView {
         LazyVStack(spacing: 0) {
@@ -122,9 +152,9 @@ struct ChoiceList: View {
             Text(NativeWords.noMatches).roomType(.small).foregroundStyle(Tokens.ink3.color)
               .frame(maxWidth: .infinity, minHeight: Metrics.touch * 2)
           }
-        }.padding(.bottom, Metrics.large)
+        }.padding(.bottom, Metrics.small).sheetPart()
       }.scrollDismissesKeyboard(.immediately)
-    }.padding(.top, Metrics.small).sensoryFeedback(.selection, trigger: selected)
+    }.sensoryFeedback(.selection, trigger: selected)
   }
   private func line(_ choice: FieldChoice, on: Bool, act: @escaping () -> Void) -> some View {
     Button(action: act) {
@@ -150,6 +180,7 @@ struct ChoiceList: View {
     case .face(let face): Avatar(face: face, size: Metrics.tile)
     case .label(let label):
       Circle().fill(Tokens.tintOf(label.tint).color).frame(width: 10, height: 10)
+    case .tile(let icon, let tint): Tile(icon: icon, tint: tint)
     case .icon(let icon): Glyph(icon, size: 20)
     }
   }
@@ -185,7 +216,7 @@ struct DayPicker: View {
           NativeWords.pickDate, selection: Binding(get: { shown }, set: { shown = $0; pick($0) }),
           displayedComponents: .date
         ).datePickerStyle(.graphical).labelsHidden().tint(Tokens.accent.color)
-      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small)
+      }.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.small).sheetPart()
     }
   }
   private var quick: [(title: String, day: Date)] {
@@ -214,7 +245,7 @@ struct WordsEditor: View {
     if inline { contents }
     else {
     ScrollView {
-      contents.padding(Metrics.gutter)
+      contents.padding(.horizontal, Metrics.gutter).padding(.vertical, Metrics.medium).sheetPart()
     }.onAppear { focused = true }
     }
   }
@@ -227,6 +258,10 @@ struct WordsEditor: View {
         )
         .textFieldStyle(.plain).roomType(isTitle ? .heading : .body)
         .fontWeight(isTitle ? .semibold : .regular).focused($focused).accessibilityLabel(prompt)
+        // A description is a place to write in, not one line to hit. Behind the
+        // field, so the field keeps every press that is its own.
+        .frame(minHeight: isTitle ? nil : Metrics.touch * 2, alignment: .top)
+        .background { Color.clear.contentShape(Rectangle()).onTapGesture { focused = true } }
       }
   }
   private func conflict(_ theirs: String) -> some View {
@@ -246,11 +281,18 @@ struct WordsEditor: View {
 /// Why a form could not do what it was asked, above what was typed.
 struct FailureLine: View {
   let text: String
+  /// Where trying again is the person's to decide.
+  var retry: (() -> Void)?
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
-      Glyph(.warning, size: 15, color: nil)
-      Text(text).fixedSize(horizontal: false, vertical: true)
-    }.roomType(.small).foregroundStyle(Tokens.danger.color)
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Glyph(.warning, size: 15, color: nil)
+        Text(text).fixedSize(horizontal: false, vertical: true)
+      }.roomType(.small).foregroundStyle(Tokens.danger.color)
+      if let retry {
+        QuietButton(title: NativeWords.retry, icon: .cycle, color: Tokens.ink.color, action: retry)
+      }
+    }
   }
 }
 /// "Are you sure", when it has something to say. It is only as tall as that.
@@ -283,7 +325,7 @@ struct ConfirmForm: View {
         RoomButton(title: NativeWords.cancel, wide: true, action: close)
       }.padding(.top, Metrics.medium)
     }
-    .padding(Metrics.large).frame(maxWidth: .infinity, alignment: .leading)
+    .padding(Metrics.large).frame(maxWidth: .infinity, alignment: .leading).sheetPart()
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     .foregroundStyle(Tokens.ink.color).roomType()
     .presentationDetents([.height(height)]).presentationDragIndicator(.visible)

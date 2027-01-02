@@ -31,8 +31,8 @@ is in `NativeWords`. The differences below are deliberate or not yet checked.
   web app has a round plus beside its floating bar. iOS 27's prominent tab only
   restyles one of the existing tabs, an iPhone bar holds five and all five are
   places, so the plus is where iOS puts one.
-- Every window on a phone is a sheet from the foot of the screen, half height
-  where it is short. A wide window centres the same form. The web keeps cards
+- Every window on a phone is a sheet from the foot of the screen, as tall as what
+  it holds. A wide window centres the same form. The web keeps cards
   in the middle on a desktop.
 - Reading columns use the web measure. The task inspector is 460 points; compact
   mode starts below 640 points and a side task appears at 1000 points. These are
@@ -45,7 +45,8 @@ is in `NativeWords`. The differences below are deliberate or not yet checked.
   preferences, drag ordering and column visibility are deferred.
 - A task's row shows only the facts it has: handle, due day, priority, sub-tasks
   and labels, with faces at its end. A label is never cut: one that does not fit
-  takes a line of its own. Blank names and duplicate IDs are omitted. Ink and
+  takes a line of its own. On a phone its name takes two lines at most, as on the
+  web, or as many as it needs at the accessibility text sizes. Blank names and duplicate IDs are omitted. Ink and
   wash follow the web's tints, 16% on light and 20% on dark.
 - On a task, known facts stand first as chips. Facts that are not set are words
   without a box, and only where pressing them does something, so the reading

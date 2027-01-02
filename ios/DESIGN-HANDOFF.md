@@ -31,7 +31,10 @@ target. It exposes title/text, `value` and `set(field,value)`, `sending`, `failu
 and `uncertain`. `begin` persists an immutable payload before sending; success
 clears only that input revision. Retry of an uncertain message uses its stored
 attempt ID and payload even if more words were typed afterwards. An unkeyed
-creation cannot blindly retry after an ambiguous response. These are behavior
+creation cannot blindly retry after an ambiguous response: the form says it may
+have gone, and only the person's own Try again (`submit(again: true)`) lets that
+attempt go. A field saves the same answer twice without harm, so Save there sends
+what is chosen now. These are behavior
 models, not the proposed visual components; adapters can preserve your callbacks.
 
 ## Board contract
@@ -120,6 +123,10 @@ How your states map to them:
   no way to edit it.
 - On a phone every window is a `RoomSheet`, which rises from the foot of the
   screen; a wide window centres the same form. Put nothing in a centred card.
+- A `RoomSheet` is as tall as its form says it is, and you give it no height.
+  Put `.sheetPart()` on each part of a new form: on what is *inside* its
+  scroller, and on anything that stays still over or under that. A form with no
+  part marked stands at half the screen.
 
 To stand your composer in a conversation, a thread or a task, set
 `ScreenActions.composer = AnyView(...)`. Without it a screen draws the read-only
@@ -174,11 +181,14 @@ members it goes to the web.
 ## Connected task surfaces and current limits
 
 - Creation and step sheets share NewTaskForm, scoped DraftInput and typed server
-  options. Short pickers use row-count detents and the calendar has its own
-  height; creation uses a full-height sheet. The description sits inline so
-  it neither nests scroll views nor takes initial title focus. Keyboard and
-  picker acceptance must be checked natively.
-- Task field/title sheets save through TaskFieldModel. Description sheets use
+  options. Every sheet is as tall as what it holds, and past the screen it
+  scrolls. The description sits inline so it neither nests scroll views nor
+  takes initial title focus. One answer closes the picker that asked for it. A
+  new task opens; a new step leaves you on its task. Keyboard and picker
+  acceptance must be checked natively.
+- Task field/title sheets save through TaskFieldModel. A choice is read from the
+  server each time it is opened; a title or description is kept only once it has
+  been changed. Description sheets use
   PlainBodyEditor: unchanged paragraphs keep their nodes and block IDs, changed
   paragraphs reuse known identities, new paragraphs let the server stamp IDs.
   Bold, links, mentions, references, hard breaks and richer nodes keep the web

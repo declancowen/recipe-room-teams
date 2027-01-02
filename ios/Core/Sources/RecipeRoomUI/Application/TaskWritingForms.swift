@@ -25,7 +25,11 @@ struct TaskValuePicker: View {
   var people: [API.PersonInProject] = []
   var labels: [API.LabelInProject] = []
   var cycles: [API.CycleInProject] = []
+  /// The workspace's people, as every other screen draws them.
+  var faces: [String: DisplayFace] = [:]
   var severalAssignees = false
+  /// One answer is the whole of it, so a sheet that is only this can close.
+  var picked: () -> Void = {}
   var body: some View {
     if field == .due {
       DayPicker(day: TaskFormDay.date(value.string)) { value = TaskFormDay.string($0).map(JSONValue.string) ?? .null }
@@ -36,6 +40,7 @@ struct TaskValuePicker: View {
             let existing = value.array.compactMap(\.string).filter(ids.contains)
             value = .array((existing + ids.subtracting(existing).sorted()).map(JSONValue.string))
           } else { value = ids.sorted().first.map(JSONValue.string) ?? .null }
+          if !many { picked() }
         }
     }
   }
@@ -54,7 +59,7 @@ struct TaskValuePicker: View {
   private var choices: [FieldChoice] {
     switch field {
     case .status: lists.map { .init(id: $0.id, title: $0.name, mark: .status(.init(name: $0.name, mark: $0.icon, color: $0.color))) }
-    case .assignees: people.map { .init(id: $0.actorID, title: $0.name, mark: .face(.init(id: $0.actorID, name: $0.name))) }
+    case .assignees: people.map { .init(id: $0.actorID, title: $0.name, mark: .face(faces[$0.actorID] ?? .init(id: $0.actorID, name: $0.name))) }
     case .labels: labels.map { .init(id: $0.id, title: $0.name, mark: .label(.init(id: $0.id, name: $0.name, color: $0.color))) }
     case .priority: DisplayPriority.allCases.map { .init(id: $0.rawValue, title: $0.title, mark: .priority($0)) }
     case .cycle: cycles.map { .init(id: $0.id, title: $0.name, mark: .icon(.cycle)) }
@@ -71,58 +76,49 @@ private enum CreationPicker: String, Identifiable {
 struct TaskCreationSheet: View {
   let model: TaskCreationModel
   let window: WindowModel
+  /// Read once for the sheet: it decodes everybody, and a title is typed in here.
+  private let display: DisplayMapping
+  init(model: TaskCreationModel, window: WindowModel) {
+    self.model = model; self.window = window; display = .init(window)
+  }
   @LocalState private var picker: CreationPicker?
   @LocalState private var createMore = false
   private var project: API.ProjectInList? { model.projects.first { $0.id == model.projectID } }
-  private var projectRow: DisplayRow {
-    var row = DisplayRow(id: model.projectID, title: project?.name ?? "", icon: .projects, tint: project?.markTint ?? 0)
-    row.mark = Icon.called(project?.markIcon) ?? Hashed.mark(model.projectID)
-    return row
-  }
   private var title: String { model.parentID == nil ? ScreenID.newTask.title : NativeWords.addStep }
   var body: some View {
     RoomSheet(title: title, confirm: NativeWords.create,
       canConfirm: model.canCreate && (try? TaskInput.title(model.draft.title)) != nil,
-      busy: model.draft.sending, detents: [.large], close: { window.writing = nil }, act: submit) {
+      busy: model.draft.sending, close: { window.writing = nil }, act: { submit() }) {
         NewTaskForm(title: Binding(get: { model.draft.title }, set: { model.draft.title = $0 }),
           createMore: $createMore,
-          project: projectRow,
-          fields: fields, failure: model.problem ?? model.draft.failure,
+          project: project.map(display.projectRow) ?? .init(id: model.projectID, title: "", icon: .projects),
+          fields: fields, failure: model.trouble,
+          retry: model.draft.uncertain ? { submit(again: true) } : nil,
           pickProject: { picker = .project }, canPickProject: model.parentID == nil,
           pickField: { kind in if let field = TaskEditField(kind) { picker = CreationPicker(rawValue: field.rawValue) } }) {
             WordsEditor(text: Binding(get: { model.draft.text }, set: { model.draft.text = $0 }), prompt: NativeWords.description, inline: true)
           }.disabled(model.draft.sending)
       }
       .sheet(item: $picker) { selection in
-        RoomSheet(title: selection == .project ? Words.Common.HEADS.projects : selection.field?.title ?? "", confirm: NativeWords.done, detents: pickerDetents(selection), close: { picker = nil }, act: { picker = nil }) {
+        RoomSheet(title: selection == .project ? Words.Common.HEADS.projects : selection.field?.title ?? "", confirm: NativeWords.done, close: { picker = nil }, act: { picker = nil }) {
           if selection == .project {
-            ChoiceList(choices: model.projects.map { .init(id: $0.id, title: $0.name, mark: .icon(.projects)) }, selected: [model.projectID]) { ids in
+            let rows = model.projects.map(display.projectRow)
+            ChoiceList(choices: rows.map { .init(id: $0.id, title: $0.title, mark: .tile($0.mark ?? .projects, $0.tint)) }, selected: [model.projectID]) { ids in
               if let id = ids.first { Task { await model.chooseProject(id); picker = nil } }
             }
           } else if let field = selection.field {
-            TaskValuePicker(field: field, value: Binding(get: { model.draft.value[field.key] }, set: { model.draft.set(field.key, $0) }), lists: model.lists, people: model.people, labels: model.labels, cycles: model.cycles, severalAssignees: project?.severalAssignees == true)
+            TaskValuePicker(field: field, value: Binding(get: { model.draft.value[field.key] }, set: { model.draft.set(field.key, $0) }), lists: model.lists, people: model.people, labels: model.labels, cycles: model.cycles, faces: display.faces, severalAssignees: project?.severalAssignees == true, picked: { picker = nil })
           }
         }
       }
   }
-  private func pickerDetents(_ picker: CreationPicker) -> Set<PresentationDetent> {
-    let count: Int = switch picker {
-    case .project: model.projects.count
-    case .status: model.lists.count
-    case .priority: DisplayPriority.allCases.count
-    case .assignees: model.people.count
-    case .labels: model.labels.count
-    case .cycle: model.cycles.count
-    case .due: 0
-    }
-    return [.height(picker == .due ? 490 : min(600, max(210, CGFloat(count + 1) * 48 + 116))), .large]
-  }
-  private func submit() {
+  private func submit(again: Bool = false) {
     Task {
-      await model.submit()
+      await model.submit(again: again)
       guard let id = model.createdID, window.writing?.owner === model else { return }
       await window.load()
-      if !createMore { window.writing = nil; window.open(.task, id) }
+      // A new task is opened; a step leaves you on the task it belongs to.
+      if !createMore { window.writing = nil; if model.parentID == nil { window.open(.task, id) } }
     }
   }
   private var fields: [TaskField] {
@@ -133,8 +129,8 @@ struct TaskCreationSheet: View {
     var fields: [TaskField] = [
       .init(.status, status: list.map { .init(name: $0.name, mark: $0.icon, color: $0.color) }),
       .init(.priority, priority: value["priority"].string.flatMap(DisplayPriority.init)),
-      .init(.assignee, faces: model.people.filter { selectedPeople.contains($0.actorID) }.map { .init(id: $0.actorID, name: $0.name) }),
-      .init(.due, text: value["due_on"].string ?? ""),
+      .init(.assignee, faces: model.people.filter { selectedPeople.contains($0.actorID) }.compactMap { display.face($0.actorID, $0.name, $0.avatarURL) }),
+      .init(.due, text: DisplayDate.day(value["due_on"].string)?.text ?? ""),
       .init(.labels, labels: model.labels.filter { selectedLabels.contains($0.id) }.map { .init(id: $0.id, name: $0.name, color: $0.color) }),
     ]
     if model.parentID == nil { fields.append(.init(.cycle, text: model.cycles.first { $0.id == value["cycle_id"].string }?.name ?? "")) }

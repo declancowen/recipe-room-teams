@@ -74,6 +74,9 @@ import RecipeRoomCore
     await model.loadOptions()
     return model
   }
+  /// Why it is not made, if it was tried. An attempt nobody answered is said
+  /// after the app is opened again too, since it is what holds Create back.
+  public var trouble: String? { draft.uncertain ? DraftInput.unsure : problem ?? draft.failure }
   public func chooseProject(_ id: String) async {
     guard parentID == nil, !draft.sending, projects.contains(where: { $0.id == id }) else { return }
     draft.set("project_id", .string(id))
@@ -91,7 +94,9 @@ import RecipeRoomCore
     lists = options.0?.lists ?? []; people = options.1?.members ?? []
     labels = options.2?.labels ?? []; cycles = options.3?.cycles ?? []
   }
-  public func submit() async {
+  /// `again` is the person's own word, once they have looked.
+  public func submit(again: Bool = false) async {
+    if again { draft.forgetAttempt() }
     problem = nil
     createdID = nil
     let selectedProject = projectID
@@ -131,6 +136,7 @@ import RecipeRoomCore
   private init(context: TaskWriteContext, task: String, parent: String?, draft: DraftInput) {
     self.context = context; taskID = task; parentID = parent; self.draft = draft
   }
+  public var trouble: String? { draft.uncertain ? DraftInput.unsure : problem ?? draft.failure }
   public static func open(runtime: RoomRuntime, task: String, parent: String? = nil, tab: String) async throws -> TaskCommentModel {
     let full = try await TaskWriteContext.task(task, runtime: runtime, tab: tab)
     let context = try TaskWriteContext(runtime: runtime, project: full.task.projectID, author: full.task.authorID, tab: tab)
@@ -138,7 +144,9 @@ import RecipeRoomCore
     let draft = try await TaskWriteContext.input(.init(kind: "task-comment", target: task, parent: root), runtime: runtime)
     return .init(context: context, task: task, parent: root, draft: draft)
   }
-  public func submit() async {
+  /// `again` is the person's own word, once they have looked.
+  public func submit(again: Bool = false) async {
+    if again { draft.forgetAttempt() }
     problem = nil
     sentID = nil
     do {

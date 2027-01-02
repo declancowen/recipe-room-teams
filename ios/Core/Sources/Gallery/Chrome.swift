@@ -194,6 +194,7 @@ private struct BarItem: View {
 /// A surface with no screen of its own, in the phone's own sheet.
 struct SheetStandIn: View {
   let surface: Surface
+  @State private var held: CGFloat = 0
   var body: some View {
     ZStack(alignment: .bottom) {
       Tokens.chrome.color
@@ -217,9 +218,12 @@ struct SheetStandIn: View {
               }
             }.padding(.horizontal, 14).padding(.vertical, 8)
           }
-          SurfaceSample(surface)
+          // As tall as it says it is, over the home indicator, as the phone does.
+          SurfaceSample(surface).onSheetHeight { held = $0 }
+            .frame(height: held > 0 ? min(held, 700) : nil, alignment: .top)
         }
-        .frame(height: height, alignment: .top).background(Tokens.surface.color)
+        .padding(.bottom, 34)
+        .frame(height: held > 0 ? nil : height, alignment: .top).background(Tokens.surface.color)
         .clipShape(.rect(topLeadingRadius: 34, topTrailingRadius: 34))
       } else {
         SurfaceSample(surface).padding(.top, 48)

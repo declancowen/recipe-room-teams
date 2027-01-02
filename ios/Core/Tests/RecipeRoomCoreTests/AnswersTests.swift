@@ -4,8 +4,10 @@ import Testing
 @testable import RecipeRoomCore
 
 @Test @MainActor func refusedCompletionPreservesALiveTitle() async throws {
+  // The answer waits until the title has changed, however busy the machine is.
+  let (answer, allow) = AsyncStream<Void>.makeStream()
   let transport = TestTransport { _, _ in
-    try await Task.sleep(for: .milliseconds(80))
+    for await _ in answer {}
     return HTTPResponse(
       data: Data(#"{"error":{"code":"forbidden","message":"No longer allowed"}}"#.utf8), status: 403
     )
@@ -26,13 +28,14 @@ import Testing
     from: Data(#"{"task":{"id":"task-1","title":"Original","completed_at":null}}"#.utf8))
   try store.seed(path, value: original)
   let write = Task { try await store.complete(taskID: "task-1", completed: true) }
-  for _ in 0..<100 where await transport.count() == 0 { await Task.yield() }
+  for _ in 0..<1000 where await transport.count() == 0 { try await Task.sleep(for: .milliseconds(5)) }
   let during = try #require(store.answer(path, as: JSONValue.self).value)
   #expect(during["task"]["completed_at"].string != nil)
   let live = during.replacing(
     "task", with: during["task"].replacing("title", with: .string("A live title"))
       .replacing("completed_at", with: .null))
   try store.seed(path, value: live)
+  allow.finish()
   do {
     try await write.value
     Issue.record("Expected a refusal")

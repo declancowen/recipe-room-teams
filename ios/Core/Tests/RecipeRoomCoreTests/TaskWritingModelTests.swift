@@ -26,7 +26,7 @@ private actor WritingFixtureHTTP: HTTPTransport {
   var task: JSONValue
   var creates = 0
   var staleBody = false
-  var dropCreate = false
+  var dropping = false
   var written = [JSONValue]()
   init(files: [String: Data], session: Data, task: JSONValue) { self.files = files; self.session = session; self.task = task }
   func setStale() {
@@ -35,7 +35,9 @@ private actor WritingFixtureHTTP: HTTPTransport {
       .replacing("body", with: TaskInput.plainBody("Another person changed the description"))
       .replacing("updated_at", with: .string("2027-02-01T01:02:03.000Z")))
   }
-  func setDrop() { dropCreate = true }
+  /// The write arrives and its answer does not.
+  func setDropping(_ on: Bool) { dropping = on }
+  func setField(_ key: String, _ value: JSONValue) { task = task.replacing("task", with: task["task"].replacing(key, with: value)) }
   func setBody(_ body: JSONValue) { task = task.replacing("task", with: task["task"].replacing("body", with: body)) }
   func send(_ request: URLRequest) async throws -> HTTPResponse {
     let path = request.url?.path ?? ""
@@ -43,13 +45,18 @@ private actor WritingFixtureHTTP: HTTPTransport {
     if request.httpMethod == "POST", path.hasSuffix("/tasks") {
       creates += 1
       if let body = request.httpBody { written.append(try JSONDecoder().decode(JSONValue.self, from: body)) }
-      if dropCreate { throw URLError(.networkConnectionLost) }
+      if dropping { throw URLError(.networkConnectionLost) }
       return .init(data: Data(#"{"id":"new-task","number":12}"#.utf8), status: 201)
     }
     if request.httpMethod == "PATCH", path.hasPrefix("/api/tasks/") {
       if let body = request.httpBody { written.append(try JSONDecoder().decode(JSONValue.self, from: body)) }
+      if dropping { throw URLError(.networkConnectionLost) }
       if staleBody { return .init(data: Data(#"{"error":{"code":"stale","message":"Someone changed this description. Your words are still here."}}"#.utf8), status: 409) }
       return .init(data: files["task-changed"] ?? Data(), status: 200)
+    }
+    if request.httpMethod == "POST", path.hasSuffix("/comments") {
+      if dropping { throw URLError(.networkConnectionLost) }
+      return .init(data: Data(#"{"id":"new-comment"}"#.utf8), status: 201)
     }
     if path.hasPrefix("/api/tasks/") { return .init(data: try JSONEncoder().encode(task), status: 200) }
     let names = ["/api/me":"me", "/api/projects":"projects", "/api/people":"people", "/api/conversations":"conversations", "/api/inbox":"inbox", "/api/workspaces":"workspaces"]
@@ -82,7 +89,7 @@ private actor WritingFixtureHTTP: HTTPTransport {
   let model = try await TaskCreationModel.open(runtime: runtime, project: task.task.projectID, tab: "one")
   model.draft.title = "Keep my title"
   model.draft.text = "Keep my description"
-  await transport.setDrop()
+  await transport.setDropping(true)
   await model.submit()
   #expect(model.draft.uncertain)
   #expect(model.draft.title == "Keep my title")
@@ -92,6 +99,96 @@ private actor WritingFixtureHTTP: HTTPTransport {
   let reopened = try await TaskCreationModel.open(runtime: runtime, project: task.task.projectID, tab: "two")
   #expect(reopened.draft === model.draft)
   #expect(reopened.draft.text == "Keep my description")
+  // It says why Create is held back, and the person can let it go.
+  #expect(reopened.trouble == DraftInput.unsure)
+  await transport.setDropping(false)
+  await reopened.submit(again: true)
+  #expect(await transport.creates == 2)
+  #expect(reopened.createdID == "new-task")
+  #expect(reopened.trouble == nil)
+  #expect(reopened.canCreate)
+}
+@Test @MainActor func aCommentNobodyAnsweredCanBeSentAgain() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, transport, task) = try await writingRuntime(root: root)
+  let model = try await TaskCommentModel.open(runtime: runtime, task: task.task.id, tab: "one")
+  model.draft.text = "Keep my comment"
+  await transport.setDropping(true)
+  await model.submit()
+  #expect(!model.canComment)
+  #expect(model.trouble == DraftInput.unsure)
+  #expect(model.draft.text == "Keep my comment")
+  await transport.setDropping(false)
+  await model.submit(again: true)
+  #expect(model.sentID == "new-comment")
+  #expect(model.canComment)
+  #expect(model.draft.text.isEmpty)
+}
+@Test @MainActor func aFieldIsReadAgainUnlessItsWordsWereBegun() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, transport, task) = try await writingRuntime(root: root)
+  let id = task.task.id
+  // Picked and closed without saving, while somebody else changed it.
+  let priority = try await TaskFieldModel.open(runtime: runtime, task: id, field: .priority, tab: "one")
+  priority.value = .string("low")
+  await transport.setField("priority", .string("urgent"))
+  #expect(try await TaskFieldModel.open(runtime: runtime, task: id, field: .priority, tab: "one").value == .string("urgent"))
+  // A name that was only looked at, and then one that was begun.
+  _ = try await TaskFieldModel.open(runtime: runtime, task: id, field: .title, tab: "one")
+  await transport.setField("title", .string("Theirs"))
+  let title = try await TaskFieldModel.open(runtime: runtime, task: id, field: .title, tab: "one")
+  #expect(title.value == .string("Theirs"))
+  title.value = .string("Mine")
+  await transport.setField("title", .string("Theirs again"))
+  #expect(try await TaskFieldModel.open(runtime: runtime, task: id, field: .title, tab: "one").value == .string("Mine"))
+}
+@Test @MainActor func aSavedFieldStaysAsItWasSavedWhileItsSheetCloses() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, _, task) = try await writingRuntime(root: root)
+  let title = try await TaskFieldModel.open(runtime: runtime, task: task.task.id, field: .title, tab: "one")
+  title.value = .string("New name")
+  await title.submit()
+  #expect(title.saved)
+  #expect(title.value == .string("New name"))
+  let body = try await TaskBodyModel.open(runtime: runtime, task: task.task.id, tab: "one")
+  body.plainText = "New words\n\nand more\n"
+  await body.submit()
+  #expect(body.saved)
+  #expect(body.plainText == "New words\n\nand more\n")
+  // The fields say their words once more as they go. That is not a new draft.
+  title.value = .string("New name")
+  body.plainText = "New words\n\nand more\n"
+  #expect(title.draft.value.object.isEmpty)
+  #expect(body.draft.value.object.isEmpty)
+}
+@Test @MainActor func afterALostConnectionAFieldSendsWhatIsChosenNow() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, transport, task) = try await writingRuntime(root: root)
+  let model = try await TaskFieldModel.open(runtime: runtime, task: task.task.id, field: .priority, tab: "one")
+  model.value = .string("high")
+  await transport.setDropping(true)
+  await model.submit()
+  #expect(!model.saved)
+  #expect(model.canEdit)
+  model.value = .string("low")
+  await transport.setDropping(false)
+  await model.submit()
+  #expect(model.saved)
+  #expect(await transport.written.last?["priority"] == .string("low"))
+}
+@Test @MainActor func aDescriptionOnlyLookedAtTakesTheNewerVersion() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let (runtime, transport, task) = try await writingRuntime(root: root)
+  _ = try await TaskBodyModel.open(runtime: runtime, task: task.task.id, tab: "one")
+  await transport.setStale()
+  let model = try await TaskBodyModel.open(runtime: runtime, task: task.task.id, tab: "one")
+  #expect(model.plainText == "Another person changed the description")
+  #expect(model.draft.value["base_updated_at"] == .string("2027-02-01T01:02:03.000Z"))
 }
 @Test @MainActor func reopeningABodyDraftKeepsItsOriginalVersionAndStaleWords() async throws {
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

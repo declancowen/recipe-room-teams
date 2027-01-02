@@ -58,6 +58,16 @@ import RecipeRoomCore
   public var uncertain: Bool {
     record.attemptID != nil && ["sending", "uncertain"].contains(record.value["attempt"]["state"].string ?? "")
   }
+  public static let unsure = "This may have succeeded. Check before creating it again. Your words are still here."
+  /// The person has looked, and says to send it again. Nothing else lets an
+  /// unanswered attempt go, or one lost connection would end writing here.
+  public func forgetAttempt() {
+    guard !closed, !sending, record.attemptID != nil else { return }
+    failure = nil
+    record.attemptID = nil
+    record.value = record.value.replacing("attempt", with: .null)
+    persist()
+  }
   public func set(_ field: String, _ value: JSONValue) {
     // SwiftUI can flush an unchanged field when focus ends during a send.
     // Only new input should keep an acknowledged draft open.
@@ -82,7 +92,7 @@ import RecipeRoomCore
       if uncertain {
         guard retrySameAttempt, let previous = record.attemptID,
               let revision = record.value["attempt"]["input_revision"].int else {
-          throw Failure.refused(status: 409, code: "uncertain", message: "This may have succeeded. Check before creating it again. Your words are still here.")
+          throw Failure.refused(status: 409, code: "uncertain", message: Self.unsure)
         }
         attempt = .init(id: previous, inputRevision: revision, value: record.value["attempt"]["value"])
       } else { attempt = .init(id: id, inputRevision: inputRevision, value: value) }
