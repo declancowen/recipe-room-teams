@@ -50,6 +50,7 @@ export class DesktopSignIn {
     this.request = request
     this.timeout = timeout
     this.pending = null
+    this.reply = null
   }
 
   link(provider, access, proof, headers) {
@@ -66,6 +67,7 @@ export class DesktopSignIn {
     if (!PROVIDERS.has(provider)) return failed()
     if (invite !== undefined && (typeof invite !== 'string' || !/^[\w.~-]{10,200}$/.test(invite))) return failed()
     if (this.pending) return failed('busy')
+    this.discardReply()
     const verifier = randomBytes(32).toString('base64url')
     const challenge = createHash('sha256').update(verifier).digest('base64url')
     const id = randomBytes(16).toString('hex')
@@ -82,6 +84,7 @@ export class DesktopSignIn {
     attempt.timer = setTimeout(() => this.cancel('expired'), this.timeout)
     attempt.timer.unref?.()
     this.pending = attempt
+    this.reply = { id, answer }
     const url = new URL(`/auth/oauth/${provider}/start`, this.origin)
     url.search = new URLSearchParams({ app_client: 'desktop', app_challenge: challenge }).toString()
     if (invite) url.searchParams.set('invite', invite)
@@ -102,15 +105,21 @@ export class DesktopSignIn {
         url.searchParams.set('link', 'app')
       }
       await this.open(url.href)
-      return this.pending === attempt ? { ok: true, attempt: id, code: codeOf(challenge) } : failed('cancelled')
+      return this.pending === attempt || this.reply?.id === id
+        ? { ok: true, attempt: id, code: codeOf(challenge) }
+        : failed('cancelled')
     } catch {
-      if (this.pending === attempt) this.cancel()
+      if (this.pending === attempt || this.reply?.id === id) this.cancel()
       return failed()
     }
   }
 
   wait(id) {
-    return this.pending?.id === id ? this.pending.answer : Promise.resolve(failed('cancelled'))
+    // The callback and renderer IPC use different queues. A fast return may
+    // finish before the renderer subscribes; keep one reply until it is read.
+    const answer = this.pending?.id === id ? this.pending.answer : this.reply?.id === id ? this.reply.answer : null
+    if (this.reply?.id === id) this.discardReply()
+    return answer ?? Promise.resolve(failed('cancelled'))
   }
 
   async receive(value) {
@@ -164,11 +173,26 @@ export class DesktopSignIn {
 
   clear(a) {
     clearTimeout(a.timer)
-    if (this.pending === a) this.pending = null
+    if (this.pending === a) {
+      this.pending = null
+      if (this.reply?.id === a.id) {
+        // An unread session is bounded to one reply and at most one minute.
+        this.reply.timer = setTimeout(() => {
+          if (this.reply?.id === a.id) this.discardReply()
+        }, 60_000)
+        this.reply.timer.unref?.()
+      }
+    }
+  }
+
+  discardReply() {
+    clearTimeout(this.reply?.timer)
+    this.reply = null
   }
 
   cancel(reason = 'cancelled') {
     const a = this.pending
+    this.discardReply()
     if (!a) return
     this.clear(a)
     a.resolve(failed(reason))

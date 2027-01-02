@@ -79,6 +79,48 @@ test('browser start carries only the challenge; native exchange carries the veri
   assert.equal(await f.auth.receive(back), false, 'completed tickets are not accepted again')
 })
 
+test('a callback completed before the renderer waits is delivered once to its attempt', async () => {
+  const f = fixture()
+  const start = await f.auth.start('google')
+  await f.auth.receive(back)
+  assert.deepEqual(await f.auth.wait('another-attempt'), { ok: false, reason: 'cancelled' })
+  assert.deepEqual(await f.auth.wait(start.attempt), { ok: true, session })
+  assert.deepEqual(await f.auth.wait(start.attempt), { ok: false, reason: 'cancelled' })
+})
+
+test('cancel and a new start discard an unread completed reply', async () => {
+  const f = fixture()
+  const first = await f.auth.start('google')
+  await f.auth.receive(back)
+  f.auth.cancel()
+  assert.deepEqual(await f.auth.wait(first.attempt), { ok: false, reason: 'cancelled' })
+  const second = await f.auth.start('google')
+  await f.auth.receive(back)
+  await f.auth.start('apple')
+  assert.deepEqual(await f.auth.wait(second.attempt), { ok: false, reason: 'cancelled' })
+  f.auth.cancel()
+})
+
+test('a fast callback can finish before opening the browser is acknowledged', async () => {
+  let acknowledge
+  const f = fixture(undefined, { open: () => new Promise((done) => { acknowledge = done }) })
+  const begun = f.auth.start('google')
+  await f.auth.receive(back)
+  acknowledge()
+  const start = await begun
+  assert.equal(start.ok, true)
+  assert.deepEqual(await f.auth.wait(start.attempt), { ok: true, session })
+})
+
+test('an unread completed reply expires', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const f = fixture()
+  const start = await f.auth.start('google')
+  await f.auth.receive(back)
+  context.mock.timers.tick(60_001)
+  assert.deepEqual(await f.auth.wait(start.attempt), { ok: false, reason: 'cancelled' })
+})
+
 test('MFA stays in the app and accepts retries and recovery codes through the same bound ticket', async () => {
   const f = fixture(async (_url, init) =>
     JSON.parse(init.body).totp === 'recovery-code'

@@ -112,7 +112,8 @@ try {
     ({ app }, ticket) => app.emit('second-instance', {}, ['app', `reciperoom-desktop://signin?handoff=${ticket}`]),
     secondTicket,
   )
-  assert.equal((await secondAnswer).ok, true, 'Windows second-instance argv path returns a native session')
+  const secondResult = await secondAnswer
+  assert.equal(secondResult.ok, true, `Windows second-instance argv path returns a native session (${secondResult.reason ?? 'ok'})`)
   const closed = await start()
   const closedAnswer = page.evaluate((id) => window.recipeRoomDesktop.auth.wait(id), closed.attempt)
   await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())

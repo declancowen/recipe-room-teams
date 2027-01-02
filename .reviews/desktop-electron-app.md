@@ -2,6 +2,18 @@
 
 ## 2027-01-02 integration and installer follow-up
 
+The first tagged CI run 53268489935 reached the actual native auth smoke and
+failed its second-instance return. A callback could finish and clear the pending
+attempt before renderer IPC registered its wait. The main process now keeps one
+unread reply for the matching attempt, consumes it once, expires it after one
+minute, and discards it on cancel or a new start. A return completing before the
+OS acknowledges browser opening also retains its attempt handle. Four regression
+cases cover delayed waits, cancel/new-attempt invalidation, early browser return
+and expiry. All 36 desktop tests pass; both ordering regressions fail against
+the previous tagged source. No local Electron was launched. The failed tag has
+no GitHub release or artifacts published; the corrected candidate will rerun
+the real native smoke before signing and publication.
+
 Integrated the desktop implementation at 4b33c427 and the reviewed Mac window
 layout at 2af6a83e into the current mobile/web main, preserving the native iOS
 tree and phone sheets. Added the Claude-designed installer from f04b4017.
