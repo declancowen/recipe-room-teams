@@ -2,7 +2,7 @@ import { readStored } from '../data/legacyStorage.js'
 import type { Repeat } from '@tracker/shared-schema'
 import { repeatSaid } from '../words/repeat.js'
 import { Stats, readPerson, type PersonRead } from './Stats.jsx'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../data/api.js'
 import { Dot, EmptyState, Fluid, PageHead, ProjectChip, RowPick, Segments, useListKeys, usePhone, useSideFade } from './kit.jsx'
 import { NewButton } from './New.jsx'
@@ -31,6 +31,7 @@ import { offerUndo } from '../data/undo.js'
 import { dayOf, isoOf } from './tasks/timeline/scale.js'
 import { spanOf } from './tasks/calendar/month.js'
 import { tabTo } from './WindowTabs.jsx'
+import { movingUnderPointer, useScrollCursor } from './tasks/useScrollCursor.js'
 
 type Mine = {
   id: string
@@ -375,7 +376,7 @@ export function MyTasks({
      I touched keeps what I finished. The other three are about work still to
      do, and count the finished rather than list it. */
   const everything = tab === 'activity'
-  const unfinished = (mine ?? []).filter((t) => everything || !t.completed_at)
+  const unfinished = useMemo(() => (mine ?? []).filter((t) => everything || !t.completed_at), [mine, everything])
   const today = todayHere()
   /* Today, this week or this month, over the tabs ordered by due date:
      on a phone "what do I do today" was under everything else. Filtered
@@ -387,7 +388,7 @@ export function MyTasks({
   }
   const dated = tab === 'assigned' || tab === 'subscribed'
   const by = dated ? dueBy(range, today) : null
-  const open = by === null ? unfinished : unfinished.filter((t) => isDueBy(t.due_on, by))
+  const open = useMemo(() => (by === null ? unfinished : unfinished.filter((t) => isDueBy(t.due_on, by))), [unfinished, by])
   const [shut, setShut] = useState(readShut)
   const fold = (k: When) => {
     const next = shut.includes(k) ? shut.filter((x) => x !== k) : [...shut, k]
@@ -398,9 +399,12 @@ export function MyTasks({
       /* Private window: folded until the page goes. */
     }
   }
-  const groups = GROUPS.map((g) => ({ ...g, rows: open.filter((t) => whenOf(t.due_on, today) === g.key) })).filter((g) => g.rows.length > 0)
+  const groups = useMemo(
+    () => GROUPS.map((g) => ({ ...g, rows: open.filter((t) => whenOf(t.due_on, today) === g.key) })).filter((g) => g.rows.length > 0),
+    [open, today],
+  )
   /* The rows in the order they are drawn, for the keys: a folded group's are not walked. */
-  const drawn = groups.flatMap((g) => (shut.includes(g.key) ? [] : g.rows))
+  const drawn = useMemo(() => groups.flatMap((g) => (shut.includes(g.key) ? [] : g.rows)), [groups, shut])
   /*
    * Opened when it can be drawn: the press waits for the task's read — up
    * to 400 ms, and usually not at all, since the pointer resting on the row
@@ -417,16 +421,22 @@ export function MyTasks({
     },
     [],
   )
-  const openTask = (t: Mine) => {
-    if (going.current === t.id) return
-    going.current = t.id
-    void taskReady(t.id).then(() => {
-      if (going.current !== t.id) return
-      going.current = null
-      onOpen(t.project_id, t.id)
-    })
-  }
-  const { at, setAt } = useListKeys(mode === 'calendar' ? [] : drawn, openTask)
+  const openTask = useCallback(
+    (t: Mine) => {
+      if (going.current === t.id) return
+      going.current = t.id
+      void taskReady(t.id).then(() => {
+        if (going.current !== t.id) return
+        going.current = null
+        onOpen(t.project_id, t.id)
+      })
+    },
+    [onOpen],
+  )
+  const walked = useMemo(() => (mode === 'calendar' ? [] : drawn), [mode, drawn])
+  const { at, setAt } = useListKeys(walked, openTask)
+  const indexOf = useMemo(() => new Map(drawn.map((t, index) => [t.id, index])), [drawn])
+  const { wheel, scroll } = useScrollCursor(setAt, indexOf, '[data-mine]')
   /* Read ahead on the row the keys are on, as on the one under the pointer. */
   useEffect(() => {
     const t = at >= 0 ? drawn[at] : undefined
@@ -548,6 +558,8 @@ export function MyTasks({
         data-foot
         className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-[var(--gutter)] pb-6"
         onPointerLeave={() => setAt(-1)}
+        onWheelCapture={(e) => wheel(e.currentTarget)}
+        onScrollCapture={(e) => scroll(e.currentTarget)}
       >
         {/* The personal overview leads; the task table stays together below it. */}
         {tab === 'assigned' && mine && mineRead && somethingToCount(mineRead) && (
@@ -636,7 +648,7 @@ export function MyTasks({
                     <Fluid what="[data-mine]" also="[data-lit]" />
                     {g.rows.map((t) => {
                       const n = ++i
-                      return <Row key={t.id} task={t} today={today} lit={n === at} onEnter={() => setAt(n)} onOpen={() => openTask(t)} />
+                      return <Row key={t.id} task={t} index={n} today={today} lit={n === at} onEnter={setAt} onOpen={openTask} />
                     })}
                   </div>
                 )}
@@ -654,29 +666,32 @@ const ID = 'w-[74px] shrink-0 max-sm:hidden'
 const DUE = 'w-[120px] shrink-0 max-sm:w-auto'
 const PROJECT = 'w-[180px] shrink-0 max-lg:w-[150px] max-sm:hidden'
 
-function Row({
+const Row = memo(function Row({
   task: t,
+  index,
   today,
   lit,
   onEnter,
   onOpen,
 }: {
   task: Mine
+  index: number
   today: string
   lit: boolean
-  onEnter: () => void
-  onOpen: () => void
+  onEnter: (index: number) => void
+  onOpen: (task: Mine) => void
 }) {
   return (
     <div
-      data-mine
+      data-mine={t.id}
       data-row
       data-selected={lit || undefined}
       /* Marked, not painted: the list's one highlight travels between the
          rows. The cursor is still said, because the keyboard walks it. */
       data-lit={lit ? '' : undefined}
-      onPointerEnter={() => {
-        onEnter()
+      onPointerEnter={(e) => {
+        if (movingUnderPointer(e.currentTarget)) return
+        onEnter(index)
         /* Read ahead, the way a project's list does: the words then arrive
            with the screen rather than after it. */
         near(t.id)
@@ -685,7 +700,7 @@ function Row({
       /* The whole row opens it, the same as a project's list. */
       onClick={(e) => {
         if ((e.target as Element).closest('button,a,input,select')) return
-        onOpen()
+        onOpen(t)
       }}
       {...tabTo({ view: 'projects', projectId: t.project_id, tool: 'tasks', objectId: t.id }, t.title)}
       className="relative flex min-h-10 items-center gap-3 border-b border-line py-2 pr-[var(--gutter)] pl-[calc(var(--gutter)+24px)] max-sm:min-h-14 max-sm:gap-2 max-sm:py-2.5 max-sm:pl-[var(--gutter)]"
@@ -695,7 +710,7 @@ function Row({
       </span>
       <button
         data-open-mine
-        onClick={onOpen}
+        onClick={() => onOpen(t)}
         className="flex min-w-px flex-1 flex-col text-left text-base text-ink"
         style={{ letterSpacing: 'var(--track-body)' }}
       >
@@ -739,7 +754,7 @@ function Row({
       </span>
     </div>
   )
-}
+})
 
 /**
  * My Tasks on the days they are on: the tab's

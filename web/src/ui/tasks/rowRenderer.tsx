@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
+import { memo, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { Status, LabelChip, PriorityPick, DuePick, WhoPick, whoOf, AgentDoing } from '../kit.jsx'
 import { near } from '../TaskDetail.jsx'
@@ -16,6 +16,7 @@ import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type ListShape } from './useListShape.js'
 import { tabIn } from '../WindowTabs.jsx'
+import { movingUnderPointer, useScrollCursor } from './useScrollCursor.js'
 
 /**
  * How many labels a row names: two, or one where the first is too long to
@@ -77,29 +78,7 @@ export function useRowRenderer({
   Pick<ListShape, 'parts' | 'partsShown' | 'partsFolded' | 'foldParts' | 'quiet' | 'indexOf' | 'at' | 'setAt' | 'take'>) {
   const calls = useRef({ setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch })
   calls.current = { setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch }
-  const indices = useRef(indexOf)
-  indices.current = indexOf
-  const scrollEnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(scrollEnd.current), [])
-  const settlePointer = (pane: HTMLElement) => {
-    clearTimeout(scrollEnd.current)
-    scrollEnd.current = setTimeout(() => {
-      scrollEnd.current = undefined
-      if (!pane.isConnected || document.querySelector('[data-over]')) return
-      const id = pane.querySelector<HTMLElement>('[data-task-row]:hover')?.dataset.taskRow
-      calls.current.setAt(id ? (indices.current.get(id) ?? -1) : -1)
-    }, 160)
-  }
-  const wheel = (pane: HTMLElement) => {
-    pane.dataset.scrolledAt = String(performance.now())
-    settlePointer(pane)
-  }
-  const scroll = (pane: HTMLElement) => {
-    pane.dataset.scrolledAt = String(performance.now())
-    // Keyboard scrolling retains its keyboard cursor. Only wheel scrolling
-    // hands it back to the stationary pointer once the rows stop moving.
-    if (scrollEnd.current !== undefined) settlePointer(pane)
-  }
+  const { wheel, scroll } = useScrollCursor(setAt, indexOf, '[data-task-row]')
   const look = useMemo(
     () => ({
       projectId,
@@ -178,8 +157,7 @@ export function useRowRenderer({
           if (document.querySelector('[data-over]')) return
           // A row passing under a stationary hand is scrolling, not hover intent.
           // Selecting it redraws the whole list and starts a detail request per row.
-          const pane = e.currentTarget.closest<HTMLElement>('[data-reads-down]')
-          if (pane?.dataset.scrolledAt && performance.now() - Number(pane.dataset.scrolledAt) < 160) return
+          if (movingUnderPointer(e.currentTarget)) return
           calls.current.setAt(i)
           /* And read ahead: the hand is on a row for longer than a round
              trip before it presses, so the task's own screen opens on its

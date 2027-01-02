@@ -73,6 +73,45 @@ test('scrolling a thousand task rows settles the cursor once without requesting 
     .toBe(true)
 })
 
+test('My Tasks scrolls a thousand rows and settles its keyboard cursor without reading every passing task', async ({ page }) => {
+  await page.route('**/api/my/tasks?**', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    const first = data.tasks?.[0]
+    if (!first || new URL(route.request().url()).searchParams.get('tab') !== 'assigned') return route.fulfill({ response })
+    const tasks = Array.from({ length: 1000 }, (_, index) => ({
+      ...first,
+      id: index === 0 ? first.id : randomUUID(),
+      number: 10000 + index,
+      title: `Large My Tasks row ${index}`,
+      completed_at: null,
+      due_on: '2030-05-10',
+    }))
+    await route.fulfill({ response, json: { ...data, tasks, next_cursor: null } })
+  })
+  await login(page)
+  await page.getByTestId('nav-my').click()
+  await expect(page.locator('[data-mine]')).toHaveCount(1000)
+  const pane = page
+    .locator('[data-reads-down]')
+    .filter({ has: page.locator('[data-my-table]') })
+    .first()
+  await page.locator('[data-mine]').first().scrollIntoViewIfNeeded()
+  const box = (await page.locator('[data-mine]').first().boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(350)
+  let reads = 0
+  page.on('request', (request) => {
+    if (/\/api\/tasks\/[^/?]+$/.test(request.url())) reads++
+  })
+  const before = await pane.evaluate((el) => el.scrollTop)
+  await page.mouse.wheel(0, 800)
+  await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(before + 500)
+  await page.waitForTimeout(200)
+  expect(reads).toBeLessThanOrEqual(1)
+  await expect.poll(() => pane.evaluate((el) => Boolean(el.querySelector('[data-mine]:hover[data-lit]')))).toBe(true)
+})
+
 test('task cards can be previewed, hidden and restored before sending, and hiding survives the send', async ({ page }) => {
   const { workspace, project } = await fixture(page)
   await page.goto(`/${workspace}/${project.slug}/tasks`)
