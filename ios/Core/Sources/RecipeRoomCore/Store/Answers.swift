@@ -97,6 +97,12 @@ public struct Answer<Value> {
       do {
         var data = try await self.client.readRaw(path, tab: tab)
         _ = try JSONDecoder().decode(T.self, from: data)
+        if (T.self == API.TaskPage.self || T.self == API.MyTaskList.self),
+          let old = self.entries[path]?.data {
+          data = try await self.refreshLoadedTasks(
+            first: data, old: old, path: path, as: T.self, tab: tab,
+            expected: expected, revision: revision)
+        }
         if T.self == API.MessagePage.self, let old = self.entries[path]?.data {
           data = try Self.joinMessages(old: old, new: data, edge: .fresh)
         }
@@ -123,6 +129,41 @@ public struct Answer<Value> {
       readers[path] = nil
       trimMemory(group: CachePolicy.group(path))
     }
+  }
+  // A live refresh must replace the range the person has already loaded,
+  // rather than quietly shrinking a long list back to its first page.
+  private func refreshLoadedTasks<T: Decodable>(
+    first: Data, old: Data, path: Path, as: T.Type, tab: String?, expected: Int, revision: Int
+  ) async throws -> Data {
+    let wanted = try JSONDecoder().decode(JSONValue.self, from: old)["tasks"].array.count
+    var value = try JSONDecoder().decode(JSONValue.self, from: first)
+    var rows = value["tasks"].array
+    guard rows.count < wanted, value["next_cursor"].string != nil else { return first }
+    var ids = Set(rows.compactMap { $0["id"].string })
+    var cursors = Set<String>()
+    while rows.count < wanted, let cursor = value["next_cursor"].string {
+      try Task.checkCancellation()
+      guard epoch == expected, entries[path]?.revision == revision else { throw CancellationError() }
+      guard cursors.insert(cursor).inserted else {
+        throw Failure.unreadable(path: path.value, at: "repeated_cursor")
+      }
+      guard var url = URLComponents(string: path.value) else { throw Failure.unreachable }
+      url.queryItems = (url.queryItems ?? []).filter { $0.name != "cursor" }
+        + [URLQueryItem(name: "cursor", value: cursor)]
+      guard let next = url.string?.replacingOccurrences(of: "+", with: "%2B") else {
+        throw Failure.unreachable
+      }
+      let bytes = try await client.readRaw(Path(next), tab: tab)
+      _ = try JSONDecoder().decode(T.self, from: bytes)
+      let page = try JSONDecoder().decode(JSONValue.self, from: bytes)
+      rows += page["tasks"].array.filter { row in
+        guard let id = row["id"].string else { return false }
+        return ids.insert(id).inserted
+      }
+      value = value.replacing("tasks", with: .array(rows))
+        .replacing("next_cursor", with: page["next_cursor"])
+    }
+    return try JSONEncoder().encode(value)
   }
   public func mergeMessages(_ page: API.MessagePage, into path: Path, edge: MessageEdge = .older)
     async throws
