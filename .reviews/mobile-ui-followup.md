@@ -142,6 +142,18 @@ matching the local machine's serialized build limit. No Electron was launched.
 
 ## Third review — Claude Opus 5.6, sheets and titles, on ec13f8d2
 
+### Published integration
+
+Merged without iOS source changes as caa8f69a and uploaded signed TestFlight
+build 202701020933 from main. Apple reports VALID and IN_BETA_TESTING for the
+existing internal team. After the final iPad change, the parent also installed
+the signed simulator build through T3 Device and visually confirmed My Tasks
+and its subtitle beside notification/create actions on iPhone 17. Its offline
+banner came from the stopped QA server. This closes the last-change phone
+title spot check only; it does not replace the wider acceptance gaps below.
+Both simulators were shut down. Full distribution evidence is in
+release-2027-01-02.md.
+
 Two corrections, on the web and natively: a phone's sheets run from edge to edge
 of the screen, and a page's name stands in the row of its actions. Seen on an
 iPhone 17 and a 13-inch iPad simulator (iOS 27.3), signed in to the isolated
