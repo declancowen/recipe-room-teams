@@ -31,7 +31,7 @@ import { takenBar } from './tasks/takenBar.jsx'
 import { taskMenu } from './tasks/taskMenu.jsx'
 import { useColumnPanes } from './tasks/useColumnPanes.js'
 import { useTaskKeys } from './tasks/useTaskKeys.js'
-import { rowRenderer } from './tasks/rowRenderer.jsx'
+import { useRowRenderer } from './tasks/rowRenderer.jsx'
 import { cardRenderer } from './tasks/cardRenderer.jsx'
 import { type CardFns } from './tasks/board.jsx'
 import { type Task } from './tasks/model.jsx'
@@ -331,7 +331,7 @@ export function Tasks({
      screen goes — a touch's hold included. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: the order and the project are the triggers
   useEffect(() => () => letVotesGo(), [sort, projectId])
-  const { row } = rowRenderer({
+  const { row } = useRowRenderer({
     projectId,
     projectKey,
     canWrite,

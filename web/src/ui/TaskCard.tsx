@@ -198,12 +198,17 @@ export function useTaskCardState(id: string | null) {
 export type { Card as TaskCardData }
 
 /** The tasks a body names, once each, in the order it names them. */
-export function tasksIn(body: unknown): { id: string }[] {
+export function tasksIn(body: unknown, includeHidden = false): { id: string }[] {
   const out: { id: string }[] = []
   const walk = (n: unknown) => {
     if (!n || typeof n !== 'object') return
-    const node = n as { type?: string; attrs?: { id?: unknown }; content?: unknown[] }
-    if (node.type === 'taskref' && typeof node.attrs?.id === 'string' && !out.some((t) => t.id === node.attrs!.id)) {
+    const node = n as { type?: string; attrs?: { id?: unknown; preview?: unknown }; content?: unknown[] }
+    if (
+      node.type === 'taskref' &&
+      typeof node.attrs?.id === 'string' &&
+      (includeHidden || node.attrs.preview !== false) &&
+      !out.some((t) => t.id === node.attrs!.id)
+    ) {
       out.push({ id: node.attrs.id })
     }
     node.content?.forEach(walk)

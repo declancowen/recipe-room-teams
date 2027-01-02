@@ -42,6 +42,7 @@ export const TaskRef = Node.create({
     number: { default: null, renderHTML: () => ({}) },
     key: { default: null, renderHTML: () => ({}) },
     title: { default: '', renderHTML: () => ({}) },
+    preview: { default: true, renderHTML: () => ({}) },
     /* The line it was made from, when that carried more than words.
        Kept by every editor that holds one,
        drawn only by a document's chip. */

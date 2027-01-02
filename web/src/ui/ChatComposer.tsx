@@ -12,6 +12,7 @@ import { taskAt } from '../data/route.js'
 import { withCard } from '../data/doc.js'
 import { previewUrl, useLinkCard } from '../data/linkCard.js'
 import { type Card, LinkCard, PreviewToggle } from './LinkCard.jsx'
+import { TaskCard, tasksIn } from './TaskCard.jsx'
 import { findGifs, gifKey, type Gif } from '../data/gifs.js'
 import { BAR, MORE } from '../data/words.js'
 import { COMPOSER as W } from '../words/chatComposer.js'
@@ -253,6 +254,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   }, [onGif])
   /* What is in the line, for the address in it. */
   const [inLine, setInLine] = useState('')
+  const [draftTasks, setDraftTasks] = useState<{ id: string; shown: boolean }[]>([])
+  const taskDraft = (e: Tip) => {
+    const doc = e.getJSON()
+    const shown = new Set(tasksIn(doc).map((t) => t.id))
+    const next = tasksIn(doc, true).map((t) => ({ id: t.id, shown: shown.has(t.id) }))
+    setDraftTasks((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+  }
   /* The GIF picked and not sent yet: it waits in the line with its ✕, and
      goes with the words — `docs/specs/gifs.md`. */
   const [held, setHeld] = useState<{ gif: Gif; q: string } | null>(null)
@@ -376,6 +384,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     onCreate: ({ editor: e }) => {
       setEmpty(bare(e))
       setInLine(saidIn(e))
+      taskDraft(e)
       /* An edit starts with the caret at the end of what was said. */
       if (initial) e.commands.focus('end')
       /* And so does a kept draft, without taking the focus: the room
@@ -507,6 +516,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     onUpdate: ({ editor: e }) => {
       setEmpty(bare(e))
       setInLine(saidIn(e))
+      taskDraft(e)
       watch(e)
       keep(e)
       tellNames(e)
@@ -950,6 +960,27 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         </div>
       )}
       {link.hidden && <PreviewToggle shown={false} onPress={link.show} className="px-4 pt-2" />}
+      {draftTasks.length > 0 && (
+        <div data-composer-task-previews className="max-h-[240px] shrink-0 overflow-y-auto px-4 pt-2">
+          {draftTasks.map(({ id, shown }) => (
+            <div key={id}>
+              {shown && <TaskCard id={id} />}
+              <PreviewToggle
+                shown={shown}
+                onPress={() => {
+                  editor?.commands.command(({ tr }) => {
+                    tr.doc.descendants((node, pos) => {
+                      if (node.type.name === 'taskref' && node.attrs.id === id)
+                        tr.setNodeMarkup(pos, undefined, { ...node.attrs, preview: !shown })
+                    })
+                    return true
+                  })
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="relative">
         <EditorContent editor={editor} className="prose-body chat-field px-4 pt-3 pb-1 text-base" />

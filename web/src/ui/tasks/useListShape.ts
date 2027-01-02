@@ -240,7 +240,10 @@ export function useListShape({
   /* A row inside a shut band is not walked. The keyboard moving onto
      something nobody can see is a cursor that has left the screen. */
   /* Nor is a sub-task folded under its parent, for the same reason. */
-  const walkable = bands.flatMap((b) => (shut(b.key) ? [] : b.rows.flatMap((t) => [t, ...partsDrawn(t)])))
+  const walkable = useMemo(
+    () => bands.flatMap((b) => (folds.has(`${projectId}:${group}:${b.key}`) ? [] : b.rows.flatMap((t) => [t, ...partsDrawn(t)]))),
+    [bands, folds, projectId, group, partsDrawn],
+  )
 
   /*
    * Where each row is in that walk, asked by id.

@@ -1,3 +1,4 @@
+import { memo, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { Status, LabelChip, PriorityPick, DuePick, WhoPick, whoOf, AgentDoing } from '../kit.jsx'
 import { near } from '../TaskDetail.jsx'
@@ -33,7 +34,7 @@ export function chipsFor(labels: { name: string }[]): 1 | 2 {
 /**
  * One row of the list, drawn from the screen's state.
  */
-export function rowRenderer({
+export function useRowRenderer({
   projectId,
   projectKey,
   canWrite,
@@ -74,7 +75,53 @@ export function rowRenderer({
   } & Pick<BoardMoves, 'taken' | 'setTaken'> &
   Pick<TaskActions, 'today' | 'anyLabels' | 'setOnTask'> &
   Pick<ListShape, 'parts' | 'partsShown' | 'partsFolded' | 'foldParts' | 'quiet' | 'indexOf' | 'at' | 'setAt' | 'take'>) {
-  function row(t: Task, depth: number) {
+  const calls = useRef({ setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch })
+  calls.current = { setOnTask, setAt, setTaken, setOpen, take, foldParts, move, setPriority, vote, patch }
+  const look = useMemo(
+    () => ({
+      projectId,
+      projectKey,
+      canWrite,
+      phone,
+      drawn,
+      people,
+      lists,
+      cycles,
+      meId,
+      canVote,
+      votesShown,
+      taken,
+      today,
+      anyLabels,
+      parts,
+      partsShown,
+      partsFolded,
+      quiet,
+      indexOf,
+    }),
+    [
+      projectId,
+      projectKey,
+      canWrite,
+      phone,
+      drawn,
+      people,
+      lists,
+      cycles,
+      meId,
+      canVote,
+      votesShown,
+      taken,
+      today,
+      anyLabels,
+      parts,
+      partsShown,
+      partsFolded,
+      quiet,
+      indexOf,
+    ],
+  )
+  function drawRow(t: Task, depth: number) {
     const i = indexOf.get(t.id) ?? -1
     const mine = parts.get(t.id) ?? []
     const closed = mine.filter((c) => c.completed_at).length
@@ -87,7 +134,7 @@ export function rowRenderer({
         onContextMenu={(e) => {
           if (!canWrite) return
           e.preventDefault()
-          setOnTask({ id: t.id, x: e.clientX, y: e.clientY })
+          calls.current.setOnTask({ id: t.id, x: e.clientX, y: e.clientY })
         }}
         data-task
         data-task-row={t.id}
@@ -106,7 +153,11 @@ export function rowRenderer({
              list beside a panel nobody was pointing at. `Fluid` has always
              guarded its highlight this way; the cursor had not. */
           if (document.querySelector('[data-over]')) return
-          setAt(i)
+          // A row passing under a stationary hand is scrolling, not hover intent.
+          // Selecting it redraws the whole list and starts a detail request per row.
+          const pane = e.currentTarget.closest<HTMLElement>('[data-reads-down]')
+          if (pane?.dataset.scrolledAt && performance.now() - Number(pane.dataset.scrolledAt) < 160) return
+          calls.current.setAt(i)
           /* And read ahead: the hand is on a row for longer than a round
              trip before it presses, so the task's own screen opens on its
              words rather than on a title waiting for them. */
@@ -144,18 +195,18 @@ export function rowRenderer({
              its turn behind "is this a control?" never arrives. */
           if (e.metaKey || e.ctrlKey) {
             e.preventDefault()
-            return take(t.id, 'one')
+            return calls.current.take(t.id, 'one')
           }
           if (e.shiftKey) {
             /* The browser selects text between two shift-clicks, which is not
                what was asked for here. */
             e.preventDefault()
             window.getSelection()?.removeAllRanges()
-            return take(t.id, 'range')
+            return calls.current.take(t.id, 'range')
           }
           if ((e.target as Element).closest('button,a,input,select')) return
-          if (taken.size > 0) return setTaken(new Set())
-          setOpen(t.id)
+          if (taken.size > 0) return calls.current.setTaken(new Set())
+          calls.current.setOpen(t.id)
         }}
         className="group relative flex min-h-10 items-center gap-3 py-2 pr-[var(--gutter)]"
         style={{
@@ -186,7 +237,7 @@ export function rowRenderer({
             aria-expanded={!shutParts}
             aria-label={W.subTasksOf(t.title)}
             title={W.subTasksOf(t.title)}
-            onClick={() => foldParts(t.id, !shutParts)}
+            onClick={() => calls.current.foldParts(t.id, !shutParts)}
             className="absolute top-1/2 left-[calc(var(--gutter)-4px)] flex size-6 -translate-y-1/2 items-center justify-center rounded-[var(--r-row)] text-ink-3 transition-colors mouse:hover:bg-[var(--track)] mouse:hover:text-ink"
           >
             <Icon
@@ -202,7 +253,7 @@ export function rowRenderer({
         )}
         {/* The ring shows where it is and sets it. The list is the status,
             so the thing that draws it is the thing that changes it. */}
-        <Status lists={lists} value={t.list_id} said={t.title} disabled={!canWrite} onPick={(into) => move(t, into)} />
+        <Status lists={lists} value={t.list_id} said={t.title} disabled={!canWrite} onPick={(into) => calls.current.move(t, into)} />
         {/* The title's line, and under it the start of the description
             when that is asked for and there is one — one line, cut with an
             ellipsis. Nothing at all when there is none, so a row without a
@@ -217,7 +268,7 @@ export function rowRenderer({
                `docs/specs/many-at-once.md`. */
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey) return
-                setOpen(t.id)
+                calls.current.setOpen(t.id)
               }}
               /* Finished work is quieter, never struck out. A line through a
                title is drawn over the words themselves — the one thing on
@@ -263,7 +314,7 @@ export function rowRenderer({
             {/* Its pull request and how it stands, a press of its own.
               Short, and
               kept whole. */}
-            {t.pull && <PullMark pull={t.pull} onOpen={() => setOpen(t.id)} />}
+            {t.pull && <PullMark pull={t.pull} onOpen={() => calls.current.setOpen(t.id)} />}
             {/* What an agent says it is doing on it, after the title and
               giving way before it does — one line, so the row is the same
               height with it and without it. */}
@@ -380,7 +431,7 @@ export function rowRenderer({
           */}
           {votesShown && (!phone || votesOf(t) > 0) && (
             <span data-no-drag data-votes-on-row className="relative flex h-5 shrink-0 items-center justify-end sm:w-12">
-              <VotePill task={t} title={t.title} meId={meId} disabled={!canVote} quiet onVote={(on) => vote(t, on)} />
+              <VotePill task={t} title={t.title} meId={meId} disabled={!canVote} quiet onVote={(on) => calls.current.vote(t, on)} />
             </span>
           )}
           {drawn.priority && (
@@ -403,7 +454,7 @@ export function rowRenderer({
                 /* The size of the date's glyph two columns over, not of the
                    avatar: these are facts at the same weight. */
                 size={14}
-                onPick={(to) => setPriority(t, to)}
+                onPick={(to) => calls.current.setPriority(t, to)}
               />
             </span>
           )}
@@ -513,7 +564,7 @@ export function rowRenderer({
                    the past — the one thing here that is wrong rather than
                    merely true. */
                 tone={t.due_on && !t.completed_at && t.due_on <= today ? 'var(--due)' : 'var(--ink-3)'}
-                onPick={(to) => void patch(t.id, { due_on: to }, { due_on: to })}
+                onPick={(to) => void calls.current.patch(t.id, { due_on: to }, { due_on: to })}
                 /* A part repeats with its task, so it is offered on tasks
                    only. */
                 {...(t.parent_id || !canWrite
@@ -524,11 +575,15 @@ export function rowRenderer({
                         onPick: (rule, due) => {
                           const sent = { repeat: rule, ...(due ? { due_on: due } : {}) }
                           /* No rule, or one counted from done, opens nothing on its date: the server turns it off. */
-                          void patch(t.id, { ...sent, ...(rule && rule.from !== 'done' ? {} : { repeat_on_date: false }) }, sent)
+                          void calls.current.patch(
+                            t.id,
+                            { ...sent, ...(rule && rule.from !== 'done' ? {} : { repeat_on_date: false }) },
+                            sent,
+                          )
                         },
                         onDate: {
                           on: t.repeat_on_date ?? false,
-                          set: (on: boolean) => void patch(t.id, { repeat_on_date: on }, { repeat_on_date: on }),
+                          set: (on: boolean) => void calls.current.patch(t.id, { repeat_on_date: on }, { repeat_on_date: on }),
                         },
                       },
                     })}
@@ -585,7 +640,7 @@ export function rowRenderer({
                 task={t.id}
                 project={projectId}
                 working={workingAgent(t, underWay(lists.find((l) => l.id === t.list_id)?.icon), people)?.name ?? null}
-                onPick={(to) => patch(t.id, { assignee_ids: to }, given(to))}
+                onPick={(to) => calls.current.patch(t.id, { assignee_ids: to }, given(to))}
               />
             </span>
           )}
@@ -593,6 +648,26 @@ export function rowRenderer({
       </div>
     )
   }
+  const draw = useRef(drawRow)
+  draw.current = drawRow
+  const row = (task: Task, depth: number) => (
+    <MemoRow key={task.id} task={task} depth={depth} look={look} selected={(indexOf.get(task.id) ?? -1) === at} draw={draw} />
+  )
   return { row } as const
 }
-export type RowRenderer = ReturnType<typeof rowRenderer>
+export type RowRenderer = ReturnType<typeof useRowRenderer>
+
+// A hover or arrow-key move changes two rows, not every picker in the list.
+const MemoRow = memo(function MemoRow({
+  task,
+  depth,
+  draw,
+}: {
+  task: Task
+  depth: number
+  look: object
+  selected: boolean
+  draw: RefObject<(task: Task, depth: number) => ReactNode>
+}) {
+  return draw.current(task, depth)
+})

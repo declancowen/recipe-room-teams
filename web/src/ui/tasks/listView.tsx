@@ -135,6 +135,12 @@ export function listView({
               >
                 <div
                   ref={pane}
+                  onWheelCapture={(e) => {
+                    e.currentTarget.dataset.scrolledAt = String(performance.now())
+                  }}
+                  onScrollCapture={(e) => {
+                    e.currentTarget.dataset.scrolledAt = String(performance.now())
+                  }}
                   data-fluid
                   data-reads-down
                   data-own-bar
