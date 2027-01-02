@@ -38,4 +38,30 @@ Claude Opus 5.6 reviewed the implementation. Its four findings were addressed: s
 - Claude's final source re-check cleared the cache-observation and scrolling-delete blockers. Its table-width recommendation is implemented and verified on the device. No remaining material source finding blocks publication.
 - Limits: a page dropped during a concurrent refresh can still require pressing the retained Load more button. Existing live task-list refreshes can replace previously paged rows with the first page; this change does not claim to preserve the entire loaded range through every live refresh. The device check uses local sample data, not the owner's production account. Development-browser timing is not a measurement of the signed desktop binary.
 
-Publication receipts will be added after the release checks complete.
+## Published corrections
+
+All three channels use source `b95bba240b9385a1ad62a8bab7f2474121faeac5`. Later evidence-only commits do not change those published binaries or the deployed image.
+
+### Desktop 0.0.2
+
+- Immutable tag: `desktop-v0.0.2`; release: https://github.com/declancowen/recipe-room-teams/releases/tag/desktop-v0.0.2
+- Package and publish both succeeded: https://github.com/declancowen/recipe-room-teams/actions/runs/53287420793
+- Both architectures passed signing, Apple notarization, stapling, Gatekeeper, mounted-image app/link/artwork/Finder-layout checks, extracted-ZIP checks and update checksums. All 36 desktop tests, interface types and hosted transport/sign-in smokes passed.
+- Eight assets are publicly available. All seven SHA256SUMS entries match GitHub's asset digests; anonymous public HEAD requests succeed. The actual updater validator accepts the public 0.0.2 feed as an update from 0.0.1, with both architectures' DMGs and ZIPs present and correctly sized.
+- Downloaded installer: `/Users/declancowen/Downloads/Recipe-Room-0.0.2-arm64-signed.dmg`; 133,355,858 bytes; SHA-256 `64008f6e593834321342d7616623c8c6f90ecadd4f71a506dfe00ebf9440246f`. Its actual bytes also match the feed's SHA-512.
+- The downloaded image was mounted read-only without Finder or Electron. Its app identifier/version/architecture/team, app signature, app and image tickets, Gatekeeper acceptance, Applications symlink, .DS_Store and .background.tiff pass. The volume was ejected. An actual installed-app restart upgrade was not exercised on the owner's Mac.
+
+### iOS TestFlight
+
+- Version 0.0.1, build `202701021056`, App Store Connect build ID `a602b248-29d5-449e-9934-564addb521de`.
+- Apple reports `VALID` and `IN_BETA_TESTING`; automatic notification is enabled and the existing Team internal group has access to all builds.
+- The one-job local archive, signed export and upload succeeded from clean, pushed main with the production server URL. The existing keychain search list was restored and the build lock released. No new credentials or manual approval were needed.
+- Hosted run 53287403224 was cancelled while queued with zero steps, before the local upload, to avoid a duplicate submission. The valid main-only automatic workflow remains enabled without reviewers; this receipt establishes the local signed upload, not a hosted archive.
+
+### PWA and production
+
+- Live: https://teams.reciperoom.io; successful source/server/image/deploy run: https://github.com/declancowen/recipe-room-teams/actions/runs/53287402317
+- Attested image: `ghcr.io/declancowen/recipe-room-teams@sha256:5085c56a690a7916888ce62a5b4a27eaa114ee46e17d3c3e09f7a0721f79c975`.
+- Health reports API 1, server version 0.0.1, commit `b95bba2`. App and worker run the matching digest with zero restarts. The deployment verifier checked the worker heartbeat, startup logs, unchanged database container/migrations, encrypted backups and public asset inventory.
+- The public page and new `App-B1Okd3TD.js` / `Tasks-BjBzTQu-.js` return 200. The app chunk contains the composer task-preview marker; the task chunk contains the scrolling guard. Unauthenticated protected API access returns 401.
+- External sampling observed five 502 responses from 11:04:59.647 through 11:05:04.523 UTC, followed by healthy new-revision service at 11:05:05.768 UTC, roughly six seconds of rollout interruption. Subsequent checks remain healthy. The temporary health sampler and all local QA processes are stopped; the QA device is shut down.
