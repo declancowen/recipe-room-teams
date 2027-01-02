@@ -78,6 +78,15 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack --prefix desktop -- \
   --mac --arm64
 ```
 
+The DMG window is `build.dmg` in `package.json` over `assets/installer.png` and its
+`@2x`, which electron-builder joins into one Retina image. The app, the
+Applications link and their names are real Finder items; the picture holds only
+the wordmark, two cards and the arrow. Its size sets the window's (640 × 408), as
+electron-builder ignores `dmg.window` beside a background. After moving an icon,
+run `npm run installer-art --prefix desktop`: it draws the cards around the
+positions in `package.json` and stops if they no longer fit. It needs the root
+install and a Playwright Chromium, or `CHROMIUM_PATH`.
+
 Outputs are in `desktop/dist`. Windows packaging remains available through
 `dist:win`; there is no Windows signing or release pipeline in this change and
 Windows updates remain manual. Linux has no packaging target.

@@ -23,6 +23,7 @@ pnpm exec playwright install chromium   # once, if the browser is missing
 pnpm icons
 cd desktop
 npm run icons                          # macOS: sips + iconutil
+npm run installer-art                  # the Mac installer window's background
 ```
 
 `CHROMIUM_PATH=/absolute/path/to/chromium pnpm icons` can use an existing local

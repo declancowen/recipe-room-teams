@@ -11,6 +11,7 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "icons": "node scripts/icons.js",
+    "installer-art": "node scripts/installer-art.mjs",
     "check:config": "node scripts/check-package.js",
     "pack": "npm run build:ui && npm run check:config && electron-builder --dir --publish never -c.mac.identity=null",
     "dist:mac": "npm run build:ui && npm run check:config && electron-builder --mac --publish never",
@@ -92,7 +93,23 @@
     ],
     "artifactName": "Recipe-Room-${version}-${arch}.${ext}",
     "dmg": {
-      "sign": true
+      "sign": true,
+      "title": "${productName}",
+      "background": "assets/installer.png",
+      "iconSize": 128,
+      "iconTextSize": 13,
+      "contents": [
+        {
+          "x": 176,
+          "y": 192
+        },
+        {
+          "x": 464,
+          "y": 192,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "dependencies": {
