@@ -18,15 +18,15 @@ private func loadedPage(_ ids: [String], cursor: String?, mine: Bool, title: Str
   return try JSONSerialization.data(withJSONObject: page)
 }
 
-@Test(arguments: [false, true], [false, true]) @MainActor
-func refreshingLoadedTasksIsAtomicAndKeepsTheLoadedRange(mine: Bool, pageFails: Bool) async throws {
+@Test(arguments: [false, true], [200, 403, 503]) @MainActor
+func refreshingLoadedTasksIsAtomicAndKeepsTheLoadedRange(mine: Bool, status: Int) async throws {
   let (waiting, release) = AsyncStream<Void>.makeStream()
   let first = try loadedPage(["a", "b"], cursor: "page-2", mine: mine)
   let second = try loadedPage(["c", "d"], cursor: "page-3", mine: mine)
   let transport = TestTransport { _, count in
     if count == 1 { return HTTPResponse(data: first, status: 200) }
     for await _ in waiting {}
-    return HTTPResponse(data: pageFails ? Data() : second, status: pageFails ? 503 : 200)
+    return HTTPResponse(data: status == 200 ? second : Data(), status: status)
   }
   let session = Session(secrets: MemorySecrets())
   try await session.replace(.init(accessToken: "a", actorID: "a", expiresIn: 900, refreshToken: "r", workspaceID: "w", nowhere: nil))
@@ -41,20 +41,31 @@ func refreshingLoadedTasksIsAtomicAndKeepsTheLoadedRange(mine: Bool, pageFails: 
     if mine { await store.read(path, as: API.MyTaskList.self) }
     else { await store.read(path, as: API.TaskPage.self) }
   }
-  for _ in 0..<1000 where await transport.count() < 2 { await Task.yield() }
+  let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+  while await transport.count() < 2, ContinuousClock.now < deadline {
+    try await Task.sleep(for: .milliseconds(5))
+  }
   #expect(await transport.count() == 2)
   // While page 2 is pending, page 1 must not replace four visible rows with two.
   #expect(store.answer(path, as: JSONValue.self).value == original)
   release.finish()
   await refresh.value
-  let value = try #require(store.answer(path, as: JSONValue.self).value)
-  if pageFails {
+  let answer = store.answer(path, as: JSONValue.self)
+  if status == 403 {
+    #expect(answer.value == nil)
+    guard case .refused(.refused(let code, _, _)) = answer.state, code == 403 else {
+      Issue.record("A mid-page access refusal must remove the entire kept answer")
+      return
+    }
+  } else if status == 503 {
+    let value = try #require(answer.value)
     #expect(value == original)
     guard case .refused = store.answer(path, as: JSONValue.self).state else {
       Issue.record("A partially failed refresh must not be marked fresh")
       return
     }
   } else {
+    let value = try #require(answer.value)
     #expect(value["tasks"].array.map { $0["id"].string } == ["a", "b", "c", "d"])
     #expect(value["tasks"].array.allSatisfy { $0["title"].string?.hasPrefix("Fresh ") == true })
     #expect(value["next_cursor"].string == "page-3")
