@@ -2,6 +2,14 @@
 
 ## 2027-01-02 integration and installer follow-up
 
+The corrected candidate's run 53270311089 could not acquire a runner and never
+reached its first step. GitHub explicitly reported macOS arm64 capacity
+constraints. The desktop lane now names the documented macos-15-intel standard
+pool; it still builds and verifies both arm64 and x64 outputs. No native runtime
+or signing gate is removed. Existing owner-selected local signing credentials
+also pass read-only preflight, reserved as a fallback after the mobile build
+slot. No local Electron launch occurred.
+
 The first tagged CI run 53268489935 reached the actual native auth smoke and
 failed its second-instance return. A callback could finish and clear the pending
 attempt before renderer IPC registered its wait. The main process now keeps one

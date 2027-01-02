@@ -15,7 +15,9 @@ concurrency:
 jobs:
   package:
     if: github.repository == 'declancowen/recipe-room-teams'
-    runs-on: macos-15
+    # Use the standard Intel pool while hosted arm64 capacity is constrained.
+    # Packaging and verification below still require both Mac architectures.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     environment: desktop-release
     permissions:
