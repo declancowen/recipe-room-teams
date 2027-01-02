@@ -250,7 +250,8 @@ extension View {
       let system = form == .compact && screen.isRoot
       self.navigationTitle(data.title).navigationSubtitle(system ? data.summary : "")
         .toolbarTitleDisplayMode(system ? .inlineLarge : .inline)
-        .toolbar(removing: system ? nil : .title)
+        // A phone's `PageTitle` stands in the title's own place, and goes with it.
+        .toolbar(removing: form == .compact ? nil : .title)
         .toolbarVisibility(
           form == .compact && ScreenBar.isObject(screen) ? .hidden : .automatic, for: .tabBar)
     #else
