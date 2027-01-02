@@ -466,6 +466,15 @@ export function MyTasks({
     [],
   )
   const ahead = cal ? undefined : () => void calendarAhead(calTab, true)
+  const counted = mineRead && somethingToCount(mineRead)
+  /* The calendar stands in the list's own card, at a height six weeks can be
+     read at. Where the page has less left, the card is brought whole into
+     view: a wheel over the calendar moves its weeks, never the page. */
+  const table = useRef<HTMLElement>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as the calendar opens, and again if the numbers land above it after
+  useLayoutEffect(() => {
+    if (cal) table.current?.scrollIntoView({ block: 'nearest' })
+  }, [cal, counted])
   const fade = useSideFade()
   const count = (k: When) => unfinished.filter((t) => whenOf(t.due_on, today) === k).length
   const counts = [
@@ -533,20 +542,8 @@ export function MyTasks({
       title={PLACES.myTasks}
       under={<span className="truncate">{mine ? counts.map(([n, said]) => said(n)).join(' · ') : '\u00a0'}</span>}
       action={canMake && <NewButton label={MAKE.newTask} what={make()} onMade={made} />}
-    >
-      {cal ? controls : undefined}
-    </PageHead>
+    />
   )
-
-  if (cal)
-    return (
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
-        {head}
-        <div data-steady className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--gutter)] pt-3 pb-6">
-          <MyCalendar tab={calTab} onOpen={openTask} />
-        </div>
-      </div>
-    )
 
   let i = -1
   return (
@@ -558,34 +555,42 @@ export function MyTasks({
         data-foot
         className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-[var(--gutter)] pb-6"
         onPointerLeave={() => setAt(-1)}
-        onWheelCapture={(e) => wheel(e.currentTarget)}
-        onScrollCapture={(e) => scroll(e.currentTarget)}
+        onWheelCapture={cal ? undefined : (e) => wheel(e.currentTarget)}
+        onScrollCapture={cal ? undefined : (e) => scroll(e.currentTarget)}
       >
-        {/* The personal overview leads; the task table stays together below it. */}
-        {tab === 'assigned' && mine && mineRead && somethingToCount(mineRead) && (
+        {/* The personal overview leads; the task table stays together below it.
+            They are the person's numbers, not one tab's: gone with Assigned,
+            they let the table jump up the page under the press. */}
+        {counted && (
           <div className="shrink-0">
             <Stats open={mineRead.open} weeks={mineRead.weeks} days={mineRead.days ?? []} />
           </div>
         )}
         <section
           data-my-table
+          ref={table}
           aria-label={HEADS.tasks}
-          className="shrink-0 overflow-clip rounded-[var(--r-card)] border border-line-strong [--gutter:16px]"
+          className={`overflow-clip rounded-[var(--r-card)] border border-line-strong [--gutter:16px] ${cal ? 'flex min-h-[520px] flex-1 scroll-mb-[calc(var(--foot)+24px)] flex-col' : 'shrink-0'}`}
         >
-          <div data-tool-row className="flex min-h-11 items-center border-b border-line pr-4 pl-1.5">
+          <div data-tool-row className="flex min-h-11 shrink-0 items-center border-b border-line pr-4 pl-1.5">
             {controls}
           </div>
-          {mine && unfinished.length === 0 && (
+          {cal && (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--gutter)] pt-3 pb-6">
+              <MyCalendar tab={calTab} onOpen={openTask} />
+            </div>
+          )}
+          {!cal && mine && unfinished.length === 0 && (
             <EmptyState art="inbox" title={EMPTY[tab].title}>
               {EMPTY[tab].body}
             </EmptyState>
           )}
-          {mine && unfinished.length > 0 && open.length === 0 && range !== 'all' && (
+          {!cal && mine && unfinished.length > 0 && open.length === 0 && range !== 'all' && (
             <EmptyState art="inbox" title={NONE_DUE[range]}>
               {W.noneDueBody}
             </EmptyState>
           )}
-          {groups.length > 0 && (
+          {!cal && groups.length > 0 && (
             <div
               aria-hidden
               data-my-columns
@@ -597,7 +602,7 @@ export function MyTasks({
               <span className={`${PROJECT} truncate`}>{PLACES.project}</span>
             </div>
           )}
-          {groups.map((g) => {
+          {(cal ? [] : groups).map((g) => {
             const folded = shut.includes(g.key)
             return (
               <section key={g.key} data-my-group={g.key} aria-label={g.said} className="flex shrink-0 flex-col">
