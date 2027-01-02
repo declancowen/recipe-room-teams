@@ -1,5 +1,23 @@
 # Review: Recipe Room bundled Electron app
 
+## 2027-01-02 integration and installer follow-up
+
+Integrated the desktop implementation at 4b33c427 and the reviewed Mac window
+layout at 2af6a83e into the current mobile/web main, preserving the native iOS
+tree and phone sheets. Added the Claude-designed installer from f04b4017.
+Version remains the owner-reset 0.0.1; app/data identities remain unchanged.
+The paired display-code label is the only backend contract change.
+
+Passed on the integrated runtime tree: 32 desktop tests, 275 web tests and web
+typecheck. Production npm dependencies report zero audit findings. The installer
+configuration also passed the builder schema, geometry and deterministic-art
+checks recorded by its designer. The preview is a mock-up; the final mounted
+DMG still needs inspection after signing. No local Electron launch or runtime
+smoke was performed, following the owner's explicit instruction. Existing
+native runtime/upgrade acceptance limits below remain distinct from these
+unit/source checks. Signing, notarization and GitHub publication are the next
+release gates; they are not established by this integration entry.
+
 Repository after owner-managed rename: declancowen/recipe-room-teams. Branch: `t3/recipe-room-real-electron-desktop-app`.
 Base: `9d5c96865490544b1672bc8ee4c281a6809fe219`.
 Scope: `desktop/`, desktop-only workflows, the narrow web desktop adapter,
