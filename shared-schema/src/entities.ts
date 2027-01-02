@@ -7,6 +7,7 @@ import { Role, Tool, Origin } from './enums.js'
 import { WorkspaceSettings } from './permissions.js'
 import { Repeat } from './repeat.js'
 import { RepeatAt } from './schedule.js'
+import { TaskPropertyValues } from './projectCustomization.js'
 
 /* ------------------------------------------------------------------ people */
 
@@ -188,6 +189,7 @@ export type Priority = z.infer<typeof Priority>
 
 export const Task = z.object({
   ...objectColumns,
+  properties: TaskPropertyValues.optional(),
   /**
    * What the address calls it inside its project.
    *
