@@ -216,7 +216,13 @@ export function useTaskKeys({
       /* The row lit on the screen, by its id, and not the cursor's index:
          the index outlives the list — a board, the calendar, a task come
          in above it — and a delete has to be of the task somebody sees. */
-      const id = document.querySelector<HTMLElement>('[data-task][data-lit]')?.dataset.taskRow
+      const lit = document.querySelector<HTMLElement>('[data-task][data-lit]')
+      const moved = Number(lit?.closest<HTMLElement>('[data-reads-down]')?.dataset.scrolledAt ?? -Infinity)
+      if (performance.now() - moved < 200) {
+        e.preventDefault()
+        return
+      }
+      const id = lit?.dataset.taskRow
       const row = id ? (now.tasks ?? []).find((t) => t.id === id) : undefined
       if (!row) return
       e.preventDefault()

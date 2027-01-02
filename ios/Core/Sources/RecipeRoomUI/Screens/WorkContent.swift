@@ -488,8 +488,9 @@ struct RichContent: View {
                   }
                 }
               }
-            }
-          }.frame(maxWidth: .infinity, alignment: .leading)
+            }.fixedSize(horizontal: true, vertical: true)
+          }.fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .reference(let id, let text, let target):
           RoomButton(title: text, icon: target == .task ? .task : .doc) { actions.open(target, id) }
         case .attachment(let id, let name):

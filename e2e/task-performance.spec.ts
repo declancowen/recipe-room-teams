@@ -17,8 +17,10 @@ async function fixture(page: Page) {
 test('scrolling a thousand task rows settles the cursor once without requesting passing rows', async ({ page }) => {
   const { workspace, project } = await fixture(page)
   let reads = 0
+  let deletes = 0
   page.on('request', (r) => {
     if (/\/api\/tasks\/[^/?]+$/.test(r.url())) reads++
+    if (r.method() === 'DELETE' && r.url().includes('/api/tasks/')) deletes++
   })
   await page.route(`**/api/projects/${project.id}/tasks?**`, async (route) => {
     const response = await route.fetch()
@@ -55,6 +57,9 @@ test('scrolling a thousand task rows settles the cursor once without requesting 
   await page.waitForTimeout(350)
   const before = reads
   await page.mouse.wheel(0, 800)
+  await page.keyboard.press('Meta+Backspace')
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0)
+  expect(deletes).toBe(0)
   await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(500)
   await page.waitForTimeout(200)
   expect(reads - before).toBeLessThanOrEqual(1)

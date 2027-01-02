@@ -1,4 +1,6 @@
 import Foundation
+import Observation
+import Synchronization
 import Testing
 
 @testable import RecipeRoomCore
@@ -30,7 +32,14 @@ private final class DecodedRows: Decodable {
   for _ in 0..<1000 {
     #expect(answers.answer(path, as: DecodedRows.self).value === during)
   }
+  let changed = Mutex(false)
+  withObservationTracking {
+    _ = answers.answer(path, as: DecodedRows.self).value
+  } onChange: {
+    changed.withLock { $0 = true }
+  }
   answers.refuseTaskChange(pending)
+  #expect(changed.withLock { $0 })
   #expect(answers.answer(path, as: DecodedRows.self).value !== during)
   try answers.seed(path, value: ["rows": ["Updated task"]])
   let replacement = try #require(answers.answer(path, as: DecodedRows.self).value)

@@ -49,14 +49,16 @@ public struct Answer<Value> {
   }
   public func answer<T: Decodable>(_ path: Path, as: T.Type) -> Answer<T> {
     let entry = entries[path]
+    // Keep observing edit changes even when this frame uses a decoded value.
+    let overlays = taskOverlays
     let type = ObjectIdentifier(T.self)
     if let value = entry?.decoded.values[type] as? T {
       return Answer(value: value, state: entry?.state ?? .reading)
     }
     var data = entry?.data
-    if !taskOverlays.isEmpty, let bytes = data,
+    if !overlays.isEmpty, let bytes = data,
        var value = try? JSONDecoder().decode(JSONValue.self, from: bytes) {
-      for overlay in taskOverlays.values {
+      for overlay in overlays.values {
         value = TaskAnswerEditing.fields(value, id: overlay.token.id, fields: overlay.fields)
       }
       data = try? JSONEncoder().encode(value)
